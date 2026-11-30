@@ -1,5 +1,5 @@
 ---
-date: 2026-11-23T15:46:28Z
+date: 2026-11-27T13:55:02Z
 title: "chainctl skills registry install"
 slug: chainctl_skills_registry_install
 url: /platform/chainctl/chainctl-docs/chainctl_skills_registry_install/
