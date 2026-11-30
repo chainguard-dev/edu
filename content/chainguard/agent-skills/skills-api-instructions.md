@@ -1,10 +1,10 @@
 ---
-title: "Use the Skills API without chainctl"
-linktitle: "Skills API without chainctl"
+title: "Skills API instructions"
+linktitle: "Skills API instructions"
 description: "Set up your organization, sign in from a workstation or CI, and upload, harden, download, verify, and delete agent skills with curl, jq, ORAS, and Cosign."
 type: "article"
 date: 2026-11-29
-lastmod: 2026-11-30T03:44:28+00:00
+lastmod: 2026-11-30T18:47:28+00:00
 draft: false
 tags: ["Agent Skills", "Procedural", "Automation", "OIDC", "Cosign"]
 images: []
@@ -17,7 +17,7 @@ weight: 55
 
 Chainguard hardens agent skills on its own infrastructure. It scans a skill, rewrites the instructions that could be abused, scans the rewrite again, and publishes the signed result to your organization. The result includes a `HARDENING.md` report of what changed and why.
 
-`chainctl skills harden` does all of this in one command, as described in [Getting started with skill hardening](/chainguard/agent-skills/skill-hardening/). This guide makes the same calls with curl, jq, tar, and ORAS, for environments where you can't install `chainctl`.
+`chainctl skills harden` does all of this in one command, as described in [Getting started with skill hardening](/chainguard/agent-skills/skill-hardening/). This guide makes the same calls directly against the Chainguard API, with curl, jq, tar, and ORAS.
 
 {{< beta feature="Chainguard Agent Skills" >}}
 

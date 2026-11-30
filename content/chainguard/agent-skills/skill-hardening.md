@@ -4,7 +4,7 @@ linktitle: "Skill hardening"
 description: "Upload an agent skill for hardening, track the job, browse results in user folders, and review the report before installing the skill."
 type: "article"
 date: 2026-09-22
-lastmod: 2026-11-30T03:44:28+00:00
+lastmod: 2026-11-30T18:47:28+00:00
 draft: false
 tags: ["Agent Skills", "Getting Started", "chainctl"]
 images: []
@@ -17,7 +17,7 @@ weight: 50
 
 Use `chainctl skills harden` to upload an agent skill, submit it for server-side hardening, and download the result with a report of the changes and scanner findings. You can submit a local directory or harden an artifact you have already pushed to your organization's uploads registry.
 
-This guide builds on [Getting started with the Chainguard Skills Registry](/chainguard/agent-skills/skills-registry/), covering hardening and job tracking before you install the skill. If you can't install `chainctl`, refer to [Use the Skills API without chainctl](/chainguard/agent-skills/skills-api-without-chainctl/).
+This guide builds on [Getting started with the Chainguard Skills Registry](/chainguard/agent-skills/skills-registry/), covering hardening and job tracking before you install the skill. To make the same calls directly against the API, refer to [Skills API instructions](/chainguard/agent-skills/skills-api-instructions/).
 
 {{< beta feature="Chainguard Agent Skills" >}}
 
