@@ -4,7 +4,7 @@ linktitle: "Containers on Starter"
 type: "article"
 description: "Learn about the five free Chainguard container images in Chainguard Starter, and how to choose and pull them."
 date: 2026-03-09T07:52:00+02:00
-lastmod: 2026-11-19T15:28:23+00:00
+lastmod: 2026-11-30T15:28:58+00:00
 draft: false
 tags: ["Chainguard Containers"]
 images: []
@@ -18,7 +18,7 @@ aliases:
 - /chainguard/containers/about/catalog-starter/
 ---
 
-Chainguard Starter is a way to try production-grade Chainguard Containers for free, without committing to a full subscription. It lets you choose a set of five container images from the broader Chainguard catalog so you can validate security, performance, and operational fit in your own environment before you buy.
+Chainguard Starter is a way to try production-grade Chainguard Containers for free, without committing to a full subscription. It lets you choose a set of five container images from the broader Chainguard catalog so you can validate security, performance, and operational fit in your own environment.
 
 {{< beta feature="Chainguard Starter" >}}
 
@@ -123,7 +123,7 @@ This requires selection of a valid authentication option:
     GitLab
 ```
 
-Use the arrow keys and press **Enter** to select an option, which launches a browser window to the Chainguard Console to complete sign-up. A GitHub or GitLab sign-in uses the account's verified primary email address. A personal address creates an unverified organization, which you name yourself.
+Use the arrow keys and press **Enter** to select an option, which opens a browser window where you sign in. After you sign in and answer a few questions, `chainctl` creates your organization. A GitHub or GitLab sign-in uses the account's verified primary email address. A personal address creates an unverified organization, which you name yourself.
 
 ### Request access with `chainctl`
 
@@ -141,7 +141,7 @@ You can find which images are available [using the Chainguard Directory](/chaing
 chainctl starter add-images [[IMAGE1]] [[[IMAGE2]] ...]
 ```
 
-After the Chainguard system has processed your request, the images become accessible. This can take up to a few hours. When available, you can pull the images like this, replacing `[[ORGANIZATION]]` with your organization's name, or with its ID if you created it with a personal email address, and `[[IMAGE]]` with the desired image's name:
+The images are usually ready to pull within a few minutes. Once they are, you can pull them like this, replacing `[[ORGANIZATION]]` with your organization's name, or with its ID if you created it with a personal email address, and `[[IMAGE]]` with the desired image's name:
 
 ```shell
 docker pull cgr.dev/[[ORGANIZATION]]/[[IMAGE]]:latest
