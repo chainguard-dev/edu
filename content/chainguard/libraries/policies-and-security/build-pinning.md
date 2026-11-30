@@ -79,12 +79,12 @@ After removing pins, regenerate or update your lockfile.
 To remove a specific package pin, include the package's ecosystem:
 
 ```bash
-chainctl libraries cache zap --ecosystem <ECOSYSTEM> --package <PACKAGE>
+chainctl libraries cache zap --ecosystem [[ECOSYSTEM]] --package [[PACKAGE]]
 ```
 
-For Java, `<PACKAGE>` is `groupId:artifactId`. For .NET, it's the NuGet package ID, such as `Newtonsoft.Json`.
+For Java, `[[PACKAGE]]` is `groupId:artifactId`. For .NET, it's the NuGet package ID, such as `Newtonsoft.Json`.
 
-To narrow the operation to one package version, include the `--version` flag: `--version <VERSION>`. For example, to remove the pin for one .NET package version:
+To narrow the operation to one package version, include the `--version` flag: `--version [[VERSION]]`. For example, to remove the pin for one .NET package version:
 
 ```bash
 chainctl libraries cache zap --ecosystem dotnet --package Newtonsoft.Json --version 13.0.3
@@ -112,10 +112,10 @@ First, force a fresh install:
 
 {{< tab title="Java" >}}
 
-Java (Maven):
+Java (Maven), replacing `[[GROUP_ID]]`, `[[ARTIFACT_ID]]`, and `[[VERSION]]` with the artifact's group ID, artifact ID, and version:
 
 ```bash
-mvn dependency:purge-local-repository -DmanualInclude="<groupId>:<artifactId>:<version>"
+mvn dependency:purge-local-repository -DmanualInclude="[[GROUP_ID]]:[[ARTIFACT_ID]]:[[VERSION]]"
 mvn install
 ```
 
@@ -140,10 +140,10 @@ npm install
 
 {{< tab title="Python" >}}
 
-Python (pip):
+Python (pip), replacing `[[PACKAGE]]` and `[[VERSION]]` with the package's name and version:
 
 ```bash
-pip install --no-cache-dir --force-reinstall <package>==<version>
+pip install --no-cache-dir --force-reinstall [[PACKAGE]]==[[VERSION]]
 ```
 
 {{< /tab >}}
@@ -168,7 +168,7 @@ If your project uses `packages.lock.json`, `--force-evaluate` updates the record
 Next, confirm that the package now resolves to a Chainguard build:
 
 ```bash
-chainctl libraries cache list --package <PACKAGE> --live
+chainctl libraries cache list --package [[PACKAGE]] --live
 ```
 
 After confirming the change, commit the updated lockfile and run your normal install again.
