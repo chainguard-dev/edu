@@ -4,7 +4,7 @@ linktitle: "Jib"
 type: "article"
 description: "In this tutorial, you'll learn how to build minimal Java containers using Jib and Chainguard base images"
 date: 2025-09-23T00:49:31+00:00
-lastmod: 2026-11-23T12:00:00+00:00
+lastmod: 2026-11-30T23:07:34+00:00
 draft: false
 tags: ["Chainguard Containers"]
 images: []
@@ -379,7 +379,7 @@ One of the strongest points of jib is that you don't need Docker installed to
 build and distribute container images. In this step we will change `pom.xml` to
 push the image directly to a container registry.
 
-This example uses [Chainguard Lockers](/chainguard/containers/registry/temporary-registry/) (`lockers.cgruser.dev`), a free, anonymous registry for temporary images. Lockers is experimental and meant only for testing, so don't push production images or anything secret to it. You can also change the code to use your own registry such as a local one or the Docker Hub.
+This example uses [Chainguard Temporary Registry](/chainguard/containers/registry/temporary-registry/) (`tmp.cgruser.dev`), a free, anonymous registry whose images expire automatically. The registry is experimental and meant only for testing, so don't push production images or anything secret to it. You can also change the code to use your own registry such as a local one or the Docker Hub.
 
 Replace the previous plugin definition with this one (or add this one if you skipped Stage 3):
 
@@ -430,13 +430,13 @@ local Docker instance.
 - The image name comes from the `image` property, which you set when you run
 the build.
 
-Anyone can push to Lockers, so use a repository name that nobody else can
+Anyone can push to this registry, so use a repository name that nobody else can
 guess. The following commands store a random repository name in the `REPO`
 variable and build the image with a `20m` tag, which means the tag stops
 working after 20 minutes:
 
 ```sh
-REPO="lockers.cgruser.dev/$(uuidgen | tr 'A-F' 'a-f')/jib-demo"
+REPO="tmp.cgruser.dev/$(uuidgen | tr 'A-F' 'a-f')/jib-demo"
 mvn clean install -Dimage="$REPO:20m"
 ```
 
@@ -448,13 +448,13 @@ that `uuidgen` generated:
 [INFO] Using base image with digest: sha256:c6c5cfe7b92ead2d5a76ee09483a9c66b15e16283e8868981ccb9670ea2475fa
 [INFO] Container entrypoint set to [java, -cp, @/app/jib-classpath-file, com.example.demo.DemoApplication]
 [INFO] Container entrypoint set to [java, -cp, @/app/jib-classpath-file, com.example.demo.DemoApplication]
-[INFO] Built and pushed image as lockers.cgruser.dev/[[UUID]]/jib-demo:20m
+[INFO] Built and pushed image as tmp.cgruser.dev/[[UUID]]/jib-demo:20m
 ...
 ```
 
 The image won't be in your local Docker instance. Anyone can also overwrite a
-tag on Lockers, so pull the image by the digest of your own build rather than by
-its tag. Jib writes that digest to `target/jib-image.digest`:
+tag on this registry, so pull the image by the digest of your own build rather
+than by its tag. Jib writes that digest to `target/jib-image.digest`:
 
 ```sh
 DIGEST=$(cat target/jib-image.digest)
