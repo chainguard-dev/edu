@@ -47,7 +47,7 @@
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@fullhuman/postcss-purgecss": "^9.1",
-    "autoprefixer": "^10.6",
+    "autoprefixer": "^10.7",
     "bootstrap": "^5.3",
     "eslint": "^10.15.0",
     "globals": "^17.14.0",
@@ -55,18 +55,18 @@
     "hugo-extended": "^0.170.0",
     "instant.page": "^5.2",
     "lazysizes": "^5.3",
-    "markdownlint-cli2": "^0.24.1",
+    "markdownlint-cli2": "^0.24.2",
     "postcss": "^8.5",
     "postcss-cli": "^12.0",
     "sass-embedded": "^1.108.2",
     "shx": "^0.4",
-    "stylelint": "^18.0.0",
+    "stylelint": "^18.1.0",
     "stylelint-config-standard-scss": "^18.0.0"
   },
   "dependencies": {
     "@docsearch/css": "^5.2.0",
     "@docsearch/js": "^5.2.0",
-    "@scalar/api-reference": "^1.79.0",
+    "@scalar/api-reference": "^1.83.0",
     "bootstrap-icons": "^1.13.2"
   },
   "allowScripts": {
