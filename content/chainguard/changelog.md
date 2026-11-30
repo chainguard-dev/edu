@@ -41,6 +41,7 @@ The following container images reached end-of-life and entered their grace perio
 | --- | --- | --- |
 | `longhorn-backing-image-manager:1.9` | 2026-11-27 | 2027-05-27 |
 | `longhorn-instance-manager:1.9` | 2026-11-27 | 2027-05-27 |
+| `longhorn-ui:1.9` | 2026-11-27 | 2027-05-27 |
 | `liberica:8` | 2026-11-30 | 2027-05-30 |
 | `libreoffice:26.2` | 2026-11-30 | 2027-05-30 |
 
