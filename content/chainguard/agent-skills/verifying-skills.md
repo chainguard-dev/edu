@@ -1,7 +1,7 @@
 ---
 title: "Verifying Chainguard Agent Skills signatures"
 date: 2026-10-09T23:38:36+00:00
-lastmod: 2026-10-09T23:38:36+00:00
+lastmod: 2026-11-30T04:06:31+00:00
 linktitle: "Verify skills"
 description: "Check that Chainguard signed a published agent skill with chainctl skills verify, verify before you pull or install, or verify the signature yourself with Cosign."
 type: "article"
@@ -28,7 +28,7 @@ Chainguard signs each published skill as the SKILLS identity of the organization
 To follow this guide, you need:
 
 * `chainctl` **v0.2.376** or later. Check your version with `chainctl version`. Refer to [How to install `chainctl`](/platform/chainctl-usage/how-to-install-chainctl/) if you don't have it yet.
-* To verify a skill from your own organization, the `groups.list` capability on that organization, such as with the built-in `owner`, `editor`, `viewer`, `limited_owner`, or `console_viewer` role. For details, refer to the [capabilities reference](/platform/administration/iam-organizations/roles-role-bindings/capabilities-reference/). Skills in the `public` and `chainguard` organizations need no role.
+* To verify a skill from your own organization, the `groups.list` and `account_associations.list` capabilities on that organization, such as with the built-in `owner`, `editor`, `viewer`, `limited_owner`, or `console_viewer` role. For details, refer to the [capabilities reference](/platform/administration/iam-organizations/roles-role-bindings/capabilities-reference/). Skills in the `public` and `chainguard` organizations need no role.
 * To verify with Cosign instead of `chainctl`, [Cosign](/open-source/sigstore/cosign/how-to-install-cosign/) **v3.1.1** or later. Earlier versions can't verify the transparency log entries Chainguard uses to sign skills.
 
 ## Verify a skill with `chainctl`
@@ -76,7 +76,7 @@ A skill is `verified` only when a Sigstore bundle attached to its digest passes 
 * The bundle has a verified transparency log entry and a verified timestamp.
 * The bundle signs the exact digest that `verify` checks.
 
-`chainctl` has the signing identities of the `public` and `chainguard` organizations built in. For any other organization, it looks up the organization's SKILLS identity with your credentials, which is why you need the `groups.list` capability on that organization.
+`chainctl` has the signing identities of the `public` and `chainguard` organizations built in. For any other organization, `chainctl` uses your credentials to find the organization by name. It reads the organization's SKILLS identity from its account associations. These lookups require the `groups.list` and `account_associations.list` capabilities on that organization.
 
 ### Results and exit codes
 
@@ -149,7 +149,7 @@ The command prints the UIDP of your organization's SKILLS identity. For the `cha
 720909c9f5279097d847ad02a2f24ba8f59de36a/c09dd88a8a73ea84
 ```
 
-Prefix the UIDP with `https://issuer.enforce.dev/` to get the certificate identity. Reading account associations needs the `account_associations.list` capability on the organization.
+Prefix the UIDP with `https://issuer.enforce.dev/` to get the certificate identity. Reading account associations needs the `groups.list` and `account_associations.list` capabilities on the organization.
 
 ## Verify a skill with Cosign
 
