@@ -4,7 +4,7 @@ linktitle: "chainctl develop reference"
 description: "Reference for the chainctl develop commands that open and manage Chainguard Workspaces sessions, with their flags, output formats, exit codes, and the roles they need."
 type: "article"
 date: 2026-10-12T00:00:00+00:00
-lastmod: 2026-11-12T13:41:48+00:00
+lastmod: 2026-12-01T15:50:41+00:00
 draft: false
 tags: ["Chainguard Workspaces", "chainctl", "Reference"]
 images: []
@@ -36,6 +36,7 @@ The generated [`chainctl develop` reference](/platform/chainctl/chainctl-docs/ch
 | [`chainctl develop policy`](#chainctl-develop-policy) | Shows or changes your organization's GitHub policy for sessions. |
 | [`chainctl develop init`](#chainctl-develop-init) | Signs you up and turns on Chainguard Checks and Chainguard Workspaces. |
 | [`chainctl develop accept-terms`](#chainctl-develop-accept-terms) | Accepts the terms that Chainguard Workspaces is offered under. |
+| [`chainctl develop doctor`](#chainctl-develop-doctor) | Checks what your first session needs. |
 
 ## Flags for every command
 
@@ -314,6 +315,29 @@ chainctl develop accept-terms
 
 If you accept only the Workspaces terms and your GitHub account isn't linked to the organization yet, link it as described in [Getting started with Guardener](/chainguard/guardener/github/getting-started/#step-2-link-your-chainguard-organization-to-github), which uses the same Chainguard App.
 
+## chainctl develop doctor {#chainctl-develop-doctor}
+
+Checks, for the organization and the checkout in the working directory, what a session needs, and prints the command that fixes each missing item. The command only reads: it changes nothing and opens no browser. It needs `chainctl` 0.2.418 or later.
+
+```
+chainctl develop doctor [--parent [[ORGANIZATION]]] [-o json]
+```
+
+Each check reports `ok`, `missing`, or `unknown`:
+
+| Check | What it checks | Required |
+| ----- | -------------- | -------- |
+| `workspaces` | Chainguard Workspaces is turned on for the organization. | Yes |
+| `terms` | The organization accepted the terms that Chainguard Workspaces is offered under. `unknown` until Workspaces is turned on. | Yes |
+| `github-login` | You connected your GitHub account with `chainctl develop github login`, and the organization's policy lets sessions use it. | No |
+| `github-app` | The [Chainguard Develop app](/chainguard/workspaces/github-as-you/#install-the-chainguard-develop-app) is installed on the GitHub accounts that the checkout's repositories need. `unknown` until you connect your GitHub account. Appears only in a checkout with a GitHub remote. | Yes |
+| `claude` | Which Claude credential a new session uses: your laptop's login, a login that Chainguard holds, or Vertex AI. | No |
+| `gcp` | You logged in to Google Cloud for `--with gcp`. | No |
+| `environment` | Which file the checkout's environment comes from. Without one, sessions use the default environment. Appears only in a Git checkout. | Only when the file can't be read |
+| `sessions` | How many sessions you have running. | No |
+
+The command exits with status `1` when a required check is `missing`, and `0` otherwise. For how to use the command before your first session, refer to [Step 1: Sign up](/chainguard/workspaces/getting-started/#step-1-sign-up).
+
 ## Output formats
 
 Each command accepts only the following output formats:
@@ -331,6 +355,7 @@ Each command accepts only the following output formats:
 | `claude login` | `json` | The login, in the same form as `claude status`. |
 | `claude status` | `table` (default), `json` | `supported`, `enrolled`, `email`, `organization`, `organization_uuid`, `valid`, and `expires`. |
 | `policy describe`, `policy set` | `table` (default), `json` | The policy. |
+| `doctor` | `table` (default), `json` | `group`; `checks`, with each check's `name`, `status`, `required`, `detail`, and `fix`; and `ok`, which is `false` when a required check is missing. |
 
 A session in JSON output includes its `name`, such as `app/quiet-harbor`; its `label`, the name with the repository's GitHub owner in front; its `id` and `short_id`; its `state`, `repository`, `branch`, `head`, and `directory`; how it keeps running after you detach, in `idle` (`auto_hold` or `keep_running`), `keep_running_until`, `held_until`, and `last_busy`; and timestamps such as `create_time` and `expire_time`. Fields without a value are left out.
 
@@ -355,6 +380,7 @@ A detached session that Chainguard keeps running because it's busy can be `attac
 | ------- | --------- |
 | `chainctl develop` | When you exit the session's shell, such as with `exit`, the shell's exit status. Otherwise, `0` when you detach and `1` when the command fails. |
 | `chainctl develop check` | `0` when every check passes, and `1` when a check fails or the checks can't run. |
+| `chainctl develop doctor` | `0` when every required check passes, and `1` when a required check is missing or the command fails. |
 | `chainctl develop exec` | The command's exit code. `124` when `--timeout` stopped the command, and `255` when `chainctl` can't tell how the command ended, such as when it can't reach the session. |
 | Every other command | `0` when the command succeeds, and `1` when it fails. |
 

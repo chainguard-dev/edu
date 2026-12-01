@@ -4,7 +4,7 @@ linktitle: "Getting started"
 description: "Sign up for Chainguard Workspaces, open your first development session, and learn how to detach from it and return."
 type: "article"
 date: 2026-10-08T00:00:00+00:00
-lastmod: 2026-11-05T15:56:15+00:00
+lastmod: 2026-12-01T15:50:41+00:00
 draft: false
 tags: ["Chainguard Workspaces", "Getting Started", "Procedural"]
 images: []
@@ -40,6 +40,16 @@ You need `chainctl` 0.2.386 or later and a local clone of a GitHub repository. T
 
     If the app isn't on that account yet, `chainctl develop init` offers to open its installation page, and finishes linking the account after you install it. You can also [install the app](https://github.com/apps/chainguard/installations/new) before you sign up.
 
+1. **Check your setup**
+
+    In your repository's directory, run:
+
+    ```shell
+    chainctl develop doctor
+    ```
+
+    The command lists what a session needs and marks each item `ok`, `missing`, or `unknown`, with the command that fixes a missing one. It needs `chainctl` 0.2.418 or later. For what each check means, refer to [Step 1](#step-1-sign-up).
+
 1. **Open a session**
 
     In your repository's directory, run:
@@ -63,6 +73,20 @@ The following steps open a session one step at a time and explain what `chainctl
 <span id="step-1-install-or-update-chainctl"></span><span id="step-2-install-the-chainguard-app"></span><span id="step-3-sign-up-and-turn-on-checks-and-workspaces"></span>
 
 Sign up as described in [Set up Chainguard Checks and Chainguard Workspaces](/get-started/checks-and-workspaces/set-up/). You install or update `chainctl`, install the Chainguard App on the account that owns your repository, and run `chainctl develop init`, which turns on Chainguard Workspaces and Chainguard Checks together. You also need a local clone of a repository on github.com that you can push to. Claude Code is the only coding agent that sessions supply a credential for, and you can install others yourself. Optionally, install and log in to [Claude Code](https://code.claude.com/docs/en/overview) on your laptop, so you can use it in the session. Alternatively, run `chainctl develop claude login` to let Chainguard hold a Claude login for your sessions, so that Claude Code keeps working while you're detached, as described in [Let Chainguard hold your Claude login](/chainguard/workspaces/coding-agents/#let-chainguard-hold-your-claude-login).
+
+Before you open a session, check that you have everything it needs. In your repository's directory, run the following command, which needs `chainctl` 0.2.418 or later:
+
+```shell
+chainctl develop doctor
+```
+
+The command only reads: it changes nothing and opens no browser. It prints one row for each check, with its status (`ok`, `missing`, or `unknown`), the details, and the command that fixes a missing item. The following checks are required:
+
+- `workspaces`: Chainguard Workspaces is turned on for your organization.
+- `terms`: your organization accepted the terms that Chainguard Workspaces is offered under.
+- `github-app`: the [Chainguard Develop app](/chainguard/workspaces/github-as-you/#install-the-chainguard-develop-app) is installed on the GitHub accounts that your checkout's repositories need. Until you connect your GitHub account with `chainctl develop github login`, this check shows `unknown`.
+
+The other checks show what a session can use, for example which Claude credential it gets (`claude`) and which file its environment comes from (`environment`). The `environment` check is required only when `chainctl` can't read your checkout's environment file. The command exits with status `1` when a required check is missing, and `0` otherwise. For every check, refer to [`chainctl develop doctor`](/chainguard/workspaces/chainctl-develop-reference/#chainctl-develop-doctor).
 
 ### Step 2: Open a session
 
