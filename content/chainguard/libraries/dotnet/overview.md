@@ -4,7 +4,7 @@ linktitle: ".NET overview"
 description: "Learn about Chainguard Libraries for .NET, providing enhanced security for NuGet dependencies"
 type: "article"
 date: 2026-09-23T00:00:00+00:00
-lastmod: 2026-11-19T15:43:10+00:00
+lastmod: 2026-12-01T00:00:00+00:00
 draft: false
 tags: ["Chainguard Libraries", ".NET", "NuGet"]
 menu:
@@ -23,6 +23,8 @@ In combination with third-party software repository managers, you can use Chaing
 ## Runtime requirements
 
 The runtime requirements for .NET artifacts available from Chainguard Libraries for .NET are identical to the requirements of the original upstream project.
+
+Chainguard Libraries for .NET supports .NET and .NET Core, with .NET 5 and later as the target. .NET Framework is not supported. A .NET Framework application can still pick up assemblies that Chainguard built, and some of them fail to load there. Refer to [Strong-named assemblies on .NET Framework](/chainguard/libraries/dotnet/net-framework-strong-names/) for the affected cases and how to get those packages from upstream.
 
 ## Technical details
 
