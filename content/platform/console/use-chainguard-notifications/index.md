@@ -31,9 +31,9 @@ Notifications cover a small set of topics, such as breaking changes, incidents, 
 
 The in-app notifications are set up automatically and currently have no configuration options.
 
-Only users with the *owner* role for your organization can manage notification settings. If you don't have that role, **Activity Center** doesn't appear in the **Settings** menu, and you can't open the **Settings > Activity Center** page. These settings apply to everyone in your organization, not only to the owner who changes them.
+Only users with the `owner` role for your organization can manage notification settings. If you don't have that role, **Activity Center** doesn't appear in the **Settings** menu, and you can't open the **Settings > Activity Center** page. These settings apply to everyone in your organization, not only to the owner who changes them.
 
-Everyone who signs in to your organization in the Console receives notifications, and users can't change their own notification settings. An owner can limit each email notification category to owners only.
+Everyone who logs in to your organization in the Console receives notifications, and users can't change their own notification settings. An owner can limit each email notification category to owners only.
 
 Slack requires you to establish the connection between our Chainguard Notifications Slack app and your company Slack workspace by completing the Slack OAuth flow that initiates when you connect Slack the first time.
 
