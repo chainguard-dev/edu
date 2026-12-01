@@ -4,7 +4,7 @@ linktitle: "Getting started"
 description: "Sign up for Chainguard Workspaces, open your first development session, and learn how to detach from it and return."
 type: "article"
 date: 2026-10-08T00:00:00+00:00
-lastmod: 2026-12-01T15:48:28+00:00
+lastmod: 2026-12-01T15:50:41+00:00
 draft: false
 tags: ["Chainguard Workspaces", "Getting Started", "Procedural"]
 images: []
@@ -80,13 +80,13 @@ Before you open a session, check that you have everything it needs. In your repo
 chainctl develop doctor
 ```
 
-The command only reads: it changes nothing and opens no browser. It prints one row for each check, with its status (`ok`, `missing`, or `unknown`), the details, and the command that fixes a missing item. A session can't open until the following checks pass:
+The command only reads: it changes nothing and opens no browser. It prints one row for each check, with its status (`ok`, `missing`, or `unknown`), the details, and the command that fixes a missing item. The following checks are required:
 
 - `workspaces`: Chainguard Workspaces is turned on for your organization.
 - `terms`: your organization accepted the terms that Chainguard Workspaces is offered under.
-- `github-app`: the Chainguard App is installed on the GitHub accounts that own your checkout's repositories. `chainctl` reads where the app is installed through your connected GitHub account, so until you run `chainctl develop github login`, this check shows `unknown`.
+- `github-app`: the [Chainguard Develop app](/chainguard/workspaces/github-as-you/#install-the-chainguard-develop-app) is installed on the GitHub accounts that your checkout's repositories need. Until you connect your GitHub account with `chainctl develop github login`, this check shows `unknown`.
 
-The other checks show what a session can use, for example which Claude credential it gets (`claude`) and which file its environment comes from (`environment`). A `missing` status for one of them doesn't stop a session from opening, unless the environment file can't be read. The command exits with status `1` when a check that a session needs is missing, and `0` otherwise. For every check, refer to [`chainctl develop doctor`](/chainguard/workspaces/chainctl-develop-reference/#chainctl-develop-doctor).
+The other checks show what a session can use, for example which Claude credential it gets (`claude`) and which file its environment comes from (`environment`). The `environment` check is required only when `chainctl` can't read your checkout's environment file. The command exits with status `1` when a required check is missing, and `0` otherwise. For every check, refer to [`chainctl develop doctor`](/chainguard/workspaces/chainctl-develop-reference/#chainctl-develop-doctor).
 
 ### Step 2: Open a session
 

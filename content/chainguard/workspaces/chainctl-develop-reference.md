@@ -4,7 +4,7 @@ linktitle: "chainctl develop reference"
 description: "Reference for the chainctl develop commands that open and manage Chainguard Workspaces sessions, with their flags, output formats, exit codes, and the roles they need."
 type: "article"
 date: 2026-10-12T00:00:00+00:00
-lastmod: 2026-12-01T15:48:28+00:00
+lastmod: 2026-12-01T15:50:41+00:00
 draft: false
 tags: ["Chainguard Workspaces", "chainctl", "Reference"]
 images: []
@@ -330,7 +330,7 @@ Each check reports `ok`, `missing`, or `unknown`:
 | `workspaces` | Chainguard Workspaces is turned on for the organization. | Yes |
 | `terms` | The organization accepted the terms that Chainguard Workspaces is offered under. `unknown` until Workspaces is turned on. | Yes |
 | `github-login` | You connected your GitHub account with `chainctl develop github login`, and the organization's policy lets sessions use it. | No |
-| `github-app` | The Chainguard App is installed on the GitHub accounts that the checkout's repositories need. `unknown` until you connect your GitHub account. Appears only in a checkout with a GitHub remote. | Yes |
+| `github-app` | The [Chainguard Develop app](/chainguard/workspaces/github-as-you/#install-the-chainguard-develop-app) is installed on the GitHub accounts that the checkout's repositories need. `unknown` until you connect your GitHub account. Appears only in a checkout with a GitHub remote. | Yes |
 | `claude` | Which Claude credential a new session uses: your laptop's login, a login that Chainguard holds, or Vertex AI. | No |
 | `gcp` | You logged in to Google Cloud for `--with gcp`. | No |
 | `environment` | Which file the checkout's environment comes from. Without one, sessions use the default environment. Appears only in a Git checkout. | Only when the file can't be read |
