@@ -1,7 +1,7 @@
 ---
 title: "Upgrade to Chainguard Team"
 date: 2026-11-03T16:40:38+00:00
-lastmod: 2026-11-17T16:12:22+00:00
+lastmod: 2026-11-30T15:28:58+00:00
 linktitle: "Upgrade to Team"
 description: "Move a Chainguard Starter organization to the paid Chainguard Team plan with chainctl, pay by card, and manage or cancel the plan"
 type: "article"
@@ -19,7 +19,7 @@ You need the following:
 
 * A Chainguard Starter organization. To create one, refer to [Sign up for Chainguard Starter](/get-started/self-serve/sign-up-starter/).
 * The `limited_owner` or `owner` role in that organization. The person who created a Starter organization has the `limited_owner` role.
-* `chainctl` 0.2.394 or later. To update it, run `sudo chainctl update`, or `brew upgrade chainctl` if you installed it with Homebrew.
+* `chainctl` 0.2.410 or later. To update it, run `sudo chainctl update`, or `brew upgrade chainctl` if you installed it with Homebrew.
 * A credit or debit card and its billing address.
 
 ## Upgrade your organization
@@ -32,10 +32,12 @@ To upgrade to Team, complete the following steps:
     chainctl plans update --plan team
     ```
 
+    `chainctl` prints Team's terms and asks whether you accept them. If you don't, it exits without buying anything. To accept the terms without the prompt, such as in a script, add `--yes`.
+
     If you belong to more than one organization, add `--parent` with the name of the organization to upgrade.
 
 1. In the checkout page that opens in your browser, enter your card and billing address, select the checkbox to accept the terms, then save your card. If the page shows **I'm purchasing as a business**, which depends on your billing country, you can select it and enter a business tax ID, such as a VAT number. Saving the card doesn't charge it.
-1. Wait for the first payment. Chainguard charges the card for the first month, and your organization moves to Team once the charge succeeds. That usually takes a few minutes.
+1. Wait for the first payment. Chainguard charges the card for the first month, and your organization moves to Team once the charge succeeds. That usually happens within a minute but can take up to an hour. While you wait, `chainctl` checks for the upgrade, then refreshes your credentials so they carry the `owner` role that the upgrade gives you. When it's done, it prints `The organization is on Team, and your local token carries its owner role.`
 1. Confirm the upgrade:
 
     ```shell
@@ -44,7 +46,7 @@ To upgrade to Team, complete the following steps:
 
     The output names the Team plan. Until the payment succeeds, it still reads Starter.
 
-1. Sign in again, so your credentials carry the `owner` role that the upgrade gives you:
+1. If `chainctl` stopped waiting before your credentials carried the `owner` role, sign in again once the organization is on Team. `chainctl` stops waiting after 15 minutes, or at once if you passed `--no-wait` or `--output json`. Until you sign in again, commands that need the `owner` role are refused:
 
     ```shell
     chainctl auth login
