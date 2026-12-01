@@ -3,7 +3,7 @@
   "description": "Chainguard Docs",
   "version": "0.4.3",
   "engines": {
-    "node": ">=22"
+    "node": "24.x"
   },
   "browserslist": [
     "defaults"
