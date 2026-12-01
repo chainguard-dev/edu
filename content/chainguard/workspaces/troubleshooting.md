@@ -4,7 +4,7 @@ linktitle: "Troubleshooting"
 description: "Fix common problems with Chainguard Workspaces, including sign-up failures, permission errors, sessions that won't open, Claude Code errors, failed pushes, and usage limits."
 type: "article"
 date: 2026-10-08T00:00:00+00:00
-lastmod: 2026-11-10T18:15:59+00:00
+lastmod: 2026-12-01T15:48:28+00:00
 draft: false
 tags: ["Chainguard Workspaces", "Troubleshooting"]
 images: []
@@ -16,7 +16,7 @@ toc: true
 weight: 70
 ---
 
-This page describes common problems with Chainguard Workspaces sessions and how to fix them. If your problem isn't listed here, ask in the #workspaces-questions channel in the [Chainguard community Slack](https://join.slack.com/t/chainguardcommunity/shared_invite/zt-3nttdr807-V9BJHayWvsB0KbHsfZO5Rw).
+This page describes common problems with Chainguard Workspaces sessions and how to fix them. If a session won't open, run `chainctl develop doctor` in your repository's directory first. It checks what a session needs and prints the command that fixes each missing item, as described in [`chainctl develop doctor`](/chainguard/workspaces/chainctl-develop-reference/#chainctl-develop-doctor). If your problem isn't listed here, ask in the #workspaces-questions channel in the [Chainguard community Slack](https://join.slack.com/t/chainguardcommunity/shared_invite/zt-3nttdr807-V9BJHayWvsB0KbHsfZO5Rw).
 
 ## chainctl doesn't list the develop command {#chainctl-doesnt-list-the-develop-command}
 
@@ -98,10 +98,14 @@ From a subdirectory of a linked worktree or submodule, `chainctl` syncs only tha
 
 ## You reached the session limit {#you-reached-the-session-limit}
 
-With the free monthly allowance, each user can have one session at a time, including a parked one, and the organization can have three. A parked session counts toward both limits until you delete it or it expires. At a limit, `chainctl develop` fails with a `ResourceExhausted` error:
+With the free monthly allowance, and on the Team plan, each user can have one session at a time, including a parked one, and the organization can have three. A service account counts as one user, so scripts and agents that run under the same service account share its one session. A parked session counts toward both limits until you delete it or it expires. At a limit, `chainctl develop` fails with a `ResourceExhausted` error that names the limit, its value, and how many sessions are active:
 
-- If the error says `you are at your limit of 1 active sessions in this organization`, delete a session you no longer need with `chainctl develop delete`, or return to the one you have.
-- If the error says `this organization is at its active-session capacity (3)`, other users hold the organization's sessions. Only the user who created a session can delete it with `chainctl develop delete`, so ask your teammates to delete the sessions they no longer need. If you have the `owner` role, `chainctl develop list --all` shows every user's sessions with an `OWNER` column. In a Starter organization, no one can list other users' sessions, as described in [Roles](/chainguard/workspaces/chainctl-develop-reference/#roles).
+- If the error starts with `per-user session limit reached`, return to the session you have, or delete one you no longer need with `chainctl develop delete`.
+- If the error starts with `organization session limit reached`, other users hold the organization's sessions. Only the user who created a session can delete it with `chainctl develop delete`, so ask your teammates to delete the sessions they no longer need. If you have the `owner` role, `chainctl develop list --all` shows every user's sessions with an `OWNER` column. In a Starter organization, no one can list other users' sessions, as described in [Roles](/chainguard/workspaces/chainctl-develop-reference/#roles).
+
+A deleted session counts toward the limits until Chainguard finishes removing it, so a new session might not open right away. In a Starter or Team organization, `chainctl plans quotas list --product workspaces` shows the organization's Workspaces limits and usage, as described in [Check your usage](/get-started/self-serve/usage-and-billing/#check-your-usage).
+
+The Team plan has the same session limits as the free monthly allowance, so upgrading doesn't raise them. To raise them, [contact Chainguard](https://www.chainguard.dev/contact?utm=docs).
 
 ## A session fails to start because of a package {#a-session-fails-to-start-because-of-a-package}
 
