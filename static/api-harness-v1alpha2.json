@@ -20,6 +20,16 @@
         },
         "type": "object"
       },
+      "chainguard.platform.harness.v1alpha2.GetReportRequest.Object": {
+        "default": "OBJECT_UNSPECIFIED",
+        "description": "Object is one sealed object of a hunt's report set.\n\n - OBJECT_UNSPECIFIED: Not set; reads the report.\n - OBJECT_REPORT: The report the hunt's pipeline wrote.\n - OBJECT_REGISTER: The findings register a Chainguard operator wrote for the hunt.",
+        "enum": [
+          "OBJECT_UNSPECIFIED",
+          "OBJECT_REPORT",
+          "OBJECT_REGISTER"
+        ],
+        "type": "string"
+      },
       "chainguard.platform.harness.v1alpha2.ListUploadsResponse": {
         "description": "ListUploadsResponse is one page of uploads.",
         "properties": {
@@ -32,6 +42,29 @@
           },
           "nextPageToken": {
             "description": "next_page_token is the token for the next page, empty when there are no\nmore.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "chainguard.platform.harness.v1alpha2.ObjectInfo": {
+        "description": "ObjectInfo describes one released object of a hunt's report set.",
+        "properties": {
+          "object": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/chainguard.platform.harness.v1alpha2.GetReportRequest.Object"
+              }
+            ],
+            "description": "object is which object of the set this is; never OBJECT_UNSPECIFIED."
+          },
+          "sha256": {
+            "description": "sha256 is the lowercase hex SHA-256 of the whole sealed object.",
+            "type": "string"
+          },
+          "size": {
+            "description": "size is the sealed object's total size in bytes.",
+            "format": "int64",
             "type": "string"
           }
         },
@@ -50,6 +83,47 @@
           },
           "pem": {
             "description": "pem is the PEM-encoded SubjectPublicKeyInfo of the org's RSA-OAEP-3072\nharness key. Wrap the fresh per-upload AES-256 key under it and carry the\nwrapped key in the envelope alongside the ciphertext.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "chainguard.platform.harness.v1alpha2.Report": {
+        "description": "Report is one part of one sealed object of a hunt's report set.",
+        "properties": {
+          "customerKeySha256": {
+            "description": "customer_key_sha256 is the lowercase hex SHA-256 of the DER\nSubjectPublicKeyInfo of the customer key the report key was wrapped to.\nUse it to find the matching private key.",
+            "type": "string"
+          },
+          "customerWrappedReportDek": {
+            "description": "customer_wrapped_report_dek is the hunt's report key, wrapped to the\ncustomer's report public key. It opens every object of the report set. It\nis set only on the report's call at offset 0 (object unset or\nOBJECT_REPORT), so a full fetch of the set unwraps the key once.",
+            "format": "byte",
+            "type": "string"
+          },
+          "data": {
+            "description": "data is the sealed object's bytes from offset, at most 8 MiB per call. A\nReport can be larger than a gRPC client's default receive limit (4 MiB in\ngRPC-Go), so a gRPC caller raises it to at least 9 MiB, for example with\ngrpc.MaxCallRecvMsgSize.",
+            "format": "byte",
+            "type": "string"
+          },
+          "objects": {
+            "description": "objects lists every released object of the report set, so the caller\nknows whether there is a register to fetch. It is set only on the report's\ncall at offset 0 (object unset or OBJECT_REPORT).",
+            "items": {
+              "$ref": "#/components/schemas/chainguard.platform.harness.v1alpha2.ObjectInfo"
+            },
+            "type": "array"
+          },
+          "offset": {
+            "description": "offset is where data starts in the sealed object.",
+            "format": "int64",
+            "type": "string"
+          },
+          "sha256": {
+            "description": "sha256 is the lowercase hex SHA-256 of the whole sealed object, the digest\nthe reviewer released. Check the reassembled bytes against it.",
+            "type": "string"
+          },
+          "size": {
+            "description": "size is the selected sealed object's total size in bytes.",
+            "format": "int64",
             "type": "string"
           }
         },
@@ -314,6 +388,82 @@
         "summary": "Get Org Public Key",
         "tags": [
           "Uploads"
+        ]
+      }
+    },
+    "/harness/v1alpha2/reports/{id}": {
+      "get": {
+        "description": "GetReport returns one part of one sealed object of a hunt's report set.\nA caller reads an object by calling again at offset + len(data) until it\nhas size bytes, then checks them against sha256.",
+        "operationId": "Reports_GetReport",
+        "parameters": [
+          {
+            "description": "id is the hunt's UIDP.",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "pattern": ".+",
+              "type": "string"
+            }
+          },
+          {
+            "description": "parent_id is the UIDP of the organization or folder the caller reads as;\nit is the IAM scope, and id must fall within its subtree.",
+            "in": "query",
+            "name": "parentId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "offset is the byte offset into the selected object to read from; 0 for\nthe first call.",
+            "in": "query",
+            "name": "offset",
+            "schema": {
+              "format": "int64",
+              "type": "string"
+            }
+          },
+          {
+            "description": "object selects which sealed object of the report set to read. Unset reads\nthe report.\n\n - OBJECT_UNSPECIFIED: Not set; reads the report.\n - OBJECT_REPORT: The report the hunt's pipeline wrote.\n - OBJECT_REGISTER: The findings register a Chainguard operator wrote for the hunt.",
+            "in": "query",
+            "name": "object",
+            "schema": {
+              "default": "OBJECT_UNSPECIFIED",
+              "enum": [
+                "OBJECT_UNSPECIFIED",
+                "OBJECT_REPORT",
+                "OBJECT_REGISTER"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/chainguard.platform.harness.v1alpha2.Report"
+                }
+              }
+            },
+            "description": "A successful response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/google.rpc.Status"
+                }
+              }
+            },
+            "description": "An unexpected error response."
+          }
+        },
+        "summary": "Get Report",
+        "tags": [
+          "Reports"
         ]
       }
     },
@@ -618,6 +768,10 @@
     {
       "description": "Uploads is the customer-facing intake for `chainctl harness upload`: a\ncustomer submits one repository's source as a sealed bundle, and an operator\nlater starts a hunt over one or more of those uploads. Uploading starts\nnothing, and each hunt expects fresh uploads.\n\nSource bytes never travel on this API. CreateUpload records the upload and\nhands back a short-lived signed URL for one object; the client seals the\nbundle under the organization's harness key (GetOrgPublicKey) and uploads the\nciphertext directly to storage, then calls CompleteUpload. The server never\nholds plaintext and never holds the key that opens it.",
       "name": "Uploads"
+    },
+    {
+      "description": "Reports is how a customer fetches a hunt's released report set: the report\nthe pipeline wrote and the findings register an operator wrote for it.\n\nEvery object comes back sealed under the hunt's report key, and that key\ncomes back wrapped to the customer's report public key. Chainguard does not\nhold the matching private key, and the server proxies the ciphertext without\nopening it. Chainguard keeps its own wrapped copy of the report key: a\nChainguard reviewer reads each report set under audited access, and only a\nset the reviewer has released is served.",
+      "name": "Reports"
     }
   ]
 }

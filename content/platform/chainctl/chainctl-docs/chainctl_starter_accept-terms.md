@@ -1,5 +1,5 @@
 ---
-date: 2026-11-27T13:55:02Z
+date: 2026-11-30T10:43:47Z
 title: "chainctl starter accept-terms"
 slug: chainctl_starter_accept-terms
 url: /platform/chainctl/chainctl-docs/chainctl_starter_accept-terms/
