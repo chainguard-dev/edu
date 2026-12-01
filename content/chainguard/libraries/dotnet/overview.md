@@ -24,7 +24,9 @@ In combination with third-party software repository managers, you can use Chaing
 
 The runtime requirements for .NET artifacts available from Chainguard Libraries for .NET are identical to the requirements of the original upstream project.
 
-Chainguard Libraries for .NET supports .NET and .NET Core, with .NET 5 and later as the target. .NET Framework is not supported. A .NET Framework application can still pick up assemblies that Chainguard built, and some of them fail to load there. Refer to [Strong-named assemblies on .NET Framework](/chainguard/libraries/dotnet/net-framework-strong-names/) for the affected cases and how to get those packages from upstream.
+Chainguard Libraries for .NET supports .NET 5 and higher. .NET Framework is not supported. Some Chainguard builds are public-signed, and they fail to load wherever .NET Framework validates strong-name signatures. For example, classic ASP.NET shadow copying, the Global Assembly Cache, NGen, and partial trust all validate them, and loading fails with `FileLoadException` (`0x80131045` or `0x8013141A`).
+
+Learn about Chainguard's library version support in the [Libraries overview](/chainguard/libraries/introduction/overview/#library-version-support).
 
 ## Technical details
 
