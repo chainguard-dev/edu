@@ -4,7 +4,7 @@ linktitle: "Use Claude Code"
 description: "Run Claude Code in a Chainguard Workspaces session with your own Claude credential, keep it working while you're away, and run several agents in parallel."
 type: "article"
 date: 2026-10-08T00:00:00+00:00
-lastmod: 2026-11-12T15:31:43+00:00
+lastmod: 2026-12-01T15:54:49+00:00
 draft: false
 tags: ["Chainguard Workspaces", "AI", "Procedural"]
 images: []
@@ -119,7 +119,7 @@ Follow these rules when the `run-ci` command exists, which means you're working 
 - Before you push, run `run-ci`. It checks the working tree in `/work` and exits with `0` when every check passes, `1` when a check fails, and `2` when the checks couldn't run. It skips checks that only a pull request can run, so list any skipped checks when you report the result.
 - Put large files, such as build output or virtual environments, under `/var/tmp` or `/work`. The `/tmp` directory is held in memory.
 - Don't run `chainctl auth login`. `chainctl` already acts as the user in the session.
-- Don't ask for credentials that the session doesn't supply, such as AWS keys or a private registry token. Tell the user what you need, so they can do that work on their laptop.
+- Don't ask for credentials that the session doesn't supply, such as a private registry token. Tell the user what you need, so they can do that work on their laptop.
 - After you push, wait for the pull request's checks with `chainctl checks status OWNER/REPO#NUMBER --watch --parent $ORGANIZATION`.
 - If a check fails, run `chainctl checks failures OWNER/REPO#NUMBER --parent $ORGANIZATION` to see why. For more of a check's log, run `chainctl checks logs OWNER/REPO#NUMBER --check CHECK --errors --parent $ORGANIZATION`. Fix the change and push again.
 ```
@@ -152,9 +152,9 @@ claude --dangerously-skip-permissions
 
 Before you let an agent work unattended, consider what the session can still reach. By default, it can reach the open internet and push to its own repository. It can also push to the repositories of your checkout's other github.com remotes, such as `upstream`, where the Chainguard App is installed, as described in [What a session can reach by default](/chainguard/workspaces/credentials/#what-a-session-can-reach-by-default). To narrow its internet access, give the session an `egress` list, as described in [Network access](/chainguard/workspaces/session-environment/#network-access). To keep it from pushing to one of those repositories, revoke the push, as described in [Review and revoke a session's credentials](/chainguard/workspaces/credentials/#review-and-revoke-a-sessions-credentials). Requests beyond the session's defaults still need your approval on your terminal.
 
-If you connected your GitHub account before you created the session, and your organization allows it, the session acts on GitHub as you, without asking you first. It can push, approve other people's pull requests, and merge as you, and neither an `egress` list nor `chainctl develop creds` limits it. Before you let an agent work unattended in such a session, protect your branches, as described in [Protect your branches](/chainguard/workspaces/github-as-you/#protect-your-branches).
+If you connected your GitHub account, and your organization allows it, the session acts on GitHub as you, without asking you first. It can push, approve other people's pull requests, and merge as you, and neither an `egress` list nor `chainctl develop creds` limits it. Before you let an agent work unattended in such a session, protect your branches, as described in [Protect your branches](/chainguard/workspaces/github-as-you/#protect-your-branches).
 
-A session has no credentials for services such as AWS, Azure, or a private package registry. Don't paste one into the session for the agent to use: any agent or command in the session can read it, and it stays in the session's snapshot when the session parks. Do that work on your laptop instead, as described in [Credentials a session can't supply](/chainguard/workspaces/credentials/#credentials-a-session-cant-supply).
+A session has no credentials for services such as a private package registry, and it reaches AWS and Azure only if you turn them on with `--with aws` or `--with azure`. Your Chainguard identity in the session also carries every capability you hold in the session's organization, including write capabilities, so an agent can change anything there that you can. To keep an unattended agent away from your Chainguard organization, run `chainctl develop creds` with `--source chainguard=off`. Don't paste a credential into the session for the agent to use: any agent or command in the session can read it, and it stays in the session's snapshot when the session parks. Do that work on your laptop instead, as described in [Credentials a session can't supply](/chainguard/workspaces/credentials/#credentials-a-session-cant-supply).
 
 ## Keep Claude Code working while you're away {#keep-claude-code-working-while-youre-away}
 

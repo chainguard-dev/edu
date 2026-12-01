@@ -4,7 +4,7 @@ linktitle: "Act on GitHub as you"
 description: "Connect your GitHub account so that the Chainguard Workspaces sessions you create act on GitHub as you through the Chainguard Develop GitHub App, and learn how to limit what those sessions can do."
 type: "article"
 date: 2026-10-12T00:00:00+00:00
-lastmod: 2026-10-20T14:50:35+00:00
+lastmod: 2026-12-01T15:54:49+00:00
 draft: false
 tags: ["Chainguard Workspaces", "Security", "Procedural"]
 images: []
@@ -15,7 +15,7 @@ toc: true
 weight: 55
 ---
 
-By default, a Chainguard Workspaces session reaches GitHub through the Chainguard App with access to specific repositories, as described in [Manage session credentials](/chainguard/workspaces/credentials/). If you connect your GitHub account, the sessions you create afterward act on GitHub as you instead, unless your organization's `user_github` policy bans it. They act through the Chainguard Develop GitHub App (`chainguard-develop`), which is separate from the Chainguard App that runs Chainguard Checks. A session that acts as you can do the following:
+By default, a Chainguard Workspaces session reaches GitHub through the Chainguard App with access to specific repositories, as described in [Manage session credentials](/chainguard/workspaces/credentials/). If you connect your GitHub account, your sessions act on GitHub as you instead, including sessions you created earlier, unless your organization's `user_github` policy bans it. They act through the Chainguard Develop GitHub App (`chainguard-develop`), which is separate from the Chainguard App that runs Chainguard Checks. A session that acts as you can do the following:
 
 - Fetch and push with `git` for any repository you can access where the Chainguard Develop app is installed.
 - Use the `gh` CLI and the GitHub API, within the app's permissions and your own access.
@@ -24,7 +24,7 @@ This page explains how to connect your account, where to install the app, and ho
 
 ## Connect your GitHub account
 
-Your organization's policy allows this by default, so an organization owner doesn't need to turn anything on. To have the sessions you create act on GitHub as you, connect your GitHub account once. If a GitHub organization you work in requires SAML single sign-on, sign in to it in your browser first. `chainctl` opens your browser so you can authorize the connection:
+Your organization's policy allows this by default, so an organization owner doesn't need to turn anything on. To have your sessions act on GitHub as you, connect your GitHub account once. If a GitHub organization you work in requires SAML single sign-on, sign in to it in your browser first. `chainctl` opens your browser so you can authorize the connection:
 
 ```shell
 chainctl develop github login
@@ -32,9 +32,12 @@ chainctl develop github login
 
 `chainctl develop init` offers the same step when you sign up, as described in [Get started with Chainguard Workspaces](/chainguard/workspaces/getting-started/).
 
-The connection applies to the sessions you create in every organization that doesn't ban it, and renews itself until you disconnect it. No GitHub token is written to your laptop. If your organization allows it and you haven't connected an account, or your connection expired or was revoked, `chainctl develop` prints a one-line reminder when it creates a session, and creates the session anyway. To disconnect, run `chainctl develop github logout`.
+The connection applies to your sessions in every organization that doesn't ban it, and renews itself until you disconnect it. No GitHub token is written to your laptop. If your organization allows it and you haven't connected an account, or your connection expired or was revoked, `chainctl develop` prints a one-line reminder when it creates a session, and creates the session anyway. To disconnect, run `chainctl develop github logout`.
 
-Each session keeps the GitHub identity it was created with, so connecting your account doesn't change the sessions you already have. After you disconnect, a session that acts as you refuses `git` and `gh` requests until you connect again, and `chainctl` offers to connect your account when you attach to it.
+Chainguard decides which GitHub account serves each request when the session makes it, so connecting your account also changes the sessions you already have, from their next request. After you disconnect, it depends on when the session was created:
+
+- A session created while you were connected refuses `git` and `gh` requests until you connect again, and `chainctl` offers to connect your account when you attach to it.
+- A session created before you connected goes back to its `github` source.
 
 ## Install the Chainguard Develop app {#install-the-chainguard-develop-app}
 
@@ -77,7 +80,7 @@ For a session that acts as you, `chainctl` doesn't ask you to approve GitHub req
 - `chainctl develop creds --revoke github:...` and `--source github=...`
 - Your organization's `--org-github` and `--org-github-push-beyond-session` settings
 
-`chainctl develop creds` shows that the session acts as you on GitHub, and tells you when a change to its `github` credential has no effect. To keep a new session off your GitHub account, run `chainctl develop github logout` before you create the session, or have an organization owner ban sessions from acting as their owner.
+`chainctl develop creds` shows that the session acts as you on GitHub, and tells you when a change to its `github` credential has no effect. To keep a session off your GitHub account, have an organization owner ban sessions from acting as their owner. Running `chainctl develop github logout` before you create a session also works, but only until you connect your account again.
 
 ## Ban sessions from acting as their owner
 
@@ -87,4 +90,4 @@ To ban sessions in an organization from acting as their owner, run the following
 chainctl develop policy set --user-github=false
 ```
 
-New sessions in the organization then reach GitHub through their `github` source, as sessions do by default. Sessions that already act as their owner refuse GitHub requests while the ban is on. To lift the ban, set `--user-github=true`. Sessions created during the ban keep reaching GitHub through their `github` source after you lift it.
+New sessions in the organization then reach GitHub through their `github` source, as sessions do by default. Sessions that already act as their owner refuse GitHub requests while the ban is on. To lift the ban, set `--user-github=true`. Every session whose owner has a GitHub account connected then acts as its owner again from its next request, including sessions created during the ban.
