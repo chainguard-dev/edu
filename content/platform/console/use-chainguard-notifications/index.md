@@ -8,7 +8,7 @@ type: "article"
 description: "A primer on how to configure Chainguard Notifications"
 lead: "A primer on how to configure Chainguard Notifications in the Chainguard Console"
 date: 2025-07-11T08:49:31+00:00
-lastmod: 2026-11-17T12:10:54+00:00
+lastmod: 2026-12-01T14:49:57+00:00
 draft: false
 tags: ["Chainguard Containers"]
 images: []
@@ -30,6 +30,10 @@ These notifications are different from [Chainguard Events](/platform/administrat
 Notifications cover a small set of topics, such as breaking changes, incidents, and product announcements.
 
 The in-app notifications are set up automatically and currently have no configuration options.
+
+Only users with the `owner` role for your organization can manage notification settings. If you don't have that role, **Activity Center** doesn't appear in the **Settings** menu, and you can't open the **Settings > Activity Center** page. These settings apply to everyone in your organization, not only to the owner who changes them.
+
+Everyone who logs in to your organization in the Console receives notifications, and users can't change their own notification settings. An owner can limit each email notification category to owners only.
 
 Slack requires you to establish the connection between our Chainguard Notifications Slack app and your company Slack workspace by completing the Slack OAuth flow that initiates when you connect Slack the first time.
 
@@ -95,6 +99,7 @@ To perform this task, you must use a user account for the Chainguard Console tha
 
 1. Next to the **Email** section heading, click **Edit**.
   You can then change settings for what notification topics will be sent and to whom, either an individual or perhaps to an email alias for a group. To unsubscribe an address, remove it here.
+  To send a category only to owners, set its **Notify** option to **Owners only**. The default, **Organization**, sends it to everyone in your organization.
 
 1. When you are done, click **Save changes**.
 
