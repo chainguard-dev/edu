@@ -1,7 +1,7 @@
 ---
 title: "Upgrade to Chainguard Team"
 date: 2026-11-03T16:40:38+00:00
-lastmod: 2026-11-30T15:28:58+00:00
+lastmod: 2026-12-01T16:27:47+00:00
 linktitle: "Upgrade to Team"
 description: "Move a Chainguard Starter organization to the paid Chainguard Team plan with chainctl, pay by card, and manage or cancel the plan"
 type: "article"
@@ -66,7 +66,7 @@ Your organization keeps its name, members, and images, and gets the following:
 * **CVE-remediated Chainguard Libraries versions.**
 * **Ticket support** during business hours. Refer to [Get support](/get-started/get-support/).
 
-After the upgrade, `chainctl starter status` and `chainctl starter add-images` work as they did on Starter. They need `chainctl` 0.2.399 or later; earlier releases report that no Starter organization exists.
+After the upgrade, `chainctl starter status` and `chainctl starter add-images` work as they did on Starter.
 
 Team pull tokens are limited to 7 days, a limit Chainguard doesn't enforce yet. For CI pipelines, use a CI identity instead; refer to [Chainguard plans](/get-started/self-serve/plans/#plan-limits).
 
