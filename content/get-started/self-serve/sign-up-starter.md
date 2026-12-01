@@ -1,7 +1,7 @@
 ---
 title: "Sign up for Chainguard Starter"
 date: 2026-11-03T16:30:40+00:00
-lastmod: 2026-12-01T16:27:47+00:00
+lastmod: 2026-12-01T16:43:09+00:00
 linktitle: "Sign up for Starter"
 description: "Create a free Chainguard Starter organization with chainctl, add images, and join an existing Starter organization"
 type: "article"
@@ -35,7 +35,7 @@ To create a Starter organization, complete the following steps:
 1. Choose an identity provider from the menu. `chainctl` offers to save your choice for later `chainctl auth login` runs. `chainctl starter init` shows the menu each time unless you add `--social-login`.
 1. Sign in using the browser window that opens. You have 5 minutes to finish.
 1. Answer the questions about your name, company, job title, and whether you want updates from Chainguard. Before the questions, `chainctl` prints the terms and privacy notice that you agree to by continuing.
-1. If you signed in with a personal email address, enter a name for your organization. The name can't look like a domain name.
+1. If you signed in with a personal email address, enter a name for your organization. The name can contain letters, numbers, spaces, hyphens (`-`), and underscores (`_`), but not a dot, so it can't look like a domain name. `chainctl` saves the name in lowercase. To rename the organization later, run `chainctl iam organizations update [[ORGANIZATION_ID]] --name [[NEW_NAME]]`, replacing `[[ORGANIZATION_ID]]` with the organization's ID and `[[NEW_NAME]]` with a name that follows the same rules.
 
 `chainctl` creates your organization and prints its name and ID. Chainguard then sets up the organization's access to images, which usually takes a few minutes.
 
