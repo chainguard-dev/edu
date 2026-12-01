@@ -849,8 +849,7 @@ A successfully verified project produces output similar to the following:
 
 ```output
 Artifact: .venv/
-Verification Coverage: 55.56%
-Verified packages: 5 of 9
+Packages built by Chainguard: 5 of 9
 ...
   - flask
     Status: Verified as built from source
