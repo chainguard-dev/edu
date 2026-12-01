@@ -1,5 +1,5 @@
 ---
-date: 2026-11-27T13:55:02Z
+date: 2026-11-30T10:43:47Z
 title: "chainctl plans update"
 slug: chainctl_plans_update
 url: /platform/chainctl/chainctl-docs/chainctl_plans_update/

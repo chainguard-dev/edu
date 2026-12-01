@@ -1,5 +1,5 @@
 ---
-date: 2026-11-27T13:55:02Z
+date: 2026-11-30T10:43:47Z
 title: "chainctl libraries go upload"
 slug: chainctl_libraries_go_upload
 url: /platform/chainctl/chainctl-docs/chainctl_libraries_go_upload/
