@@ -1,5 +1,5 @@
 ---
-date: 2026-10-28T16:22:54Z
+date: 2026-11-30T10:43:47Z
 title: "chainctl develop"
 slug: chainctl_develop
 url: /platform/chainctl/chainctl-docs/chainctl_develop/
@@ -78,16 +78,18 @@ chainctl develop [DIR|REPO|SESSION] [flags]
 ### Options
 
 ```
-      --cache               Mount read-only build caches. --cache=true implies --new; defaults to $CHAINCTL_DEVELOP_CACHE for new sessions.
-      --check string        Use this CI check's environment. Implies --new.
-      --env string          Environment: YAML file, default, or generate (generate requires a local directory). Implies --new.
-      --git-remote string   Git remote to use for a local directory; '-' uploads without a repository.
-      --keep string         After detach: keep running for a duration (e.g. 8h, max 24h), always (never pause), or park (pause after the idle window, even if busy). always/park imply --new.
-      --name string         Name for a new session, shown as <repo>/<name>. Implies --new.
-      --new                 Create a new session instead of resuming one.
-      --non-interactive     Disable prompts; fail if a session or group choice is ambiguous.
-      --parent string       Organization or folder name/ID (defaults to $CHAINCTL_SANDBOX_GROUP, then default.group).
-      --with stringArray    Grant access (repeatable, comma-separated): claude, cgr.dev, chainguard, gcp, aws, azure, github:OWNER/REPO[+push], github:OWNER/*, github:*, all (excludes cloud providers), or none (own repository only).
+      --cache                Mount read-only build caches. --cache=true implies --new; defaults to $CHAINCTL_DEVELOP_CACHE for new sessions.
+      --check string         Use this CI check's environment. Implies --new.
+      --env string           Environment: YAML file, default, or generate (generate requires a local directory). Implies --new.
+      --git-remote string    Git remote to use for a local directory; '-' uploads without a repository.
+      --keep string          After detach: keep running for a duration (e.g. 8h, max 24h), always (never pause), or park (pause after the idle window, even if busy). always/park imply --new.
+  -k, --kmod stringArray     Request NAME[=PARAMS] when creating a session; repeatable. Implies --new.
+      --kmod-loader string   Module loader for a new session (platform). Implies --new.
+      --name string          Name for a new session, shown as <repo>/<name>. Implies --new.
+      --new                  Create a new session instead of resuming one.
+      --non-interactive      Disable prompts; fail if a session or group choice is ambiguous.
+      --parent string        Organization or folder name/ID (defaults to $CHAINCTL_SANDBOX_GROUP, then default.group).
+      --with stringArray     Grant access (repeatable, comma-separated): claude, cgr.dev, chainguard, gcp, aws, azure, connector:NAME (a claude.ai connector of this laptop's Claude login), mcp:NAME (a remote MCP server this laptop's Claude Code signed in to), github:OWNER/REPO[+push], github:OWNER/*, github:*, all (excludes cloud providers), or none (own repository only).
 ```
 
 ### Options inherited from parent commands
@@ -110,6 +112,7 @@ chainctl develop [DIR|REPO|SESSION] [flags]
 * [chainctl develop accept-terms](/platform/chainctl/chainctl-docs/chainctl_develop_accept-terms/)	 - Accept the terms Workspaces is offered under.
 * [chainctl develop check](/platform/chainctl/chainctl-docs/chainctl_develop_check/)	 - Run the repository's checks inside a development session.
 * [chainctl develop claude](/platform/chainctl/chainctl-docs/chainctl_develop_claude/)	 - Let the sandbox plane hold a Claude login for your development sessions.
+* [chainctl develop cp](/platform/chainctl/chainctl-docs/chainctl_develop_cp/)	 - Copy a file into or out of a development session.
 * [chainctl develop creds](/platform/chainctl/chainctl-docs/chainctl_develop_creds/)	 - Show or change a development session's credentials.
 * [chainctl develop delete](/platform/chainctl/chainctl-docs/chainctl_develop_delete/)	 - Delete a development session.
 * [chainctl develop exec](/platform/chainctl/chainctl-docs/chainctl_develop_exec/)	 - Run a command in a development session.
@@ -118,5 +121,6 @@ chainctl develop [DIR|REPO|SESSION] [flags]
 * [chainctl develop list](/platform/chainctl/chainctl-docs/chainctl_develop_list/)	 - List your live development sessions in the group.
 * [chainctl develop mcp](/platform/chainctl/chainctl-docs/chainctl_develop_mcp/)	 - Serve tools for development sessions to an MCP client over stdio.
 * [chainctl develop policy](/platform/chainctl/chainctl-docs/chainctl_develop_policy/)	 - Show or change the group's policy for development sessions.
+* [chainctl develop questions](/platform/chainctl/chainctl-docs/chainctl_develop_questions/)	 - List and answer the questions agents in your development sessions ask.
 * [chainctl develop rename](/platform/chainctl/chainctl-docs/chainctl_develop_rename/)	 - Rename a development session.
 

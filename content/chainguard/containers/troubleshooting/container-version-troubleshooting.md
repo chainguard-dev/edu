@@ -6,7 +6,7 @@ aliases:
 type: "article"
 description: "When a container or version isn't available to you: how to identify which situation you're in, what to do about each, and when to open a support request."
 date: 2026-09-02T00:00:00+00:00
-lastmod: 2026-10-27T15:57:24+00:00
+lastmod: 2026-11-12T13:44:29+00:00
 draft: false
 tags: ["Chainguard Containers"]
 images: []
@@ -22,7 +22,7 @@ You need a container image, or a particular version of one, and you can't pull i
 First, distinguish between the public container registry and your organization's registry:
 
 * The [Chainguard Containers Directory](https://images.chainguard.dev/) at `images.chainguard.dev` is public. It lists every container image Chainguard builds, along with the tags, sizes, and metadata for each. Anyone can browse it.
-* Your organization's registry at `cgr.dev/$ORGANIZATION/` holds only the images your organization has access to. This is what your teams pull from.
+* Your organization's registry at `cgr.dev/[[ORGANIZATION]]/` holds only the images your organization has access to. This is what your teams pull from.
 
 Browsing an image in the Directory doesn't mean your organization can pull it. For a fuller explanation of that distinction and how it relates to your subscription, see [Onboard your teams](/get-started/onboard-your-teams/).
 
@@ -46,7 +46,7 @@ Chainguard builds the image, but your organization hasn't added it yet. What you
 
 **Catalog customers.** A Catalog subscription covers the whole catalog, but only a subset of images is loaded into your organization's registry at any time. Administrators add more as teams need them. If you have the `owner` role, you can add the image yourself from the Console: go to **Images**, then click **Add image** on the **Organization** tab, or **Add to org** on the **Chainguard catalog** tab. The image appears in your catalog after a few minutes.
 
-Self-serve adds require a role with the `repo (create, list, update)` capabilities, and the `registry.entitlement (list)` capability is useful for understanding what your organization is entitled to. The `owner` role is the only built-in role that carries all of them. For the full walkthrough and the role details, see [Chainguard container catalog pricing](/chainguard/containers/reference/pricing/) and [Overview of roles and role-bindings](/platform/administration/iam-organizations/roles-role-bindings/roles-role-bindings/).
+Self-serve adds require a role with the `repo.create`, `repo.list`, and `repo.update` capabilities, and the `registry.entitlements.list` capability is useful for understanding what your organization is entitled to. The `owner` role is the only built-in role that carries all of them. For the full walkthrough and the role details, see [Chainguard container catalog pricing](/chainguard/containers/reference/pricing/) and [Overview of roles and role-bindings](/platform/administration/iam-organizations/roles-role-bindings/roles-role-bindings/).
 
 If you don't have the `owner` role, ask an administrator in your organization to add the image.
 
@@ -83,10 +83,10 @@ When a container is added to an organization, only its actively supported tags c
 
 Those records outlive the images they name. A superseded tag can still appear in the Console with a pull URL beside it, and still be listed by `chainctl`, while pulling it returns `MANIFEST_UNKNOWN`. A tag's presence in a listing is a weaker signal than whether that tag is still active.
 
-So check against the active tags. This command reads your default organization:
+So check against the active tags. This command reads your default organization. Replace `[[IMAGE]]` with the image's name:
 
 ```shell
-chainctl images tags list --repo=$IMAGE --active-only
+chainctl images tags list --repo=[[IMAGE]] --active-only
 ```
 
 If the tag you want isn't in that output, treat it as unavailable, whatever the Directory or the Console shows for it. Drop `--active-only` to see everything your organization holds, including tags that are no longer maintained. Some of those will fail to pull.
@@ -111,20 +111,20 @@ That combination explains most missing-version reports. If you need `7.79.2` and
 Two related points follow from how tags float:
 
 * A newer epoch tag supersedes the previous one. Once `1.14.5-r4` exists, `1.14.5-r3` stops being updated. Epoch tags aren't a locking mechanism.
-* To list what's actually maintained for an image, run `chainctl image repo list --repo=$IMAGE -o json | jq -r '.items[].active_tags'`. See [Chainguard Containers product release lifecycle](/chainguard/containers/concepts/lifecycle-and-eol/versions/) for more on tags, epochs, and how to inspect them.
+* To list what's actually maintained for an image, run `chainctl image repo list --repo=[[IMAGE]] -o json | jq -r '.items[].active_tags'`. See [Chainguard Containers product release lifecycle](/chainguard/containers/concepts/lifecycle-and-eol/versions/) for more on tags, epochs, and how to inspect them.
 
 ### Pin to a specific build with a digest
 
-If your reason for wanting a specific patch version is reproducibility, use a digest instead of a tag. A digest is a content-addressed reference to one exact build, and it never changes:
+If your reason for wanting a specific patch version is reproducibility, use a digest instead of a tag. A digest is a content-addressed reference to one exact build, and it never changes. Replace `[[ORGANIZATION]]` with your organization's name:
 
 ```shell
-docker pull cgr.dev/$ORGANIZATION/node@sha256:ede7ef4ca485553f5313f7a02ad3537db1fe337079fc7cfb879f44cf709326db
+docker pull cgr.dev/[[ORGANIZATION]]/node@sha256:ede7ef4ca485553f5313f7a02ad3537db1fe337079fc7cfb879f44cf709326db
 ```
 
 Retrieve the digest for a tag with `crane`:
 
 ```shell
-crane digest --full-ref cgr.dev/$ORGANIZATION/node:latest
+crane digest --full-ref cgr.dev/[[ORGANIZATION]]/node:latest
 ```
 
 A digest identifies one build and keeps identifying that same build even after the tag that pointed to it has moved on. Note the tradeoff: a pinned digest also stops receiving patches, so pair digest pinning with a process for updating the pin. Refer to [Inspecting Chainguard Containers](/chainguard/containers/troubleshooting/inspecting-containers/) for the full workflow.

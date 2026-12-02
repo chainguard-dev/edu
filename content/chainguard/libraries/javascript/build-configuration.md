@@ -4,7 +4,7 @@ linktitle: "Configure build tools"
 description: "Configuring Chainguard Libraries for JavaScript on your workstation"
 type: "article"
 date: 2025-06-05T09:00:00+00:00
-lastmod: 2026-10-27T14:15:00+00:00
+lastmod: 2026-11-12T09:00:00+00:00
 draft: false
 tags: ["Chainguard Libraries", "JavaScript"]
 menu:
@@ -107,7 +107,7 @@ Learn more in the [JavaScript migration guide](/chainguard/libraries/javascript/
 `update-hashes` fetches checksums from Chainguard Libraries,
 which requires authentication. Where it fetches from depends on your environment: some setups authenticate directly to `libraries.cgr.dev`, but if your build routes through a repository manager configured as a pull-through proxy for Chainguard Libraries, point `update-hashes` there instead with `--registry-url` so it validates against the same source your build used.
 
-> **Note**: Running `chainctl libraries update-hashes` requires the `libraries.javascript.pull` permission or the Owner role.
+{{% blurb/libraries-update-hashes-permissions ecosystem="javascript" %}}
 
 Authenticating to `libraries.cgr.dev` directly:
 
@@ -115,17 +115,17 @@ Authenticating to `libraries.cgr.dev` directly:
   other credential it authenticates with a
   [pull token](/chainguard/libraries/introduction/access/#pull-token) for your
   organization, prompting for one only if you have access to more than one. Pass
-  `--parent <organization>` to skip that prompt. To avoid it entirely,
+  `--parent [[ORGANIZATION]]` to skip that prompt. To avoid it entirely,
   scope your login to the libraries registry once with
   `chainctl auth login --audience=libraries.cgr.dev` — that session is then used
   automatically. (`chainctl auth configure-npm` also sets up this
   libraries-scoped session as part of configuring npm.)
 - **CI or non-interactive**:
-    - For a session token, pass `--token <token>` or set `CHAINCTL_AUTH_TOKEN`. The
+    - For a session token, pass `--token [[TOKEN]]` or set `CHAINCTL_AUTH_TOKEN`. The
     token must be scoped to the libraries registry; mint one with
     `chainctl auth token --audience=libraries.cgr.dev`.
     - For a [pull token](/chainguard/libraries/introduction/access/#pull-token) (an identity and
-    secret), pass it as basic auth: `--username <identity> --password <secret>`,
+    secret), pass it as basic auth: `--username [[IDENTITY]] --password [[SECRET]]`,
     or set `CHAINCTL_REGISTRY_USERNAME` / `CHAINCTL_REGISTRY_PASSWORD`.
 - **From `~/.netrc`**: Credentials for the registry host are read from `~/.netrc`
   (or `$NETRC`); refer to [.netrc for authentication](/chainguard/libraries/introduction/access/#netrc).
@@ -148,8 +148,11 @@ dependency tree in your lockfile, so you adopt it with `chainctl libraries
 remediate` after your project is configured to use the Chainguard registry and a
 lockfile exists.
 
-> **Note**: Running `chainctl libraries remediate` requires the
-> `libraries.javascript.pull` permission or the Owner role.
+> **Note**: With a regular `chainctl auth login`, `chainctl libraries remediate` creates a
+> pull token, which requires the `libraries.javascript.pull_token_creator` role or the
+> `owner` role. With only the `libraries.javascript.pull` role, sign in with
+> `chainctl auth login --audience=libraries.cgr.dev` first, or pass a libraries-scoped token
+> with `--token`.
 
 First, preview the available remediations:
 
@@ -345,7 +348,7 @@ npm cache verify
 ### Using private npm packages alongside Chainguard Repository
 
 If your organization publishes its own packages to the public npm Registry under
-a scoped prefix (for example, `@your-org/package-name`), you may want those
+a scoped prefix (for example, `@[[SCOPE]]/package-name`), you may want those
 packages to be fetched directly from npm rather than going through the
 [Chainguard Repository](/chainguard/libraries/javascript/overview/); for
 example, to bypass the cooldown period for packages you own and trust.
@@ -358,7 +361,7 @@ with a specific prefix to a different registry:
 registry=https://libraries.cgr.dev/javascript/
 //libraries.cgr.dev/javascript/:_auth=${token}
 
-@your-org:registry=https://registry.npmjs.org/
+@[[SCOPE]]:registry=https://registry.npmjs.org/
 ```
 
 However, npm has a behavior where, when it fetches package metadata from a
@@ -411,24 +414,32 @@ directory:
 chainctl auth configure-npm
 ```
 
-[This command](/platform/chainctl/chainctl-docs/chainctl_auth_configure-npm/) writes a project-level `.npmrc` with the registry URL and base64-encoded credentials. It also prints the equivalent `npm config set` commands for use in CI or other environments where you need to configure `.npmrc` manually. If this command returns an error, ensure that you are using the [latest version of `chainctl`](/platform/chainctl-usage/how-to-install-chainctl/#updating-chainctl).
+[This command](/platform/chainctl/chainctl-docs/chainctl_auth_configure-npm/) writes a project-level `.npmrc` with the registry URL and credentials. It also prints the equivalent `npm config set` commands for use in CI or other environments where you need to configure `.npmrc` manually. If this command returns an error, ensure that you are using the [latest version of `chainctl`](/platform/chainctl-usage/how-to-install-chainctl/#updating-chainctl).
 
 By default, this command writes a short-lived, session-backed bearer token. The token expires during a typical work session, and a later `npm install` or `npm ping` fails with an authentication error even though nothing in your configuration changed. Re-run `chainctl auth configure-npm` to refresh the token, or create longer-lived credentials with `chainctl auth configure-npm --pull-token` (use `--ttl` to set the lifetime).
+
+The session token is written as an `_authToken` entry. With `--pull-token`, the command creates a [pull token](/chainguard/libraries/introduction/access/#pull-token) and writes it as base64-encoded basic authentication in an `_auth` entry. Passing `--parent`, `--ttl`, or `--name` without `--pull-token` also creates a pull token. For help choosing between the two, see [Choose an authentication method](/chainguard/libraries/introduction/access/#choose-auth).
+
+If your organization uses a named repository, pass `--parent` with the
+repository path, such as `example.com/prod`. The command then points npm at the
+repository URL instead of the default `https://libraries.cgr.dev/javascript/`.
+Repositories are in beta; refer to
+[Repositories](/chainguard/libraries/repositories/overview/).
 
 For CI/CD, prefer an assumable identity when using this command. Expand the following to learn more:
 
 {{< details "Configure npm in CI and headless environments" >}}
 
-Do not use `--headless` as a CI option. It starts a device-code login and waits for someone to complete authentication in a browser. For CI/CD, Chainguard recommends using an assumable identity. To set one up for GitHub Actions, follow [Create an assumable identity for a GitHub Actions workflow](/platform/administration/assumable-ids/identity-examples/github-identity/) and bind the `libraries.javascript.pull` role. Authenticate the workload first, then run a job similar to the following:
+Do not use `--headless` as a CI option. It starts a device-code login and waits for someone to complete authentication in a browser. For CI/CD, Chainguard recommends using an assumable identity. To set one up for GitHub Actions, follow [Create an assumable identity for a GitHub Actions workflow](/platform/administration/assumable-ids/identity-examples/github-identity/) and bind the `libraries.javascript.pull` role. Authenticate the workload first, then run a job similar to the following, replacing `[[PINNED_VERSION]]` with a release tag or commit SHA of `setup-chainctl` and `[[IDENTITY_ID]]` with the assumable identity's ID:
 
 ```yaml
 permissions:
   id-token: write
 
 steps:
-  - uses: chainguard-dev/setup-chainctl@<pinned-version>
+  - uses: chainguard-dev/setup-chainctl@[[PINNED_VERSION]]
     with:
-      identity: <identity-id>
+      identity: [[IDENTITY_ID]]
   - run: chainctl auth configure-npm
 ```
 
@@ -592,7 +603,7 @@ The configuration should look like the following:
 
 ```properties
 registry=https://libraries.cgr.dev/javascript/
-//libraries.cgr.dev/:_auth=<base64-encoded-token>
+//libraries.cgr.dev/:_auth=[[BASE64_ENCODED_TOKEN]]
 ```
 
 The registry URL always points to the `/javascript/` repository; you do not point
@@ -611,8 +622,8 @@ error:
 
 ```properties
 registry=https://libraries.cgr.dev/javascript/
-//libraries.cgr.dev/javascript/:_auth=<base64-encoded-token>
-//libraries.cgr.dev/javascript-upstream/:_auth=<base64-encoded-token>
+//libraries.cgr.dev/javascript/:_auth=[[BASE64_ENCODED_TOKEN]]
+//libraries.cgr.dev/javascript-upstream/:_auth=[[BASE64_ENCODED_TOKEN]]
 ```
 
 ### Using a repository manager

@@ -4,7 +4,7 @@ linktitle: "Variations, services, and caches"
 description: "Run a Chainguard Checks check once per variation, pass files between checks, check out another repository, start services such as a database or Docker, run checks as another user, and reuse Go build output with caches."
 type: "article"
 date: 2026-10-12T00:00:00+00:00
-lastmod: 2026-10-22T14:35:40+00:00
+lastmod: 2026-11-12T15:35:48+00:00
 draft: false
 tags: ["Chainguard Checks", "Configuration", "Reference"]
 images: []
@@ -59,7 +59,7 @@ An entry's values reach the check's commands only as environment variables and a
 
 ### Compute variations during a run {#compute-variations-during-a-run}
 
-To compute the variations during the run, such as one for each module in your repository, define a planner under the top-level `plans` key and set the check's `foreach` to `plans.<name>`:
+To compute the variations during the run, such as one for each module in your repository, define a planner under the top-level `plans` key and set the check's `foreach` to `plans.[[NAME]]`:
 
 ```yaml {title=".chainguard/ci.yaml"}
 version: 1
@@ -88,7 +88,7 @@ A planner works as follows:
 
 - It needs its own `environment` and a `cmd`, and can have a `network`. Its environment can't name caches. Without `network`, it has no network access.
 - It runs in a VM with your repository, with `CHAINGUARD_BASE_REVISION` set the same way as for a check, and can run for up to five minutes.
-- It can write a JSON array of variations, or an object of named arrays, such as `{"unit": [...], "integration": [...]}`. A check uses one array with `foreach: plans.<name>.<group>`, such as `plans.modules.unit`.
+- It can write a JSON array of variations, or an object of named arrays, such as `{"unit": [...], "integration": [...]}`. A check uses one array with `foreach: plans.[[NAME]].[[GROUP]]`, such as `plans.modules.unit`.
 - A variation's `network` can only narrow the check's, as for a `foreach` entry.
 - A variation without a `name` is named `shard-1`, `shard-2`, and so on. An empty array runs no variation of the check.
 - Its output can be up to 1 MiB, with up to 1,000 variations across all arrays and names up to 128 bytes. If the planner fails or writes output that breaks these rules, the checks that use it don't run and report a failed dependency. If every check that uses it is advisory, a failed planner doesn't block merging.
@@ -150,7 +150,7 @@ If the repository is private or the ref doesn't exist, the summary check shows *
 
 ## Services {#services}
 
-A service is a process, such as a database or the Docker daemon, that Chainguard Checks starts in a check's VM before the check's commands run. In the directory layout, define each service in `.chainguard/ci/services/<name>/<name>.yaml`, with the script that starts it in the same directory:
+A service is a process, such as a database or the Docker daemon, that Chainguard Checks starts in a check's VM before the check's commands run. In the directory layout, define each service in `.chainguard/ci/services/[[NAME]]/[[NAME]].yaml`, with the script that starts it in the same directory:
 
 ```yaml {title=".chainguard/ci/services/postgres/postgres.yaml"}
 version: 1
@@ -314,7 +314,7 @@ checks:
 
 For images from another registry, such as Docker Hub, add its hosts, as described in [Find the hosts a check needs](/chainguard/checks/migrate-from-github-actions/#find-the-hosts-a-check-needs).
 
-The Docker daemon needs root, so a check that uses the service must run as `root`, the default, and not as [another user](#run-as-another-user). A check that runs as `root` can still use the Go build cache, as described in [Build caches](#build-caches).
+The Docker daemon needs root, so a check that uses the service must run as `root`, the default, and not as [another user](#run-as-another-user). A check that runs as `root` can still use [caches](#cache-types).
 
 ## Run as another user {#run-as-another-user}
 
@@ -327,7 +327,7 @@ checks:
     user: build
 ```
 
-Chainguard Checks creates the account with UID and GID 65532 and the home directory `/home/<name>`, and makes it the owner of `/work`. A name uses lowercase letters, digits, `_`, and `-`, starts with a lowercase letter or `_`, and can be up to 32 characters.
+Chainguard Checks creates the account with UID and GID 65532 and the home directory `/home/[[NAME]]`, and makes it the owner of `/work`. A name uses lowercase letters, digits, `_`, and `-`, starts with a lowercase letter or `_`, and can be up to 32 characters.
 
 Don't use a name that the VM already has: `bin`, `daemon`, `adm`, `lp`, `sync`, `shutdown`, `halt`, `mail`, `news`, `uucp`, `operator`, `man`, `postmaster`, `cron`, `ftp`, `sshd`, or `nobody`. `chainctl checks validate` accepts these names, but the run refuses them. A check also fails to start if one of its packages creates an account with the same name.
 
@@ -354,13 +354,15 @@ By default, each check starts with nothing from earlier runs, so a Go check comp
 
 <span id="build-caches"></span>
 
-Each key under `caches` is a cache type. During the beta, three types store files from earlier runs:
+Each key under `caches` is a cache type. During the beta, the following types store files from earlier runs:
 
 | Type | What it stores | Packages it needs | Variables Chainguard Checks sets |
 | ---- | -------------- | ----------------- | -------------------------------- |
-| `gobuild` | Go build output | `go` or a `go-<version>` package | `GOCACHE`, and `-count=1` added to `GOFLAGS` |
-| `gomod` | Downloaded Go modules | `go` or a `go-<version>` package | `GOMODCACHE` |
-| `python` | Packages that pip and uv download | `python` or a `python-<version>` package | `PIP_CACHE_DIR`, `UV_CACHE_DIR`, and `UV_LINK_MODE=copy` unless you set `UV_LINK_MODE` |
+| `gobuild` | Go build output | `go` or a `go-[[VERSION]]` package | `GOCACHE`, and `-count=1` added to `GOFLAGS` |
+| `gomod` | Downloaded Go modules | `go` or a `go-[[VERSION]]` package | `GOMODCACHE` |
+| `python` | Packages that pip and uv download | `python` or a `python-[[VERSION]]` package | `PIP_CACHE_DIR`, `UV_CACHE_DIR`, and `UV_LINK_MODE=copy` unless you set `UV_LINK_MODE` |
+| `java` | Files that Maven and Gradle download, in `~/.m2/repository` and `~/.gradle/caches/modules-2/files-2.1` | An `openjdk-[[VERSION]]` package | None |
+| `cargo` | Crates and Git dependencies that Cargo downloads, and the build output in `target/` in the check's `workdir` | `rust` or a `rust-[[VERSION]]` package | `CARGO_HOME`, set to `/home/build/.cargo` |
 
 The `node` and `directory` types pass validation, but they store nothing during the beta.
 
@@ -376,7 +378,6 @@ environment:
 checks:
   test:
     cmd: go test ./...
-    user: build
     trigger: [presubmit, postsubmit]
     network:
       egress: [proxy.golang.org, sum.golang.org]
@@ -385,10 +386,12 @@ checks:
 A cache does nothing until your default branch defines cache pools, as described in [Set up cache pools](#set-up-cache-pools). Caches work as follows:
 
 - Each type needs the packages that the table lists in the environment's `packages`.
-- Every check in an environment that names a cache must run as `root` or `build`. A check that runs as `root`, the default, needs an environment whose only cache is `gobuild`, and can still use services that need root, such as [Docker](#run-docker). A check with `user: build`, as in the example, runs its commands as an unprivileged account, as described in [Run as another user](#run-as-another-user), and can use any cache. In the directory layout, give checks that run as any other account an environment without caches.
+- Every check in an environment that names a cache must run as `root`, the default, or as `build`. Keep `root` unless the check needs an unprivileged account: with `user: build`, your repository's files belong to `root`, so a check that writes into them fails, and `git` refuses to work in `/work`, as described in [Run as another user](#run-as-another-user). In the directory layout, give checks that run as any other account an environment without caches.
 - Chainguard Checks sets the variables that the table lists, so don't set them in `vars`.
 - With `gobuild`, Chainguard Checks adds `-count=1` to `GOFLAGS`, so `go test` always runs your tests, and only build output is reused.
 - With `gomod`, Go reuses downloaded modules but downloads any that the cache doesn't have, and with `python`, pip and uv do the same, so keep the hosts that your tools download from in `egress`.
+- With `java`, Maven can build from the cache alone once it holds every file the build needs. Gradle still asks its repositories for each file's checksum, so keep them in `egress` for Gradle builds. The cache doesn't store the Gradle wrapper's distributions.
+- With `cargo`, Chainguard Checks restores `target/` as one saved copy, rather than merging files from several runs, because Cargo can't rebuild correctly from a mix of builds. Only the `target/` directory in the check's `workdir` is cached, not one in a nested workspace. A check can't set `CARGO_HOME` or `CARGO_TARGET_DIR`, because the cache depends on Cargo keeping its files where Chainguard Checks expects them.
 - A [planner](#compute-variations-during-a-run) can't name a cache. Name the cache on the checks it plans instead.
 - A cache fills only from checks that pass. To fill the cache that pull requests start from, run the check after merging too, with `trigger: [presubmit, postsubmit]`.
 
@@ -405,7 +408,6 @@ environment:
 checks:
   e2e:
     cmd: go test ./e2e/...
-    user: build
 ```
 
 A keyed cache works as follows:

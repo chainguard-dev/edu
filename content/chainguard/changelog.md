@@ -2,9 +2,9 @@
 title: "Chainguard products changelog"
 linktitle: "Changelog"
 type: "article"
-description: "Weekly changelog of Chainguard product updates — product announcements, breaking changes, container images reaching end-of-life or leaving the catalog, and images newly added to it."
+description: "Weekly changelog of Chainguard product updates — product announcements, breaking changes, container images reaching end-of-life or the end of their grace period, and images newly added to it."
 date: 2026-07-28T00:00:00+00:00
-lastmod: 2026-10-29T15:38:13+00:00
+lastmod: 2026-12-02T13:46:19+00:00
 draft: false
 tags: ["Chainguard Containers", "Changelog"]
 images: []
@@ -13,15 +13,526 @@ toc: true
 tocEndLevel: 2
 ---
 
-This page logs Chainguard product updates week by week, newest first: product announcements, breaking changes, container images that reached end-of-life or are no longer available, and images newly added to the catalog. Each event is listed once, in the week it first appeared.
+This page logs Chainguard product updates week by week, newest first: product announcements, breaking changes, container images that reached end-of-life or the end of their grace period, and images newly added to the catalog. Each event is listed once, in the week it first appeared.
 
 Breaking changes and product announcements cover the entire Chainguard portfolio, while end-of-life, availability, and new-image entries relate specifically to Chainguard Containers. This page summarizes the changes most likely to affect your work rather than every change Chainguard ships. Routine updates, such as new tags for existing images, are not listed individually. For the current tags and versions of any container image, refer to its entry in the [Chainguard Directory](https://images.chainguard.dev/directory).
+
+## Week of 2026-11-30
+
+{{< changelog-label "Product Announcements" >}}
+
+### Thwart, a Project Theseus template engine for Java
+
+_Launched November 24, 2026._
+
+Thwart is the second Guarded Component in Project Theseus: an experimental template engine for Spring web applications. It compiles templates to Java at build time, so nothing interprets a template at runtime and server-side template injection can't happen.
+
+Thwart replaces Thymeleaf, JSP, FreeMarker, and Velocity on Java 8 and later. Migrating changes your templates, so Thwart ships tooling that a coding agent can use to move an existing app onto it. The source is on [GitHub](https://github.com/chainguard-project-theseus/thwart) under the Apache 2.0 license. For details, read [Project Theseus: Thwart removes template injection from Java web apps](https://www.chainguard.dev/unchained/project-theseus-thwart-removes-template-injection-from-java-web-apps).
+
+{{< changelog-label "Breaking Changes" >}}
+
+### chainctl moves from a Homebrew formula to a cask
+
+_Effective November 24, 2026._
+
+Chainguard's Homebrew tap, `chainguard-dev/tap`, now ships `chainctl` as a cask instead of a formula. The formula stays at version 0.2.407 and gets no further updates. New installations with `brew install chainguard-dev/tap/chainctl` get the cask and need no extra steps.
+
+- **Affected:** anyone who installed `chainctl` with Homebrew before November 24, 2026. Homebrew moves these installations to the cask only if the cask is trusted, and the documented install command trusted only the formula. As a result, `brew update` prints `Not automatically installing chainguard-dev/tap/chainctl because the migration target is not trusted` one time, and `chainctl` then stays at 0.2.407 without further warnings.
+- **Action:** run `brew list --formula chainctl`. If it lists files, follow [Move a formula installation to the cask](/platform/chainctl-usage/how-to-install-chainctl/#move-a-formula-installation-to-the-cask), which trusts the cask, removes the formula, and reinstalls `chainctl` from the cask.
+
+{{< changelog-label "EOL" >}}
+
+Chainguard offers [a grace period](/chainguard/containers/concepts/lifecycle-and-eol/eol-grace-period/) for eligible end-of-life images: up to six months of continued rebuilds and security updates while you complete your upgrade.
+
+### Images that have reached end-of-life
+
+The following container images reached end-of-life and entered their grace period:
+
+| Image | End-of-life | Grace period ends |
+| --- | --- | --- |
+| `longhorn-backing-image-manager:1.9` | 2026-11-27 | 2027-05-27 |
+| `longhorn-instance-manager:1.9` | 2026-11-27 | 2027-05-27 |
+| `longhorn-ui:1.9` | 2026-11-27 | 2027-05-27 |
+| `liberica:8` | 2026-11-30 | 2027-05-30 |
+| `libreoffice:26.2` | 2026-11-30 | 2027-05-30 |
+
+{{< changelog-label "New Images" >}}
+
+Chainguard built 84 new container images this week, including both standard and FIPS variants.
+
+<table class="cl-images">
+<thead><tr><th>Image</th><th>Tier</th><th>Added</th></tr></thead>
+<tbody>
+<tr><td colspan="3">
+<details>
+<summary><strong><code>karmada-*</code></strong> — 8 images</summary>
+<table>
+<thead><tr><th>Image</th><th>Tier</th><th>Added</th></tr></thead>
+<tbody>
+<tr><td><a href="https://images.chainguard.dev/directory/image/karmada-webhook/versions"><code>karmada-webhook</code></a></td><td>application</td><td>2026-11-23</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/karmada-aggregated-apiserver/versions"><code>karmada-aggregated-apiserver</code></a></td><td>application</td><td>2026-11-25</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/karmada-controller-manager/versions"><code>karmada-controller-manager</code></a></td><td>application</td><td>2026-11-25</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/karmada-descheduler/versions"><code>karmada-descheduler</code></a></td><td>application</td><td>2026-11-25</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/karmada-metrics-adapter/versions"><code>karmada-metrics-adapter</code></a></td><td>application</td><td>2026-11-25</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/karmada-scheduler/versions"><code>karmada-scheduler</code></a></td><td>application</td><td>2026-11-25</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/karmada-search/versions"><code>karmada-search</code></a></td><td>application</td><td>2026-11-25</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/karmada-agent/versions"><code>karmada-agent</code></a></td><td>application</td><td>2026-11-26</td></tr>
+</tbody>
+</table>
+</details>
+</td></tr>
+<tr><td colspan="3">
+<details>
+<summary><strong><code>openstack-*</code></strong> — 7 images</summary>
+<table>
+<thead><tr><th>Image</th><th>Tier</th><th>Added</th></tr></thead>
+<tbody>
+<tr><td><a href="https://images.chainguard.dev/directory/image/openstack-placement-oshelm-fips/versions"><code>openstack-placement-oshelm-fips</code></a></td><td>fips</td><td>2026-11-24</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/openstack-cinder-oshelm-fips/versions"><code>openstack-cinder-oshelm-fips</code></a></td><td>fips</td><td>2026-11-26</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/openstack-neutron-oshelm-fips/versions"><code>openstack-neutron-oshelm-fips</code></a></td><td>fips</td><td>2026-11-26</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/openstack-manila-oshelm-fips/versions"><code>openstack-manila-oshelm-fips</code></a></td><td>fips</td><td>2026-11-28</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/openstack-client-oshelm-fips/versions"><code>openstack-client-oshelm-fips</code></a></td><td>fips</td><td>2026-11-29</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/openstack-octavia-oshelm-fips/versions"><code>openstack-octavia-oshelm-fips</code></a></td><td>fips</td><td>2026-11-29</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/openstack-barbican-oshelm-fips/versions"><code>openstack-barbican-oshelm-fips</code></a></td><td>fips</td><td>2026-11-30</td></tr>
+</tbody>
+</table>
+</details>
+</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/go-httpbin/versions"><code>go-httpbin</code></a></td><td>application</td><td>2026-11-23</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/pdc-agent/versions"><code>pdc-agent</code></a></td><td>application</td><td>2026-11-23</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/starrocks-be/versions"><code>starrocks-be</code></a></td><td>application +fips</td><td>2026-11-23</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/sveltos-sveltoscluster-manager/versions"><code>sveltos-sveltoscluster-manager</code></a></td><td>application +fips</td><td>2026-11-23</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/agentgateway-controller/versions"><code>agentgateway-controller</code></a></td><td>application</td><td>2026-11-24</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/airflow-pgbouncer-exporter/versions"><code>airflow-pgbouncer-exporter</code></a></td><td>application +fips</td><td>2026-11-24</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/cubejs/versions"><code>cubejs</code></a></td><td>application</td><td>2026-11-24</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/lean/versions"><code>lean</code></a></td><td>base</td><td>2026-11-24</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/sail-operator/versions"><code>sail-operator</code></a></td><td>application +fips</td><td>2026-11-24</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/sveltos-classifier/versions"><code>sveltos-classifier</code></a></td><td>application +fips</td><td>2026-11-24</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/binfmt/versions"><code>binfmt</code></a></td><td>application</td><td>2026-11-25</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/cubestore/versions"><code>cubestore</code></a></td><td>application +fips</td><td>2026-11-25</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/data-prepper-fips/versions"><code>data-prepper-fips</code></a></td><td>fips</td><td>2026-11-25</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/grafana-operator-iamguarded/versions"><code>grafana-operator-iamguarded</code></a></td><td>application +fips</td><td>2026-11-25</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/wait4x/versions"><code>wait4x</code></a></td><td>application</td><td>2026-11-25</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/ejbca-cert-manager-issuer/versions"><code>ejbca-cert-manager-issuer</code></a></td><td>application +fips</td><td>2026-11-26</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/image-pull-secrets-provisioner/versions"><code>image-pull-secrets-provisioner</code></a></td><td>application +fips</td><td>2026-11-26</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/noir/versions"><code>noir</code></a></td><td>application +fips</td><td>2026-11-26</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/thanos-geomys-fips/versions"><code>thanos-geomys-fips</code></a></td><td>fips</td><td>2026-11-26</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/arcadedb/versions"><code>arcadedb</code></a></td><td>application +fips</td><td>2026-11-27</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/spilo-fips/versions"><code>spilo-fips</code></a></td><td>fips</td><td>2026-11-27</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/starrocks-fe-fips/versions"><code>starrocks-fe-fips</code></a></td><td>fips</td><td>2026-11-27</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/airbyte-source-declarative-manifest/versions"><code>airbyte-source-declarative-manifest</code></a></td><td>application +fips</td><td>2026-11-29</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/apache-iceberg-fips/versions"><code>apache-iceberg-fips</code></a></td><td>fips</td><td>2026-11-29</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/apprise/versions"><code>apprise</code></a></td><td>application</td><td>2026-11-29</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/buildbarn-bb-runner-installer/versions"><code>buildbarn-bb-runner-installer</code></a></td><td>application</td><td>2026-11-29</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/chaos-coredns/versions"><code>chaos-coredns</code></a></td><td>application</td><td>2026-11-29</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/cryostat-cryostat/versions"><code>cryostat-cryostat</code></a></td><td>application</td><td>2026-11-29</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/healthchecks/versions"><code>healthchecks</code></a></td><td>application +fips</td><td>2026-11-29</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/holmesgpt/versions"><code>holmesgpt</code></a></td><td>application +fips</td><td>2026-11-29</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/installer-base/versions"><code>installer-base</code></a></td><td>application +fips</td><td>2026-11-29</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/mago/versions"><code>mago</code></a></td><td>application</td><td>2026-11-29</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/opensearchservice-controller/versions"><code>opensearchservice-controller</code></a></td><td>application +fips</td><td>2026-11-29</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/py3-prek/versions"><code>py3-prek</code></a></td><td>application</td><td>2026-11-29</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/query-exporter/versions"><code>query-exporter</code></a></td><td>application</td><td>2026-11-29</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/sap-machine/versions"><code>sap-machine</code></a></td><td>application +fips</td><td>2026-11-29</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/snipe-it/versions"><code>snipe-it</code></a></td><td>application</td><td>2026-11-29</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/talos-imager/versions"><code>talos-imager</code></a></td><td>application</td><td>2026-11-29</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/windmill-extra/versions"><code>windmill-extra</code></a></td><td>application</td><td>2026-11-29</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/apm-agent-java/versions"><code>apm-agent-java</code></a></td><td>application +fips</td><td>2026-11-30</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/aws-api-mcp-server/versions"><code>aws-api-mcp-server</code></a></td><td>application +fips</td><td>2026-11-30</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/batfish/versions"><code>batfish</code></a></td><td>application</td><td>2026-11-30</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/cpptrace/versions"><code>cpptrace</code></a></td><td>application</td><td>2026-11-30</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/cyclops/versions"><code>cyclops</code></a></td><td>application +fips</td><td>2026-11-30</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/datafusion/versions"><code>datafusion</code></a></td><td>application</td><td>2026-11-30</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/fail2ban/versions"><code>fail2ban</code></a></td><td>application</td><td>2026-11-30</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/kmcp-controller/versions"><code>kmcp-controller</code></a></td><td>application +fips</td><td>2026-11-30</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/kubefledged-controller/versions"><code>kubefledged-controller</code></a></td><td>application</td><td>2026-11-30</td></tr>
+</tbody>
+</table>
+
+## Week of 2026-11-23
+
+{{< changelog-label "Product Announcements" >}}
+
+### Athena Partner API
+
+_Launched November 19, 2026._
+
+Athena shield partners can now use an API, through `chainctl` or REST, to register the mitigations they can deliver and report the ones they ship. The API replaces the hand-reviewed capability manifests partners used before:
+
+- Partners register the mitigation methods they support, such as WAF rules, detection signatures, and virtual patches. Chainguard reviews and approves each method.
+- Approved partners receive findings through the Athena OSV API, limited to the ones they can mitigate.
+- Partners report a status for each finding: `MITIGATED`, `DECLINED`, or `FAILED`. Chainguard shares which findings have a partner mitigation in place with Athena members.
+
+To get Athena partner permissions, contact your Chainguard account team. For details, read [Announcing the Athena Partner API](https://www.chainguard.dev/unchained/announcing-the-athena-partner-api).
+
+{{< changelog-label "EOL" >}}
+
+Chainguard offers [a grace period](/chainguard/containers/concepts/lifecycle-and-eol/eol-grace-period/) for eligible end-of-life images: up to six months of continued rebuilds and security updates while you complete your upgrade.
+
+### Images that have reached end-of-life
+
+The following container images reached end-of-life and entered their grace period:
+
+| Image | End-of-life | Grace period ends |
+| --- | --- | --- |
+| `spark:4.0` | 2026-11-23 | 2027-05-23 |
+
+{{< changelog-label "New Images" >}}
+
+Chainguard built 19 new container images this week, including both standard and FIPS variants.
+
+<table class="cl-images">
+<thead><tr><th>Image</th><th>Tier</th><th>Added</th></tr></thead>
+<tbody>
+<tr><td><a href="https://images.chainguard.dev/directory/image/crossplane-function-python/versions"><code>crossplane-function-python</code></a></td><td>application</td><td>2026-11-16</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/codex-security/versions"><code>codex-security</code></a></td><td>application</td><td>2026-11-17</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/temporal-worker-controller/versions"><code>temporal-worker-controller</code></a></td><td>application +fips</td><td>2026-11-17</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/calico-calico/versions"><code>calico-calico</code></a></td><td>application +fips</td><td>2026-11-18</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/calico-third-party-cni-plugins/versions"><code>calico-third-party-cni-plugins</code></a></td><td>application +fips</td><td>2026-11-18</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/sglang/versions"><code>sglang</code></a></td><td>ai</td><td>2026-11-18</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/starrocks-fe/versions"><code>starrocks-fe</code></a></td><td>application</td><td>2026-11-18</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/sveltos-shard-controller/versions"><code>sveltos-shard-controller</code></a></td><td>application +fips</td><td>2026-11-18</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/arize-phoenix/versions"><code>arize-phoenix</code></a></td><td>application</td><td>2026-11-19</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/debezium-connect-fips/versions"><code>debezium-connect-fips</code></a></td><td>fips</td><td>2026-11-19</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/sveltos-healthcheck-manager/versions"><code>sveltos-healthcheck-manager</code></a></td><td>application +fips</td><td>2026-11-19</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/karmada-operator/versions"><code>karmada-operator</code></a></td><td>application</td><td>2026-11-20</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/karmada-scheduler-estimator/versions"><code>karmada-scheduler-estimator</code></a></td><td>application</td><td>2026-11-20</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/oc-mirror-fips/versions"><code>oc-mirror-fips</code></a></td><td>fips</td><td>2026-11-22</td></tr>
+</tbody>
+</table>
+
+## Week of 2026-11-16
+
+{{< changelog-label "Product Announcements" >}}
+
+### Project Theseus
+
+_Launched November 13, 2026._
+
+Project Theseus is a new Chainguard initiative to rebuild the core components of open source and eliminate entire classes of bugs, rather than patching the same kinds of vulnerabilities again and again. It's an experiment and a set of public repositories:
+
+- Each component's source is public on GitHub from the day Chainguard announces it.
+- Conformance results and performance comparisons follow as they're ready, along with formal proofs for the most critical pieces.
+- Chainguard's catalog of production images, and the packages behind them, shapes each component's design and serves as its test bed.
+
+The first component is [challoc](https://github.com/chainguard-dev/challoc), a memory allocator written in Rust, built to replace glibc malloc, jemalloc, tcmalloc, and mimalloc. Chainguard images don't change. For details, read [Introducing Project Theseus, starting with challoc](https://www.chainguard.dev/unchained/introducing-project-theseus-starting-with-challoc).
+
+### Athena's second wave of vulnerability disclosures
+
+_Launched November 12, 2026._
+
+Athena disclosed 12 more silent vulnerabilities, which upstream projects fixed without saying so. All 12 are in Java projects, across nine libraries, and two are critical authentication bypasses. Chainguard Libraries customers can get remediated versions from Chainguard Repository, published at the same time as the advisories:
+
+- Each advisory is in Chainguard's free, public VEX feed, with affected versions listed.
+- Each remediated version keeps the package coordinates your application already uses and adds a Chainguard version qualifier (`-0cgr.n`), so adopting it takes a lockfile change and a rebuild.
+
+For the full list, read [Athena's second wave](https://www.chainguard.dev/unchained/athenas-second-wave).
+
+### Chainguard Starter and Chainguard Team self-serve plans
+
+_Launched November 17, 2026._
+
+You can now sign up for Chainguard and start pulling images without talking to sales:
+
+- **Chainguard Starter** is free and needs no credit card. It gives a small team access to Chainguard Containers, Chainguard Libraries, and other Chainguard products, within usage limits.
+- **Chainguard Team** is a paid plan that raises most Starter limits and adds ticket support. You pay by card.
+
+Enterprise plans, which add features such as FIPS images, SSO, and custom policies, remain available by contract. To discuss one, [contact Chainguard](https://www.chainguard.dev/contact). To compare plans, refer to [Chainguard plans](/get-started/self-serve/plans/). For prices, refer to the [Chainguard pricing page](https://www.chainguard.dev/pricing).
+
+{{< changelog-label "EOL" >}}
+
+Chainguard offers [a grace period](/chainguard/containers/concepts/lifecycle-and-eol/eol-grace-period/) for eligible end-of-life images: up to six months of continued rebuilds and security updates while you complete your upgrade.
+
+### Images whose grace period has ended
+
+The following container images reached the end of their grace period and no longer receive updates or CVE remediations. Your organization keeps access to each image's last successful build:
+
+| Image | End-of-life | Grace period ended |
+| --- | --- | --- |
+| `mattermost:11.4` | 2026-05-15 | 2026-11-15 |
+
+### Images that have reached end-of-life
+
+The following container images reached end-of-life and entered their grace period:
+
+| Image | End-of-life | Grace period ends |
+| --- | --- | --- |
+| `dotnet:8` | 2026-11-10 | 2027-05-10 |
+| `dotnet:9` | 2026-11-10 | 2027-05-10 |
+| `helm:3` | 2026-11-11 | 2027-05-11 |
+| `cockroach:25.2` | 2026-11-12 | 2027-05-12 |
+| `cockroach-openssl:25.2` | 2026-11-12 | 2027-05-12 |
+| `pg_partman:14` | 2026-11-12 | 2027-05-12 |
+| `pgvector:14` | 2026-11-12 | 2027-05-12 |
+| `postgresql:14` | 2026-11-12 | 2027-05-12 |
+
+{{< changelog-label "New Images" >}}
+
+Chainguard built 25 new container images this week, including both standard and FIPS variants.
+
+<table class="cl-images">
+<thead><tr><th>Image</th><th>Tier</th><th>Added</th></tr></thead>
+<tbody>
+<tr><td><a href="https://images.chainguard.dev/directory/image/aws-route53-controller/versions"><code>aws-route53-controller</code></a></td><td>application +fips</td><td>2026-11-09</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/grafana-pyroscope-fips/versions"><code>grafana-pyroscope-fips</code></a></td><td>fips</td><td>2026-11-09</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/openstack-openvswitch-oshelm/versions"><code>openstack-openvswitch-oshelm</code></a></td><td>application +fips</td><td>2026-11-09</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/chainguard-k8s-node-gcp/versions"><code>chainguard-k8s-node-gcp</code></a></td><td>base</td><td>2026-11-10</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/dify-web/versions"><code>dify-web</code></a></td><td>application +fips</td><td>2026-11-10</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/k8s-node-collector/versions"><code>k8s-node-collector</code></a></td><td>application</td><td>2026-11-10</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/kata-monitor/versions"><code>kata-monitor</code></a></td><td>application +fips</td><td>2026-11-10</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/kgateway-envoy-wrapper/versions"><code>kgateway-envoy-wrapper</code></a></td><td>application +fips</td><td>2026-11-10</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/kgateway-sds/versions"><code>kgateway-sds</code></a></td><td>application +fips</td><td>2026-11-10</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/logstash-with-opensearch-syslog-output-plugins/versions"><code>logstash-with-opensearch-syslog-output-plugins</code></a></td><td>application +fips</td><td>2026-11-10</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/querybook/versions"><code>querybook</code></a></td><td>application +fips</td><td>2026-11-11</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/gitaly-init-cgroups/versions"><code>gitaly-init-cgroups</code></a></td><td>application +fips</td><td>2026-11-12</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/neuvector-registry-adapter/versions"><code>neuvector-registry-adapter</code></a></td><td>application +fips</td><td>2026-11-12</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/oc-mirror/versions"><code>oc-mirror</code></a></td><td>application</td><td>2026-11-12</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/gosu-fips/versions"><code>gosu-fips</code></a></td><td>fips</td><td>2026-11-13</td></tr>
+</tbody>
+</table>
+
+## Week of 2026-11-09
+
+{{< changelog-label "Product Announcements" >}}
+
+### SCIM 2.0 user provisioning and group-to-role mapping
+
+_Launched November 5, 2026._
+
+Chainguard now supports SCIM 2.0 provisioning from Okta and Microsoft Entra ID. Your identity provider can now manage Chainguard access for you:
+
+- Provision and deactivate Chainguard users
+- Map identity provider groups to built-in or custom Chainguard roles
+
+Existing users keep their access when you turn on provisioning, and administrators can turn provisioning off if needed. For details, refer to [Provision Chainguard users with SCIM](/platform/administration/custom-idps/scim-provisioning/scim-overview/). For setup steps, refer to the guides for [Okta](/platform/administration/custom-idps/scim-provisioning/okta-scim/) and [Microsoft Entra ID](/platform/administration/custom-idps/scim-provisioning/ms-entra-id-scim/).
+
+### Breaking-change endpoint for Chainguard Athena
+
+_Launched November 5, 2026._
+
+Chainguard Athena members can now opt into a separate `cgb` endpoint. It delivers package fixes that include breaking API or interface changes, along with backward-compatible fixes. The existing `cgp` endpoint continues to deliver backward-compatible fixes only, so current setups don't change.
+
+Use `cgb` when a vulnerability fix requires a breaking change, and keep routine patching on `cgp`. OSV and VEX feeds identify `.cgb` versions as fixed. For more, refer to [Chainguard endpoints now handle breaking changes](https://www.chainguard.dev/unchained/chainguard-endpoints-now-handle-breaking-changes).
+
+### Private package uploads for Chainguard Repository (beta)
+
+_Launched November 4, 2026._
+
+Chainguard Repository now offers an invite-only beta for publishing internal Go modules and Java packages. Your uploaded packages resolve through the same authenticated endpoint as open source and Chainguard-remediated packages:
+
+- Your uploaded versions take precedence during resolution.
+- Dependencies your packages declare still pass through upstream policy gates.
+
+The beta doesn't scan the contents of uploaded packages and has no Chainguard Console upload interface.
+
+### Guarded Entrypoint for Custom Assembly (beta)
+
+_Launched November 4, 2026._
+
+Guarded Entrypoint adds a Chainguard-built startup wrapper to a Custom Assembly image, so you no longer need a derived image to configure startup. The wrapper can:
+
+- Resolve environment variable secrets from Google Secret Manager, Vault, or Consul
+- Build a Java truststore at runtime
+- Run TCP or file preflight checks
+- Override the application command
+
+It forwards signals to the application and preserves its exit code. Because you deploy the image Chainguard built and signed, you keep its provenance and Chainguard's rebuilds. For details, refer to [Guarded Entrypoint for Custom Assembly](/chainguard/containers/custom-assembly/guarded-entrypoint/overview/).
+
+{{< changelog-label "EOL" >}}
+
+Chainguard offers [a grace period](/chainguard/containers/concepts/lifecycle-and-eol/eol-grace-period/) for eligible end-of-life images: up to six months of continued rebuilds and security updates while you complete your upgrade.
+
+### Images whose grace period has ended
+
+The following container images reached the end of their grace period and no longer receive updates or CVE remediations. Your organization keeps access to each image's last successful build:
+
+| Image | End-of-life | Grace period ended |
+| --- | --- | --- |
+| `knative-operator:1.20` | 2026-05-06 | 2026-11-06 |
+
+### Images that have reached end-of-life
+
+The following container images reached end-of-life and entered their grace period:
+
+| Image | End-of-life | Grace period ends |
+| --- | --- | --- |
+| `vitess:23` | 2026-11-04 | 2027-05-04 |
+| `ruby3.2-rails:8.0` | 2026-11-07 | 2027-05-07 |
+| `ruby3.3-rails:8.0` | 2026-11-07 | 2027-05-07 |
+| `ruby3.4-rails:8.0` | 2026-11-07 | 2027-05-07 |
+| `ruby4.0-rails:8.0` | 2026-11-07 | 2027-05-07 |
+
+{{< changelog-label "New Images" >}}
+
+Chainguard built 41 new container images this week, including both standard and FIPS variants.
+
+<table class="cl-images">
+<thead><tr><th>Image</th><th>Tier</th><th>Added</th></tr></thead>
+<tbody>
+<tr><td colspan="3">
+<details>
+<summary><strong><code>openstack-*</code></strong> — 7 images (with FIPS variants)</summary>
+<table>
+<thead><tr><th>Image</th><th>Tier</th><th>Added</th></tr></thead>
+<tbody>
+<tr><td><a href="https://images.chainguard.dev/directory/image/openstack-mariadb-oshelm/versions"><code>openstack-mariadb-oshelm</code></a></td><td>application +fips</td><td>2026-11-04</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/openstack-nova-api-kolla/versions"><code>openstack-nova-api-kolla</code></a></td><td>application</td><td>2026-11-06</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/openstack-nova-compute-kolla/versions"><code>openstack-nova-compute-kolla</code></a></td><td>application</td><td>2026-11-06</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/openstack-nova-conductor-kolla/versions"><code>openstack-nova-conductor-kolla</code></a></td><td>application</td><td>2026-11-06</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/openstack-nova-novncproxy-kolla/versions"><code>openstack-nova-novncproxy-kolla</code></a></td><td>application</td><td>2026-11-06</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/openstack-nova-scheduler-kolla/versions"><code>openstack-nova-scheduler-kolla</code></a></td><td>application</td><td>2026-11-06</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/openstack-nova-ssh-kolla/versions"><code>openstack-nova-ssh-kolla</code></a></td><td>application</td><td>2026-11-06</td></tr>
+</tbody>
+</table>
+</details>
+</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/kube-startup-cpu-boost/versions"><code>kube-startup-cpu-boost</code></a></td><td>application</td><td>2026-11-02</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/netbox-operator/versions"><code>netbox-operator</code></a></td><td>application +fips</td><td>2026-11-02</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/supabase-postgres/versions"><code>supabase-postgres</code></a></td><td>application</td><td>2026-11-02</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/adoptium-jdk-openssl-fips/versions"><code>adoptium-jdk-openssl-fips</code></a></td><td>fips</td><td>2026-11-03</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/amazon-corretto-jdk-openssl-fips/versions"><code>amazon-corretto-jdk-openssl-fips</code></a></td><td>fips</td><td>2026-11-03</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/buildpack-deps/versions"><code>buildpack-deps</code></a></td><td>base</td><td>2026-11-03</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/crossplane-provider-opentofu/versions"><code>crossplane-provider-opentofu</code></a></td><td>application +fips</td><td>2026-11-03</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/pg-protocol/versions"><code>pg-protocol</code></a></td><td>application</td><td>2026-11-03</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/rancher-turtles/versions"><code>rancher-turtles</code></a></td><td>application</td><td>2026-11-03</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/spark-operator-kubectl/versions"><code>spark-operator-kubectl</code></a></td><td>application</td><td>2026-11-03</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/crossplane-azure-insights/versions"><code>crossplane-azure-insights</code></a></td><td>application</td><td>2026-11-04</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/debezium-server/versions"><code>debezium-server</code></a></td><td>application +fips</td><td>2026-11-04</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/supabase-postgres-meta-fips/versions"><code>supabase-postgres-meta-fips</code></a></td><td>fips</td><td>2026-11-04</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/argo-workflows-crdinstaller/versions"><code>argo-workflows-crdinstaller</code></a></td><td>application +fips</td><td>2026-11-05</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/aws-cloudwatch-controller/versions"><code>aws-cloudwatch-controller</code></a></td><td>application +fips</td><td>2026-11-05</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/dra-driver-nvidia-gpu/versions"><code>dra-driver-nvidia-gpu</code></a></td><td>application +fips</td><td>2026-11-05</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/velero-plugin-for-openstack/versions"><code>velero-plugin-for-openstack</code></a></td><td>application +fips</td><td>2026-11-05</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/buildkite-agent-metrics/versions"><code>buildkite-agent-metrics</code></a></td><td>application</td><td>2026-11-06</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/kubevirt-gpu-device-plugin/versions"><code>kubevirt-gpu-device-plugin</code></a></td><td>application +fips</td><td>2026-11-06</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/vgpu-device-manager/versions"><code>vgpu-device-manager</code></a></td><td>ai +fips</td><td>2026-11-06</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/zenoh/versions"><code>zenoh</code></a></td><td>application</td><td>2026-11-06</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/cypress-included/versions"><code>cypress-included</code></a></td><td>application</td><td>2026-11-07</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/nginx-gateway-fabric/versions"><code>nginx-gateway-fabric</code></a></td><td>application +fips</td><td>2026-11-07</td></tr>
+</tbody>
+</table>
+
+## Week of 2026-11-02
+
+{{< changelog-label "Product Announcements" >}}
+
+### GitLab Enterprise Edition is now available as a Chainguard Commercial Build
+
+_Launched October 29, 2026._
+
+Chainguard now builds and maintains GitLab Enterprise Edition (EE) as a Commercial Build, Chainguard's bespoke paid build service. Commercial software often ships as binaries or on general-purpose base images, carrying OS-level vulnerabilities, no SBOM, and no CVE remediation SLAs, which makes it hard to hold every containerized workload to one security standard.
+
+The GitLab EE image provides:
+
+- Minimal, hardened images with zero known CVEs
+- Full provenance, SBOMs, and cryptographic signatures
+- FIPS readiness
+- Continuous maintenance and vulnerability remediation, built in Chainguard's SLSA Level 3 Factory
+- CVE remediation SLAs: 7 days for critical; 14 days for high, medium, and low
+
+Customers keep their existing GitLab license; Chainguard provides and maintains the hardened image, removing the need to repackage, harden, and patch GitLab internally. For more, see [Introducing Chainguard Commercial Builds](https://www.chainguard.dev/unchained/introducing-chainguard-commercial-builds).
+
+{{< changelog-label "EOL" >}}
+
+Chainguard offers [a grace period](/chainguard/containers/concepts/lifecycle-and-eol/eol-grace-period/) for eligible end-of-life images: up to six months of continued rebuilds and security updates while you complete your upgrade.
+
+### Images whose grace period has ended
+
+The following container images reached the end of their grace period and no longer receive updates or CVE remediations. Your organization keeps access to each image's last successful build:
+
+| Image | End-of-life | Grace period ended |
+| --- | --- | --- |
+| `knative-eventing:1.20` | 2026-04-29 | 2026-10-29 |
+| `knative-serving:1.20` | 2026-04-29 | 2026-10-29 |
+| `vitess:22` | 2026-04-29 | 2026-10-29 |
+| `mysql:8.0` | 2026-04-30 | 2026-10-30 |
+| `nodejs:20` | 2026-04-30 | 2026-10-30 |
+
+### Images that have reached end-of-life
+
+The following container images reached end-of-life and entered their grace period:
+
+| Image | End-of-life | Grace period ends |
+| --- | --- | --- |
+| `kube-conformance:1.34` | 2026-10-27 | 2027-04-27 |
+| `kubernetes:1.34` | 2026-10-27 | 2027-04-27 |
+| `rke2-runtime:1.34` | 2026-10-27 | 2027-04-27 |
+| `python:3.10` | 2026-10-31 | 2027-04-30 |
+| `tekton-pipelines:1.6` | 2026-10-31 | 2027-04-30 |
+
+{{< changelog-label "New Images" >}}
+
+Chainguard built 63 new container images this week, including both standard and FIPS variants.
+
+<table class="cl-images">
+<thead><tr><th>Image</th><th>Tier</th><th>Added</th></tr></thead>
+<tbody>
+<tr><td><a href="https://images.chainguard.dev/directory/image/cvat-ui/versions"><code>cvat-ui</code></a></td><td>application</td><td>2026-10-26</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/etcd-defrag/versions"><code>etcd-defrag</code></a></td><td>application</td><td>2026-10-26</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/k3s-fips/versions"><code>k3s-fips</code></a></td><td>fips</td><td>2026-10-26</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/keto/versions"><code>keto</code></a></td><td>application</td><td>2026-10-26</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/kubescape-host-scanner/versions"><code>kubescape-host-scanner</code></a></td><td>application</td><td>2026-10-26</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/lmstack-lora-controller/versions"><code>lmstack-lora-controller</code></a></td><td>application +fips</td><td>2026-10-26</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/nats-boot-config/versions"><code>nats-boot-config</code></a></td><td>application</td><td>2026-10-26</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/openfga-cli/versions"><code>openfga-cli</code></a></td><td>application +fips</td><td>2026-10-26</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/rancher-system-agent/versions"><code>rancher-system-agent</code></a></td><td>application</td><td>2026-10-26</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/supabase-postgres-meta/versions"><code>supabase-postgres-meta</code></a></td><td>application</td><td>2026-10-26</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/tenv/versions"><code>tenv</code></a></td><td>application</td><td>2026-10-26</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/terraform-docs/versions"><code>terraform-docs</code></a></td><td>application</td><td>2026-10-26</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/toxiproxy/versions"><code>toxiproxy</code></a></td><td>application</td><td>2026-10-26</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/aguara/versions"><code>aguara</code></a></td><td>application</td><td>2026-10-27</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/argocd-operator/versions"><code>argocd-operator</code></a></td><td>application</td><td>2026-10-27</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/chaos-dlv/versions"><code>chaos-dlv</code></a></td><td>application</td><td>2026-10-27</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/dufs/versions"><code>dufs</code></a></td><td>application</td><td>2026-10-27</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/elastic-connectors/versions"><code>elastic-connectors</code></a></td><td>application +fips</td><td>2026-10-27</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/envoy-sidecar-helper/versions"><code>envoy-sidecar-helper</code></a></td><td>application</td><td>2026-10-27</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/extension-auto-registration-kubernetes/versions"><code>extension-auto-registration-kubernetes</code></a></td><td>application +fips</td><td>2026-10-27</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/k8s-metacollector/versions"><code>k8s-metacollector</code></a></td><td>application</td><td>2026-10-27</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/kubeconform/versions"><code>kubeconform</code></a></td><td>application</td><td>2026-10-27</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/migrate/versions"><code>migrate</code></a></td><td>application</td><td>2026-10-27</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/nuclio-dashboard/versions"><code>nuclio-dashboard</code></a></td><td>application +fips</td><td>2026-10-27</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/oathkeeper-maester/versions"><code>oathkeeper-maester</code></a></td><td>application</td><td>2026-10-27</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/osv-scanner/versions"><code>osv-scanner</code></a></td><td>application +fips</td><td>2026-10-27</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/prometheus-prefect-exporter/versions"><code>prometheus-prefect-exporter</code></a></td><td>application</td><td>2026-10-27</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/prometheus-rds-exporter/versions"><code>prometheus-rds-exporter</code></a></td><td>application +fips</td><td>2026-10-27</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/temporal-benchmark-workers/versions"><code>temporal-benchmark-workers</code></a></td><td>application</td><td>2026-10-27</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/version-checker/versions"><code>version-checker</code></a></td><td>application</td><td>2026-10-27</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/crossplane-provider-grafana/versions"><code>crossplane-provider-grafana</code></a></td><td>application +fips</td><td>2026-10-28</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/crossplane-provider-helm/versions"><code>crossplane-provider-helm</code></a></td><td>application +fips</td><td>2026-10-28</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/kafka-synth-client/versions"><code>kafka-synth-client</code></a></td><td>application</td><td>2026-10-28</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/supabase-storage-api-fips/versions"><code>supabase-storage-api-fips</code></a></td><td>fips</td><td>2026-10-28</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/sveltos-access-manager/versions"><code>sveltos-access-manager</code></a></td><td>application +fips</td><td>2026-10-28</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/agentgateway/versions"><code>agentgateway</code></a></td><td>application</td><td>2026-10-29</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/betterleaks/versions"><code>betterleaks</code></a></td><td>application</td><td>2026-10-29</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/chrony/versions"><code>chrony</code></a></td><td>application +fips</td><td>2026-10-29</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/cimg-base/versions"><code>cimg-base</code></a></td><td>application</td><td>2026-10-29</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/data-prepper/versions"><code>data-prepper</code></a></td><td>application</td><td>2026-10-29</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/kapitan/versions"><code>kapitan</code></a></td><td>application</td><td>2026-10-29</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/litellm-fips/versions"><code>litellm-fips</code></a></td><td>fips</td><td>2026-10-29</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/aide/versions"><code>aide</code></a></td><td>application</td><td>2026-10-30</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/cimg-node/versions"><code>cimg-node</code></a></td><td>application</td><td>2026-10-30</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/curl-jq/versions"><code>curl-jq</code></a></td><td>application +fips</td><td>2026-10-30</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/datahub-frontend-react/versions"><code>datahub-frontend-react</code></a></td><td>application</td><td>2026-10-30</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/kine/versions"><code>kine</code></a></td><td>application</td><td>2026-10-30</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/podman/versions"><code>podman</code></a></td><td>application +fips</td><td>2026-10-30</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/velero-plugin-for-alicloud/versions"><code>velero-plugin-for-alicloud</code></a></td><td>application +fips</td><td>2026-10-30</td></tr>
+</tbody>
+</table>
 
 ## Week of 2026-10-26
 
 {{< changelog-label "EOL" >}}
 
 Chainguard offers [a grace period](/chainguard/containers/concepts/lifecycle-and-eol/eol-grace-period/) for eligible end-of-life images: up to six months of continued rebuilds and security updates while you complete your upgrade.
+
+### Images whose grace period has ended
+
+The following container images reached the end of their grace period and no longer receive updates or CVE remediations. Your organization keeps access to each image's last successful build:
+
+| Image | End-of-life | Grace period ended |
+| --- | --- | --- |
+| `airflow:2` | 2026-04-22 | 2026-10-22 |
+| `airflow-core:2` | 2026-04-22 | 2026-10-22 |
 
 ### Images that have reached end-of-life
 
@@ -156,6 +667,14 @@ Chainguard is moving the signature and attestation format for the container imag
 
 Chainguard offers [a grace period](/chainguard/containers/concepts/lifecycle-and-eol/eol-grace-period/) for eligible end-of-life images: up to six months of continued rebuilds and security updates while you complete your upgrade.
 
+### Images whose grace period has ended
+
+The following container images reached the end of their grace period and no longer receive updates or CVE remediations. Your organization keeps access to each image's last successful build:
+
+| Image | End-of-life | Grace period ended |
+| --- | --- | --- |
+| `envoy:1.34` | 2026-04-15 | 2026-10-15 |
+
 ### Images that have reached end-of-life
 
 The following container images reached end-of-life and entered their grace period:
@@ -283,13 +802,13 @@ provides:
 
 Chainguard offers [a grace period](/chainguard/containers/concepts/lifecycle-and-eol/eol-grace-period/) for eligible end-of-life images: up to six months of continued rebuilds and security updates while you complete your upgrade.
 
-### Images that are no longer available
+### Images whose grace period has ended
 
-The following container images reached the end of their grace period and are no longer available:
+The following container images reached the end of their grace period and no longer receive updates or CVE remediations. Your organization keeps access to each image's last successful build:
 
 | Image | End-of-life | Grace period ended |
 | --- | --- | --- |
-| `spark:3.5` | 2026-04-12 | 2026-10-12 |
+| `prometheus:3.10` | 2026-04-08 | 2026-10-08 |
 
 {{< changelog-label "New Images" >}}
 
@@ -335,6 +854,22 @@ Ten new mitigation and detection partners also joined the coalition. For the ful
 {{< changelog-label "EOL" >}}
 
 Chainguard offers [a grace period](/chainguard/containers/concepts/lifecycle-and-eol/eol-grace-period/) for eligible end-of-life images: up to six months of continued rebuilds and security updates while you complete your upgrade.
+
+### Images whose grace period has ended
+
+The following container images reached the end of their grace period and no longer receive updates or CVE remediations. Your organization keeps access to each image's last successful build:
+
+| Image | End-of-life | Grace period ended |
+| --- | --- | --- |
+| `istio:1.27` | 2026-03-30 | 2026-09-30 |
+| `istio-cni:1.27` | 2026-03-30 | 2026-09-30 |
+| `istio-envoy:1.27` | 2026-03-30 | 2026-09-30 |
+| `istio-operator:1.27` | 2026-03-30 | 2026-09-30 |
+| `istio-pilot-agent:1.27` | 2026-03-30 | 2026-09-30 |
+| `istio-pilot-discovery:1.27` | 2026-03-30 | 2026-09-30 |
+| `ruby:3.2` | 2026-03-31 | 2026-09-30 |
+| `ztunnel:1.27` | 2026-03-30 | 2026-09-30 |
+| `haproxy:2.4` | 2026-04-01 | 2026-10-01 |
 
 ### Images that have reached end-of-life
 
@@ -482,6 +1017,19 @@ During the beta, authentication and build pipelines continue to run on US infras
 
 Chainguard offers [a grace period](/chainguard/containers/concepts/lifecycle-and-eol/eol-grace-period/) for eligible end-of-life images: up to six months of continued rebuilds and security updates while you complete your upgrade.
 
+### Images whose grace period has ended
+
+The following container images reached the end of their grace period and no longer receive updates or CVE remediations. Your organization keeps access to each image's last successful build:
+
+| Image | End-of-life | Grace period ended |
+| --- | --- | --- |
+| `mattermost:11.2` | 2026-03-15 | 2026-09-15 |
+| `datadog-agent:7.76` | 2026-03-18 | 2026-09-18 |
+| `external-secrets-operator:2.1` | 2026-03-20 | 2026-09-20 |
+| `harbor:2.12` | 2026-03-20 | 2026-09-20 |
+| `harbor-db:2.12` | 2026-03-20 | 2026-09-20 |
+| `kuma:2.10` | 2026-03-20 | 2026-09-20 |
+
 ### Images that have reached end-of-life
 
 The following container images reached end-of-life and entered their grace period:
@@ -528,6 +1076,17 @@ Chainguard's `sonar-scanner-cli` image changes its default user from `root` (UID
 {{< changelog-label "EOL" >}}
 
 Chainguard offers [a grace period](/chainguard/containers/concepts/lifecycle-and-eol/eol-grace-period/) for eligible end-of-life images: up to six months of continued rebuilds and security updates while you complete your upgrade.
+
+### Images whose grace period has ended
+
+The following container images reached the end of their grace period and no longer receive updates or CVE remediations. Your organization keeps access to each image's last successful build:
+
+| Image | End-of-life | Grace period ended |
+| --- | --- | --- |
+| `apache-pulsar:4.1` | 2026-03-08 | 2026-09-08 |
+| `gatekeeper:3.20` | 2026-03-09 | 2026-09-09 |
+| `telegraf:1.36` | 2026-03-09 | 2026-09-09 |
+| `cert-manager:1.18` | 2026-03-10 | 2026-09-10 |
 
 ### Images that have reached end-of-life
 
@@ -591,6 +1150,19 @@ JFrog Catalog now recognizes Chainguard-built packages, so joint Chainguard and 
 - Nothing changes for Chainguard Libraries customers who don't use JFrog.
 
 For more information, refer to [Chainguard Libraries overview](/chainguard/libraries/introduction/overview/).
+
+{{< changelog-label "EOL" >}}
+
+Chainguard offers [a grace period](/chainguard/containers/concepts/lifecycle-and-eol/eol-grace-period/) for eligible end-of-life images: up to six months of continued rebuilds and security updates while you complete your upgrade.
+
+### Images whose grace period has ended
+
+The following container images reached the end of their grace period and no longer receive updates or CVE remediations. Your organization keeps access to each image's last successful build:
+
+| Image | End-of-life | Grace period ended |
+| --- | --- | --- |
+| `neo4j:2026.01` | 2026-03-06 | 2026-09-06 |
+| `rust:1.93` | 2026-03-06 | 2026-09-06 |
 
 {{< changelog-label "New Images" >}}
 
@@ -681,12 +1253,19 @@ Organizations that do not use upstream fallback see no change. To review what yo
 
 Chainguard offers [a grace period](/chainguard/containers/concepts/lifecycle-and-eol/eol-grace-period/) for eligible end-of-life images: up to six months of continued rebuilds and security updates while you complete your upgrade.
 
-### Images that are no longer available
+### Images whose grace period has ended
 
-The following container images reached the end of their grace period and are no longer available:
+The following container images reached the end of their grace period and no longer receive updates or CVE remediations. Your organization keeps access to each image's last successful build:
 
 | Image | End-of-life | Grace period ended |
 | --- | --- | --- |
+| `rancher:2.9` | 2026-02-26 | 2026-08-26 |
+| `rancher-agent:2.9` | 2026-02-26 | 2026-08-26 |
+| `rancher-charts:2.9` | 2026-02-26 | 2026-08-26 |
+| `rancher-dashboard:2.9` | 2026-02-26 | 2026-08-26 |
+| `rancher-kontainer-driver-metadata:2.9` | 2026-02-26 | 2026-08-26 |
+| `rancher-system-charts:2.9` | 2026-02-26 | 2026-08-26 |
+| `rancher-ui:2.9` | 2026-02-26 | 2026-08-26 |
 | `kube-conformance:1.32` | 2026-02-28 | 2026-08-28 |
 | `kubernetes:1.32` | 2026-02-28 | 2026-08-28 |
 | `nextcloud-server:31` | 2026-02-28 | 2026-08-28 |
@@ -762,12 +1341,13 @@ For more information, refer to [Self-serve Helm charts](/get-started/self-serve/
 
 Chainguard offers [a grace period](/chainguard/containers/concepts/lifecycle-and-eol/eol-grace-period/) for eligible end-of-life images: up to six months of continued rebuilds and security updates while you complete your upgrade.
 
-### Images that are no longer available
+### Images whose grace period has ended
 
-The following container images reached the end of their grace period and are no longer available:
+The following container images reached the end of their grace period and no longer receive updates or CVE remediations. Your organization keeps access to each image's last successful build:
 
 | Image | End-of-life | Grace period ended |
 | --- | --- | --- |
+| `datadog-agent:7.75` | 2026-02-23 | 2026-08-23 |
 | `flux:2.5` | 2026-02-24 | 2026-08-24 |
 
 ### Images that have reached end-of-life
@@ -853,12 +1433,20 @@ For more information, refer to [`chainctl libraries cache`](/platform/chainctl/c
 
 Chainguard offers [a grace period](/chainguard/containers/concepts/lifecycle-and-eol/eol-grace-period/) for eligible end-of-life images: up to six months of continued rebuilds and security updates while you complete your upgrade.
 
-### Images that are no longer available
+### Images whose grace period has ended
 
-The following container images reached the end of their grace period and are no longer available:
+The following container images reached the end of their grace period and no longer receive updates or CVE remediations. Your organization keeps access to each image's last successful build:
 
 | Image | End-of-life | Grace period ended |
 | --- | --- | --- |
+| `fluent-bit:4.1` | 2026-02-11 | 2026-08-11 |
+| `go:1.24` | 2026-02-11 | 2026-08-11 |
+| `go-fips:1.24` | 2026-02-11 | 2026-08-11 |
+| `go-msft:1.24` | 2026-02-11 | 2026-08-11 |
+| `go-openssl:1.24` | 2026-02-11 | 2026-08-11 |
+| `go-slim:1.24` | 2026-02-11 | 2026-08-11 |
+| `kubernetes-csi-node-driver-registrar:2.15` | 2026-02-12 | 2026-08-12 |
+| `mariadb:12.1` | 2026-02-13 | 2026-08-13 |
 | `prometheus:3.9` | 2026-02-17 | 2026-08-17 |
 
 ### Images that have reached end-of-life
@@ -923,6 +1511,15 @@ For more information, including setup steps, refer to [Enable PKCE for OAuth Tok
 
 Chainguard offers [a grace period](/chainguard/containers/concepts/lifecycle-and-eol/eol-grace-period/) for eligible end-of-life images: up to six months of continued rebuilds and security updates while you complete your upgrade.
 
+### Images whose grace period has ended
+
+The following container images reached the end of their grace period and no longer receive updates or CVE remediations. Your organization keeps access to each image's last successful build:
+
+| Image | End-of-life | Grace period ended |
+| --- | --- | --- |
+| `grafana:12.0` | 2026-02-05 | 2026-08-05 |
+| `external-secrets-operator:1.3` | 2026-02-06 | 2026-08-06 |
+
 ### Images that have reached end-of-life
 
 The following container images reached end-of-life and entered their grace period:
@@ -980,12 +1577,16 @@ Chainguard aligned the entrypoint and command behavior of all supported `ingress
 
 Chainguard offers [a grace period](/chainguard/containers/concepts/lifecycle-and-eol/eol-grace-period/) for eligible end-of-life images: up to six months of continued rebuilds and security updates while you complete your upgrade.
 
-### Images that are no longer available
+### Images whose grace period has ended
 
-The following container images reached the end of their grace period and are no longer available:
+The following container images reached the end of their grace period and no longer receive updates or CVE remediations. Your organization keeps access to each image's last successful build:
 
 | Image | End-of-life | Grace period ended |
 | --- | --- | --- |
+| `rabbitmq:4.1` | 2026-01-30 | 2026-07-30 |
+| `tekton-pipelines:0.68` | 2026-01-30 | 2026-07-30 |
+| `keda:2.17` | 2026-02-02 | 2026-08-02 |
+| `kyverno:1.14` | 2026-02-02 | 2026-08-02 |
 | `cilium:1.16` | 2026-02-03 | 2026-08-03 |
 | `neo4j:2025.12` | 2026-02-03 | 2026-08-03 |
 
@@ -1045,9 +1646,9 @@ For more information, including setup steps, refer to [Grant Chainguard roles fr
 
 Chainguard offers [a grace period](/chainguard/containers/concepts/lifecycle-and-eol/eol-grace-period/) for eligible end-of-life images: up to six months of continued rebuilds and security updates while you complete your upgrade.
 
-### Images that are no longer available
+### Images whose grace period has ended
 
-The following container images reached the end of their grace period and are no longer available:
+The following container images reached the end of their grace period and no longer receive updates or CVE remediations. Your organization keeps access to each image's last successful build:
 
 | Image | End-of-life | Grace period ended |
 | --- | --- | --- |

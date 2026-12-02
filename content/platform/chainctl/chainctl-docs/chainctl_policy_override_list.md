@@ -1,5 +1,5 @@
 ---
-date: 2026-10-28T16:22:54Z
+date: 2026-11-30T10:43:47Z
 title: "chainctl policy override list"
 slug: chainctl_policy_override_list
 url: /platform/chainctl/chainctl-docs/chainctl_policy_override_list/

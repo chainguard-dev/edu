@@ -4,7 +4,7 @@ linktitle: "Use Claude Code"
 description: "Run Claude Code in a Chainguard Workspaces session with your own Claude credential, keep it working while you're away, and run several agents in parallel."
 type: "article"
 date: 2026-10-08T00:00:00+00:00
-lastmod: 2026-10-20T14:20:52+00:00
+lastmod: 2026-12-01T15:54:49+00:00
 draft: false
 tags: ["Chainguard Workspaces", "AI", "Procedural"]
 images: []
@@ -15,7 +15,7 @@ toc: true
 weight: 60
 ---
 
-A Chainguard Workspaces session is a place for a coding agent to work with less risk to your laptop. The agent runs in the session's VM, which holds no long-lived credentials, and it reaches Claude with your own Claude credential, which stays outside the VM. This page explains how to run Claude Code in a session.
+A Chainguard Workspaces session is a place for a coding agent to work with less risk to your laptop. The agent runs in the session's VM, which holds no long-lived credentials, and it reaches Claude with your own Claude credential, which stays outside the VM. This page explains how to run Claude Code in a session, and how to let an agent on your laptop work in one.
 
 Claude Code is the only coding agent that sessions supply a model credential for. You can install other coding agents in a session, but sessions don't send them a credential. Every session writes a guide that any agent can read, as described in [The session's guide for agents](#the-sessions-guide-for-agents).
 
@@ -46,10 +46,10 @@ If Claude Code in the session reports that the token sent to the session expired
 
 ## Use Claude through Vertex AI {#use-claude-through-vertex-ai}
 
-To use Vertex AI, set your Google Cloud project in `chainctl`. You don't need to change your Claude Code settings. Replace `$GCP_PROJECT` with your Google Cloud project ID:
+To use Vertex AI, set your Google Cloud project in `chainctl`. You don't need to change your Claude Code settings. Replace `[[GCP_PROJECT]]` with your Google Cloud project ID:
 
 ```shell
-chainctl config set develop.vertex.project $GCP_PROJECT
+chainctl config set develop.vertex.project [[GCP_PROJECT]]
 ```
 
 New sessions then use Vertex AI in that project, as described in [How a session chooses its provider](#how-a-session-chooses-its-provider). The region defaults to `global`. To use another region, set `develop.vertex.region` the same way.
@@ -119,12 +119,10 @@ Follow these rules when the `run-ci` command exists, which means you're working 
 - Before you push, run `run-ci`. It checks the working tree in `/work` and exits with `0` when every check passes, `1` when a check fails, and `2` when the checks couldn't run. It skips checks that only a pull request can run, so list any skipped checks when you report the result.
 - Put large files, such as build output or virtual environments, under `/var/tmp` or `/work`. The `/tmp` directory is held in memory.
 - Don't run `chainctl auth login`. `chainctl` already acts as the user in the session.
-- Don't ask for credentials that the session doesn't supply, such as AWS keys or a private registry token. Tell the user what you need, so they can do that work on their laptop.
+- Don't ask for credentials that the session doesn't supply, such as a private registry token. Tell the user what you need, so they can do that work on their laptop.
 - After you push, wait for the pull request's checks with `chainctl checks status OWNER/REPO#NUMBER --watch --parent $ORGANIZATION`.
 - If a check fails, run `chainctl checks failures OWNER/REPO#NUMBER --parent $ORGANIZATION` to see why. For more of a check's log, run `chainctl checks logs OWNER/REPO#NUMBER --check CHECK --errors --parent $ORGANIZATION`. Fix the change and push again.
 ```
-
-In a Starter organization, the `limited_owner` role can't look up Chainguard Checks runs, so `chainctl checks status`, `chainctl checks logs`, and the other commands that read a run don't work for it, as described in [Your Chainguard identity in a session](/chainguard/workspaces/credentials/#your-chainguard-identity-in-a-session).
 
 ### Choose a model
 
@@ -134,7 +132,7 @@ With Vertex AI, Claude Code's default model might not be enabled in your Google 
 
 ### MCP servers in a session {#mcp-servers-in-a-session}
 
-Every session configures two Chainguard MCP servers for Claude Code: [`cg-apk`](/platform/mcp-servers/cg-apk/) and [`cg-versions`](/platform/mcp-servers/cg-versions/). They act as you through your Chainguard identity in the session, so they need no browser sign-in. They work only while that identity does, as described in [Your Chainguard identity in a session](/chainguard/workspaces/credentials/#your-chainguard-identity-in-a-session), and only if you hold the `mcp.tool.call` capability in the session's organization, as the `owner` and `mcp.tool_user` roles do. The `limited_owner` role that `chainctl develop init` gives you doesn't include it, and neither do the `viewer` and `sandbox.user` roles. An MCP server with the same name in your repository's `.mcp.json` replaces either one.
+Every session configures two Chainguard MCP servers for Claude Code: [`cg-apk`](/platform/mcp-servers/cg-apk/) and [`cg-versions`](/platform/mcp-servers/cg-versions/). They act as you through your Chainguard identity in the session, so they need no browser sign-in. They work only while that identity does, as described in [Your Chainguard identity in a session](/chainguard/workspaces/credentials/#your-chainguard-identity-in-a-session), and only if you hold the `mcp.tool.call` capability in the session's organization, as the `owner`, `editor`, `viewer`, `limited_owner`, and `mcp.tool_user` roles do. The `sandbox.user` role doesn't include it. An MCP server with the same name in your repository's `.mcp.json` replaces either one.
 
 Claude Code also loads the `https://` MCP servers in your repository's `.mcp.json` without asking you to approve each one. The session adds no credential to their requests.
 
@@ -154,9 +152,9 @@ claude --dangerously-skip-permissions
 
 Before you let an agent work unattended, consider what the session can still reach. By default, it can reach the open internet and push to its own repository. It can also push to the repositories of your checkout's other github.com remotes, such as `upstream`, where the Chainguard App is installed, as described in [What a session can reach by default](/chainguard/workspaces/credentials/#what-a-session-can-reach-by-default). To narrow its internet access, give the session an `egress` list, as described in [Network access](/chainguard/workspaces/session-environment/#network-access). To keep it from pushing to one of those repositories, revoke the push, as described in [Review and revoke a session's credentials](/chainguard/workspaces/credentials/#review-and-revoke-a-sessions-credentials). Requests beyond the session's defaults still need your approval on your terminal.
 
-If you connected your GitHub account before you created the session, and your organization allows it, the session acts on GitHub as you, without asking you first. It can push, approve other people's pull requests, and merge as you, and neither an `egress` list nor `chainctl develop creds` limits it. Before you let an agent work unattended in such a session, protect your branches, as described in [Protect your branches](/chainguard/workspaces/github-as-you/#protect-your-branches).
+If you connected your GitHub account, and your organization allows it, the session acts on GitHub as you, without asking you first. It can push, approve other people's pull requests, and merge as you, and neither an `egress` list nor `chainctl develop creds` limits it. Before you let an agent work unattended in such a session, protect your branches, as described in [Protect your branches](/chainguard/workspaces/github-as-you/#protect-your-branches).
 
-A session has no credentials for services such as AWS, Azure, or a private package registry. Don't paste one into the session for the agent to use: any agent or command in the session can read it, and it stays in the session's snapshot when the session parks. Do that work on your laptop instead, as described in [Credentials a session can't supply](/chainguard/workspaces/credentials/#credentials-a-session-cant-supply).
+A session has no credentials for services such as a private package registry, and it reaches AWS and Azure only if you turn them on with `--with aws` or `--with azure`. Your Chainguard identity in the session also carries every capability you hold in the session's organization, including write capabilities, so an agent can change anything there that you can. To keep an unattended agent away from your Chainguard organization, run `chainctl develop creds` with `--source chainguard=off`. Don't paste a credential into the session for the agent to use: any agent or command in the session can read it, and it stays in the session's snapshot when the session parks. Do that work on your laptop instead, as described in [Credentials a session can't supply](/chainguard/workspaces/credentials/#credentials-a-session-cant-supply).
 
 ## Keep Claude Code working while you're away {#keep-claude-code-working-while-youre-away}
 
@@ -195,7 +193,7 @@ Chainguard sends the session's host short-lived access tokens from the login whe
 - A session that uses your laptop's credential by default switches to the login the next time you attach. A session whose `claude` source you set yourself keeps that source.
 - A session that uses Vertex AI never uses the login.
 
-When you attach to a session that uses the login, `chainctl` prints `claude: served from your Claude login held by Chainguard (EMAIL), attached or not`, where `EMAIL` is your Claude account's email address.
+When you attach to a session that uses the login, `chainctl` prints `claude: served from your Claude login held by Chainguard ([[EMAIL]]), attached or not`, where `[[EMAIL]]` is your Claude account's email address.
 
 If Chainguard holds no Claude login that works for you, and you attach to a session that uses the Claude login stored on your laptop, `chainctl` asks whether to let Chainguard hold one. Answer `y` to log in. If you answer `n`, `chainctl` doesn't ask again on that laptop. Without a terminal, it prints a reminder to run `chainctl develop claude login` instead.
 
@@ -238,11 +236,32 @@ With the [free monthly allowance](/chainguard/workspaces/overview/#availability-
 Each session is its own VM with its own copy of your repository, so you can give each agent its own session. To open more sessions on the same repository, pass `--new` and a name for each one:
 
 ```shell
-chainctl develop --new --name fix-auth --parent $ORGANIZATION
-chainctl develop --new --name fix-cache --parent $ORGANIZATION
+chainctl develop --new --name fix-auth
+chainctl develop --new --name fix-cache
 ```
 
 Run each command in its own terminal. Each agent works on its own branch in its own session, and pushes its work when it's done.
+
+## Work in a session from an agent on your laptop {#work-in-a-session-from-an-agent-on-your-laptop}
+
+Instead of running Claude Code in a session, you can keep it on your laptop and let it work in a session through the `chainctl develop mcp` MCP server. With the server's tools, the agent can run commands and read and edit files in a session without attaching to it, copy files between your laptop and the session, and create, list, and delete your sessions.
+
+Only the agent's commands run in the session. The agent itself runs on your laptop, with your laptop's files, credentials, and settings, so this way doesn't keep the agent away from your laptop.
+
+To add the server to Claude Code, run the following command on your laptop:
+
+```shell
+claude mcp add develop -- chainctl develop mcp
+```
+
+Each tool, except the ones that create and list sessions, takes a session by its name or short ID in that organization. The server's tools differ from `chainctl` commands in the following ways:
+
+- The server never prompts. When a `chainctl develop` command would ask you to choose, such as between two sessions, the tool fails and lists the choices.
+- The agent must read a file with the server's `read` tool before it writes or edits the file, and the server refuses the change if the file changed after that read.
+- For a long build or test, the agent should run the command in the background with the `exec` tool's `run_in_background` option, then wait for it with the `wait` tool, so the other tools keep working. If the agent runs `chainctl develop exec` in its shell instead, the session is held until the command finishes, and the server's tools wait for it.
+- Deleting a session needs its full name a second time, and it can't be undone. Changes in the session that weren't pushed are lost.
+
+When the agent starts the server, the server sends it instructions for the tools, including a reminder to commit and push regularly. The tools change between `chainctl` releases. To find the ones that your release serves, run `chainctl develop mcp --help`. For the command itself, refer to [`chainctl develop mcp`](/chainguard/workspaces/chainctl-develop-reference/#chainctl-develop-mcp).
 
 ## Check the agent's work before it pushes
 
@@ -250,4 +269,4 @@ If your repository has a `.chainguard/ci.yaml` file with checks, Claude Code can
 
 Both commands run the checks in the session's own environment, against its working tree as it is now, and skip checks that only a pull request can run. A pass in the session doesn't cover those checks, so have the agent report any skipped checks along with its result.
 
-A pass predicts that the pull request's checks will pass, but only [Chainguard Checks](/chainguard/checks/overview/), which runs each check in a fresh VM, decides what GitHub shows.
+A pass predicts that the pull request's checks will pass, but only [Chainguard Checks](/chainguard/checks/overview/), which runs each check in a fresh VM, decides what GitHub shows. To walk the whole loop once, from Claude Code's change through a failing check and its fix, follow the tutorial [Fix a failing check with Claude Code](/get-started/checks-and-workspaces/tutorial/).

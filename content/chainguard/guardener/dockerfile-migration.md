@@ -7,7 +7,7 @@ aliases:
 - /get-started/migration/the-guardener/
 type: "article"
 date: 2026-07-13T00:00:00+00:00
-lastmod: 2026-10-27T18:06:32+00:00
+lastmod: 2026-11-24T19:04:05+00:00
 draft: false
 tags: ["GitHub", "AI", "Chainguard Containers"]
 images: []
@@ -26,24 +26,22 @@ Unlike Guardener's [Hardened Actions](/chainguard/guardener/github/actions-secur
 
 ## Prerequisites
 
-While Dockerfile migration is in beta, your organization needs to join the waitlist. Chainguard will notify you once registration becomes available. You can sign up on [the Guardener landing page](https://www.chainguard.dev/guardener).
-
-You also need the following:
+You need the following:
 
 - `chainctl` installed on your local machine. Refer to our [installation guide](/platform/chainctl-usage/how-to-install-chainctl/) to set this up if you haven't already done so. If you already have `chainctl`, [update it to the latest version](/platform/chainctl-usage/chainctl-version-update/) — older versions might not include the `chainctl agent dockerfile` commands or their current flags.
 - [Docker installed](https://docs.docker.com/engine/install/) and running locally.
 - Your Dockerfile and build context (source code and other inputs) present on the same machine where you run the migration.
 - A user with permission to accept the Guardener legal terms must accept them for your organization before anyone can run a session. Refer to [IAM access](#iam-access) below for the roles involved.
 
-If you encounter permission errors, check your available organizations and verify role bindings:
+If you encounter permission errors, check your available organizations and verify role bindings, replacing `[[IDENTITY]]` with the identity that needs access, and `[[ROLE]]` with a role that includes the `repo.create` capability:
 
 ```shell
 chainctl iam organizations list -o table
 
-chainctl iam role-bindings create --identity <identity> --role <role-with-repo.create>
+chainctl iam role-bindings create --identity [[IDENTITY]] --role [[ROLE]]
 ```
 
-If you have access to more than one organization or folder, add `--parent <organization>` to the second command to choose where the role binding is created.
+If you have access to more than one organization or folder, add `--parent [[ORGANIZATION]]` to the second command, replacing `[[ORGANIZATION]]` with the organization's name, to choose where the role binding is created.
 
 ## How it works
 
@@ -87,10 +85,12 @@ The entire loop takes from five to more than thirty minutes, depending on the co
 
 Access to Dockerfile migration is governed by Chainguard IAM roles:
 
-| Action                                                                                                   | Minimum role                 |
-| -------------------------------------------------------------------------------------------------------- | ---------------------------- |
-| Accepting the Guardener legal terms for your organization (required once before anyone can run sessions) | `guardener.admin` or `owner` |
-| Running Dockerfile migration sessions                                                                    | `guardener.user`             |
+| Action                                                                                                   | Minimum role                                   |
+| -------------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
+| Accepting the Guardener legal terms for your organization (required once before anyone can run sessions) | `guardener.admin`, `owner`, or `limited_owner` |
+| Running Dockerfile migration sessions                                                                    | `guardener.user`                               |
+
+If you created a Starter organization, you have the `limited_owner` role and can accept the terms yourself.
 
 Refer to the [Built-in roles and capabilities reference](/platform/administration/iam-organizations/roles-role-bindings/capabilities-reference/) for details.
 

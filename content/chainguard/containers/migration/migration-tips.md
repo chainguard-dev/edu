@@ -7,7 +7,7 @@ linktitle: "Migration tips"
 type: "article"
 description: "This guide outlines a number of tips and strategies to keep in mind for when your organization begins migrating to Chainguard Containers."
 date: 2025-05-29T12:56:52-00:00
-lastmod: 2026-10-08T13:25:53+00:00
+lastmod: 2026-11-04T13:34:36+00:00
 draft: false
 tags: ["Chainguard Containers"]
 images: []
@@ -60,10 +60,10 @@ The `-dev` variants and `chainguard-base` image use the [ash](https://en.wikiped
 
 In these cases you have a choice — you can update your scripts to work in ash, or you can install the shell that works with your scripts. There's no reason to be stuck on the ash shell if you really need bash or zsh.
 
-For example:
+For example, replacing `[[ORGANIZATION]]` with your organization's name:
 
 ```bash
-docker run -it cgr.dev/$ORGANIZATION/chainguard-base
+docker run -it cgr.dev/[[ORGANIZATION]]/chainguard-base
 
 423450e3fd52:/# echo {1..5}
 {1..5}
@@ -92,7 +92,7 @@ Following on from the last point, you'll often need to install extra utilities t
 For example, say we are porting a Dockerfile that uses the `groupadd` command. We could convert this to the BusyBox `addgroup` equivalent, but it's also perfectly fine to add the `groupadd` utility. The only issue is that there's no `groupadd` package, so we have to search for it:
 
 ```bash
-docker run -it cgr.dev/$ORGANIZATION/chainguard-base
+docker run -it cgr.dev/[[ORGANIZATION]]/chainguard-base
 
 ae154854dc6d:/# groupadd
 /bin/sh: groupadd: not found
@@ -200,7 +200,7 @@ docker run -it cgr.dev/chainguard/python:latest-dev echo "in a shell"
 /usr/bin/python: can't open file '//echo': [Errno 2] No such file or directory
 ```
 
-Other images, such as our [WordPress container images](https://images.chainguard.dev/directory/image/wordpress/overview?utm_source=cg-academy&utm_medium=referral&utm_campaign=dev-enablement&utm_content=edu-content-chainguard-migration-migrations-overview), will have a different entrypoint behavior in their `-dev` variant to allow for customization and to facilitate migration from other base images. It's important to always read the image's documentation to understand how the entrypoint works, and if there are any major differences from other images you may be used to work with.
+Other images, such as our [WordPress container images](https://images.chainguard.dev/directory/image/wordpress/overview), will have a different entrypoint behavior in their `-dev` variant to allow for customization and to facilitate migration from other base images. It's important to always read the image's documentation to understand how the entrypoint works, and if there are any major differences from other images you may be used to work with.
 
 ## Containers don't run as root by default
 
@@ -246,4 +246,4 @@ In some cases you may have Docker builds that copy in binaries to run agents or 
 
 ## Learn more
 
-For more resources on migrating to Chainguard Containers, please refer to our [Containers migration documentation](/chainguard/containers/migration/). In particular, our [Migration overview](/chainguard/containers/migration/migrations-overview/) may be of interest. Chainguard Academy also hosts a number of [Compatibility resources](/chainguard/containers/migration/compatibility/) and [Migration guides](/chainguard/containers/migration/migration-guides/) for specific platforms and tools.
+For more resources on migrating to Chainguard Containers, please refer to our [Containers migration documentation](/chainguard/containers/migration/). In particular, our [Migration overview](/chainguard/containers/migration/migrations-overview/) may be of interest. We also have a number of [Compatibility resources](/chainguard/containers/migration/compatibility/) and [Migration guides](/chainguard/containers/migration/migration-guides/) for specific platforms and tools.

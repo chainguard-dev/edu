@@ -1,5 +1,5 @@
 ---
-date: 2026-10-28T16:22:54Z
+date: 2026-11-30T10:43:47Z
 title: "chainctl develop check"
 slug: chainctl_develop_check
 url: /platform/chainctl/chainctl-docs/chainctl_develop_check/

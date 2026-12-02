@@ -110,12 +110,12 @@ The commercial container image partnership program.
 - **Use:** Chainguard Commercial Builds, Commercial Builds
 - **Don't use:** Chainguard Builds, Chainguard Commercial
 
-## Chainguard Catalog Starter
+## Chainguard Starter
 
-The free offering for Chainguard Containers.
+The free plan, with a paid upgrade to Chainguard Team.
 
-- **Use:** Chainguard Catalog Starter, Catalog Starter
-- **Don't use:** Chainguard Catalog — that's the whole catalog of Chainguard products, not the free tier.
+- **Use:** Chainguard Starter, Starter
+- **Don't use:** Chainguard Catalog Starter or Catalog Starter, the plan's former name. Don't use Chainguard Catalog either — that's the whole catalog of Chainguard products, not the free plan.
 
 ## Features
 
@@ -163,7 +163,7 @@ The directory of Chainguard Containers within the Console.
 
 - **Use:** Chainguard Catalog, Images Catalog
 
-Don't use "Chainguard Catalog" for the free tier — that's Chainguard Catalog Starter.
+Don't use "Chainguard Catalog" for the free plan — that's Chainguard Starter.
 
 ## The "This Shit Is Hard" blog series
 

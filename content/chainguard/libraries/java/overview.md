@@ -4,7 +4,7 @@ linktitle: "Java overview"
 description: "Learn about Chainguard Libraries for Java, providing enhanced security for Maven dependencies through automated vulnerability patching and supply chain protection"
 type: "article"
 date: 2025-03-25T08:04:00+00:00
-lastmod: 2026-10-09T17:42:18+00:00
+lastmod: 2026-11-25T09:00:00+00:00
 draft: false
 tags: ["Chainguard Libraries", "Java", "Overview"]
 menu:
@@ -265,15 +265,22 @@ for details.
 
 ## Upstream fallback policy and controls
 
-Chainguard Libraries for Java supports an optional built-in fallback to
+Chainguard Libraries for Java includes a built-in, policy-governed fallback to
 a set of upstream public Maven repositories, managed through the [Chainguard
-Repository](/chainguard/chainguard-repository/overview/). By default, the endpoint serves
-only Chainguard-built packages. When the upstream fallback is enabled, upstream packages are
-subject to additional security controls before being served, including source code and maintainer behavior scanning and a configurable cooldown period.
+Repository](/chainguard/chainguard-repository/overview/). New Java entitlements have
+upstream fallback on by default. The endpoint always serves Chainguard-built packages
+first. When upstream fallback is on, upstream packages are
+subject to additional security controls before being served, including source code and maintainer behavior scanning and a configurable cooldown period. To serve only Chainguard-built packages, set the entitlement policy to Chainguard-only, as described in the [Libraries overview](/chainguard/libraries/introduction/overview/#upstream-fallback-and-controls).
 
-For Java, Chainguard's scanning inspects compiled `.class` files, package metadata, and extracted `.jar`, `.war`, and `.ear` archive contents for suspicious patterns and malicious signals.
+For Java, Chainguard's scanning inspects compiled `.class` files, package metadata, and extracted `.jar`, `.war`, and `.ear` archive contents for suspicious patterns and other signals.
 
 When the upstream fallback is enabled, [build pinning](/chainguard/libraries/policies-and-security/build-pinning/) keeps a version you pulled from an upstream repository stable after Chainguard publishes its own build. This prevents unexpected checksum mismatches across rebuilds.
+
+The `https://libraries.cgr.dev/java/` URL is your organization's default
+repository. To use a different upstream fallback setting or policy for some
+builds, such as a CI repository that serves only Chainguard-built artifacts,
+you can create a named repository with its own URLs. Repositories are in beta.
+Refer to [Repositories](/chainguard/libraries/repositories/overview/).
 
 ### Upstream repositories used for fallback
 
@@ -295,8 +302,10 @@ build tools and repository manager only need to reach
 `https://libraries.cgr.dev/java/`; they do not need network access to the
 repositories listed above.
 
-You cannot select individual upstream repositories. The upstream fallback is
-enabled or disabled for all of the listed repositories together.
+In the default repository, you can't select individual upstream repositories.
+The upstream fallback is enabled or disabled for all of the listed repositories
+together. In a named repository, you can enable, disable, and reorder each one.
+Refer to [Repositories](/chainguard/libraries/repositories/overview/#java-upstream-registries).
 
 > **Note:** This list covers the repositories used for upstream fallback. It is
 > separate from the repositories Chainguard uses as sources when building

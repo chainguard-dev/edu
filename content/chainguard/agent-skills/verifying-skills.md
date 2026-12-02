@@ -1,7 +1,7 @@
 ---
 title: "Verifying Chainguard Agent Skills signatures"
 date: 2026-10-09T23:38:36+00:00
-lastmod: 2026-10-09T23:38:36+00:00
+lastmod: 2026-11-30T19:21:47+00:00
 linktitle: "Verify skills"
 description: "Check that Chainguard signed a published agent skill with chainctl skills verify, verify before you pull or install, or verify the signature yourself with Cosign."
 type: "article"
@@ -28,7 +28,7 @@ Chainguard signs each published skill as the SKILLS identity of the organization
 To follow this guide, you need:
 
 * `chainctl` **v0.2.376** or later. Check your version with `chainctl version`. Refer to [How to install `chainctl`](/platform/chainctl-usage/how-to-install-chainctl/) if you don't have it yet.
-* To verify a skill from your own organization, the `groups.list` capability on that organization, such as with the built-in `owner`, `editor`, `viewer`, `limited_owner`, or `console_viewer` role. For details, refer to the [capabilities reference](/platform/administration/iam-organizations/roles-role-bindings/capabilities-reference/). Skills in the `public` and `chainguard` organizations need no role.
+* To verify a skill from your own organization, the `groups.list` and `account_associations.list` capabilities on that organization, such as with the built-in `owner`, `editor`, `viewer`, `limited_owner`, or `console_viewer` role. For details, refer to the [capabilities reference](/platform/administration/iam-organizations/roles-role-bindings/capabilities-reference/). Skills in the `public` and `chainguard` organizations need no role.
 * To verify with Cosign instead of `chainctl`, [Cosign](/open-source/sigstore/cosign/how-to-install-cosign/) **v3.1.1** or later. Earlier versions can't verify the transparency log entries Chainguard uses to sign skills.
 
 ## Verify a skill with `chainctl`
@@ -62,7 +62,7 @@ chainctl skills verify skills.cgr.dev/public/github.com/github/awesome-copilot/g
 For a skill in your organization's private registry, pass the hardened reference that `chainctl skills harden` or `chainctl skills status` returned:
 
 ```shell
-chainctl skills verify "$HARDENED_REF"
+chainctl skills verify "[[HARDENED_SKILL_DIGEST_REF]]"
 ```
 
 The output has the same fields. The `Identity` is your organization's SKILLS identity rather than the `public` one, as described in [Chainguard's skill signing identities](#chainguards-skill-signing-identities).
@@ -76,7 +76,7 @@ A skill is `verified` only when a Sigstore bundle attached to its digest passes 
 * The bundle has a verified transparency log entry and a verified timestamp.
 * The bundle signs the exact digest that `verify` checks.
 
-`chainctl` has the signing identities of the `public` and `chainguard` organizations built in. For any other organization, it looks up the organization's SKILLS identity with your credentials, which is why you need the `groups.list` capability on that organization.
+`chainctl` has the signing identities of the `public` and `chainguard` organizations built in. For any other organization, `chainctl` uses your credentials to find the organization by name. It reads the organization's SKILLS identity from its account associations. These lookups require the `groups.list` and `account_associations.list` capabilities on that organization.
 
 ### Results and exit codes
 
@@ -136,10 +136,10 @@ Chainguard signs each organization's skills as that organization's SKILLS identi
 | `public` | `https://issuer.enforce.dev/85490af34ebd49d9ea1fe9370c4ef1169930fc5f/c478d8a95ab1938a` |
 | `chainguard` | `https://issuer.enforce.dev/720909c9f5279097d847ad02a2f24ba8f59de36a/c09dd88a8a73ea84` |
 
-To find the SKILLS identity of your own organization, read its account associations:
+To find the SKILLS identity of your own organization, read its account associations, replacing `[[ORGANIZATION]]` with your organization's name or UIDP:
 
 ```shell
-chainctl iam account-associations describe your-organization --chainguard -o json \
+chainctl iam account-associations describe [[ORGANIZATION]] --chainguard -o json \
   | jq -r '.[0].chainguard.service_bindings.SKILLS'
 ```
 
@@ -149,7 +149,7 @@ The command prints the UIDP of your organization's SKILLS identity. For the `cha
 720909c9f5279097d847ad02a2f24ba8f59de36a/c09dd88a8a73ea84
 ```
 
-Prefix the UIDP with `https://issuer.enforce.dev/` to get the certificate identity. Reading account associations needs the `account_associations.list` capability on the organization.
+Prefix the UIDP with `https://issuer.enforce.dev/` to get the certificate identity. Reading account associations needs the `groups.list` and `account_associations.list` capabilities on the organization.
 
 ## Verify a skill with Cosign
 
@@ -186,16 +186,16 @@ Cosign needs credentials to pull from your organization's registry. Configure th
 chainctl auth configure-docker
 ```
 
-Then run `cosign verify`, replacing `<skills-identity-uidp>` with the UIDP of your organization's SKILLS identity from the previous section:
+Then run `cosign verify`, replacing `[[SKILLS_IDENTITY_UIDP]]` with the UIDP of your organization's SKILLS identity from the previous section:
 
 ```shell
 cosign verify \
   --certificate-oidc-issuer=https://issuer.enforce.dev \
-  --certificate-identity=https://issuer.enforce.dev/<skills-identity-uidp> \
-  "$HARDENED_REF"
+  --certificate-identity=https://issuer.enforce.dev/[[SKILLS_IDENTITY_UIDP]] \
+  "[[HARDENED_SKILL_DIGEST_REF]]"
 ```
 
-`$HARDENED_REF` is the full hardened reference, including its digest, that `chainctl skills harden` or `chainctl skills status` returned.
+`[[HARDENED_SKILL_DIGEST_REF]]` is the full hardened reference, including its digest, that `chainctl skills harden` or `chainctl skills status` returned.
 
 {{< note >}}
 Earlier instructions for verifying skills used `--new-bundle-format=false` and a `--certificate-identity-regexp` that matched Google Cloud service accounts. Those flags check an older signature format that Chainguard no longer relies on. Use the SKILLS identities on this page instead.
@@ -206,6 +206,7 @@ Earlier instructions for verifying skills used `--new-bundle-format=false` and a
 * [Getting started with the Chainguard Skills Registry](/chainguard/agent-skills/skills-registry/)
 * [Getting started with the Chainguard Agent Skills public registry](/chainguard/agent-skills/public-registry/)
 * [Getting started with skill hardening](/chainguard/agent-skills/skill-hardening/)
+* [Skills API instructions](/chainguard/agent-skills/skills-api-instructions/)
 * [`chainctl skills verify` reference](/platform/chainctl/chainctl-docs/chainctl_skills_verify/)
 * [An introduction to Cosign](/open-source/sigstore/cosign/an-introduction-to-cosign/)
 * [Verifying signatures in air-gapped environments](/open-source/sigstore/cosign/verifying-in-air-gapped-environments/)

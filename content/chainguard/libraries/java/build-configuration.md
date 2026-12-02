@@ -4,7 +4,7 @@ linktitle: "Configure build tools"
 description: "Configuring Chainguard Libraries for Java on your workstation"
 type: "article"
 date: 2025-03-25T08:04:00+00:00
-lastmod: 2026-09-28T14:00:04+00:00
+lastmod: 2026-11-25T09:00:00+00:00
 draft: false
 tags: ["Chainguard Libraries", "Java"]
 menu:
@@ -24,7 +24,7 @@ Apply these changes on every workstation and build server that builds your
 applications or downloads libraries, including CI/CD infrastructure such as
 Jenkins, TeamCity, or GitHub Actions.
 
-The `https://libraries.cgr.dev/java/` endpoint is also the [Chainguard Repository](/chainguard/chainguard-repository/overview/) endpoint for Java. By default, it serves only Chainguard-built artifacts. When [upstream fallback](/chainguard/libraries/introduction/overview/#upstream-fallback-and-controls) is enabled for your organization, the same endpoint can also serve requested versions from Maven Central and the other supported [upstream repositories](/chainguard/libraries/java/overview/#upstream-repositories-used-for-fallback) under Chainguard security controls.
+The `https://libraries.cgr.dev/java/` endpoint is also the [Chainguard Repository](/chainguard/chainguard-repository/overview/) endpoint for Java. It serves Chainguard-built artifacts first. When [upstream fallback](/chainguard/libraries/introduction/overview/#upstream-fallback-and-controls) is enabled for your organization, which is the default for new entitlements, the same endpoint can also serve requested versions from Maven Central and the other supported [upstream repositories](/chainguard/libraries/java/overview/#upstream-repositories-used-for-fallback) under Chainguard security controls.
 
 This guide outlines how to configure your build tool. If you are looking for something else, refer to the following guides depending on your goals:
 
@@ -83,6 +83,11 @@ If using Chainguard's [CVE remediation](/chainguard/libraries/policies-and-secur
 1. `https://libraries.cgr.dev/java-remediated/` for remediated Spring Boot libraries; this is available in beta as part of the [CVE remediation](/chainguard/libraries/policies-and-security/cve-remediation/) feature.
 1. `https://libraries.cgr.dev/java/`
 1. `https://repo1.maven.org/maven2/` or your Maven Central proxy
+
+These URLs are your organization's default repository. If your organization
+uses a named repository, use its URLs and a pull token bound to it instead.
+Repositories are in beta; refer to
+[Repositories](/chainguard/libraries/repositories/overview/#configure-java-clients).
 
 ## Selecting remediated library versions
 
@@ -240,8 +245,8 @@ activated profile.
 
 If your repository manager requires authentication, you must specify credentials
 for the server. The `id` value in the server element must match the `id` value
-in the mirror configuration - `repo-example` in the example. The username
-and password values vary depending on the repository manager and the configured
+in the mirror configuration - `repo-example` in the example. The
+`[[REPOSITORY_MANAGER_USERNAME]]` and `[[REPOSITORY_MANAGER_PASSWORD]]` values vary depending on the repository manager and the configured
 authentication; contact the administrator and refer to the [global configuration
 documentation](/chainguard/libraries/java/global-configuration/).
 
@@ -251,8 +256,8 @@ documentation](/chainguard/libraries/java/global-configuration/).
   <servers>
     <server>
       <id>repo-example</id>
-      <username>YOUR_USERNAME_FOR_REPOSITORY_MANAGER</username>
-      <password>YOUR_PASSWORD</password>
+      <username>[[REPOSITORY_MANAGER_USERNAME]]</username>
+      <password>[[REPOSITORY_MANAGER_PASSWORD]]</password>
     </server>
   </servers>
 </settings>
@@ -372,15 +377,15 @@ variables](/chainguard/libraries/introduction/access/#env) for the pull token de
       <!-- Use environment variables -->
       <username>${env.CHAINGUARD_JAVA_IDENTITY_ID}</username>
       <password>${env.CHAINGUARD_JAVA_TOKEN}</password>
-      <!-- <username>YOUR_IDENTITY_ID</username> -->
-      <!-- <password>YOUR_TOKEN</password> -->
+      <!-- <username>[[IDENTITY_ID]]</username> -->
+      <!-- <password>[[PULL_TOKEN]]</password> -->
     </server>
       <id>chainguard-java</id>
       <!-- Use environment variables -->
       <username>${env.CHAINGUARD_JAVA_IDENTITY_ID}</username>
       <password>${env.CHAINGUARD_JAVA_TOKEN}</password>
-      <!-- <username>YOUR_IDENTITY_ID</username> -->
-      <!-- <password>YOUR_TOKEN</password> -->
+      <!-- <username>[[IDENTITY_ID]]</username> -->
+      <!-- <password>[[PULL_TOKEN]]</password> -->
     </server>
   </servers>
 </settings>
@@ -539,7 +544,7 @@ chainctl libraries verify \
   ~/.m2/repository/com/google/guava/guava/33.4.0-jre/guava-33.4.0-jre.jar
 ```
 
-> **Note**: Running `chainctl libraries verify` requires the `libraries.java.pull` permission or the Owner role.
+{{% blurb/libraries-verify-permissions ecosystem="java" %}}
 
 A successfully verified artifact produces output similar to the following:
 
@@ -625,8 +630,8 @@ repositories {
     maven {
         url = uri("https://repo.example.com/group/")
         credentials {
-            username = "YOUR_USERNAME_FOR_REPOSITORY_MANAGER"
-            password = "YOUR_PASSWORD"
+            username = "[[REPOSITORY_MANAGER_USERNAME]]"
+            password = "[[REPOSITORY_MANAGER_PASSWORD]]"
         }
     }
 }
@@ -779,13 +784,13 @@ we first use `find` to locate the jar:
 find ~/.gradle/caches/modules-2/files-2.1/com.google.guava/guava -name "*.jar" | sort
 ```
 
-Then copy the exact path to the jar and verify it with `chainctl`:
+Then verify the jar with `chainctl`, replacing `[[JAR_PATH]]` with the exact path that `find` printed:
 
 ```bash
-chainctl libraries verify /full/path/to/guava-<version>.jar
+chainctl libraries verify [[JAR_PATH]]
 ```
 
-> **Note**: Running `chainctl libraries verify` requires the `libraries.java.pull` permission or the Owner role.
+{{% blurb/libraries-verify-permissions ecosystem="java" %}}
 
 A successfully verified artifact produces output similar to the following:
 
@@ -858,8 +863,8 @@ maven.install(
     # auth = {
     #     "https://repo.example.com/repository/java-all/": {
     #         "type": "basic",
-    #         "username": "YOUR_USERNAME_FOR_REPOSITORY_MANAGER",
-    #         "password": "YOUR_PASSWORD",
+    #         "username": "[[REPOSITORY_MANAGER_USERNAME]]",
+    #         "password": "[[REPOSITORY_MANAGER_PASSWORD]]",
     #     },
     # },
 )
@@ -877,8 +882,8 @@ Example URLs for repository managers:
 
 If your organization does not use a repository manager, you can configure the
 Chainguard Libraries for Java repository directly, and include the Maven Central
-repository as fallback. Replace the placeholders `CHAINGUARD_JAVA_IDENTITY_ID`
-and `CHAINGUARD_JAVA_TOKEN` with the credentials provided by Chainguard:
+repository as fallback. Replace the placeholders `[[IDENTITY_ID]]`
+and `[[PULL_TOKEN]]` with the credentials provided by Chainguard:
 
 ```MODULE.bazel
 maven.install(
@@ -900,8 +905,8 @@ maven.install(
     auth = {
          "https://libraries.cgr.dev/java/": {
              "type": "basic",
-             "username": "CHAINGUARD_JAVA_IDENTITY_ID",
-             "password": "CHAINGUARD_JAVA_TOKEN",
+             "username": "[[IDENTITY_ID]]",
+             "password": "[[PULL_TOKEN]]",
          },
     },
 )

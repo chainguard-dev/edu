@@ -4,7 +4,7 @@ linktitle: "EOL grace period"
 type: "article"
 description: "Understanding Chainguard's end-of-life (EOL) grace period."
 date: 2025-05-14T08:49:31+00:00
-lastmod: 2026-10-15T14:26:56+00:00
+lastmod: 2026-11-04T13:34:36+00:00
 draft: false
 tags: ["Chainguard Containers"]
 images: []
@@ -103,16 +103,16 @@ This command will return a table showing the UIDPs of every Chainguard Container
 ```output
                 ID                 |      REGISTRY       |   REPO   |        BUNDLES        |    TIER
 -----------------------------------+---------------------+----------+-----------------------+--------------
-  ORGANIZATION_ID/165aEXAMPLE5b7ae | cgr.dev/example.com | nginx    | application, featured | APPLICATION
-  ORGANIZATION_ID/4408EXAMPLE4131a | cgr.dev/example.com | node     | base                  | UNKNOWN
-  ORGANIZATION_ID/37a2EXAMPLE0d419 | cgr.dev/example.com | python   | base, featured        | UNKNOWN
+  [[ORGANIZATION_ID]]/165aEXAMPLE5b7ae | cgr.dev/example.com | nginx    | application, featured | APPLICATION
+  [[ORGANIZATION_ID]]/4408EXAMPLE4131a | cgr.dev/example.com | node     | base                  | UNKNOWN
+  [[ORGANIZATION_ID]]/37a2EXAMPLE0d419 | cgr.dev/example.com | python   | base, featured        | UNKNOWN
 
 ```
 
-With the image repository ID, you can make a request to the API endpoint with a command like the following. Make sure to replace `$ORGANIZATION_ID/4408EXAMPLE4131a` with the container image repository UIDP you just found:
+With the image repository ID, you can make a request to the API endpoint with a command like the following. Make sure to replace `[[REPO_UIDP]]` with the container image repository UIDP you just found:
 
 ```shell
-curl -H "Authorization: Bearer $(chainctl auth token)" 'https://console-api.enforce.dev/registry/v1/eoltags?uidp.childrenOf=$ORGANIZATION_ID/4408EXAMPLE4131a' | jq .
+curl -H "Authorization: Bearer $(chainctl auth token)" 'https://console-api.enforce.dev/registry/v1/eoltags?uidp.childrenOf=[[REPO_UIDP]]' | jq .
 ```
 
 Note that this example includes the `-H` argument to pass an authorization header to the API. This header is constructed with the `chainctl auth token` command which prints the local Chainguard token, allowing you to authenticate to the API.
@@ -175,4 +175,4 @@ Of course, you won't use `curl` to interact with the Chainguard API in most scen
 
 Chainguard's EOL grace period gives customers the opportunity to continue to receive best-effort CVE remediated updates on EOL images, while they work on transitioning to a newer upstream version.
 
-For more information on the EOL grace period, [please contact us](https://www.chainguard.dev/contact?utm_source=cg-academy&utm_medium=referral&utm_campaign=dev-enablement). Additionally, our doc outlining the [Chainguard Containers product release lifecycle](/chainguard/containers/concepts/lifecycle-and-eol/versions/) can be helpful for understanding Chainguard’s approach to updates, releases, and versions within Chainguard Containers. Finally, our blog post [Why end-of-life software means 400+ CVEs per year](https://www.chainguard.dev/unchained/why-end-of-life-software-means-400-cves-per-year) explains how end-of-life software accumulates vulnerabilities.
+For more information on the EOL grace period, [please contact us](https://www.chainguard.dev/contact). Additionally, our doc outlining the [Chainguard Containers product release lifecycle](/chainguard/containers/concepts/lifecycle-and-eol/versions/) can be helpful for understanding Chainguard’s approach to updates, releases, and versions within Chainguard Containers. Finally, our blog post [Why end-of-life software means 400+ CVEs per year](https://www.chainguard.dev/unchained/why-end-of-life-software-means-400-cves-per-year) explains how end-of-life software accumulates vulnerabilities.

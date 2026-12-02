@@ -1,5 +1,5 @@
 ---
-date: 2026-10-28T16:22:54Z
+date: 2026-11-30T10:43:47Z
 title: "chainctl libraries storage list"
 slug: chainctl_libraries_storage_list
 url: /platform/chainctl/chainctl-docs/chainctl_libraries_storage_list/
@@ -20,7 +20,7 @@ chainctl libraries storage list [--ecosystem ECOSYSTEM] [--parent ORG] [--output
 ### Options
 
 ```
-      --ecosystem string   Only list storage usage for this ecosystem (GO). Omit for every ecosystem that reports usage.
+      --ecosystem string   Only list storage usage for this ecosystem (go, java, python, javascript or dotnet). Omit for every ecosystem that reports usage.
       --parent string      The name or id of the organization whose storage usage to list.
 ```
 
@@ -41,5 +41,5 @@ chainctl libraries storage list [--ecosystem ECOSYSTEM] [--parent ORG] [--output
 
 ### SEE ALSO
 
-* [chainctl libraries storage](/platform/chainctl/chainctl-docs/chainctl_libraries_storage/)	 - Show the storage your organization's uploads use in Libraries.
+* [chainctl libraries storage](/platform/chainctl/chainctl-docs/chainctl_libraries_storage/)	 - Show and delete your organization's uploads in Libraries.
 

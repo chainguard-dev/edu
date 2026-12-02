@@ -4,7 +4,7 @@ linktitle: "Session environment"
 description: "Choose the packages, tools, and network access a Chainguard Workspaces session gets, from your repository's .chainguard/develop.yaml or .chainguard/ci.yaml file, a file of your own, or the default environment."
 type: "article"
 date: 2026-10-08T00:00:00+00:00
-lastmod: 2026-10-22T14:35:40+00:00
+lastmod: 2026-12-01T15:54:49+00:00
 draft: false
 tags: ["Chainguard Workspaces", "Configuration", "Reference"]
 images: []
@@ -33,7 +33,7 @@ The order is the same for a session opened from a local directory and one opened
 
 If your repository has neither a `.chainguard/develop.yaml` nor a `.chainguard/ci.yaml` file and you don't pass `--env`, `chainctl` opens the session on the default environment and tells you so. When you run `chainctl develop` with `--non-interactive`, it refuses instead, so pass `--env default` explicitly in scripts.
 
-Whatever its environment, every session also gets `git`, `gh`, `chainctl`, `curl`, `bash`, `bash-completion`, `busybox`, and `gnutar`. Every session also has the `busy` command at `/usr/local/bin/busy`, which keeps a detached session running while it holds the session, as described in [Mark a session busy](/chainguard/workspaces/manage-sessions/#mark-a-session-busy). Nothing else is installed unless the environment lists it, including Claude Code (`claude`). By default, the session's shell and each terminal you open from the session menu run `bash`, with completion and a history file at `~/.bash_history`. `bash` reads `~/.bashrc` last, if you create one in the session, so your own settings take precedence.
+Whatever its environment, every session also gets `git`, `gh`, `chainctl`, `curl`, `bash`, `bash-completion`, `ripgrep`, `busybox`, and `gnutar`. Every session also has the `busy` command at `/usr/local/bin/busy`, which keeps a detached session running while it holds the session, as described in [Mark a session busy](/chainguard/workspaces/manage-sessions/#mark-a-session-busy). Nothing else is installed unless the environment lists it, including Claude Code (`claude`). By default, the session's shell and each terminal you open from the session menu run `bash`, with completion and a history file at `~/.bash_history`. `bash` reads `~/.bashrc` last, if you create one in the session, so your own settings take precedence.
 
 `chainctl` never writes to your directory. To find out which environment a session uses, read `/etc/chainguard/session.yaml` in the session. To see each session's environment from your laptop, run `chainctl develop list -o wide`.
 
@@ -51,7 +51,7 @@ The default environment is a general-purpose shell with the following packages:
 The default environment reaches the open internet. To open a session on the default environment even when your repository has a `.chainguard/develop.yaml` or `.chainguard/ci.yaml` file, pass `--env default`:
 
 ```shell
-chainctl develop --env default --parent $ORGANIZATION
+chainctl develop --env default
 ```
 
 The default environment doesn't include language toolchains. To add one to the current session, install it with `apk`. This example installs Python 3.13:
@@ -92,14 +92,12 @@ The file accepts only the following keys:
 | --- | -------- | ----------- |
 | `version` | Yes | The format version. Must be `1`. |
 | `from` | No | A check file directly in `.chainguard/ci/`, such as `.chainguard/ci/go.yaml`, or an environment file in `.chainguard/ci/env/`, such as `.chainguard/ci/env/go.yaml`. It can't name `.chainguard/ci.yaml`, `.chainguard/ci/resources.yaml`, or `.chainguard/ci/identities.yaml`. Sessions take only the file's top-level `environment`, or the environment file that it names. They don't start that environment's `services` or mount its caches other than `gobuild`, as described in [Start with a warm Go build cache](#start-with-a-warm-go-build-cache). |
-| `environment` | Unless you set `from` | Without `from`, the session's environment, in the [same format](/chainguard/checks/configuration/#environment) as a Chainguard Checks file, except that it can't name `services` or any cache other than `gobuild`. With `from`, only `packages` to add and `vars` to set, which replace any variables with the same name. |
+| `environment` | Unless you set `from` | Without `from`, the session's environment, in the [same format](/chainguard/checks/configuration/#environment) as a Chainguard Checks file, except that it can't name `services` or any cache other than `gobuild`. With `from`, only `packages` to add, `vars` to set, which replace any variables with the same name, and `kernel` options. |
 | `resources` | No | The session's size: `cpus`, `memory`, and `disk` together, or a resource class. Refer to [Resources](#resources). |
-| `shell` | No | The shell that the session's terminals run: a program name on the session's `PATH`, such as `zsh`, or an absolute path, such as `/bin/zsh`, with no arguments. Without it, the shell is `bash`. The session's environment must include the shell's package. If the session can't find the shell, it starts `bash`. `chainctl` 0.2.382 or earlier refuses this key in a session opened from a local directory. |
+| `shell` | No | The shell that the session's terminals run: a program name on the session's `PATH`, such as `zsh`, or an absolute path, such as `/bin/zsh`, with no arguments. Without it, the shell is `bash`. The session's environment must include the shell's package. If the session can't find the shell, it starts `bash`. |
+| `network` | No | An `egress` allowlist for the session, such as `network: {egress: [proxy.golang.org]}`. It must list at least one host or CIDR, and it can't set `policy: destroy` or use presets. Without it, the session reaches the open internet, even if the file that `from` names has a `network` key. Refer to [Network access](#network-access). |
 
-Keep the following in mind when you write the file:
-
-- The file has no `network` key, so a session that uses it reaches the open internet. To limit a session to an `egress` list, open it with `--check` on a check that has one. In the `.chainguard/ci/` layout, do this from a repository URL. Refer to [Network access](#network-access).
-- If your repository uses Chainguard Checks, a pull request that changes the file gets an advisory check that tests it, as described in [File layouts](/chainguard/checks/configuration/#file-layouts).
+If your repository uses Chainguard Checks, a pull request that changes the file gets an advisory check that tests it, as described in [File layouts](/chainguard/checks/configuration/#file-layouts).
 
 ## Use your repository's .chainguard/ci.yaml file
 
@@ -122,7 +120,7 @@ checks:
       egress: [proxy.golang.org, sum.golang.org]
 ```
 
-A session opened on this repository installs the packages listed under `environment`. In the session, `run-ci` runs the `vet` and `test` checks against your working tree. Refer to the [Chainguard Checks configuration reference](/chainguard/checks/configuration/) for the full file format.
+A session opened on this repository installs the packages listed under `environment`. In the session, `run-ci` runs the `vet` and `test` checks against your working tree. Refer to the [Chainguard Checks configuration reference](/chainguard/checks/configuration/) for the full file format, and to [Chainguard Checks examples](/chainguard/checks/examples/) for complete files for common kinds of projects.
 
 Keep the following in mind when you write the file for sessions:
 
@@ -155,7 +153,7 @@ The `develop` check sets the session's network access. It has no command, which 
 To open a session with the file, pass its path with `--env`:
 
 ```shell
-chainctl develop --env ./session-env.yaml --parent $ORGANIZATION
+chainctl develop --env ./session-env.yaml
 ```
 
 The session shows the file's contents in `/etc/chainguard/session.yaml`.
@@ -165,7 +163,7 @@ The session shows the file's contents in `/etc/chainguard/session.yaml`.
 If your repository has neither a `.chainguard/develop.yaml` nor a `.chainguard/ci.yaml` file, `chainctl` can generate an environment from your directory's toolchain files, such as `go.mod` or `package.json`. To try it, pass `--env generate`:
 
 ```shell
-chainctl develop --env generate --parent $ORGANIZATION
+chainctl develop --env generate
 ```
 
 To generate the environment, `chainctl` uploads your directory to an AI agent that Chainguard hosts. The generated environment starts from the default environment's packages, adds the toolchains your directory needs, such as `go-1.24` for a Go module, and reaches the open internet. If your repository already has a `.chainguard/develop.yaml` or `.chainguard/ci.yaml` file, `--env generate` ignores it and says so. The option works only with a local directory, not with a repository URL.
@@ -181,7 +179,7 @@ The generated environment applies to the new session only, and `chainctl` doesn'
 If your checks keep a Go build cache, a session can start with it, so `go build` and `go test` reuse what your checks already built on your default branch. To ask for the cache, open a session from a repository URL with `--cache`:
 
 ```shell
-chainctl develop github.com/acme/app --cache --parent $ORGANIZATION
+chainctl develop github.com/acme/app --cache
 ```
 
 The session mounts the Go build cache that your checks write after merging, as it was when the session started, and sets `GOCACHE` to it. Go can add to the cache in the session, but nothing the session builds goes back to your repository's cache. The session also adds `-count=1` to `GOFLAGS`, so `go test` always runs your tests instead of reporting cached results.
@@ -203,14 +201,19 @@ A session's network access depends on its environment:
 | Environment | Network access |
 | ----------- | -------------- |
 | The default environment | The open internet |
-| A `.chainguard/develop.yaml` file | The open internet |
+| A `.chainguard/develop.yaml` file with no `network` key | The open internet |
+| A `.chainguard/develop.yaml` file with `network.egress` | Only the hosts in `egress` |
 | A file's top-level `environment`, with no check selected | The open internet |
-| A check with no `network` key, selected with `--check` or named `develop` | The open internet |
-| A check with `network.egress`, selected with `--check` or named `develop` | Only the hosts in `egress` |
+| A check that you pass with `--check`, or the file's check named `develop`, with no `network` key | The open internet |
+| A check that you pass with `--check`, or the file's check named `develop`, with `network.egress` | Only the hosts in `egress` |
 
 That's different from Chainguard Checks, where a check with no `network` key has no network access at all. In a session, only an `egress` list restricts the network.
 
 A session never reaches cloud metadata endpoints, loopback addresses, or private IP ranges, whatever its environment allows.
+
+An `egress` list allows the addresses that its hostnames resolve to, so a session can also reach other services at those addresses, such as sites behind the same CDN. Refer to [How egress matches a host](/get-started/checks-and-workspaces/how-it-works/#how-egress-matches-a-host).
+
+Like a check, a session intercepts HTTPS connections, with a certificate authority that Chainguard creates for the session's VM and keeps when the session resumes. The VM's system certificate bundle, `/etc/ssl/certs/ca-certificates.crt`, trusts that certificate authority, and the session sets `SSL_CERT_FILE`, `REQUESTS_CA_BUNDLE`, `PIP_CERT`, `CURL_CA_BUNDLE`, `NODE_EXTRA_CA_CERTS`, and `HEX_CACERTS_PATH` to the bundle, so most tools work without changes. A tool that keeps its own list of trusted certificates and doesn't read these variables rejects the intercepted connections with a certificate error. Point it at the system bundle. For other causes of a certificate error, refer to [the Troubleshooting guide](/chainguard/workspaces/troubleshooting/#a-tool-in-a-session-fails-with-a-certificate-error). For details on how interception works, refer to [Network](/get-started/checks-and-workspaces/how-it-works/#network).
 
 When a session tries to reach a host outside its `egress` list, Chainguard refuses the connection and the session keeps running. A check can declare `policy: destroy` to stop its VM on a refused connection instead, but in a session, `destroy` is treated as `deny`.
 
@@ -223,7 +226,7 @@ By default, each session has 4 vCPUs, 16 GB of memory, and a 50 GB disk, and run
 | Environment | Where the size comes from |
 | ----------- | ------------------------- |
 | A `.chainguard/develop.yaml` file | The file's `resources` key, not the one in the file that `from` names |
-| A check, selected with `--check` or named `develop` | The first of these that sets `resources`: the check, the check's file, and, in the directory layout, `.chainguard/ci/env/default.yaml`. If none does, the default size, unless your repository has a `.chainguard/ci/resources.yaml` file, which gives the session its `default` class |
+| A check that you pass with `--check`, or the file's check named `develop` | The first of these that sets `resources`: the check, the check's file, and, in the directory layout, `.chainguard/ci/env/default.yaml`. If none does, the default size, unless your repository has a `.chainguard/ci/resources.yaml` file, which gives the session its `default` class |
 | A file's top-level `environment`, with no check selected | The file's top-level `resources` key |
 | The default environment or a generated one | Always the default size |
 

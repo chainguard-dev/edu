@@ -4,7 +4,7 @@ linktitle: "Set up Checks and Workspaces"
 description: "How Chainguard Checks and Chainguard Workspaces work together, and how to sign up for both with chainctl develop init and give teammates access."
 type: "article"
 date: 2026-10-13T00:00:00+00:00
-lastmod: 2026-10-22T12:51:41+00:00
+lastmod: 2026-12-01T15:50:41+00:00
 draft: false
 tags: ["Chainguard Checks", "Chainguard Workspaces", "Getting Started", "Procedural"]
 images: []
@@ -33,6 +33,8 @@ A typical loop uses both products:
 2. Run `run-ci` in the session to run your repository's checks against the change. Refer to [Run checks before you push](/chainguard/checks/run-checks/).
 3. Push the change and open a pull request. Chainguard Checks runs the same checks and reports the result on the pull request.
 4. If a check fails, read why from the session with `chainctl checks failures`, fix the change, and push again. Refer to [Inspect pull request runs](/chainguard/checks/inspect-and-run-checks/#inspect-pull-request-runs).
+
+To walk this loop once with a small project, follow the tutorial [Fix a failing check with Claude Code](/get-started/checks-and-workspaces/tutorial/).
 
 ## Prerequisites {#prerequisites}
 
@@ -72,7 +74,7 @@ Installing the app doesn't change your repositories. Chainguard Checks runs only
 
 The `chainctl develop init` command signs you in, creates a free [Starter organization](#what-a-starter-organization-includes) if you don't have one, and turns on Chainguard Checks and Chainguard Workspaces. Each product gets its own free monthly allowance, which resets on the first day of each month (UTC). For what each allowance includes, refer to Availability and limits for [Chainguard Checks](/chainguard/checks/overview/#availability-and-limits) and for [Chainguard Workspaces](/chainguard/workspaces/overview/#availability-and-limits).
 
-To create an organization, sign in with a Google account, a GitHub account, or an email address and password. A GitLab sign-in can't create one. The email address you sign in with decides how the organization is named and whether you can invite teammates to it. If you sign in with GitHub, that's your GitHub account's verified primary email address, and other addresses on the account don't count.
+To create an organization, sign in with a Google account, a GitHub account, a GitLab account, or an email address and password. The email address you sign in with decides how the organization is named and whether you can invite teammates to it. If you sign in with GitHub or GitLab, that's the account's verified primary email address, and other addresses on the account don't count.
 
 - With a work email address, the organization is named after your email domain, and you can invite teammates whose addresses are in that domain.
 - With a personal email address, such as a Gmail address, you name the organization yourself, at a prompt or with `--name`, and the name can't contain a dot. The organization's registry and package paths use its ID instead of its name, and it can't invite anyone.
@@ -107,14 +109,16 @@ A GitHub account can be linked to only one Chainguard organization at a time. If
 
 If `chainctl develop init` stops with an error, refer to [`chainctl develop init` fails](/chainguard/workspaces/troubleshooting/#chainctl-develop-init-fails).
 
+To check what your first Workspaces session still needs, run `chainctl develop doctor` in your repository's directory. It needs `chainctl` 0.2.418 or later, changes nothing, and prints the command that fixes each missing item. For what each check means, refer to [`chainctl develop doctor`](/chainguard/workspaces/chainctl-develop-reference/#chainctl-develop-doctor).
+
 ### What a Starter organization includes {#what-a-starter-organization-includes}
 
-An organization that `chainctl develop init` creates is on the Starter plan, and you have the `limited_owner` role in it. It includes Chainguard Checks and Chainguard Workspaces, each with its monthly allowance, and up to five non-FIPS container images through Chainguard Catalog Starter.
+An organization that `chainctl develop init` creates is on the Starter plan, and you have the `limited_owner` role in it. It includes Chainguard Checks and Chainguard Workspaces, each with its monthly allowance, and up to five non-FIPS container images. For all of the Starter plan's limits, and for upgrading to Chainguard Team, refer to [Chainguard plans](/get-started/self-serve/plans/).
 
-The command doesn't add any images. To add them, wait until the new organization finishes setting up, when `chainctl starter status` shows `READY`. Then choose images from the [Chainguard Directory](/chainguard/containers/registry/chainguard-directory/), and add them with [`chainctl starter add-images`](/platform/chainctl/chainctl-docs/chainctl_starter_add-images/), replacing `$IMAGE` with an image's name:
+The command doesn't add any images. To add them, wait until the new organization finishes setting up, when `chainctl starter status` shows `READY`. Then choose images from the [Chainguard Directory](/chainguard/containers/registry/chainguard-directory/), and add them with [`chainctl starter add-images`](/platform/chainctl/chainctl-docs/chainctl_starter_add-images/), replacing `[[IMAGE]]` with an image's name:
 
 ```shell
-chainctl starter add-images $IMAGE
+chainctl starter add-images [[IMAGE]]
 ```
 
 You can't remove or swap an image after you add it.
@@ -138,10 +142,10 @@ For every flag, refer to the [`chainctl develop init` reference](/chainguard/wor
 
 ### Use an organization your company already has {#use-an-organization-your-company-already-has}
 
-If your company already has a Chainguard organization, `chainctl develop init` can't create a second one for your email domain. Ask one of its owners to add you, as described in [Give teammates access](#give-teammates-access). Someone with the `owner` or `limited_owner` role in the organization can then turn on both products, replacing `$ORGANIZATION` with the organization's name:
+If your company already has a Chainguard organization, `chainctl develop init` can't create a second one for your email domain. Ask one of its owners to add you, as described in [Give teammates access](#give-teammates-access). Someone with the `owner` or `limited_owner` role in the organization can then turn on both products, replacing `[[ORGANIZATION]]` with the organization's name:
 
 ```shell
-chainctl develop init --parent $ORGANIZATION
+chainctl develop init --parent [[ORGANIZATION]]
 ```
 
 If the organization already has Chainguard Checks or Chainguard Workspaces through your Chainguard account team, the command keeps that allowance.
@@ -149,8 +153,8 @@ If the organization already has Chainguard Checks or Chainguard Workspaces throu
 An organization that has a product through the account team must also accept that product's terms, which takes the `owner` or `limited_owner` role. Until someone accepts them, Chainguard Checks runs no checks for the organization, so the summary check on each pull request fails with **Run creation failed**, and no one can open a Workspaces session in it. To accept the terms for one product only, use its own command:
 
 ```shell
-chainctl checks accept-terms --parent $ORGANIZATION
-chainctl develop accept-terms --parent $ORGANIZATION
+chainctl checks accept-terms --parent [[ORGANIZATION]]
+chainctl develop accept-terms --parent [[ORGANIZATION]]
 ```
 
 If your GitHub account isn't linked to the organization yet, link it as described in [Getting started with Guardener](/chainguard/guardener/github/getting-started/#step-2-link-your-chainguard-organization-to-github), which uses the same Chainguard App.
@@ -162,25 +166,25 @@ Your teammates don't need a Chainguard account to get checks on their pull reque
 | Role | In Chainguard Checks | In Chainguard Workspaces | Inside a session |
 | ---- | -------------------- | ------------------------ | ---------------- |
 | `sandbox.user` | Opens the run page, and reads, reruns, and cancels runs with `chainctl checks`. | Opens and manages the teammate's own sessions, and runs checks in them. | `chainctl checks` commands work as the teammate. The Chainguard MCP servers don't, because the role doesn't include the `mcp.tool.call` capability. |
-| `limited_owner` | Starts runs with `chainctl checks run`, but can't open the run page or read runs. | Opens sessions. Also manages your organization's billing and invites or removes members. | Neither the Chainguard MCP servers nor the `chainctl checks` commands that look up a run, such as `status` and `logs`, work. |
+| `limited_owner` | Opens the run page, and reads, reruns, and cancels runs with `chainctl checks`. | Opens sessions. Also manages your organization's billing and invites or removes members. | `chainctl checks` commands and the Chainguard MCP servers work. |
 | `mcp.tool_user` | Nothing. | Nothing. | Adds `mcp.tool.call`, so the Chainguard MCP servers work. |
 
 Inside a session, a teammate's Chainguard identity can't do more than their role allows, as described in [Your Chainguard identity in a session](/chainguard/workspaces/credentials/#your-chainguard-identity-in-a-session). For more about roles, refer to [Overview of roles and role-bindings](/platform/administration/iam-organizations/roles-role-bindings/roles-role-bindings/).
 
 ### Add a teammate {#add-a-teammate}
 
-In a Starter organization, the steps differ, as described in [Add a teammate to a Starter organization](#add-a-teammate-to-a-starter-organization). If you have the `owner` role in your organization, invite your teammate with the `sandbox.user` role as follows. Replace `$ORGANIZATION` with the name of your Chainguard organization:
+In a Starter organization, the steps differ, as described in [Add a teammate to a Starter organization](#add-a-teammate-to-a-starter-organization). If you have the `owner` role in your organization, invite your teammate with the `sandbox.user` role as follows. Replace `[[ORGANIZATION]]` with the name of your Chainguard organization:
 
-1. Create an invite for your teammate with the `sandbox.user` role. Replace `$EMAIL` with your teammate's email address:
+1. Create an invite for your teammate with the `sandbox.user` role. Replace `[[EMAIL]]` with your teammate's email address:
 
     ```shell
-    chainctl iam invite create $ORGANIZATION --role sandbox.user --email $EMAIL
+    chainctl iam invite create [[ORGANIZATION]] --role sandbox.user --email [[EMAIL]]
     ```
 
-2. Send your teammate the invite code that the command prints. Your teammate accepts the invite by logging in with it, replacing `$INVITE_CODE` with the code:
+2. Send your teammate the invite code that the command prints. Your teammate accepts the invite by logging in with it, replacing `[[INVITE_CODE]]` with the code:
 
     ```shell
-    chainctl auth login --invite-code $INVITE_CODE
+    chainctl auth login --invite-code [[INVITE_CODE]]
     ```
 
 Accepting the invite grants the role. To let a teammate use the Chainguard MCP servers in sessions, also grant them `mcp.tool_user` with a role-binding, as described in [Overview of roles and role-bindings](/platform/administration/iam-organizations/roles-role-bindings/roles-role-bindings/).
@@ -189,14 +193,14 @@ Your teammate can then install `chainctl`, as described in [Install or update ch
 
 ### Add a teammate to a Starter organization {#add-a-teammate-to-a-starter-organization}
 
-If you created your organization with `chainctl develop init`, it's a Starter organization, and you have the `limited_owner` role rather than `owner`. You can't create role-bindings for other users, so you can't grant the `sandbox.user` role, and members read Chainguard Checks results on GitHub instead of on the run page. An invite can give only a role whose permissions you also have, and of those roles, only `limited_owner` can open sessions.
+If you created your organization with `chainctl develop init`, it's a Starter organization, and you have the `limited_owner` role rather than `owner`. You can't create role-bindings for other users, so you can't grant the `sandbox.user` role. An invite can give only a role whose permissions you also have, and of those roles, only `limited_owner` can open sessions.
 
 An organization you created with a personal email address can't create invites, so you can't add teammates to it.
 
 To invite a teammate who can open sessions, follow [Add a teammate](#add-a-teammate), but use `--role limited_owner` instead of `--role sandbox.user` in step 1:
 
 ```shell
-chainctl iam invite create $ORGANIZATION --role limited_owner --email $EMAIL
+chainctl iam invite create [[ORGANIZATION]] --role limited_owner --email [[EMAIL]]
 ```
 
 The `limited_owner` role also lets its holder manage your organization's billing and invite or remove members.
@@ -209,6 +213,7 @@ The link in that email invites the coworker with the `viewer` role, which can't 
 
 ## Next steps {#next-steps}
 
+- [Fix a failing check with Claude Code](/get-started/checks-and-workspaces/tutorial/): walk the whole loop once, with a small Go project.
 - [Get started with Chainguard Checks](/chainguard/checks/getting-started/#step-2-add-a-configuration-file-to-your-repository): add a `.chainguard/ci.yaml` file and see your first checks run.
 - [Get started with Chainguard Workspaces](/chainguard/workspaces/getting-started/#step-2-open-a-session): open your first session.
 - [Use Claude Code in a session](/chainguard/workspaces/coding-agents/): work with a coding agent in a session.

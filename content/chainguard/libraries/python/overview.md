@@ -4,7 +4,7 @@ linktitle: "Python overview"
 description: "Learn about Chainguard Libraries for Python, providing enhanced security for PyPI packages through automated vulnerability patching and supply chain protection"
 type: "article"
 date: 2025-04-09T04:00:00+00:00
-lastmod: 2026-10-19T18:40:28+00:00
+lastmod: 2026-12-02T09:00:00+00:00
 draft: false
 tags: ["Chainguard Libraries", "Python", "Overview"]
 menu:
@@ -63,6 +63,13 @@ CUDA version-specific indexes which include libraries with
 GPU-accelerated Python wheels. You can find more details in the [CUDA
 Enabled Libraries](#cuda-enabled-libraries) section.
 
+The `https://libraries.cgr.dev/python/` and
+`https://libraries.cgr.dev/python-remediated/` URLs are your organization's
+default repository. To use a different upstream fallback setting or policy for
+some builds, such as a CI repository that serves only Chainguard-built
+packages, you can create a named repository with its own URLs. Repositories are
+in beta. Refer to [Repositories](/chainguard/libraries/repositories/overview/).
+
 The Chainguard Libraries for Python repository does not include all packages
 from PyPI. Chainguard Libraries for Python are rebuilt from source and require
 that source be available. Therefore, packages that do not provide a valid source
@@ -70,8 +77,8 @@ URL cannot be rebuilt within the Chainguard Factory.
 
 Chainguard Libraries for Python can be consumed through [Chainguard
 Repository](/chainguard/libraries/javascript/overview/), which provides a
-single endpoint for Python package retrieval and supports protected upstream
-fallback when configured for your organization. This allows builds to prefer
+single endpoint for Python package retrieval and includes protected upstream
+fallback, which is on by default for new entitlements. This allows builds to prefer
 Chainguard-built packages first while still covering packages or wheel files
 that Chainguard does not currently serve directly. Configure this endpoint
 [globally through a repository
@@ -408,11 +415,11 @@ When the configured index changes, `uv sync` automatically re-resolves dependenc
 Note that `uv sync --frozen` does not re-resolve dependencies or update `uv.lock`, but it can still query indexes configured in the project or CI environment. For example, `uv` may need to fetch a build backend or another package required to build a source distribution. CI jobs that run `uv sync --frozen` must therefore still provide credentials for every configured index that the job may query.
 A frozen sync uses the sources and hashes recorded in `uv.lock` for locked packages. If your lock file was generated against PyPI, it can still download locked artifacts from PyPI regardless of your configured index. Run `uv lock` to update the lock file after changing indexes, then commit the updated lockfile before using `--frozen` in CI. For CI, use a pull token or repository manager credential exposed through the index configuration, preferably with `uv`'s index-scoped environment variables.
 
-The credentials from your Chainguard pull token must be embedded in the index URL with the `/` in the username percent-encoded as `%2F`. For example, in `uv.toml`:
+The credentials from your Chainguard pull token must be embedded in the index URL with the `/` in the username percent-encoded as `%2F`. For example, in `uv.toml`, replace `[[IDENTITY_ID_PART_1]]` and `[[IDENTITY_ID_PART_2]]` with the parts of the username before and after the `/`, and `[[PULL_TOKEN]]` with the password:
 
 ```
 [[index]]
-url = "https://<PULLTOKEN_USERNAME_PART1>%2F<PULLTOKEN_USERNAME_PART2>:<PULLTOKEN_PASSWORD>@libraries.cgr.dev/python/simple/"
+url = "https://[[IDENTITY_ID_PART_1]]%2F[[IDENTITY_ID_PART_2]]:[[PULL_TOKEN]]@libraries.cgr.dev/python/simple/"
 authenticate = "always"
 ```
 
@@ -502,9 +509,9 @@ Chainguard includes a reference to Chainguard in the `creators` section:
 SLSA provenance is available from the Chainguard Python index following the [PEP
 740 – Index support for digital attestations
 specification](https://peps.python.org/pep-0740/) within the integrity context
-at `https://libraries.cgr.dev/python/integrity/PACKAGE/VERSION/FILE/provenance`
-with `PACKAGE` as the Python package name, `VERSION` the package version, and
-`FILE` the filename of the package archive with configured [basic authentication
+at `https://libraries.cgr.dev/python/integrity/[[PACKAGE]]/[[VERSION]]/[[FILE]]/provenance`
+with `[[PACKAGE]]` as the Python package name, `[[VERSION]]` the package version, and
+`[[FILE]]` the filename of the package archive with configured [basic authentication
 using a pull token](/chainguard/libraries/introduction/access/).
 
 For example, for version `2.0.0` of the package `flask` available as a platform
@@ -548,10 +555,12 @@ specifically for each package, version, and file.
 
 ## Upstream fallback policy and controls
 
-Chainguard Libraries for Python supports an optional built-in fallback to
+Chainguard Libraries for Python includes a built-in, policy-governed fallback to
 the upstream PyPI index, managed through the [Chainguard
-Repository](/chainguard/chainguard-repository/overview/). By default, the endpoint serves
-only Chainguard-built packages. When the upstream fallback is enabled, upstream packages are
-subject to additional security controls before being served.
+Repository](/chainguard/chainguard-repository/overview/). New Python entitlements
+have upstream fallback on by default. The endpoint always serves Chainguard-built
+packages first. When upstream fallback is on, upstream packages are
+subject to additional security controls before being served. To serve only
+Chainguard-built packages, set the entitlement policy to Chainguard-only.
 
 Learn about managing fallback and cooldown controls in the [Chainguard Libraries overview](/chainguard/libraries/introduction/overview/).

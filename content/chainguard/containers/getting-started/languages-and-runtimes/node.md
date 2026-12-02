@@ -9,7 +9,7 @@ aliases:
 - /chainguard/containers/getting-started/node/
 description: "Learn how to use Chainguard's Node.js container images for secure JavaScript applications with minimal vulnerabilities, distroless design, and built-in npm support"
 date: 2023-02-01T11:07:52+02:00
-lastmod: 2026-09-28T14:00:04+00:00
+lastmod: 2026-11-04T13:34:36+00:00
 tags: ["Chainguard Containers"]
 draft: false
 images: []
@@ -20,7 +20,7 @@ weight: 40
 toc: true
 ---
 
-Chainguard's [Node container image](https://images.chainguard.dev/directory/image/node/overview?utm_source=cg-academy&utm_medium=referral&utm_campaign=dev-enablement&utm_content=edu-content-chainguard-chainguard-images-getting-started-node) provides a secure runtime for Node.js applications. This distroless image includes Node.js and npm while maintaining a minimal attack surface for production deployments.
+Chainguard's [Node container image](https://images.chainguard.dev/directory/image/node/overview) provides a secure runtime for Node.js applications. This distroless image includes Node.js and npm while maintaining a minimal attack surface for production deployments.
 
 In this guide, we'll set up a demo application and create a Dockerfile to build and execute the demo using the Node Chainguard Containers as base.
 
@@ -44,7 +44,7 @@ This tutorial requires Docker, Node, and Npm to be installed on your local machi
 
 ## Step 1: Setting up a demo application
 
-We'll start by creating a small Node application to serve as a demo. This application uses a mock server to test GET and POST requests, and is based on the [Docker Node example](https://docs.docker.com/language/nodejs/build-images/).
+We'll start by creating a small Node application to serve as a demo. This application uses a mock server to test GET and POST requests.
 
 First, create a directory for your app. In this guide we'll use `wolfi-node`:
 

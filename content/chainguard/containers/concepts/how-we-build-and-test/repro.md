@@ -4,7 +4,7 @@ linktitle: "Reproducibility"
 description: "What makes a build reproducible, and how to rebuild any Chainguard Container from its signed apko configuration and confirm the result matches bit for bit"
 type: "article"
 date: 2024-05-20T12:21:01+00:00
-lastmod: 2026-10-08T13:25:53+00:00
+lastmod: 2026-11-23T12:00:00+00:00
 draft: false
 tags: ["Chainguard Containers"]
 images: []
@@ -40,10 +40,10 @@ crane digest cgr.dev/chainguard/nginx:latest
 ```
 
 ```output
-sha256:<digest>
+sha256:[[DIGEST]]
 ```
 
-Chainguard moves the `latest` tag as it publishes rebuilds, so start by pinning down which build you're reproducing. The `<digest>` you get back is the value to match at the end; it differs from the one anyone else gets unless you both pull the same build. [Inspecting Chainguard Containers](/chainguard/containers/troubleshooting/inspecting-containers/) covers digests in more detail.
+Chainguard moves the `latest` tag as it publishes rebuilds, so start by pinning down which build you're reproducing. The `[[DIGEST]]` you get back is the value to match at the end; it differs from the one anyone else gets unless you both pull the same build. [Inspecting Chainguard Containers](/chainguard/containers/troubleshooting/inspecting-containers/) covers digests in more detail.
 
 ### Retrieve the build configuration
 
@@ -106,10 +106,10 @@ apko publish latest.apko.json ttl.sh/nginx-repro
 apko builds one image per architecture in the `archs` list, assembles them into an index, pushes the result, and prints the digest of what it pushed as its final line:
 
 ```output
-ttl.sh/nginx-repro@sha256:<digest>
+ttl.sh/nginx-repro@sha256:[[DIGEST]]
 ```
 
-That digest is the same `<digest>` the first step recorded, which means the rebuild is byte-for-byte identical to the container Chainguard published. The registry it was pushed to has no bearing on the value: a digest covers the content, not where it lives.
+That digest is the same `[[DIGEST]]` the first step recorded, which means the rebuild is byte-for-byte identical to the container Chainguard published. The registry it was pushed to has no bearing on the value: a digest covers the content, not where it lives.
 
 To run apko from its container instead of installing it, mount the directory holding the configuration and pass the same arguments:
 
@@ -127,7 +127,7 @@ When two digests differ, [diffoci](https://github.com/reproducible-containers/di
 diffoci diff cgr.dev/chainguard/nginx:latest ttl.sh/nginx-repro
 ```
 
-When the images match, the command exits without reporting anything. When they differ, it lists the differing files and where they differ. Add `--ignore-timestamps` to set aside timestamp differences, or `--semantic` to ignore everything diffoci treats as non-substantive, including file ordering and redundant file mode bits.
+On macOS, add `--platform=linux/arm64` or `--platform=linux/amd64`, because diffoci otherwise looks for an image built for macOS and stops with an error. When the images match, the command exits without reporting anything. When they differ, it lists the differing files and where they differ. Add `--ignore-timestamps` to set aside timestamp differences, or `--semantic` to ignore everything diffoci treats as non-substantive, including file ordering and redundant file mode bits.
 
 ## What limits reproducibility
 

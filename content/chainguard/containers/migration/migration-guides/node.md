@@ -16,7 +16,7 @@ aliases:
 type: "article"
 description: "Learn how to migrate Node.js applications to Chainguard Containers for reduced vulnerabilities, smaller image sizes, and automated security patching"
 date: 2024-05-09T15:56:52-07:00
-lastmod: 2026-09-28T14:00:04+00:00
+lastmod: 2026-11-04T13:34:36+00:00
 draft: false
 tags: ["Chainguard Containers", "Migration"]
 images: []
@@ -24,7 +24,7 @@ weight: 30
 toc: true
 ---
 
-Chainguard's Node.js container images offer a streamlined migration path for applications seeking enhanced security posture through minimal, distroless design. Built on [Wolfi](/open-source/wolfi/), they include only the packages your application needs, which keeps both the attack surface and the image size small. Daily automated builds ensure your applications always have the latest security patches without manual intervention. For current CVE data on each image and tag, see the [Node entry in the Chainguard Containers directory](https://images.chainguard.dev/directory/image/node/overview?utm_source=cg-academy&utm_medium=referral&utm_campaign=dev-enablement&utm_content=edu-content-chainguard-migration-migrating-node).
+Chainguard's Node.js container images offer a streamlined migration path for applications seeking enhanced security posture through minimal, distroless design. Built on [Wolfi](/open-source/wolfi/), they include only the packages your application needs, which keeps both the attack surface and the image size small. Daily automated builds ensure your applications always have the latest security patches without manual intervention. For current CVE data on each image and tag, see the [Node entry in the Chainguard Containers directory](https://images.chainguard.dev/directory/image/node/overview).
 
 {{< details "What is Distroless?" >}}
 {{< blurb/distroless >}}
@@ -43,7 +43,7 @@ Chainguard Containers base.
 
 ## Node.js Chainguard Containers
 
-The [Node.js](https://images.chainguard.dev/directory/image/node/overview?utm_source=cg-academy&utm_medium=referral&utm_campaign=dev-enablement&utm_content=edu-content-chainguard-migration-migrating-node) images come in two main
+The [Node.js](https://images.chainguard.dev/directory/image/node/overview) images come in two main
 flavors; runtime images intended for production usage and builder images intended for use in the
 build-step of multi-stage builds. The builder images are distinguished by the `-dev` suffix (e.g.,
 `latest-dev`).
@@ -224,7 +224,7 @@ instead of `npm install` to ensure the correct version of all dependencies is us
 
 If Chainguard's Node.js image has been added to your organization's Chainguard Registry, you will have access to more tags than just `latest`, including *slim tags*. These represent Chainguard's [slim variants](/chainguard/containers/concepts/container-variants/#slim-container-variants), which have an even smaller attack surface than our standard container images. In the case of Node.js, the slim variants omit some packages that are included in the standard image for compatibility purposes, including `npm` and `busybox`.
 
-Because they lack these compatibility packages, the slim Node.js images are often used in multi-stage builds. The following example updates the `Dockerfile-multi` file shown previously to point to one of Chainguard's slim Node.js images:
+Because they lack these compatibility packages, the slim Node.js images are often used in multi-stage builds. The following example updates the `Dockerfile-multi` file shown previously to point to one of Chainguard's slim Node.js images, replacing `[[ORGANIZATION]]` with your organization's name:
 
 ```Docker
 FROM cgr.dev/chainguard/node:latest-dev AS builder
@@ -238,7 +238,7 @@ RUN npm install
 USER node
 COPY . .
 
-FROM cgr.dev/$ORGANIZATION/node:25-slim
+FROM cgr.dev/[[ORGANIZATION]]/node:25-slim
 
 COPY --from=builder --chown=node:node /usr/src/app /app
 EXPOSE 3000
@@ -251,11 +251,11 @@ CMD ["node", "app.js"]
 
 This example specifies the `:25-slim` tag, but be aware that Chainguard includes slim variants for every version of Node.js it offers.
 
-To build an image with a Dockerfile like this, your organization would need to have Chainguard's Node.js image included in its registry. You would also need to update `$ORGANIZATION` to reflect the name of your organization's registry.
+To build an image with a Dockerfile like this, your organization would need to have Chainguard's Node.js image included in its registry. You would also need to update `[[ORGANIZATION]]` to reflect the name of your organization's registry.
 
 ## Additional resources
 
-- The [Node.js image documentation](https://images.chainguard.dev/directory/image/node/overview?utm_source=cg-academy&utm_medium=referral&utm_campaign=dev-enablement&utm_content=edu-content-chainguard-migration-migrating-node)
+- The [Node.js image documentation](https://images.chainguard.dev/directory/image/node/overview)
 contains full details on our images, including usage documentation, provenance and security
 advisories.
 

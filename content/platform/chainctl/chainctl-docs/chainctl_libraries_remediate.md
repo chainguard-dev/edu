@@ -1,5 +1,5 @@
 ---
-date: 2026-10-28T16:22:54Z
+date: 2026-11-30T10:43:47Z
 title: "chainctl libraries remediate"
 slug: chainctl_libraries_remediate
 url: /platform/chainctl/chainctl-docs/chainctl_libraries_remediate/
@@ -51,7 +51,7 @@ through a public registry, are excluded. Yarn projects that load plugins
 part in resolution, so no entry's registry can be proven.
 
 Each remediation is then classified against the OpenVEX feed. A feed statement
-fixing a vulnerability in <base>-cgr.N means the upstream <base> carries it, so
+fixing a vulnerability in \<base>-cgr.N means the upstream \<base> carries it, so
 a tree resolved to that base is reported as vulnerable, citing the CVE. A
 remediation with no statement against the resolved version is reported as a
 rebuild rather than a vulnerability; use --vulnerable-only to plan and gate on
