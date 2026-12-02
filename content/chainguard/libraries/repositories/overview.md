@@ -4,7 +4,7 @@ linktitle: "Repositories overview"
 description: "Create named repositories in Chainguard Libraries, each with its own URL and upstream fallback setting"
 type: "article"
 date: 2026-11-12T09:00:00+00:00
-lastmod: 2026-11-25T09:00:00+00:00
+lastmod: 2026-12-02T09:00:00+00:00
 draft: false
 tags: ["Chainguard Libraries", "Overview"]
 weight: 10
@@ -29,7 +29,7 @@ any other repository, nothing changes: the URLs keep working as before.
 A *repository* is an additional, named set of URLs in the same organization.
 Each repository has its own upstream fallback setting and can have its own
 policy. In this beta, Chainguard Libraries serves repository URLs for
-JavaScript and Java. A common setup uses two repositories:
+JavaScript, Java, and Go. A common setup uses two repositories:
 
 * A `prod` repository with upstream fallback off, so CI installs only packages
   that Chainguard builds.
@@ -44,6 +44,7 @@ organization name and `prod` is the repository name:
 | JavaScript | `https://libraries.cgr.dev/javascript/~/example.com/prod/` |
 | Java | `https://libraries.cgr.dev/java/~/example.com/prod/` |
 | Java remediated builds | `https://libraries.cgr.dev/java-remediated/~/example.com/prod/` |
+| Go | `https://libraries.cgr.dev/go/~/example.com/prod/` |
 
 To manage repositories, update `chainctl` to the latest release. Java
 repositories need `chainctl` v0.2.408 or later. For instructions, refer to
@@ -207,6 +208,21 @@ chainctl libraries repos upstreams reorder maven-central gradle-plugins google-m
   --parent example.com/prod --ecosystem java
 ```
 
+### Go upstream registry
+
+A Go repository lists one upstream registry, `proxy-golang`, the public Go
+module proxy. As with `npmjs`, a new repository starts with it enabled if your
+organization's Libraries entitlement includes upstream fallback for Go, and
+disabled if it doesn't.
+
+To view, disable, or enable it, pass `--ecosystem go`:
+
+```shell
+chainctl libraries repos upstreams list --parent example.com/prod --ecosystem go
+chainctl libraries repos upstreams disable proxy-golang --parent example.com/prod --ecosystem go
+chainctl libraries repos upstreams enable proxy-golang --parent example.com/prod --ecosystem go
+```
+
 ## Configure credentials
 
 Two kinds of pull token work with repositories:
@@ -229,6 +245,12 @@ For Java, pass `--repository=java`:
 
 ```shell
 chainctl auth pull-token create --repository=java --parent example.com/prod --name ci-prod-java
+```
+
+For Go, pass `--repository=go`:
+
+```shell
+chainctl auth pull-token create --repository=go --parent example.com/prod --name ci-prod-go
 ```
 
 For more information about pull tokens, refer to [Chainguard Libraries
@@ -442,6 +464,31 @@ pluginManagement {
 }
 ```
 
+## Configure Go clients
+
+`chainctl auth configure` has no Go form. Set `GOPROXY` to the repository URL
+as its only entry, and skip the public checksum database, which doesn't list
+Chainguard builds:
+
+```shell
+go env -w GOPROXY=https://libraries.cgr.dev/go/~/example.com/prod/
+go env -w GONOSUMDB='*'
+```
+
+Put the pull token in `~/.netrc`. One entry for `libraries.cgr.dev` covers
+every repository in the organization:
+
+```shell
+cat >> ~/.netrc <<EOF
+machine libraries.cgr.dev
+login ${CHAINGUARD_GO_IDENTITY_ID}
+password ${CHAINGUARD_GO_TOKEN}
+EOF
+chmod 600 ~/.netrc
+```
+
+You can't upload modules to a repository URL.
+
 ## Responses from a repository URL
 
 The following table shows what a client receives from a repository URL. In the
@@ -457,6 +504,9 @@ registry hosts, the examples use `five`.
 | A Java artifact that Chainguard builds, on `prod` or `dev` | Served |
 | A Java artifact that only an upstream registry holds, on `prod` | HTTP `404` |
 | A Java artifact that only an upstream registry holds, on `dev` | Served |
+| `go mod download` of a module that Chainguard builds, on `prod` or `dev` | Downloads the module |
+| `go mod download` of a module that only the public Go module proxy has, on `prod` | HTTP `404` |
+| `go mod download` of a module that only the public Go module proxy has, on `dev` | Downloads the module |
 | A request without credentials | HTTP `401` |
 | A request to a repository that doesn't exist | HTTP `403` |
 | A repository-bound token used on another repository or on the default repository | HTTP `403` |
@@ -487,7 +537,7 @@ NAME` to remove the repository.
 
 ## Policies and access
 
-A JavaScript or Java repository can have its own
+A JavaScript, Java, or Go repository can have its own
 [policy](/chainguard/chainguard-repository/library-policies/), with its own
 cooldown, allow list, and block list. A repository without its own policy
 uses the organization's. The organization's block list and malware blocking
@@ -499,6 +549,12 @@ repository and enable it there:
 ```shell
 chainctl libraries policy create --name=prod-policy --parent=example.com/prod --cooldown-days=3
 chainctl libraries policy enable prod-policy --parent=example.com/prod --ecosystem=JAVA --mode=ENFORCE
+```
+
+For Go, pass `--ecosystem=GO`:
+
+```shell
+chainctl libraries policy enable prod-policy --parent=example.com/prod --ecosystem=GO --mode=ENFORCE
 ```
 
 You can enable a policy in a repository only after the organization has an
@@ -522,7 +578,7 @@ Only the `owner` role has the three write capabilities. The `viewer` and
 
 The following features aren't available in this beta:
 
-* Repository URLs for Python, Go, and .NET.
+* Repository URLs for Python and .NET.
 * CUDA Python registries on repository URLs.
 * Upstream registries that you add, or that need their own credentials.
 * Repositories in the Chainguard Console.
