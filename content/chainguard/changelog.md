@@ -4,7 +4,7 @@ linktitle: "Changelog"
 type: "article"
 description: "Weekly changelog of Chainguard product updates — product announcements, breaking changes, container images reaching end-of-life or the end of their grace period, and images newly added to it."
 date: 2026-07-28T00:00:00+00:00
-lastmod: 2026-11-23T00:00:00+00:00
+lastmod: 2026-12-02T13:46:19+00:00
 draft: false
 tags: ["Chainguard Containers", "Changelog"]
 images: []
@@ -16,6 +16,138 @@ tocEndLevel: 2
 This page logs Chainguard product updates week by week, newest first: product announcements, breaking changes, container images that reached end-of-life or the end of their grace period, and images newly added to the catalog. Each event is listed once, in the week it first appeared.
 
 Breaking changes and product announcements cover the entire Chainguard portfolio, while end-of-life, availability, and new-image entries relate specifically to Chainguard Containers. This page summarizes the changes most likely to affect your work rather than every change Chainguard ships. Routine updates, such as new tags for existing images, are not listed individually. For the current tags and versions of any container image, refer to its entry in the [Chainguard Directory](https://images.chainguard.dev/directory).
+
+## Week of 2026-11-30
+
+{{< changelog-label "Product Announcements" >}}
+
+### Thwart, a Project Theseus template engine for Java
+
+_Launched November 24, 2026._
+
+Thwart is the second Guarded Component in Project Theseus: an experimental template engine for Spring web applications. It compiles templates to Java at build time, so nothing interprets a template at runtime and server-side template injection can't happen.
+
+Thwart replaces Thymeleaf, JSP, FreeMarker, and Velocity on Java 8 and later. Migrating changes your templates, so Thwart ships tooling that a coding agent can use to move an existing app onto it. The source is on [GitHub](https://github.com/chainguard-project-theseus/thwart) under the Apache 2.0 license. For details, read [Project Theseus: Thwart removes template injection from Java web apps](https://www.chainguard.dev/unchained/project-theseus-thwart-removes-template-injection-from-java-web-apps).
+
+{{< changelog-label "Breaking Changes" >}}
+
+### chainctl moves from a Homebrew formula to a cask
+
+_Effective November 24, 2026._
+
+Chainguard's Homebrew tap, `chainguard-dev/tap`, now ships `chainctl` as a cask instead of a formula. The formula stays at version 0.2.407 and gets no further updates. New installations with `brew install chainguard-dev/tap/chainctl` get the cask and need no extra steps.
+
+- **Affected:** anyone who installed `chainctl` with Homebrew before November 24, 2026. Homebrew moves these installations to the cask only if the cask is trusted, and the documented install command trusted only the formula. As a result, `brew update` prints `Not automatically installing chainguard-dev/tap/chainctl because the migration target is not trusted` one time, and `chainctl` then stays at 0.2.407 without further warnings.
+- **Action:** run `brew list --formula chainctl`. If it lists files, follow [Move a formula installation to the cask](/platform/chainctl-usage/how-to-install-chainctl/#move-a-formula-installation-to-the-cask), which trusts the cask, removes the formula, and reinstalls `chainctl` from the cask.
+
+{{< changelog-label "EOL" >}}
+
+Chainguard offers [a grace period](/chainguard/containers/concepts/lifecycle-and-eol/eol-grace-period/) for eligible end-of-life images: up to six months of continued rebuilds and security updates while you complete your upgrade.
+
+### Images that have reached end-of-life
+
+The following container images reached end-of-life and entered their grace period:
+
+| Image | End-of-life | Grace period ends |
+| --- | --- | --- |
+| `longhorn-backing-image-manager:1.9` | 2026-11-27 | 2027-05-27 |
+| `longhorn-instance-manager:1.9` | 2026-11-27 | 2027-05-27 |
+| `longhorn-ui:1.9` | 2026-11-27 | 2027-05-27 |
+| `liberica:8` | 2026-11-30 | 2027-05-30 |
+| `libreoffice:26.2` | 2026-11-30 | 2027-05-30 |
+
+{{< changelog-label "New Images" >}}
+
+Chainguard built 84 new container images this week, including both standard and FIPS variants.
+
+<table class="cl-images">
+<thead><tr><th>Image</th><th>Tier</th><th>Added</th></tr></thead>
+<tbody>
+<tr><td colspan="3">
+<details>
+<summary><strong><code>karmada-*</code></strong> — 8 images</summary>
+<table>
+<thead><tr><th>Image</th><th>Tier</th><th>Added</th></tr></thead>
+<tbody>
+<tr><td><a href="https://images.chainguard.dev/directory/image/karmada-webhook/versions"><code>karmada-webhook</code></a></td><td>application</td><td>2026-11-23</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/karmada-aggregated-apiserver/versions"><code>karmada-aggregated-apiserver</code></a></td><td>application</td><td>2026-11-25</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/karmada-controller-manager/versions"><code>karmada-controller-manager</code></a></td><td>application</td><td>2026-11-25</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/karmada-descheduler/versions"><code>karmada-descheduler</code></a></td><td>application</td><td>2026-11-25</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/karmada-metrics-adapter/versions"><code>karmada-metrics-adapter</code></a></td><td>application</td><td>2026-11-25</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/karmada-scheduler/versions"><code>karmada-scheduler</code></a></td><td>application</td><td>2026-11-25</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/karmada-search/versions"><code>karmada-search</code></a></td><td>application</td><td>2026-11-25</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/karmada-agent/versions"><code>karmada-agent</code></a></td><td>application</td><td>2026-11-26</td></tr>
+</tbody>
+</table>
+</details>
+</td></tr>
+<tr><td colspan="3">
+<details>
+<summary><strong><code>openstack-*</code></strong> — 7 images</summary>
+<table>
+<thead><tr><th>Image</th><th>Tier</th><th>Added</th></tr></thead>
+<tbody>
+<tr><td><a href="https://images.chainguard.dev/directory/image/openstack-placement-oshelm-fips/versions"><code>openstack-placement-oshelm-fips</code></a></td><td>fips</td><td>2026-11-24</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/openstack-cinder-oshelm-fips/versions"><code>openstack-cinder-oshelm-fips</code></a></td><td>fips</td><td>2026-11-26</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/openstack-neutron-oshelm-fips/versions"><code>openstack-neutron-oshelm-fips</code></a></td><td>fips</td><td>2026-11-26</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/openstack-manila-oshelm-fips/versions"><code>openstack-manila-oshelm-fips</code></a></td><td>fips</td><td>2026-11-28</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/openstack-client-oshelm-fips/versions"><code>openstack-client-oshelm-fips</code></a></td><td>fips</td><td>2026-11-29</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/openstack-octavia-oshelm-fips/versions"><code>openstack-octavia-oshelm-fips</code></a></td><td>fips</td><td>2026-11-29</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/openstack-barbican-oshelm-fips/versions"><code>openstack-barbican-oshelm-fips</code></a></td><td>fips</td><td>2026-11-30</td></tr>
+</tbody>
+</table>
+</details>
+</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/go-httpbin/versions"><code>go-httpbin</code></a></td><td>application</td><td>2026-11-23</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/pdc-agent/versions"><code>pdc-agent</code></a></td><td>application</td><td>2026-11-23</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/starrocks-be/versions"><code>starrocks-be</code></a></td><td>application +fips</td><td>2026-11-23</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/sveltos-sveltoscluster-manager/versions"><code>sveltos-sveltoscluster-manager</code></a></td><td>application +fips</td><td>2026-11-23</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/agentgateway-controller/versions"><code>agentgateway-controller</code></a></td><td>application</td><td>2026-11-24</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/airflow-pgbouncer-exporter/versions"><code>airflow-pgbouncer-exporter</code></a></td><td>application +fips</td><td>2026-11-24</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/cubejs/versions"><code>cubejs</code></a></td><td>application</td><td>2026-11-24</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/lean/versions"><code>lean</code></a></td><td>base</td><td>2026-11-24</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/sail-operator/versions"><code>sail-operator</code></a></td><td>application +fips</td><td>2026-11-24</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/sveltos-classifier/versions"><code>sveltos-classifier</code></a></td><td>application +fips</td><td>2026-11-24</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/binfmt/versions"><code>binfmt</code></a></td><td>application</td><td>2026-11-25</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/cubestore/versions"><code>cubestore</code></a></td><td>application +fips</td><td>2026-11-25</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/data-prepper-fips/versions"><code>data-prepper-fips</code></a></td><td>fips</td><td>2026-11-25</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/grafana-operator-iamguarded/versions"><code>grafana-operator-iamguarded</code></a></td><td>application +fips</td><td>2026-11-25</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/wait4x/versions"><code>wait4x</code></a></td><td>application</td><td>2026-11-25</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/ejbca-cert-manager-issuer/versions"><code>ejbca-cert-manager-issuer</code></a></td><td>application +fips</td><td>2026-11-26</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/image-pull-secrets-provisioner/versions"><code>image-pull-secrets-provisioner</code></a></td><td>application +fips</td><td>2026-11-26</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/noir/versions"><code>noir</code></a></td><td>application +fips</td><td>2026-11-26</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/thanos-geomys-fips/versions"><code>thanos-geomys-fips</code></a></td><td>fips</td><td>2026-11-26</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/arcadedb/versions"><code>arcadedb</code></a></td><td>application +fips</td><td>2026-11-27</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/spilo-fips/versions"><code>spilo-fips</code></a></td><td>fips</td><td>2026-11-27</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/starrocks-fe-fips/versions"><code>starrocks-fe-fips</code></a></td><td>fips</td><td>2026-11-27</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/airbyte-source-declarative-manifest/versions"><code>airbyte-source-declarative-manifest</code></a></td><td>application +fips</td><td>2026-11-29</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/apache-iceberg-fips/versions"><code>apache-iceberg-fips</code></a></td><td>fips</td><td>2026-11-29</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/apprise/versions"><code>apprise</code></a></td><td>application</td><td>2026-11-29</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/buildbarn-bb-runner-installer/versions"><code>buildbarn-bb-runner-installer</code></a></td><td>application</td><td>2026-11-29</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/chaos-coredns/versions"><code>chaos-coredns</code></a></td><td>application</td><td>2026-11-29</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/cryostat-cryostat/versions"><code>cryostat-cryostat</code></a></td><td>application</td><td>2026-11-29</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/healthchecks/versions"><code>healthchecks</code></a></td><td>application +fips</td><td>2026-11-29</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/holmesgpt/versions"><code>holmesgpt</code></a></td><td>application +fips</td><td>2026-11-29</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/installer-base/versions"><code>installer-base</code></a></td><td>application +fips</td><td>2026-11-29</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/mago/versions"><code>mago</code></a></td><td>application</td><td>2026-11-29</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/opensearchservice-controller/versions"><code>opensearchservice-controller</code></a></td><td>application +fips</td><td>2026-11-29</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/py3-prek/versions"><code>py3-prek</code></a></td><td>application</td><td>2026-11-29</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/query-exporter/versions"><code>query-exporter</code></a></td><td>application</td><td>2026-11-29</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/sap-machine/versions"><code>sap-machine</code></a></td><td>application +fips</td><td>2026-11-29</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/snipe-it/versions"><code>snipe-it</code></a></td><td>application</td><td>2026-11-29</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/talos-imager/versions"><code>talos-imager</code></a></td><td>application</td><td>2026-11-29</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/windmill-extra/versions"><code>windmill-extra</code></a></td><td>application</td><td>2026-11-29</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/apm-agent-java/versions"><code>apm-agent-java</code></a></td><td>application +fips</td><td>2026-11-30</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/aws-api-mcp-server/versions"><code>aws-api-mcp-server</code></a></td><td>application +fips</td><td>2026-11-30</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/batfish/versions"><code>batfish</code></a></td><td>application</td><td>2026-11-30</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/cpptrace/versions"><code>cpptrace</code></a></td><td>application</td><td>2026-11-30</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/cyclops/versions"><code>cyclops</code></a></td><td>application +fips</td><td>2026-11-30</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/datafusion/versions"><code>datafusion</code></a></td><td>application</td><td>2026-11-30</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/fail2ban/versions"><code>fail2ban</code></a></td><td>application</td><td>2026-11-30</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/kmcp-controller/versions"><code>kmcp-controller</code></a></td><td>application +fips</td><td>2026-11-30</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/kubefledged-controller/versions"><code>kubefledged-controller</code></a></td><td>application</td><td>2026-11-30</td></tr>
+</tbody>
+</table>
 
 ## Week of 2026-11-23
 

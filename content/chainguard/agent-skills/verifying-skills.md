@@ -1,7 +1,7 @@
 ---
 title: "Verifying Chainguard Agent Skills signatures"
 date: 2026-10-09T23:38:36+00:00
-lastmod: 2026-11-30T04:06:31+00:00
+lastmod: 2026-11-30T19:21:47+00:00
 linktitle: "Verify skills"
 description: "Check that Chainguard signed a published agent skill with chainctl skills verify, verify before you pull or install, or verify the signature yourself with Cosign."
 type: "article"
@@ -206,6 +206,7 @@ Earlier instructions for verifying skills used `--new-bundle-format=false` and a
 * [Getting started with the Chainguard Skills Registry](/chainguard/agent-skills/skills-registry/)
 * [Getting started with the Chainguard Agent Skills public registry](/chainguard/agent-skills/public-registry/)
 * [Getting started with skill hardening](/chainguard/agent-skills/skill-hardening/)
+* [Skills API instructions](/chainguard/agent-skills/skills-api-instructions/)
 * [`chainctl skills verify` reference](/platform/chainctl/chainctl-docs/chainctl_skills_verify/)
 * [An introduction to Cosign](/open-source/sigstore/cosign/an-introduction-to-cosign/)
 * [Verifying signatures in air-gapped environments](/open-source/sigstore/cosign/verifying-in-air-gapped-environments/)

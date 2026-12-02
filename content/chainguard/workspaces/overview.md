@@ -4,7 +4,7 @@ linktitle: "Overview"
 description: "Learn how Chainguard Workspaces runs your repository and your coding agents in a remote microVM session without putting your credentials in the session."
 type: "article"
 date: 2026-10-08T00:00:00+00:00
-lastmod: 2026-11-03T16:49:44+00:00
+lastmod: 2026-12-01T15:54:49+00:00
 draft: false
 tags: ["Chainguard Workspaces", "Overview", "AI"]
 images: []
@@ -53,7 +53,7 @@ By default, a session can reach the following:
 - Claude, with the same credential Claude Code uses on your laptop, or with your Claude login held by Chainguard.
 - The session's own GitHub repository, for fetch and push, and the other github.com repositories that your checkout's remotes point to, where the Chainguard App is installed. To use those, add them as remotes in the session.
 - `cgr.dev`, as the Chainguard platform rather than as you.
-- Your Chainguard identity, limited to the read, Chainguard Checks, and Model Context Protocol (MCP) capabilities you hold in the session's organization, while you're attached and for up to an hour after you detach.
+- Your Chainguard identity, with every capability you hold in the session's organization, including write capabilities, while you're attached and for up to an hour after you detach.
 
 When the session asks for anything else, such as fetching another private repository, `chainctl` asks you on your terminal. You can approve requests ahead of time, or take access back, at any point. Refer to [Manage session credentials](/chainguard/workspaces/credentials/) for details.
 
@@ -65,7 +65,7 @@ A session can't read your laptop's clipboard. While you're attached, text that y
 
 A session reaches the open internet by default, the same as a laptop, so package managers, `git`, and build tools work without configuration. Chainguard always blocks cloud metadata endpoints, loopback addresses, and private IP ranges.
 
-To restrict a session, open it on a check in your `.chainguard/ci.yaml` file that has a `network.egress` allowlist. A session honors the allowlist the same way a check does, and refuses connections to hosts outside it while it keeps running. Unlike Chainguard Checks, though, a session whose environment has no `network` key reaches the open internet. That includes every session that uses a `.chainguard/develop.yaml` file, which can't have a `network` key. Refer to [Network access](/chainguard/workspaces/session-environment/#network-access) for details.
+To restrict a session, give its environment a `network.egress` allowlist, in your `.chainguard/develop.yaml` file or in a check in your `.chainguard/ci.yaml` file that you open the session on. A session honors the allowlist the same way a check does, and refuses connections to hosts outside it while it keeps running. Unlike Chainguard Checks, though, a session whose environment has no `network` key reaches the open internet. Refer to [Network access](/chainguard/workspaces/session-environment/#network-access) for details.
 
 For the security model of Chainguard Workspaces and Chainguard Checks side by side, including the session lifecycle, refer to [How Chainguard Checks and Chainguard Workspaces isolate your code](/get-started/checks-and-workspaces/how-it-works/).
 
@@ -84,7 +84,7 @@ During the beta, Chainguard Workspaces has the following limits:
 - GitHub features, including pushing from a session, work only with repositories on github.com.
 - By default, each session has 4 vCPUs, 16 GB of memory, and a 50 GB disk. Unless Chainguard has raised your organization's limit, a session can't have more vCPUs or memory than that, but its disk can be up to 100 GB. Refer to [Resources](/chainguard/workspaces/session-environment/#resources) to change a session's size. The `/tmp` directory is held in memory and is limited to a quarter of the session's memory, 4 GB by default, so put large files under `/var/tmp` instead.
 - A session can't forward ports to your laptop.
-- `chainctl develop init` turns on a free monthly allowance, which resets on the first day of each month (UTC) and includes 500 vCPU-hours of Workspaces. Chainguard Checks has its own allowance. Each user can have one session at a time, including a parked one, and the organization can have three. On the Chainguard Team plan, the allowance is 1,000 vCPU-hours of Workspaces, and Workspaces keeps running past it, metered, up to 2,000; refer to [Chainguard plans](/get-started/self-serve/plans/#plan-limits). An allowance arranged with your Chainguard account team can differ.
+- `chainctl develop init` turns on a free monthly allowance, which resets on the first day of each month (UTC) and includes 500 vCPU-hours of Workspaces. Chainguard Checks has its own allowance. Each user can have one session at a time, including a parked one, and the organization can have three. A service account counts as one user. To raise these session limits, [contact Chainguard](https://www.chainguard.dev/contact?utm=docs). On the Chainguard Team plan, the allowance is 1,000 vCPU-hours of Workspaces, and Workspaces keeps running past it, metered, up to 2,000; refer to [Chainguard plans](/get-started/self-serve/plans/#plan-limits). An allowance arranged with your Chainguard account team can differ.
 
 A session counts its vCPUs against the allowance for every hour its VM runs, whether it's busy or idle. A session with the default 4 vCPUs uses 4 vCPU-hours an hour, including the time it keeps running while it's busy after you detach and the 10 idle minutes before it parks, and a parked session uses none. A 4-vCPU session created with `--keep always` and left running uses the month's allowance in about 5 days. Chainguard doesn't show your usage during the beta.
 

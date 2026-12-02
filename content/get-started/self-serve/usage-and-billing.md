@@ -1,7 +1,7 @@
 ---
 title: "Usage, limits, and billing"
 date: 2026-11-03T16:40:38+00:00
-lastmod: 2026-11-10T18:15:59+00:00
+lastmod: 2026-11-30T15:28:58+00:00
 linktitle: "Usage and billing"
 description: "Check your Chainguard Starter or Chainguard Team organization's usage against its plan limits, and respond to a refused request"
 type: "article"
@@ -33,9 +33,7 @@ The following options narrow the list:
 * `--product` shows only the products you name, separated by commas, such as `images`, `libraries`, `checks`, `workspaces`, and `platform`.
 * `--parent` names the organization to check, if you belong to more than one.
 
-Usage figures include anything above an included amount. On Team, storage shows as unlimited, because storage past the included 500 GiB is metered, not refused. Image egress is shown in bytes. If Chainguard can't measure a figure yet, the list shows a dash; for a new organization, that's usually the case until Chainguard's next hourly usage count. Both commands accept `--output json`.
-
-On Starter, the rows for application, base, and AI images each show a limit of 5, but those images share one total of 5, which the catalog images row shows.
+Usage figures include anything above an included amount. On Team, storage shows as unlimited, because storage past the included 500 GiB is metered, not refused. Image egress is shown in bytes. If Chainguard can't measure a figure yet, the list shows a dash. Both commands accept `--output json`.
 
 ### Check usage from a script
 

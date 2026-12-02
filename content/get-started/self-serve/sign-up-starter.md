@@ -1,7 +1,7 @@
 ---
 title: "Sign up for Chainguard Starter"
 date: 2026-11-03T16:30:40+00:00
-lastmod: 2026-11-19T15:28:23+00:00
+lastmod: 2026-12-02T14:05:51+00:00
 linktitle: "Sign up for Starter"
 description: "Create a free Chainguard Starter organization with chainctl, add images, and join an existing Starter organization"
 type: "article"
@@ -17,7 +17,7 @@ tags: ["Getting Started", "Procedural"]
 
 You need the following:
 
-* `chainctl` 0.2.394 or later. To install it, refer to [How to install chainctl](/platform/chainctl-usage/how-to-install-chainctl/). To update an existing installation, run `sudo chainctl update`, or `brew upgrade chainctl` if you installed it with Homebrew.
+* `chainctl` 0.2.400 or later. To install it, refer to [How to install chainctl](/platform/chainctl-usage/how-to-install-chainctl/). To update an existing installation, run `sudo chainctl update`, or `brew upgrade chainctl` if you installed it with Homebrew.
 * A verified email address on one of these accounts: GitHub, GitLab, Google, or an email-and-password account. For GitHub and GitLab, Chainguard uses the account's primary email address.
 
 Use a business email address if you plan to invite colleagues. With a business address, Chainguard names your organization after your email domain, and you can invite people whose addresses are in that domain. A personal email address, such as a Gmail address, creates an organization that isn't tied to any domain and can't invite anyone until it upgrades to Chainguard Team. Only an organization created with a business address is a [verified organization](/platform/administration/iam-organizations/verified-orgs/#how-an-organization-gets-verified), and you can't verify an organization after you create it.
@@ -35,7 +35,7 @@ To create a Starter organization, complete the following steps:
 1. Choose an identity provider from the menu. `chainctl` offers to save your choice for later `chainctl auth login` runs. `chainctl starter init` shows the menu each time unless you add `--social-login`.
 1. Sign in using the browser window that opens. You have 5 minutes to finish.
 1. Answer the questions about your name, company, job title, and whether you want updates from Chainguard. Before the questions, `chainctl` prints the terms and privacy notice that you agree to by continuing.
-1. If you signed in with a personal email address, enter a name for your organization. The name can't look like a domain name.
+1. If you signed in with a personal email address, enter a name for your organization. The name can contain letters, numbers, spaces, hyphens (`-`), and underscores (`_`), but not a dot, so it can't look like a domain name. `chainctl` saves the name in lowercase. To rename the organization later, run `chainctl iam organizations update [[ORGANIZATION_ID]] --name [[NEW_NAME]]`, replacing `[[ORGANIZATION_ID]]` with the organization's ID and `[[NEW_NAME]]` with a name that follows the same rules.
 
 `chainctl` creates your organization and prints its name and ID. Chainguard then sets up the organization's access to images, which usually takes a few minutes.
 
@@ -52,6 +52,8 @@ A Starter organization can access up to five images. To find image names, browse
 ```shell
 chainctl starter add-images nginx redis
 ```
+
+You can also add images in the [Chainguard Console](https://console.chainguard.dev): go to the **Images** page, click **Select images**, choose your images, and confirm your selection. This works for any Starter organization, including one created with a personal email address.
 
 Once you add an image, you can't swap it for another one. When all five slots are used, `chainctl starter status` says so and suggests upgrading to Chainguard Team with `chainctl plans update --plan team`. To add a Helm chart, use `chainctl images helm add-chart`. Each image the chart needs that your organization doesn't already have uses one of the five slots. Refer to [Self-serve Helm charts](/get-started/self-serve/helm-charts/#chainguard-starter-and-chainguard-team-organizations).
 
@@ -120,7 +122,7 @@ The command exits with one of the following codes:
 
 ### Have a person accept the terms
 
-When a coding agent signs up for you, add `--terms-step` so that you, not the agent, accept the terms. This flag needs `chainctl` 0.2.397 or later.
+When a coding agent signs up for you, add `--terms-step` so that you, not the agent, accept the terms.
 
 With `--terms-step` and `--output json`, the JSON object also includes the following fields:
 
@@ -128,7 +130,7 @@ With `--terms-step` and `--output json`, the JSON object also includes the follo
 * `plan`: what the Starter plan includes and excludes. The list can include limits that Chainguard doesn't enforce yet. For the current limits, refer to [Chainguard plans](/get-started/self-serve/plans/).
 * `human_step`: the step that only a person can take. Its `command` field holds the command that accepts the terms.
 
-Once the organization exists, `human_step` names the command that accepts the terms, and `next` is empty, so the agent has nothing to run. With `chainctl` releases before 0.2.399, `next` names the command instead. An owner of the organization reads the terms and runs the command. Replace `[[ORGANIZATION_ID]]` with the ID from the JSON's `organization` field:
+Once the organization exists, `human_step` names the command that accepts the terms, and `next` is empty, so the agent has nothing to run. An owner of the organization reads the terms and runs the command. Replace `[[ORGANIZATION_ID]]` with the ID from the JSON's `organization` field:
 
 ```shell
 chainctl starter accept-terms --parent [[ORGANIZATION_ID]]

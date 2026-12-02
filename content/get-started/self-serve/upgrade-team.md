@@ -1,9 +1,9 @@
 ---
 title: "Upgrade to Chainguard Team"
 date: 2026-11-03T16:40:38+00:00
-lastmod: 2026-11-17T16:12:22+00:00
+lastmod: 2026-12-02T14:05:51+00:00
 linktitle: "Upgrade to Team"
-description: "Move a Chainguard Starter organization to the paid Chainguard Team plan with chainctl, pay by card, and manage or cancel the plan"
+description: "Move a Chainguard Starter organization to the paid Chainguard Team plan in the Console or with chainctl, pay by card, and manage or cancel the plan"
 type: "article"
 draft: false
 weight: 16
@@ -11,7 +11,7 @@ toc: true
 tags: ["Procedural"]
 ---
 
-[Chainguard Team](/get-started/self-serve/plans/) is Chainguard's paid self-serve plan. You upgrade a Chainguard Starter organization to Team with `chainctl` and pay by card, and Team limits apply as soon as the first payment succeeds. This page covers upgrading, what changes afterward, how billing works, and how to change your card or cancel.
+[Chainguard Team](/get-started/self-serve/plans/) is Chainguard's paid self-serve plan. You upgrade a Chainguard Starter organization to Team in the Chainguard Console or with `chainctl` and pay by card, and Team limits apply as soon as the first payment succeeds. This page covers upgrading, what changes afterward, how billing works, and how to change your card or cancel.
 
 ## Before you begin
 
@@ -19,12 +19,12 @@ You need the following:
 
 * A Chainguard Starter organization. To create one, refer to [Sign up for Chainguard Starter](/get-started/self-serve/sign-up-starter/).
 * The `limited_owner` or `owner` role in that organization. The person who created a Starter organization has the `limited_owner` role.
-* `chainctl` 0.2.394 or later. To update it, run `sudo chainctl update`, or `brew upgrade chainctl` if you installed it with Homebrew.
+* To upgrade with `chainctl`, `chainctl` 0.2.410 or later. To update it, run `sudo chainctl update`, or `brew upgrade chainctl` if you installed it with Homebrew.
 * A credit or debit card and its billing address.
 
 ## Upgrade your organization
 
-To upgrade to Team, complete the following steps:
+To upgrade to Team with `chainctl`, complete the following steps:
 
 1. Run `chainctl plans update` with `--plan team`:
 
@@ -32,10 +32,12 @@ To upgrade to Team, complete the following steps:
     chainctl plans update --plan team
     ```
 
+    `chainctl` prints Team's terms and asks whether you accept them. If you don't, it exits without buying anything. To accept the terms without the prompt, such as in a script, add `--yes`.
+
     If you belong to more than one organization, add `--parent` with the name of the organization to upgrade.
 
 1. In the checkout page that opens in your browser, enter your card and billing address, select the checkbox to accept the terms, then save your card. If the page shows **I'm purchasing as a business**, which depends on your billing country, you can select it and enter a business tax ID, such as a VAT number. Saving the card doesn't charge it.
-1. Wait for the first payment. Chainguard charges the card for the first month, and your organization moves to Team once the charge succeeds. That usually takes a few minutes.
+1. Wait for the first payment. Chainguard charges the card for the first month, and your organization moves to Team once the charge succeeds. That usually happens within a minute but can take up to an hour. While you wait, `chainctl` checks for the upgrade, then refreshes your credentials so they carry the `owner` role that the upgrade gives you. When it's done, it prints `The organization is on Team, and your local token carries its owner role.`
 1. Confirm the upgrade:
 
     ```shell
@@ -44,13 +46,26 @@ To upgrade to Team, complete the following steps:
 
     The output names the Team plan. Until the payment succeeds, it still reads Starter.
 
-1. Sign in again, so your credentials carry the `owner` role that the upgrade gives you:
+1. If `chainctl` stopped waiting before your credentials carried the `owner` role, sign in again once the organization is on Team. `chainctl` stops waiting after 15 minutes, or at once if you passed `--no-wait` or `--output json`. Until you sign in again, commands that need the `owner` role are refused:
 
     ```shell
     chainctl auth login
     ```
 
 If you're working on a machine without a browser, such as over SSH, add `--no-browser`. The command prints the checkout page's URL, which you can open on another device.
+
+### Upgrade in the Console
+
+To upgrade to Team in the [Chainguard Console](https://console.chainguard.dev) instead, complete the following steps:
+
+1. Go to **Settings** > **Plan and Subscription**, then click **Upgrade to Team**. The **Upgrade to Chainguard Team** card in the navigation menu has the same button.
+1. In the checkout page that opens in a new tab, enter your card and billing address, select the checkbox to accept the terms, then save your card. Saving the card doesn't charge it.
+1. Wait for the first payment. Your organization moves to Team once the charge succeeds, which usually happens within a minute but can take up to an hour.
+1. If you use `chainctl`, sign in again once the organization is on Team, so your credentials carry the `owner` role that the upgrade gives you:
+
+    ```shell
+    chainctl auth login
+    ```
 
 ## What changes when you upgrade
 
@@ -64,7 +79,7 @@ Your organization keeps its name, members, and images, and gets the following:
 * **CVE-remediated Chainguard Libraries versions.**
 * **Ticket support** during business hours. Refer to [Get support](/get-started/get-support/).
 
-After the upgrade, `chainctl starter status` and `chainctl starter add-images` work as they did on Starter. They need `chainctl` 0.2.399 or later; earlier releases report that no Starter organization exists.
+After the upgrade, `chainctl starter status` and `chainctl starter add-images` work as they did on Starter.
 
 Team pull tokens are limited to 7 days, a limit Chainguard doesn't enforce yet. For CI pipelines, use a CI identity instead; refer to [Chainguard plans](/get-started/self-serve/plans/#plan-limits).
 

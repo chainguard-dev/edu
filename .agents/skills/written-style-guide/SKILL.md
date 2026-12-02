@@ -75,7 +75,7 @@ These are the rules most commonly broken. Always check them:
 
 The reference files hold the full detail. Load the relevant one when:
 
-- **`references/product-names.md`** — any time the text mentions a Chainguard product or feature. This includes Chainguard Containers, Chainguard Libraries, Chainguard VMs, Chainguard OS Packages, Chainguard Actions, Chainguard Agent Skills, Guardener, Chainguard Repository, Chainguard Commercial Builds, Chainguard Catalog Starter, Custom Assembly, EOL Grace Period, Private APK Repositories, the Chainguard Factory, Chainguard OS, and the Images Catalog. Product naming has the most specific rules and the most common errors.
+- **`references/product-names.md`** — any time the text mentions a Chainguard product or feature. This includes Chainguard Containers, Chainguard Libraries, Chainguard VMs, Chainguard OS Packages, Chainguard Actions, Chainguard Agent Skills, Guardener, Chainguard Repository, Chainguard Commercial Builds, Chainguard Starter, Custom Assembly, EOL Grace Period, Private APK Repositories, the Chainguard Factory, Chainguard OS, and the Images Catalog. Product naming has the most specific rules and the most common errors.
 - **`references/word-list.md`** — any time the text uses CVEs, FIPS, STIGs, FedRAMP, NIS2, PCI DSS, SBOMs, "Zero CVEs," "Assemble" (the conference), or similar acronyms/technical terms.
 - **`references/grammar-mechanics.md`** — for detailed rules on dates, times, numbers, punctuation, hyphens/dashes, lists, quotation marks, parentheses, URLs, and capitalization edge cases.
 - **`references/voice-and-tone.md`** — when the user asks about voice, tone, or whether something is "on-brand," or when writing longer pieces where voice calibration matters more than mechanics.
