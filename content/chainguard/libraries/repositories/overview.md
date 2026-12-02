@@ -525,6 +525,9 @@ following command in your project directory:
 chainctl auth configure nuget --pull-token --repo-name example.com/prod
 ```
 
+The command creates a pull token for the whole organization; for a token that
+works only on `prod`, pass `--parent=example.com/prod` instead of `--repo-name`.
+
 If the directory has no `nuget.config`, the command creates one that names the
 repository as the only package source, so a restore can't fall back to
 nuget.org:
