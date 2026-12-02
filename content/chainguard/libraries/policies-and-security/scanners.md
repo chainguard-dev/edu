@@ -4,7 +4,7 @@ linktitle: "Vulnerability scanners"
 description: "Details for using vulnerability scanners with Chainguard Libraries."
 type: "article"
 date: 2025-10-04T12:00:00+00:00
-lastmod: 2026-09-28T14:00:04+00:00
+lastmod: 2026-12-02T21:00:00+00:00
 draft: false
 tags: ["Chainguard Libraries"]
 menu:
@@ -84,15 +84,15 @@ Libraries are provided in the following sections.
 
 ## Supported scanners
 
-| Scanner | Python | Java |
-| --- | --- | --- |
-| Amazon Inspector | ✓ | ✓ |
-| Anchore Enterprise | ✓ | ✓ |
-| Apiiro | ✓ | ✓ |
-| Grype | ✓ | ✓ |
-| Trivy | ✓ | ✓ |
-| Upwind | ✓ | ✓ |
-| Wiz | ✓ | ✓ |
+| Scanner | Python | Java | JavaScript |
+| --- | --- | --- | --- |
+| Amazon Inspector | ✓ | ✓ | ✓ |
+| Anchore Enterprise | ✓ | ✓ | — |
+| Apiiro | ✓ | ✓ | ✓ |
+| Grype | ✓ | ✓ | ✓ |
+| Trivy | ✓ | ✓ | ✓ |
+| Upwind | ✓ | ✓ | ✓ |
+| Wiz | ✓ | ✓ | ✓ |
 
 ### Amazon Inspector
 
