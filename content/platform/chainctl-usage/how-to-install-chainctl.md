@@ -62,14 +62,12 @@ If the command lists files, you have the formula. If it reports `No such keg`, y
 
 Homebrew moves a formula installation to the cask during `brew update` only if you trust the cask. The `brew install chainguard-dev/tap/chainctl` command trusts only the item it installs, so a formula installation leaves the cask untrusted. In that case, `brew update` prints the following warning one time and leaves the formula in place:
 
-```
 Warning: Not automatically installing chainguard-dev/tap/chainctl because the migration target is
 not trusted.
 ```
 
 After that, `brew outdated` and `brew upgrade` don't list `chainctl`, and `brew upgrade chainctl` fails with the following error:
 
-```
 Error: Refusing to load cask chainguard-dev/tap/chainctl from untrusted tap chainguard-dev/tap.
 ```
 
