@@ -1,7 +1,7 @@
 ---
 title: "Sign up for Chainguard Starter"
 date: 2026-11-03T16:30:40+00:00
-lastmod: 2026-12-01T16:43:09+00:00
+lastmod: 2026-12-02T14:05:51+00:00
 linktitle: "Sign up for Starter"
 description: "Create a free Chainguard Starter organization with chainctl, add images, and join an existing Starter organization"
 type: "article"
@@ -52,6 +52,8 @@ A Starter organization can access up to five images. To find image names, browse
 ```shell
 chainctl starter add-images nginx redis
 ```
+
+You can also add images in the [Chainguard Console](https://console.chainguard.dev): go to the **Images** page, click **Select images**, choose your images, and confirm your selection. This works for any Starter organization, including one created with a personal email address.
 
 Once you add an image, you can't swap it for another one. When all five slots are used, `chainctl starter status` says so and suggests upgrading to Chainguard Team with `chainctl plans update --plan team`. To add a Helm chart, use `chainctl images helm add-chart`. Each image the chart needs that your organization doesn't already have uses one of the five slots. Refer to [Self-serve Helm charts](/get-started/self-serve/helm-charts/#chainguard-starter-and-chainguard-team-organizations).
 

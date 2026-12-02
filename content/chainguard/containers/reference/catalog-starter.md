@@ -4,7 +4,7 @@ linktitle: "Containers on Starter"
 type: "article"
 description: "Learn about the five free Chainguard container images in Chainguard Starter, and how to choose and pull them."
 date: 2026-03-09T07:52:00+02:00
-lastmod: 2026-11-30T15:28:58+00:00
+lastmod: 2026-12-02T14:05:51+00:00
 draft: false
 tags: ["Chainguard Containers"]
 images: []
@@ -40,12 +40,12 @@ Starter is designed as a standalone free plan, separate from paid Catalog or per
 
 1. Go to [console.chainguard.dev/signup](https://console.chainguard.dev/signup).
 2. Sign up with an email address, or click **Continue with Google**, **Continue with GitHub**, or **Continue with GitLab**. A work email address, including a Google account on your company's domain, creates a verified organization named after your email domain. A personal email address, such as a Gmail address, or a GitHub or GitLab sign-in, creates an unverified organization. You can't verify it later, so use a work email address if you want a [verified organization](/platform/administration/iam-organizations/verified-orgs/#how-an-organization-gets-verified).
-3. Click **Set up an organization**, then click **Set up Starter organization**.
-4. Complete the form, which asks for your name and job title, and for an organization name if your organization is unverified.
-5. Click **Create Chainguard Starter organization**.
-6. Click **Select images**, choose between one and five images, and confirm your selection. You can also go to the **Images** page later to add images until you have five. Once you confirm an image, it can't be swapped or replaced for the life of the free plan.
+3. On the **Welcome to Chainguard Starter** page, click **Create organization**.
+4. Complete the form, which asks for your legal name and job title. If your organization is unverified, it also asks for an organization name, which the Console saves in lowercase.
+5. Click **Create Chainguard Starter organization**. The Console opens your organization's **Overview** page while Chainguard sets up the organization's access to images, which usually takes a few minutes.
+6. Once the organization is ready, click **Select images** on the **Overview** page, choose between one and five images, and confirm your selection. You can also go to the **Images** page later to add images until you have five. Once you confirm an image, it can't be swapped or replaced for the life of the free plan.
 
-Once you've added all five images, a prompt directs you to contact Chainguard if you need access to additional images.
+Once you've added all five images, the **Images** page offers **Contact us for more images**. To get more images yourself, [upgrade to Chainguard Team](/get-started/self-serve/upgrade-team/).
 
 ### 2. Integrate with your registry and pipelines
 
@@ -91,7 +91,7 @@ Pull tokens expire. The default lifetime is 30 days and the maximum is one year 
 
 ### 3. Upgrade when you’re ready
 
-After trying out Chainguard Containers with Starter, you can upgrade to the paid Chainguard Team plan yourself, with `chainctl`. Team raises the Starter limits and lets you swap images. Refer to [Upgrade to Chainguard Team](/get-started/self-serve/upgrade-team/).
+After trying out Chainguard Containers with Starter, you can upgrade to the paid Chainguard Team plan yourself, in the Console or with `chainctl`. Team raises the Starter limits and lets you swap images. Refer to [Upgrade to Chainguard Team](/get-started/self-serve/upgrade-team/).
 
 For more images or features such as FIPS images, reach out to our sales team about one of Chainguard's other paid plans:
 
