@@ -87,8 +87,8 @@ Libraries are provided in the following sections.
 | Scanner | Python | Java | JavaScript |
 | --- | --- | --- | --- |
 | Amazon Inspector | ✓ | ✓ | ✓ |
-| Anchore Enterprise | ✓ | ✓ | — |
-| Apiiro | ✓ | ✓ | ✓ |
+| Anchore Enterprise | ✓ | ✓ | ✓ |
+| Apiiro | ✓ | ✓ | — |
 | Grype | ✓ | ✓ | ✓ |
 | Trivy | ✓ | ✓ | ✓ |
 | Upwind | ✓ | ✓ | ✓ |
