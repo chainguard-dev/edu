@@ -208,7 +208,7 @@ Each tool takes a session, by name or short ID, and finds it as other `chainctl 
 Shows what a session can reach, or changes it.
 
 ```
-chainctl develop creds [[SESSION]] [--revoke [[ENTRY]]]... [--source [[SERVICE]]=[[SOURCE]]]... [--forget] [-o json|table]
+chainctl develop creds [[SESSION]] [--revoke [[ENTRY]]]... [--source [[SERVICE]]=[[SOURCE]]]... [--forget] [--mcp] [-o json|table]
 ```
 
 Without flags, the command lists each service's source and bindings, what your laptop remembers approving, what serves the session's laptop credentials right now, and the latest changes to the session's credentials.
@@ -217,6 +217,7 @@ Without flags, the command lists each service's source and bindings, what your l
 | ---- | ----------- |
 | `--revoke` | Takes an entry back from the session and from your laptop's remembered approvals. Repeatable. |
 | `--source` | Sets where a service's credential comes from: `laptop`, `org`, `owner`, or `off`. Repeatable. |
+| `--mcp`, `--connectors` | Chooses which of your laptop's remote MCP servers and claude.ai connectors sessions can use. Refer to [Use your laptop's MCP servers and connectors](/chainguard/workspaces/coding-agents/#use-your-laptops-mcp-servers-and-connectors). |
 | `--forget` | Removes everything your laptop remembers for the session's repository, without changing the session. |
 
 To add access, run `chainctl develop [[SESSION]] --with [[ENTRY]]` instead. Refer to [Review and revoke a session's credentials](/chainguard/workspaces/credentials/#review-and-revoke-a-sessions-credentials) for the entries and sources that each service takes.

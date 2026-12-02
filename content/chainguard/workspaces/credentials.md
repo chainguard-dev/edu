@@ -69,6 +69,8 @@ If no terminal is attached, a session can't ask you, so it refuses the request. 
 
 The `--with` flag adds access to a session when you create it or return to it. You can repeat the flag or separate entries with commas, and entries add to what the session already has. `chainctl` records each change on the session and remembers it on your laptop for the next session on the same organization and repository.
 
+Remote MCP server and connector choices apply across every session on this laptop, rather than only sessions on the same repository.
+
 The `--with` flag accepts the following entries:
 
 | Entry | What it does |
@@ -78,6 +80,8 @@ The `--with` flag accepts the following entries:
 | `github:[[OWNER]]/*` | Allows fetching every repository of a GitHub account or organization. |
 | `github:*` | Allows fetching any GitHub repository. |
 | `claude`, `chainguard` | Turns a default service back on. |
+| `mcp:[[NAME]]` | Shares a remote MCP server configured in Claude Code on your laptop. Refer to [Use your laptop's MCP servers and connectors](/chainguard/workspaces/coding-agents/#use-your-laptops-mcp-servers-and-connectors). |
+| `connector:[[NAME]]` | Approves a claude.ai connector by name or ID, using your laptop's claude.ai login. |
 | `cgr.dev` | Pulls from `cgr.dev` as you, with your laptop's `cgr.dev` login. |
 | `gcp` | Lets the session call Google Cloud APIs as you, with your laptop's Google Cloud application default credentials. You can add it to a new or existing session, `all` doesn't include it, and `chainctl` doesn't remember it for the next session. Refer to [Use your Google Cloud credentials in a session](#use-your-google-cloud-credentials-in-a-session). |
 | `aws` | Lets the session call AWS APIs as you, with temporary session credentials from your laptop's `AWS_PROFILE`. Like `gcp`, you can add it to a new or existing session, `all` doesn't include it, and `chainctl` doesn't remember it for the next session. |
@@ -115,7 +119,7 @@ Every session sets `GOOGLE_APPLICATION_CREDENTIALS` and `CLOUDSDK_AUTH_CREDENTIA
 
 ## Credentials a session can't supply {#credentials-a-session-cant-supply}
 
-A session gets credentials only for Claude, GitHub, Chainguard's `cgr.dev` and `apk.cgr.dev` registries, and your Chainguard identity, which also reaches Chainguard Libraries. When you turn them on, it also gets credentials for Google APIs on `*.googleapis.com` (`gcp`), AWS APIs (`aws`), and Azure (`azure`). The `--with` flag takes only the entries listed in [Allow access ahead of time](#allow-access-ahead-of-time), so you can't add another service. A session has no credential for services such as the following:
+A session gets credentials only for Claude, GitHub, Chainguard's `cgr.dev` and `apk.cgr.dev` registries, and your Chainguard identity, which also reaches Chainguard Libraries. When you approve them, it also gets access to your laptop's remote MCP servers and claude.ai connectors. When you turn them on, it also gets credentials for Google APIs on `*.googleapis.com` (`gcp`), AWS APIs (`aws`), and Azure (`azure`). The `--with` flag takes only the entries listed in [Allow access ahead of time](#allow-access-ahead-of-time), so you can't add another service. A session has no credential for services such as the following:
 
 - Private npm, PyPI, and Maven registries other than Chainguard Libraries
 - Container registries other than `cgr.dev`, such as `ghcr.io` and Google Artifact Registry on `*.pkg.dev`
@@ -136,8 +140,9 @@ To change a session's credentials, pass one or more of the following flags to `c
 
 | Flag | What it does |
 | ---- | ------------ |
-| `--revoke [[ENTRY]]` | Takes access back from the session and from your laptop's remembered approvals. `[[ENTRY]]` is `claude`, `cgr.dev`, `chainguard`, `github:[[OWNER]]/[[REPO]]`, or `github:[[OWNER]]/[[REPO]]+push`, which takes back only the push. |
+| `--revoke [[ENTRY]]` | Takes access back from the session and from your laptop's remembered approvals. `[[ENTRY]]` is `claude`, `cgr.dev`, `chainguard`, `mcp` (all laptop MCP servers in this session), `mcp:[[NAME]]`, `connector:[[NAME]]`, `github:[[OWNER]]/[[REPO]]`, or `github:[[OWNER]]/[[REPO]]+push`, which takes back only the push. |
 | `--source [[SERVICE]]=[[SOURCE]]` | Changes where a credential comes from. `[[SOURCE]]` is `laptop`, `org`, `owner`, or `off`. The `claude` service takes `laptop`, `owner`, or `off`, and takes `owner` only after you run `chainctl develop claude login` and only on a session that uses the Anthropic API. The `gcp`, `aws`, and `azure` services take only `laptop` or `off`, and `chainguard` takes only `off`. To turn `chainguard` back on, use `--with chainguard`. |
+| `--mcp`, `--connectors` | Opens the checklist of your laptop's remote MCP servers and claude.ai connectors. Changes apply to this session immediately, and your laptop remembers the choices for every session. |
 | `--forget` | Removes everything your laptop remembers for the session's repository, without changing the session. |
 
 Changes to `github` have no effect on a session that acts on GitHub as you, as described in [Controls that don't apply to a session that acts as you](/chainguard/workspaces/github-as-you/#controls-that-dont-apply-to-a-session-that-acts-as-you).
