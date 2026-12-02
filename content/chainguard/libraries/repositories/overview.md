@@ -475,8 +475,7 @@ go env -w GOPROXY=https://libraries.cgr.dev/go/~/example.com/prod/
 go env -w GONOSUMDB='*'
 ```
 
-Put the pull token in `~/.netrc`. One entry for `libraries.cgr.dev` covers
-every repository in the organization:
+Put the pull token in `~/.netrc`:
 
 ```shell
 cat >> ~/.netrc <<EOF
@@ -486,6 +485,12 @@ password ${CHAINGUARD_GO_TOKEN}
 EOF
 chmod 600 ~/.netrc
 ```
+
+The go command reads one login for each host, so this entry applies to every
+repository URL on `libraries.cgr.dev`. An organization pull token works on
+every repository and on the default repository. A token bound to one
+repository works only on that repository, so a machine that pulls from two
+repositories needs an organization token.
 
 You can't upload modules to a repository URL.
 
