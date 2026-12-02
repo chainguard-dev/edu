@@ -4,7 +4,7 @@ linktitle: "Changelog"
 type: "article"
 description: "Weekly changelog of Chainguard product updates — product announcements, breaking changes, container images reaching end-of-life or the end of their grace period, and images newly added to it."
 date: 2026-07-28T00:00:00+00:00
-lastmod: 2026-11-30T00:00:00+00:00
+lastmod: 2026-12-02T13:46:19+00:00
 draft: false
 tags: ["Chainguard Containers", "Changelog"]
 images: []
@@ -28,6 +28,17 @@ _Launched November 24, 2026._
 Thwart is the second Guarded Component in Project Theseus: an experimental template engine for Spring web applications. It compiles templates to Java at build time, so nothing interprets a template at runtime and server-side template injection can't happen.
 
 Thwart replaces Thymeleaf, JSP, FreeMarker, and Velocity on Java 8 and later. Migrating changes your templates, so Thwart ships tooling that a coding agent can use to move an existing app onto it. The source is on [GitHub](https://github.com/chainguard-project-theseus/thwart) under the Apache 2.0 license. For details, read [Project Theseus: Thwart removes template injection from Java web apps](https://www.chainguard.dev/unchained/project-theseus-thwart-removes-template-injection-from-java-web-apps).
+
+{{< changelog-label "Breaking Changes" >}}
+
+### chainctl moves from a Homebrew formula to a cask
+
+_Effective November 24, 2026._
+
+Chainguard's Homebrew tap, `chainguard-dev/tap`, now ships `chainctl` as a cask instead of a formula. The formula stays at version 0.2.407 and gets no further updates. New installations with `brew install chainguard-dev/tap/chainctl` get the cask and need no extra steps.
+
+- **Affected:** anyone who installed `chainctl` with Homebrew before November 24, 2026. Homebrew moves these installations to the cask only if the cask is trusted, and the documented install command trusted only the formula. As a result, `brew update` prints `Not automatically installing chainguard-dev/tap/chainctl because the migration target is not trusted` one time, and `chainctl` then stays at 0.2.407 without further warnings.
+- **Action:** run `brew list --formula chainctl`. If it lists files, follow [Move a formula installation to the cask](/platform/chainctl-usage/how-to-install-chainctl/#move-a-formula-installation-to-the-cask), which trusts the cask, removes the formula, and reinstalls `chainctl` from the cask.
 
 {{< changelog-label "EOL" >}}
 

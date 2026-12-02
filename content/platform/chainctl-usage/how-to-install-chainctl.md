@@ -8,7 +8,7 @@ aliases:
 type: "article"
 description: "Learn how to install chainctl, Chainguard's command-line interface for managing container images, IAM resources, and security configurations across platforms"
 date: 2022-09-22T15:56:52-07:00
-lastmod: 2026-11-26T00:00:00+00:00
+lastmod: 2026-12-02T13:46:19+00:00
 draft: false
 tags: ["chainctl"]
 images: []
@@ -48,7 +48,42 @@ The `brew install chainguard-dev/tap/chainctl` command adds Chainguard's tap, tr
 
 The cask also installs `docker-credential-cgr`, a symlink to `chainctl` in Homebrew's `bin` directory, so the Docker credential helper is on your `PATH` as soon as the install finishes. The cask doesn't change your Docker configuration, so Docker doesn't use the helper yet. To add the helper to your Docker configuration, run `chainctl auth configure-docker`, as described in [Configure a Docker credential helper](#configure-a-docker-credential-helper).
 
-If you installed `chainctl` before November 24, 2026, Homebrew installed it from a formula. The next `brew update` replaces the formula with the cask, and `chainctl` and `docker-credential-cgr` stay on your `PATH`.
+If you installed `chainctl` before November 24, 2026, Homebrew installed it from a formula, which stays at version 0.2.407. To keep getting updates, [move to the cask](#move-a-formula-installation-to-the-cask).
+
+### Move a formula installation to the cask
+
+To check whether you have the `chainctl` formula, run the following command:
+
+```sh
+brew list --formula chainctl
+```
+
+If the command lists files, you have the formula. If it reports `No such keg`, you don't have the formula, and you don't need to do anything.
+
+Homebrew moves a formula installation to the cask during `brew update` only if you trust the cask. The `brew install chainguard-dev/tap/chainctl` command trusts only the item it installs, so a formula installation leaves the cask untrusted. In that case, `brew update` prints the following warning one time and leaves the formula in place:
+
+```
+Warning: Not automatically installing chainguard-dev/tap/chainctl because the migration target is
+not trusted.
+```
+
+After that, `brew outdated` and `brew upgrade` don't list `chainctl`, and `brew upgrade chainctl` fails with the following error:
+
+```
+Error: Refusing to load cask chainguard-dev/tap/chainctl from untrusted tap chainguard-dev/tap.
+```
+
+To move to the cask, trust the cask, remove the formula, and then install the cask:
+
+```sh
+brew trust --cask chainguard-dev/tap/chainctl
+brew uninstall --formula --force chainctl
+brew reinstall --cask chainguard-dev/tap/chainctl
+```
+
+Run all three commands, even if you already ran the two commands that the warning suggests. Those two commands install the cask, but the cask doesn't replace the formula's links, so `brew` reports `It seems there is already a Binary at ... from formula chainctl; skipping link` and the formula's `chainctl` stays on your `PATH`. The `brew reinstall` command links the cask's `chainctl` and `docker-credential-cgr` after the formula is gone, whether or not the cask is already installed.
+
+To confirm the move, run `chainctl version` and check that `GitVersion` is later than 0.2.407.
 
 ### Troubleshoot a Homebrew installation
 
@@ -271,7 +306,9 @@ When your version of `chainctl` is a few weeks old or older, you may consider up
 sudo chainctl update
 ```
 
-The command shows your current version and the latest version, then asks `Do you want to continue? [Y,n]`. Enter `Y` to update. To skip the prompt, run `sudo chainctl update --yes` instead.
+If you installed `chainctl` with Homebrew, run `brew upgrade chainctl` instead. If that command fails with `Refusing to load cask`, [move your formula installation to the cask](#move-a-formula-installation-to-the-cask).
+
+The `chainctl update` command shows your current version and the latest version, then asks `Do you want to continue? [Y,n]`. Enter `Y` to update. To skip the prompt, run `sudo chainctl update --yes` instead.
 
 The update command verifies the signature of the downloaded binary in-process before replacing your existing installation, so you don't need a separate `cosign` binary on your `PATH`. Verification needs network access to the download host (`dl.enforce.dev`) and, at least on first use, to the Sigstore trust root at `tuf-repo-cdn.sigstore.dev`. If verification fails or those hosts are unreachable, the update stops, the unverified binary is removed, and your current installation is left in place.
 
