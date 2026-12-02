@@ -105,8 +105,21 @@ chainctl iam identities create example-identity \
 
 Many Kubernetes clusters will rotate the keys in the JWKS, so this command
 creates a static identity that expires after a period of time. The default
-duration is 30 days. In this scenario you should regularly recreate the
-identity with the latest JWKS.
+duration is 365 days, which is also the maximum. To set a shorter duration, pass
+`--expiration=yyyy-mm-dd`.
+
+When the cluster rotates its keys, or before the identity expires, update the
+identity in place with the latest JWKS and a new expiration date. Updating the
+identity keeps its ID and role bindings, so you don't need to recreate it:
+
+```shell
+chainctl iam identities update <identity-id> \
+  --issuer-keys="$(kubectl get --raw /openid/v1/jwks)" \
+  --expiration=<yyyy-mm-dd>
+```
+
+Updating only `--issuer-keys` leaves the existing expiration unchanged, so pass
+`--expiration` as well to extend it.
 
 ## Assume the identity in a pod
 
