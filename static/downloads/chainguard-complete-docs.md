@@ -1,6 +1,6 @@
 # Chainguard Documentation Bundle
 
-_Compiled on: 2026-12-01 02:19:25_
+_Compiled on: 2026-12-02 02:19:26_
 
 This document contains Chainguard documentation compiled from multiple sources.
 
@@ -5134,7 +5134,7 @@ ecosystem:
 | Java | JAR, WAR, and EAR files; archives that contain them; container images; `remote:` URLs | Not supported. Verify the JAR files. |
 | JavaScript | npm tarballs (`.tgz`), npm cache, pnpm store, Yarn Classic cache, `node_modules` directories, container images | `package-lock.json`, `npm-shrinkwrap.json`, `pnpm-lock.yaml`, `yarn.lock`, `bun.lock` |
 | Python | Wheel files, installed virtual environments, `remote:` wheel URLs | Not supported. Verify the installed environment or the wheel files. |
-| .NET | `.nupkg` files, directories of them, the NuGet global packages folder, `remote:` and `jfrog:` URLs | Not supported. Verify the `.nupkg` files or the global packages folder. |
+| .NET | `.nupkg` files, directories of them, the NuGet global packages folder, a published app's `*.deps.json` or its directory, container images, `remote:` and `jfrog:` URLs | `packages.lock.json` |
 | Go | Not supported | Not supported |
 
 For Go, `go mod verify` checks downloaded modules against `go.sum`. It doesn't
@@ -5176,6 +5176,13 @@ installed and available on your path:
 trust root, the command needs network access to `tuf-repo-cdn.sigstore.dev`.
 Refer to [network requirements](/chainguard/libraries/introduction/network-requirements/) for
 the full list of domains.
+
+Local .NET inputs are an exception. A run that checks only local `.nupkg`
+files, NuGet packages folders, NuGet lockfiles, or .NET deps files needs no
+token, no entitlement, and no network access, because the Chainguard signature
+is inside each package. This holds only without `--fetch-missing` and
+`--output-attestations`. For details, refer to [Analyze .NET
+packages](#analyze-net-packages).
 
 You also need:
 
@@ -5292,7 +5299,8 @@ command in CI/CD:
 ## File analysis
 
 To save available Software Bills of Materials (SBOMs) and attestations while
-verifying Java artifacts, JavaScript packages, or Python wheels, add
+verifying Java artifacts, JavaScript packages, Python wheels, or NuGet
+packages, add
 `--output-attestations`. Use `--output-dir` to choose the base directory, which
 defaults to `attestations` in the current directory. Only packages verified as
 Chainguard builds produce companion files. The verification report lists the
@@ -5687,6 +5695,268 @@ chainctl libraries verify [[IMAGE]]:[[TAG]]
 Coverage is reported as the percentage of JavaScript packages in the image that are confirmed Chainguard-rebuilt libraries.
 
 Images built with npm versions earlier than v7, or where `.package-lock.json` was removed during the build, cannot be verified this way.
+
+### Analyze .NET packages
+
+> **Note**: .NET package verification requires `chainctl` v0.2.397 or later.
+> Lockfile, published app, and container image verification require v0.2.409
+> or later. The provenance check and the downloads in [Download .NET SBOMs and
+> attestations](#download-net-sboms-and-attestations) require v0.2.408 or
+> later.
+
+`chainctl libraries verify` checks a NuGet package (`.nupkg`) by the Chainguard
+package signature inside it. Each .NET package that Chainguard builds carries an
+author signature, made with the Chainguard code-signing certificate and
+timestamped. `chainctl` checks this signature against the certificate that it
+pins. The check reads only the package, so it needs no token, no network
+access, and no Sigstore trust root.
+
+#### Verify a NuGet package
+
+Verify a `.nupkg` file:
+
+```sh
+chainctl libraries verify Newtonsoft.Json.13.0.3.nupkg
+```
+
+For a package to verify, all of the following conditions must be true:
+
+- The package carries an author signature under the Chainguard code-signing
+  certificate that `chainctl` pins.
+- The signature was made for this package. A Chainguard signature copied from
+  another package does not verify.
+- The signature carries an RFC 3161 timestamp that chains to a timestamp root
+  that `chainctl` pins. Because of the timestamp, a signature stays valid after
+  the signing certificate expires.
+
+A verified package reports 100% coverage. Its details are `Fully verified by
+Chainguard (package signature verified)`. With `-o json --detailed`, the
+verification method names the signer, the SHA-256 fingerprint of its
+certificate, and the time of the timestamp. A package that fails a condition,
+such as a package from nuget.org that Chainguard did not build, reports 0%
+coverage.
+
+Chainguard can sign a package with a new certificate that your `chainctl`
+release does not pin yet. The result is then indeterminate, and the details tell
+you to upgrade `chainctl`. Upgrade, then run the command again.
+
+`chainctl` also verifies a NuGet package in a remote repository. It downloads
+the package and checks it the same way. The download never uses your Chainguard
+token. If the repository needs an API key, `chainctl` uses that key. For a JFrog
+repository, `chainctl` reads the key from `ARTIFACT_API_KEY`. If
+`ARTIFACT_API_KEY` is not set, it reads `JFROG_API_KEY`:
+
+```sh
+chainctl libraries verify jfrog:example.jfrog.io/artifactory/nuget-remote/polysharp.1.15.0.nupkg
+```
+
+#### Verify the global packages folder
+
+When NuGet restores a project, it keeps each package in the global packages
+folder, `~/.nuget/packages` by default. Verify all of the packages in the
+folder:
+
+```sh
+chainctl libraries verify ~/.nuget/packages
+```
+
+For each package, `chainctl` verifies the signature of the `.nupkg` that NuGet
+keeps. It then makes sure that the package id and version match the directory.
+Last, it compares the files that NuGet extracted beside the package with the
+contents of the signed package. Your build reads the extracted files, not the
+`.nupkg`. So a file that is missing, changed, or not in the package makes the
+package not verified. A verified package reports `Fully verified by Chainguard
+(package signature verified, and the extracted files match the package)`.
+
+`chainctl` does not compare NuGet's own files, `.nupkg.metadata` and the
+`.sha512` hash. A nuspec or IntelliSense XML file that the restore left out does
+not count as missing. A package with no `.nupkg` kept, such as a package
+restored from a fallback folder, is reported as unchecked.
+
+The global packages folder holds every package that the machine restored, from
+every source and for every project. To verify only what one project uses,
+restore the project into an empty folder and verify that folder. The
+`NUGET_PACKAGES` environment variable sets the global packages folder for one
+restore:
+
+```sh
+NUGET_PACKAGES="$PWD/chainguard-verify" dotnet restore
+chainctl libraries verify --detailed ./chainguard-verify
+```
+
+A folder that also holds files outside its package directories is checked as a
+plain directory, so that every artifact in it is checked.
+
+#### Verify a NuGet lockfile
+
+If your project uses a NuGet lockfile, restore the project, then verify the
+lockfile:
+
+```sh
+dotnet restore
+chainctl libraries verify packages.lock.json
+```
+
+`chainctl` also accepts a per-project lockfile name, such as
+`packages.MyApp.lock.json`. It reads every target framework and runtime section
+of the lockfile and skips project references. The report counts the package
+entries that the lockfile declares, and gives the number of entries that are
+Chainguard packages.
+
+`chainctl` reads the package of each entry from the global packages folder. It
+uses the folder that `--packages-dir` names. If you do not set
+`--packages-dir`, it uses `NUGET_PACKAGES`, or `~/.nuget/packages` if that
+variable is not set. `chainctl` does not read a `globalPackagesFolder` from
+`nuget.config`. If your configuration sets one, pass that folder with
+`--packages-dir`.
+
+An entry verifies in two steps. First, its package must verify as in a global
+packages folder. Second, the package must match the entry's `contentHash`. The
+`contentHash` is the SHA-512 digest of the package without its signature.
+NuGet refuses to restore a package that does not match it, so the match ties
+the entry to the package whose signature verified. A verified entry reports
+`Fully verified by Chainguard (package signature verified, the lockfile's
+contentHash matches, and the extracted files match the package)`.
+
+An entry whose package is not in the folder is reported as unchecked, not as
+not verified. To check those entries too, add `--fetch-missing`. `chainctl` then
+fetches each missing package from the Chainguard feed and checks its signature,
+its id and version, and the entry's `contentHash`. A fetched package has no
+extracted files to compare, and its details say that it was fetched. With
+`--fetch-missing`, you can verify a lockfile with no restore:
+
+```sh
+chainctl libraries verify --fetch-missing --parent <your-organization> packages.lock.json
+```
+
+An entry for a package that the feed does not serve reports `Not verified: the
+Chainguard feed does not serve the package`. If the feed cannot answer for an
+entry, the entry is reported as unchecked.
+
+Like a `.nupkg`, a lockfile needs no token and no network access. The exception
+is a run with `--fetch-missing` or `--output-attestations`. Both flags need a
+token for an organization entitled to Chainguard Libraries for .NET. If the
+registry rejects the credentials, `chainctl` fetches nothing more. It reports the
+entries that it did not fetch as unchecked, and it prints the rejection after
+the results.
+
+#### Regenerate `packages.lock.json` after you move to Chainguard
+
+If your project uses a NuGet lockfile, regenerate `packages.lock.json` when
+the project starts to restore from Chainguard Libraries. A Chainguard build of a
+package has a different content hash than the nuget.org package of the same
+version. NuGet checks every package against the hash in the lockfile, with or
+without `--locked-mode`. So a lockfile written against nuget.org makes the
+restore stop with `NU1403` ("Package content hash validation failed").
+
+To regenerate the lockfile, restore once against the Chainguard source with
+`--force-evaluate`, or delete `packages.lock.json` and restore:
+
+```sh
+dotnet restore --force-evaluate
+```
+
+Then commit the new `packages.lock.json`. A lockfile written against nuget.org
+also does not match the packages restored from Chainguard, so `chainctl
+libraries verify` reports its entries as not verified.
+
+#### Verify a published app or a container image
+
+A published .NET app holds DLL files, not `.nupkg` files. Its deps file is
+`<app>.deps.json`. For each NuGet package that the app uses, the deps file
+names the version, the SHA-512 digest, and the files from the package that the
+app holds. Verify the deps file, or the publish directory that holds it:
+
+```sh
+dotnet publish -o out
+chainctl libraries verify out/MyApp.deps.json
+```
+
+The deps file alone is a claim, so `chainctl` compares the app's files with the
+package. For a package to verify, all of the following conditions must be true:
+
+- Its `.nupkg` carries a Chainguard package signature.
+- The `.nupkg` matches the SHA-512 digest in the deps file.
+- Every file that the deps file lists for the package is in the app, byte for
+  byte as the package has it.
+
+When the global packages folder holds that exact package, `chainctl` reads
+the `.nupkg` from it. It finds the folder as for a lockfile. A package that is
+not there is unchecked. To fetch it from the Chainguard feed, add
+`--fetch-missing`.
+Without `--fetch-missing`, a deps file needs no token.
+
+The report gives the number of packages that are Chainguard packages. It counts
+packages, not files. It lists the app's own assemblies, the .NET runtime, and
+packages with no file in the app, but does not count them. A file that differs
+from the package leaves the package not verified, with the details `Modified at
+publish (ReadyToRun or trimming)`. A ReadyToRun or trimmed publish changes the
+files, so verify an app that you publish without these options. A file that is
+missing from the app leaves the package unchecked. Single-file apps, whose deps
+file is inside the executable, are not supported.
+
+To verify the .NET packages of an app in a container image, pass the image:
+
+```sh
+chainctl libraries verify --parent <your-organization> registry.example.com/my-app:latest
+```
+
+An image has no packages folder, so `chainctl` always fetches the packages from
+the Chainguard feed, and the check needs a token. In an image, `chainctl` reads
+each file from the top layer that holds it. A file that a later layer deletes
+counts as missing. `chainctl` does not check the deps files of the .NET
+installation itself, because they describe Microsoft's tools and frameworks,
+not your app.
+
+#### Download .NET SBOMs and attestations
+
+Add `--output-attestations` to also check the SLSA provenance that the
+Chainguard feed serves for each package, and to save the provenance and the SPDX
+SBOM:
+
+```sh
+chainctl libraries verify Semver.3.0.0.nupkg --output-attestations
+```
+
+The provenance is a Sigstore bundle with a signed SLSA statement. `chainctl`
+verifies the bundle and makes sure that the Chainguard .NET signing identity
+signed it. It also makes sure that the statement names the SHA-256 digest of
+the `.nupkg`. Either the package signature or the provenance verifies a package,
+and the report records both.
+
+The provenance check is not offline. It needs a token for an organization
+entitled to Chainguard Libraries for .NET. It also needs network access to
+`libraries.cgr.dev` and `tuf-repo-cdn.sigstore.dev`. For the roles, refer to
+[Requirements](#requirements).
+
+Files are saved under `--output-dir`, which defaults to `attestations`, in a
+directory named `<id>/<version>/`, both in lowercase, as the feed names them.
+For the preceding command, the directory is `attestations/semver/3.0.0/`. When
+they are available, it holds these files:
+
+- `semver.3.0.0.nupkg.provenance.sigstore.json`: The exact Sigstore bundle that
+  `chainctl` verified, saved as trusted.
+- `semver.3.0.0.nupkg.sbom.spdx.json`: The SPDX SBOM. The verified
+  provenance names the SBOM with its SHA-256 digest. When the digest of the
+  SBOM is equal to that digest, `chainctl` saves the SBOM as trusted. If the
+  digests are different, `chainctl` does not save the SBOM and prints a note on
+  stderr.
+
+The JSON output lists each saved file in `downloadedAttestations`, with its
+`kind`, `path`, `url`, and `trusted` fields.
+
+Downloads also work for the packages of a global packages folder, a lockfile,
+and a published app. `chainctl` saves files only for a package that is fully
+verified. In a global packages folder, that includes its extracted files.
+
+The provenance step can fail for a package whose signature verified. The
+package then stays verified, but `chainctl` saves no files for it:
+
+- If the feed serves no provenance for the package, `chainctl` prints a warning
+  on stderr. A package that came from nuget.org through upstream fallback has no
+  provenance.
+- If the registry rejects your credentials, `chainctl` prints the report and
+  then the rejection on stderr. The exit status does not change.
 
 ### Other bundled artifact formats
 
@@ -20115,7 +20385,7 @@ Chainguard containers are [OCI](https://opencontainers.org/) containers. eBPF op
 ### Chainguard Containers on Chainguard Starter
 _Path: chainguard/containers/reference/catalog-starter.md_
 
-Chainguard Starter is a way to try production-grade Chainguard Containers for free, without committing to a full subscription. It lets you choose a set of five container images from the broader Chainguard catalog so you can validate security, performance, and operational fit in your own environment before you buy.
+Chainguard Starter is a way to try production-grade Chainguard Containers for free, without committing to a full subscription. It lets you choose a set of five container images from the broader Chainguard catalog so you can validate security, performance, and operational fit in your own environment.
 
 {{< beta feature="Chainguard Starter" >}}
 
@@ -20220,7 +20490,7 @@ This requires selection of a valid authentication option:
     GitLab
 ```
 
-Use the arrow keys and press **Enter** to select an option, which launches a browser window to the Chainguard Console to complete sign-up. A GitHub or GitLab sign-in uses the account's verified primary email address. A personal address creates an unverified organization, which you name yourself.
+Use the arrow keys and press **Enter** to select an option, which opens a browser window where you sign in. After you sign in and answer a few questions, `chainctl` creates your organization. A GitHub or GitLab sign-in uses the account's verified primary email address. A personal address creates an unverified organization, which you name yourself.
 
 ### Request access with `chainctl`
 
@@ -20238,7 +20508,7 @@ You can find which images are available [using the Chainguard Directory](/chaing
 chainctl starter add-images [[IMAGE1]] [[[IMAGE2]] ...]
 ```
 
-After the Chainguard system has processed your request, the images become accessible. This can take up to a few hours. When available, you can pull the images like this, replacing `[[ORGANIZATION]]` with your organization's name, or with its ID if you created it with a personal email address, and `[[IMAGE]]` with the desired image's name:
+The images are usually ready to pull within a few minutes. Once they are, you can pull them like this, replacing `[[ORGANIZATION]]` with your organization's name, or with its ID if you created it with a personal email address, and `[[IMAGE]]` with the desired image's name:
 
 ```shell
 docker pull cgr.dev/[[ORGANIZATION]]/[[IMAGE]]:latest
@@ -52514,7 +52784,7 @@ By default, a session can reach the following:
 - Claude, with the same credential Claude Code uses on your laptop, or with your Claude login held by Chainguard.
 - The session's own GitHub repository, for fetch and push, and the other github.com repositories that your checkout's remotes point to, where the Chainguard App is installed. To use those, add them as remotes in the session.
 - `cgr.dev`, as the Chainguard platform rather than as you.
-- Your Chainguard identity, limited to the read, Chainguard Checks, and Model Context Protocol (MCP) capabilities you hold in the session's organization, while you're attached and for up to an hour after you detach.
+- Your Chainguard identity, with every capability you hold in the session's organization, including write capabilities, while you're attached and for up to an hour after you detach.
 
 When the session asks for anything else, such as fetching another private repository, `chainctl` asks you on your terminal. You can approve requests ahead of time, or take access back, at any point. Refer to [Manage session credentials](/chainguard/workspaces/credentials/) for details.
 
@@ -52526,7 +52796,7 @@ A session can't read your laptop's clipboard. While you're attached, text that y
 
 A session reaches the open internet by default, the same as a laptop, so package managers, `git`, and build tools work without configuration. Chainguard always blocks cloud metadata endpoints, loopback addresses, and private IP ranges.
 
-To restrict a session, open it on a check in your `.chainguard/ci.yaml` file that has a `network.egress` allowlist. A session honors the allowlist the same way a check does, and refuses connections to hosts outside it while it keeps running. Unlike Chainguard Checks, though, a session whose environment has no `network` key reaches the open internet. That includes every session that uses a `.chainguard/develop.yaml` file, which can't have a `network` key. Refer to [Network access](/chainguard/workspaces/session-environment/#network-access) for details.
+To restrict a session, give its environment a `network.egress` allowlist, in your `.chainguard/develop.yaml` file or in a check in your `.chainguard/ci.yaml` file that you open the session on. A session honors the allowlist the same way a check does, and refuses connections to hosts outside it while it keeps running. Unlike Chainguard Checks, though, a session whose environment has no `network` key reaches the open internet. Refer to [Network access](/chainguard/workspaces/session-environment/#network-access) for details.
 
 For the security model of Chainguard Workspaces and Chainguard Checks side by side, including the session lifecycle, refer to [How Chainguard Checks and Chainguard Workspaces isolate your code](/get-started/checks-and-workspaces/how-it-works/).
 
@@ -52545,7 +52815,7 @@ During the beta, Chainguard Workspaces has the following limits:
 - GitHub features, including pushing from a session, work only with repositories on github.com.
 - By default, each session has 4 vCPUs, 16 GB of memory, and a 50 GB disk. Unless Chainguard has raised your organization's limit, a session can't have more vCPUs or memory than that, but its disk can be up to 100 GB. Refer to [Resources](/chainguard/workspaces/session-environment/#resources) to change a session's size. The `/tmp` directory is held in memory and is limited to a quarter of the session's memory, 4 GB by default, so put large files under `/var/tmp` instead.
 - A session can't forward ports to your laptop.
-- `chainctl develop init` turns on a free monthly allowance, which resets on the first day of each month (UTC) and includes 500 vCPU-hours of Workspaces. Chainguard Checks has its own allowance. Each user can have one session at a time, including a parked one, and the organization can have three. On the Chainguard Team plan, the allowance is 1,000 vCPU-hours of Workspaces, and Workspaces keeps running past it, metered, up to 2,000; refer to [Chainguard plans](/get-started/self-serve/plans/#plan-limits). An allowance arranged with your Chainguard account team can differ.
+- `chainctl develop init` turns on a free monthly allowance, which resets on the first day of each month (UTC) and includes 500 vCPU-hours of Workspaces. Chainguard Checks has its own allowance. Each user can have one session at a time, including a parked one, and the organization can have three. A service account counts as one user. To raise these session limits, [contact Chainguard](https://www.chainguard.dev/contact?utm=docs). On the Chainguard Team plan, the allowance is 1,000 vCPU-hours of Workspaces, and Workspaces keeps running past it, metered, up to 2,000; refer to [Chainguard plans](/get-started/self-serve/plans/#plan-limits). An allowance arranged with your Chainguard account team can differ.
 
 A session counts its vCPUs against the allowance for every hour its VM runs, whether it's busy or idle. A session with the default 4 vCPUs uses 4 vCPU-hours an hour, including the time it keeps running while it's busy after you detach and the 10 idle minutes before it parks, and a parked session uses none. A 4-vCPU session created with `--keep always` and left running uses the month's allowance in about 5 days. Chainguard doesn't show your usage during the beta.
 
@@ -52587,6 +52857,7 @@ The generated [`chainctl develop` reference](/platform/chainctl/chainctl-docs/ch
 | [`chainctl develop policy`](#chainctl-develop-policy) | Shows or changes your organization's GitHub policy for sessions. |
 | [`chainctl develop init`](#chainctl-develop-init) | Signs you up and turns on Chainguard Checks and Chainguard Workspaces. |
 | [`chainctl develop accept-terms`](#chainctl-develop-accept-terms) | Accepts the terms that Chainguard Workspaces is offered under. |
+| [`chainctl develop doctor`](#chainctl-develop-doctor) | Checks what your first session needs. |
 
 ## Flags for every command
 
@@ -52865,6 +53136,29 @@ chainctl develop accept-terms
 
 If you accept only the Workspaces terms and your GitHub account isn't linked to the organization yet, link it as described in [Getting started with Guardener](/chainguard/guardener/github/getting-started/#step-2-link-your-chainguard-organization-to-github), which uses the same Chainguard App.
 
+## chainctl develop doctor {#chainctl-develop-doctor}
+
+Checks, for the organization and the checkout in the working directory, what a session needs, and prints the command that fixes each missing item. The command only reads: it changes nothing and opens no browser. It needs `chainctl` 0.2.418 or later.
+
+```
+chainctl develop doctor [--parent [[ORGANIZATION]]] [-o json]
+```
+
+Each check reports `ok`, `missing`, or `unknown`:
+
+| Check | What it checks | Required |
+| ----- | -------------- | -------- |
+| `workspaces` | Chainguard Workspaces is turned on for the organization. | Yes |
+| `terms` | The organization accepted the terms that Chainguard Workspaces is offered under. `unknown` until Workspaces is turned on. | Yes |
+| `github-login` | You connected your GitHub account with `chainctl develop github login`, and the organization's policy lets sessions use it. | No |
+| `github-app` | The [Chainguard Develop app](/chainguard/workspaces/github-as-you/#install-the-chainguard-develop-app) is installed on the GitHub accounts that the checkout's repositories need. `unknown` until you connect your GitHub account. Appears only in a checkout with a GitHub remote. | Yes |
+| `claude` | Which Claude credential a new session uses: your laptop's login, a login that Chainguard holds, or Vertex AI. | No |
+| `gcp` | You logged in to Google Cloud for `--with gcp`. | No |
+| `environment` | Which file the checkout's environment comes from. Without one, sessions use the default environment. Appears only in a Git checkout. | Only when the file can't be read |
+| `sessions` | How many sessions you have running. | No |
+
+The command exits with status `1` when a required check is `missing`, and `0` otherwise. For how to use the command before your first session, refer to [Step 1: Sign up](/chainguard/workspaces/getting-started/#step-1-sign-up).
+
 ## Output formats
 
 Each command accepts only the following output formats:
@@ -52882,6 +53176,7 @@ Each command accepts only the following output formats:
 | `claude login` | `json` | The login, in the same form as `claude status`. |
 | `claude status` | `table` (default), `json` | `supported`, `enrolled`, `email`, `organization`, `organization_uuid`, `valid`, and `expires`. |
 | `policy describe`, `policy set` | `table` (default), `json` | The policy. |
+| `doctor` | `table` (default), `json` | `group`; `checks`, with each check's `name`, `status`, `required`, `detail`, and `fix`; and `ok`, which is `false` when a required check is missing. |
 
 A session in JSON output includes its `name`, such as `app/quiet-harbor`; its `label`, the name with the repository's GitHub owner in front; its `id` and `short_id`; its `state`, `repository`, `branch`, `head`, and `directory`; how it keeps running after you detach, in `idle` (`auto_hold` or `keep_running`), `keep_running_until`, `held_until`, and `last_busy`; and timestamps such as `create_time` and `expire_time`. Fields without a value are left out.
 
@@ -52906,6 +53201,7 @@ A detached session that Chainguard keeps running because it's busy can be `attac
 | ------- | --------- |
 | `chainctl develop` | When you exit the session's shell, such as with `exit`, the shell's exit status. Otherwise, `0` when you detach and `1` when the command fails. |
 | `chainctl develop check` | `0` when every check passes, and `1` when a check fails or the checks can't run. |
+| `chainctl develop doctor` | `0` when every required check passes, and `1` when a required check is missing or the command fails. |
 | `chainctl develop exec` | The command's exit code. `124` when `--timeout` stopped the command, and `255` when `chainctl` can't tell how the command ended, such as when it can't reach the session. |
 | Every other command | `0` when the command succeeds, and `1` when it fails. |
 
@@ -53041,7 +53337,7 @@ Follow these rules when the `run-ci` command exists, which means you're working 
 - Before you push, run `run-ci`. It checks the working tree in `/work` and exits with `0` when every check passes, `1` when a check fails, and `2` when the checks couldn't run. It skips checks that only a pull request can run, so list any skipped checks when you report the result.
 - Put large files, such as build output or virtual environments, under `/var/tmp` or `/work`. The `/tmp` directory is held in memory.
 - Don't run `chainctl auth login`. `chainctl` already acts as the user in the session.
-- Don't ask for credentials that the session doesn't supply, such as AWS keys or a private registry token. Tell the user what you need, so they can do that work on their laptop.
+- Don't ask for credentials that the session doesn't supply, such as a private registry token. Tell the user what you need, so they can do that work on their laptop.
 - After you push, wait for the pull request's checks with `chainctl checks status OWNER/REPO#NUMBER --watch --parent $ORGANIZATION`.
 - If a check fails, run `chainctl checks failures OWNER/REPO#NUMBER --parent $ORGANIZATION` to see why. For more of a check's log, run `chainctl checks logs OWNER/REPO#NUMBER --check CHECK --errors --parent $ORGANIZATION`. Fix the change and push again.
 ```
@@ -53074,9 +53370,9 @@ claude --dangerously-skip-permissions
 
 Before you let an agent work unattended, consider what the session can still reach. By default, it can reach the open internet and push to its own repository. It can also push to the repositories of your checkout's other github.com remotes, such as `upstream`, where the Chainguard App is installed, as described in [What a session can reach by default](/chainguard/workspaces/credentials/#what-a-session-can-reach-by-default). To narrow its internet access, give the session an `egress` list, as described in [Network access](/chainguard/workspaces/session-environment/#network-access). To keep it from pushing to one of those repositories, revoke the push, as described in [Review and revoke a session's credentials](/chainguard/workspaces/credentials/#review-and-revoke-a-sessions-credentials). Requests beyond the session's defaults still need your approval on your terminal.
 
-If you connected your GitHub account before you created the session, and your organization allows it, the session acts on GitHub as you, without asking you first. It can push, approve other people's pull requests, and merge as you, and neither an `egress` list nor `chainctl develop creds` limits it. Before you let an agent work unattended in such a session, protect your branches, as described in [Protect your branches](/chainguard/workspaces/github-as-you/#protect-your-branches).
+If you connected your GitHub account, and your organization allows it, the session acts on GitHub as you, without asking you first. It can push, approve other people's pull requests, and merge as you, and neither an `egress` list nor `chainctl develop creds` limits it. Before you let an agent work unattended in such a session, protect your branches, as described in [Protect your branches](/chainguard/workspaces/github-as-you/#protect-your-branches).
 
-A session has no credentials for services such as AWS, Azure, or a private package registry. Don't paste one into the session for the agent to use: any agent or command in the session can read it, and it stays in the session's snapshot when the session parks. Do that work on your laptop instead, as described in [Credentials a session can't supply](/chainguard/workspaces/credentials/#credentials-a-session-cant-supply).
+A session has no credentials for services such as a private package registry, and it reaches AWS and Azure only if you turn them on with `--with aws` or `--with azure`. Your Chainguard identity in the session also carries every capability you hold in the session's organization, including write capabilities, so an agent can change anything there that you can. To keep an unattended agent away from your Chainguard organization, run `chainctl develop creds` with `--source chainguard=off`. Don't paste a credential into the session for the agent to use: any agent or command in the session can read it, and it stays in the session's snapshot when the session parks. Do that work on your laptop instead, as described in [Credentials a session can't supply](/chainguard/workspaces/credentials/#credentials-a-session-cant-supply).
 
 ## Keep Claude Code working while you're away {#keep-claude-code-working-while-youre-away}
 
@@ -53198,7 +53494,7 @@ A pass predicts that the pull request's checks will pass, but only [Chainguard C
 ### Troubleshoot Chainguard Workspaces
 _Path: chainguard/workspaces/troubleshooting.md_
 
-This page describes common problems with Chainguard Workspaces sessions and how to fix them. If your problem isn't listed here, ask in the #workspaces-questions channel in the [Chainguard community Slack](https://join.slack.com/t/chainguardcommunity/shared_invite/zt-3nttdr807-V9BJHayWvsB0KbHsfZO5Rw).
+This page describes common problems with Chainguard Workspaces sessions and how to fix them. If a session won't open, run `chainctl develop doctor` in your repository's directory first. It checks what a session needs and prints the command that fixes each missing item, as described in [`chainctl develop doctor`](/chainguard/workspaces/chainctl-develop-reference/#chainctl-develop-doctor). If your problem isn't listed here, ask in the #workspaces-questions channel in the [Chainguard community Slack](https://join.slack.com/t/chainguardcommunity/shared_invite/zt-3nttdr807-V9BJHayWvsB0KbHsfZO5Rw).
 
 ## chainctl doesn't list the develop command {#chainctl-doesnt-list-the-develop-command}
 
@@ -53280,10 +53576,14 @@ From a subdirectory of a linked worktree or submodule, `chainctl` syncs only tha
 
 ## You reached the session limit {#you-reached-the-session-limit}
 
-With the free monthly allowance, each user can have one session at a time, including a parked one, and the organization can have three. A parked session counts toward both limits until you delete it or it expires. At a limit, `chainctl develop` fails with a `ResourceExhausted` error:
+With the free monthly allowance, and on the Team plan, each user can have one session at a time, including a parked one, and the organization can have three. A service account counts as one user, so scripts and agents that run under the same service account share its one session. A parked session counts toward both limits until you delete it or it expires. At a limit, `chainctl develop` fails with a `ResourceExhausted` error that names the limit, its value, and how many sessions are active:
 
-- If the error says `you are at your limit of 1 active sessions in this organization`, delete a session you no longer need with `chainctl develop delete`, or return to the one you have.
-- If the error says `this organization is at its active-session capacity (3)`, other users hold the organization's sessions. Only the user who created a session can delete it with `chainctl develop delete`, so ask your teammates to delete the sessions they no longer need. If you have the `owner` role, `chainctl develop list --all` shows every user's sessions with an `OWNER` column. In a Starter organization, no one can list other users' sessions, as described in [Roles](/chainguard/workspaces/chainctl-develop-reference/#roles).
+- If the error starts with `per-user session limit reached`, return to the session you have, or delete one you no longer need with `chainctl develop delete`.
+- If the error starts with `organization session limit reached`, other users hold the organization's sessions. Only the user who created a session can delete it with `chainctl develop delete`, so ask your teammates to delete the sessions they no longer need. If you have the `owner` role, `chainctl develop list --all` shows every user's sessions with an `OWNER` column. In a Starter organization, no one can list other users' sessions, as described in [Roles](/chainguard/workspaces/chainctl-develop-reference/#roles).
+
+A deleted session counts toward the limits until Chainguard finishes removing it, so a new session might not open right away. In a Starter or Team organization, `chainctl plans quotas list --product workspaces` shows the organization's Workspaces limits and usage, as described in [Check your usage](/get-started/self-serve/usage-and-billing/#check-your-usage).
+
+The Team plan has the same session limits as the free monthly allowance, so upgrading doesn't raise them. To raise them, [contact Chainguard](https://www.chainguard.dev/contact?utm=docs).
 
 ## A session fails to start because of a package {#a-session-fails-to-start-because-of-a-package}
 
@@ -53403,7 +53703,7 @@ If a rule requires signed commits on every branch, you can't push commits from a
 
 ## A session that acts as you can't reach a repository {#a-session-that-acts-as-you-cant-reach-a-repository}
 
-If you connected your GitHub account with `chainctl develop github login`, the sessions you create act on GitHub as you through the Chainguard Develop GitHub App, `chainguard-develop`. This app is separate from the Chainguard App. To fetch a private repository or push to any repository, a session needs Chainguard Develop installed on the account that owns the repository. For how to install it, refer to [Install the Chainguard Develop app](/chainguard/workspaces/github-as-you/#install-the-chainguard-develop-app).
+If you connected your GitHub account with `chainctl develop github login`, your sessions act on GitHub as you through the Chainguard Develop GitHub App, `chainguard-develop`. This app is separate from the Chainguard App. To fetch a private repository or push to any repository, a session needs Chainguard Develop installed on the account that owns the repository. For how to install it, refer to [Install the Chainguard Develop app](/chainguard/workspaces/github-as-you/#install-the-chainguard-develop-app).
 
 When you open a session from a repository URL, Chainguard checks that your account can reach the repository. If it can't, `chainctl develop` fails with a `FailedPrecondition` error that names one of the following causes and where to fix it:
 
@@ -53490,7 +53790,7 @@ When a request reaches one of these hostnames, `chainctl` on your laptop or Chai
 
 | Source | Where the credential comes from |
 | ------ | ------------------------------- |
-| `laptop` | Your laptop. For `claude` and `gcp`, `chainctl` sends the credential to the session's host, outside the VM, when you attach. For `github` and `cgr.dev`, `chainctl` answers each request from your laptop, so the credential never leaves your machine. |
+| `laptop` | Your laptop. For `claude`, `gcp`, `aws`, and `azure`, `chainctl` sends the credential to the session's host, outside the VM, when you attach. For `github` and `cgr.dev`, `chainctl` answers each request from your laptop, so the credential never leaves your machine. |
 | `org` | Your Chainguard organization, such as the Chainguard App's access to your GitHub repositories. |
 | `owner` | A login of yours that Chainguard holds. Only the `claude` service uses this source, after you run `chainctl develop claude login`, and only with the Anthropic API. Chainguard sends the session's host short-lived access tokens from the login, whether or not you're attached. Refer to [Let Chainguard hold your Claude login](/chainguard/workspaces/coding-agents/#let-chainguard-hold-your-claude-login). |
 | `seat` | Your Chainguard identity, which your laptop delegates to the session when you attach. Only the `chainguard` service uses this source. |
@@ -53509,9 +53809,9 @@ A new session can reach the following services without asking you:
 | `claude` | `laptop`, or `owner` after you run `chainctl develop claude login` | The credential Claude Code on your laptop uses, or your Claude login held by Chainguard, for the Claude API's messages and models endpoints. Refer to [Let Chainguard hold your Claude login](/chainguard/workspaces/coding-agents/#let-chainguard-hold-your-claude-login) for which sessions use `owner`. |
 | `github` | `org` | `git` fetch and push for the session's repository, and for the repositories of your checkout's other github.com remotes where the Chainguard App is installed. To use the others, add them as remotes in the session, as described in [Choose the session's repository](/chainguard/workspaces/manage-sessions/#choose-the-sessions-repository). |
 | `cgr.dev` | `org` | Pulls images and lists tags from `cgr.dev` as the Chainguard platform, not as you, so it can't pull or list your organization's private images. |
-| `chainguard` | `seat` | `chainctl` and the Chainguard Model Context Protocol (MCP) servers in the session act as you, limited to read, Chainguard Checks, and MCP capabilities in the session's organization, within the permissions you hold. Refer to [Your Chainguard identity in a session](#your-chainguard-identity-in-a-session). |
+| `chainguard` | `seat` | `chainctl` and the Chainguard Model Context Protocol (MCP) servers in the session act as you, with every capability you hold in the session's organization, including write capabilities. Refer to [Your Chainguard identity in a session](#your-chainguard-identity-in-a-session). |
 
-The GitHub API isn't covered by default. The `gh` CLI is installed in every session, but it has no credential unless you connect your GitHub account before you create the session and your organization's policy allows it, as described in [Let sessions act on GitHub as you](/chainguard/workspaces/github-as-you/).
+The GitHub API isn't covered by default. The `gh` CLI is installed in every session, but it has no credential unless you connect your GitHub account and your organization's policy allows it, as described in [Let sessions act on GitHub as you](/chainguard/workspaces/github-as-you/).
 
 ## Approve requests from a session
 
@@ -53543,6 +53843,8 @@ The `--with` flag accepts the following entries:
 | `claude`, `chainguard` | Turns a default service back on. |
 | `cgr.dev` | Pulls from `cgr.dev` as you, with your laptop's `cgr.dev` login. |
 | `gcp` | Lets the session call Google Cloud APIs as you, with your laptop's Google Cloud application default credentials. You can add it to a new or existing session, `all` doesn't include it, and `chainctl` doesn't remember it for the next session. Refer to [Use your Google Cloud credentials in a session](#use-your-google-cloud-credentials-in-a-session). |
+| `aws` | Lets the session call AWS APIs as you, with temporary session credentials from your laptop's `AWS_PROFILE`. Like `gcp`, you can add it to a new or existing session, `all` doesn't include it, and `chainctl` doesn't remember it for the next session. |
+| `azure` | Lets the session call Azure Resource Manager and Azure Storage as you, with access tokens from your laptop's `az` login. Like `gcp`, you can add it to a new or existing session, `all` doesn't include it, and `chainctl` doesn't remember it for the next session. |
 | `all` | Restores the defaults and allows fetching any GitHub repository. |
 | `none` | Turns off `claude`, `cgr.dev`, `chainguard`, and `gcp`, and allows only the session's own repository. It can't be combined with other entries. |
 
@@ -53576,14 +53878,12 @@ Every session sets `GOOGLE_APPLICATION_CREDENTIALS` and `CLOUDSDK_AUTH_CREDENTIA
 
 ## Credentials a session can't supply {#credentials-a-session-cant-supply}
 
-A session gets credentials only for Claude, GitHub, Chainguard's `cgr.dev` and `apk.cgr.dev` registries, your Chainguard identity, and, when you turn on `gcp`, Google APIs on `*.googleapis.com`. The `--with` flag takes only the entries listed in [Allow access ahead of time](#allow-access-ahead-of-time), so you can't add another service. A session has no credential for services such as the following:
+A session gets credentials only for Claude, GitHub, Chainguard's `cgr.dev` and `apk.cgr.dev` registries, and your Chainguard identity, which also reaches Chainguard Libraries. When you turn them on, it also gets credentials for Google APIs on `*.googleapis.com` (`gcp`), AWS APIs (`aws`), and Azure (`azure`). The `--with` flag takes only the entries listed in [Allow access ahead of time](#allow-access-ahead-of-time), so you can't add another service. A session has no credential for services such as the following:
 
-- Amazon Web Services (AWS) and Microsoft Azure
-- Private npm, PyPI, and Maven registries
+- Private npm, PyPI, and Maven registries other than Chainguard Libraries
 - Container registries other than `cgr.dev`, such as `ghcr.io` and Google Artifact Registry on `*.pkg.dev`
-- Chainguard Libraries. A check in Chainguard Checks can download JavaScript and Python libraries through a [workload identity](/chainguard/checks/identity-and-trust/).
 
-If you paste one of these credentials into a session, or sign in to a tool there, such as with `aws configure` or `npm login`, the credential stays on the session's disk or in its memory. When the session parks, Chainguard saves the credential in the session's snapshot with everything else, and keeps it until you delete the session or the session expires. Any program in the session, including a coding agent, can read the credential and send it anywhere the session can reach. Do work that needs these credentials on your laptop instead.
+If you paste one of these credentials into a session, or sign in to a tool there, such as with `npm login`, the credential stays on the session's disk or in its memory. When the session parks, Chainguard saves the credential in the session's snapshot with everything else, and keeps it until you delete the session or the session expires. Any program in the session, including a coding agent, can read the credential and send it anywhere the session can reach. Do work that needs these credentials on your laptop instead.
 
 ## Review and revoke a session's credentials {#review-and-revoke-a-sessions-credentials}
 
@@ -53600,7 +53900,7 @@ To change a session's credentials, pass one or more of the following flags to `c
 | Flag | What it does |
 | ---- | ------------ |
 | `--revoke [[ENTRY]]` | Takes access back from the session and from your laptop's remembered approvals. `[[ENTRY]]` is `claude`, `cgr.dev`, `chainguard`, `github:[[OWNER]]/[[REPO]]`, or `github:[[OWNER]]/[[REPO]]+push`, which takes back only the push. |
-| `--source [[SERVICE]]=[[SOURCE]]` | Changes where a credential comes from. `[[SOURCE]]` is `laptop`, `org`, `owner`, or `off`. The `claude` service takes `laptop`, `owner`, or `off`, and takes `owner` only after you run `chainctl develop claude login` and only on a session that uses the Anthropic API. The `gcp` service takes only `laptop` or `off`, and `chainguard` takes only `off`. To turn `chainguard` back on, use `--with chainguard`. |
+| `--source [[SERVICE]]=[[SOURCE]]` | Changes where a credential comes from. `[[SOURCE]]` is `laptop`, `org`, `owner`, or `off`. The `claude` service takes `laptop`, `owner`, or `off`, and takes `owner` only after you run `chainctl develop claude login` and only on a session that uses the Anthropic API. The `gcp`, `aws`, and `azure` services take only `laptop` or `off`, and `chainguard` takes only `off`. To turn `chainguard` back on, use `--with chainguard`. |
 | `--forget` | Removes everything your laptop remembers for the session's repository, without changing the session. |
 
 Changes to `github` have no effect on a session that acts on GitHub as you, as described in [Controls that don't apply to a session that acts as you](/chainguard/workspaces/github-as-you/#controls-that-dont-apply-to-a-session-that-acts-as-you).
@@ -53644,13 +53944,13 @@ To change the policy, you need permission to list every user's sessions in the o
 | ---- | ------ | ---------------- |
 | `--org-github` | `bound` (default), `session`, or `off` | With `bound`, the app serves the session's repository and any other repository the session's owner approved, with a token scoped to that repository and operation. With `session`, the app serves only the session's repository, and other repositories go to the session owner's laptop. With `off`, the app serves nothing. |
 | `--org-github-push-beyond-session` | `true` (default) or `false` | Whether the app can push to repositories other than the session's own, when the session's owner approved it. |
-| `--user-github` | `true` (default) or `false` | Whether sessions can act on GitHub as their owner. A session acts as its owner only if the owner connected a GitHub account before creating it. With `false`, new sessions reach GitHub through their `github` source instead, and sessions that already act as their owner have their GitHub requests refused. |
+| `--user-github` | `true` (default) or `false` | Whether sessions can act on GitHub as their owner. With `true`, every session whose owner connected a GitHub account acts as its owner, including sessions created before the owner connected it. With `false`, sessions created while their owner wasn't connected reach GitHub through their `github` source instead, and sessions created while their owner was connected have their GitHub requests refused. |
 
 Sessions pick up a policy change at their next request. The `--org-github` and `--org-github-push-beyond-session` settings don't apply to sessions that act on GitHub as their owner.
 
 ## Let sessions act on GitHub as you {#let-sessions-act-on-github-as-you}
 
-If you connect your GitHub account, the sessions you create afterward act on GitHub as you through the Chainguard Develop GitHub App, instead of through their `github` source. Such a session doesn't ask you to approve GitHub requests, and the `github` entries and sources on this page don't apply to it. Refer to [Let sessions act on GitHub as you](/chainguard/workspaces/github-as-you/).
+If you connect your GitHub account, your sessions act on GitHub as you, including sessions you created earlier, through the Chainguard Develop GitHub App, instead of through their `github` source. Such a session doesn't ask you to approve GitHub requests, and the `github` entries and sources on this page don't apply to it. Refer to [Let sessions act on GitHub as you](/chainguard/workspaces/github-as-you/).
 
 ## Your Chainguard identity in a session {#your-chainguard-identity-in-a-session}
 
@@ -53659,9 +53959,9 @@ If you connect your GitHub account, the sessions you create afterward act on Git
 - The first time you attach to a session in an organization, `chainctl` creates an identity named `chainctl-develop` there. It acts for you only through grants that your laptop issues.
 - While you're attached to the session's shell, `chainctl` on your laptop issues a grant that lasts about an hour, and renews it before it expires. After you detach, the identity keeps working until the last grant expires, for up to an hour. A terminal that keeps serving after you detach doesn't renew it.
 - Your laptop needs a live `chainctl` login to issue grants. Don't run `chainctl auth login` in the session.
-- By default, a grant carries MCP tool calls, the read-only capabilities you hold in the session's organization, and the capabilities to list, run, rerun, and cancel Chainguard Checks runs. It never carries a capability you don't hold. To ask for more capabilities or groups, open the session menu, choose **Credentials**, choose `chainguard`, and then choose **Widen…**.
+- By default, a grant carries every capability you hold in the session's organization, including write capabilities, so code in the session can do anything there that you can. It never carries a capability you don't hold, and it never reaches another organization.
 
-The identity reaches the Chainguard API, `chainctl checks`, and the `cg-apk` and `cg-versions` MCP servers that every session includes. Whatever a grant carries, the session can't change anything through the Chainguard API except Chainguard Checks runs, and it can only list packages on `apk.cgr.dev`. Other MCP servers get no credential, and pulls from `cgr.dev` use the session's `cgr.dev` credential.
+The identity reaches the Chainguard API, `chainctl checks`, Chainguard Libraries, and the Chainguard MCP servers, such as the `cg-apk` and `cg-versions` servers that every session includes. Package managers such as `pip`, `npm`, and Maven that you point at `https://libraries.cgr.dev/` authenticate as you without a token in the session. Pulls from `cgr.dev` use the session's `cgr.dev` credential. Because a coding agent in the session can act with all of your capabilities, turn off the identity for a session that doesn't need it, as described later in this section.
 
 Most `chainctl checks` commands, such as `status`, `logs`, and `rerun`, work in the session as you, within your own permissions, and a pull request records a rerun as your request. The `chainctl checks top`, `chainctl checks trends`, and `chainctl checks accept-terms` commands work only on your laptop.
 
@@ -53672,7 +53972,7 @@ To turn off a session's Chainguard identity, run `chainctl develop creds` with `
 ### Let Chainguard Workspaces sessions act on GitHub as you
 _Path: chainguard/workspaces/github-as-you.md_
 
-By default, a Chainguard Workspaces session reaches GitHub through the Chainguard App with access to specific repositories, as described in [Manage session credentials](/chainguard/workspaces/credentials/). If you connect your GitHub account, the sessions you create afterward act on GitHub as you instead, unless your organization's `user_github` policy bans it. They act through the Chainguard Develop GitHub App (`chainguard-develop`), which is separate from the Chainguard App that runs Chainguard Checks. A session that acts as you can do the following:
+By default, a Chainguard Workspaces session reaches GitHub through the Chainguard App with access to specific repositories, as described in [Manage session credentials](/chainguard/workspaces/credentials/). If you connect your GitHub account, your sessions act on GitHub as you instead, including sessions you created earlier, unless your organization's `user_github` policy bans it. They act through the Chainguard Develop GitHub App (`chainguard-develop`), which is separate from the Chainguard App that runs Chainguard Checks. A session that acts as you can do the following:
 
 - Fetch and push with `git` for any repository you can access where the Chainguard Develop app is installed.
 - Use the `gh` CLI and the GitHub API, within the app's permissions and your own access.
@@ -53681,7 +53981,7 @@ This page explains how to connect your account, where to install the app, and ho
 
 ## Connect your GitHub account
 
-Your organization's policy allows this by default, so an organization owner doesn't need to turn anything on. To have the sessions you create act on GitHub as you, connect your GitHub account once. If a GitHub organization you work in requires SAML single sign-on, sign in to it in your browser first. `chainctl` opens your browser so you can authorize the connection:
+Your organization's policy allows this by default, so an organization owner doesn't need to turn anything on. To have your sessions act on GitHub as you, connect your GitHub account once. If a GitHub organization you work in requires SAML single sign-on, sign in to it in your browser first. `chainctl` opens your browser so you can authorize the connection:
 
 ```shell
 chainctl develop github login
@@ -53689,9 +53989,12 @@ chainctl develop github login
 
 `chainctl develop init` offers the same step when you sign up, as described in [Get started with Chainguard Workspaces](/chainguard/workspaces/getting-started/).
 
-The connection applies to the sessions you create in every organization that doesn't ban it, and renews itself until you disconnect it. No GitHub token is written to your laptop. If your organization allows it and you haven't connected an account, or your connection expired or was revoked, `chainctl develop` prints a one-line reminder when it creates a session, and creates the session anyway. To disconnect, run `chainctl develop github logout`.
+The connection applies to your sessions in every organization that doesn't ban it, and renews itself until you disconnect it. No GitHub token is written to your laptop. If your organization allows it and you haven't connected an account, or your connection expired or was revoked, `chainctl develop` prints a one-line reminder when it creates a session, and creates the session anyway. To disconnect, run `chainctl develop github logout`.
 
-Each session keeps the GitHub identity it was created with, so connecting your account doesn't change the sessions you already have. After you disconnect, a session that acts as you refuses `git` and `gh` requests until you connect again, and `chainctl` offers to connect your account when you attach to it.
+Chainguard decides which GitHub account serves each request when the session makes it, so connecting your account also changes the sessions you already have, from their next request. After you disconnect, it depends on when the session was created:
+
+- A session created while you were connected refuses `git` and `gh` requests until you connect again, and `chainctl` offers to connect your account when you attach to it.
+- A session created before you connected goes back to its `github` source.
 
 ## Install the Chainguard Develop app {#install-the-chainguard-develop-app}
 
@@ -53734,7 +54037,7 @@ For a session that acts as you, `chainctl` doesn't ask you to approve GitHub req
 - `chainctl develop creds --revoke github:...` and `--source github=...`
 - Your organization's `--org-github` and `--org-github-push-beyond-session` settings
 
-`chainctl develop creds` shows that the session acts as you on GitHub, and tells you when a change to its `github` credential has no effect. To keep a new session off your GitHub account, run `chainctl develop github logout` before you create the session, or have an organization owner ban sessions from acting as their owner.
+`chainctl develop creds` shows that the session acts as you on GitHub, and tells you when a change to its `github` credential has no effect. To keep a session off your GitHub account, have an organization owner ban sessions from acting as their owner. Running `chainctl develop github logout` before you create a session also works, but only until you connect your account again.
 
 ## Ban sessions from acting as their owner
 
@@ -53744,7 +54047,7 @@ To ban sessions in an organization from acting as their owner, run the following
 chainctl develop policy set --user-github=false
 ```
 
-New sessions in the organization then reach GitHub through their `github` source, as sessions do by default. Sessions that already act as their owner refuse GitHub requests while the ban is on. To lift the ban, set `--user-github=true`. Sessions created during the ban keep reaching GitHub through their `github` source after you lift it.
+New sessions in the organization then reach GitHub through their `github` source, as sessions do by default. Sessions that already act as their owner refuse GitHub requests while the ban is on. To lift the ban, set `--user-github=true`. Every session whose owner has a GitHub account connected then acts as its owner again from its next request, including sessions created during the ban.
 
 ---
 
@@ -54033,7 +54336,7 @@ The order is the same for a session opened from a local directory and one opened
 
 If your repository has neither a `.chainguard/develop.yaml` nor a `.chainguard/ci.yaml` file and you don't pass `--env`, `chainctl` opens the session on the default environment and tells you so. When you run `chainctl develop` with `--non-interactive`, it refuses instead, so pass `--env default` explicitly in scripts.
 
-Whatever its environment, every session also gets `git`, `gh`, `chainctl`, `curl`, `bash`, `bash-completion`, `busybox`, and `gnutar`. Every session also has the `busy` command at `/usr/local/bin/busy`, which keeps a detached session running while it holds the session, as described in [Mark a session busy](/chainguard/workspaces/manage-sessions/#mark-a-session-busy). Nothing else is installed unless the environment lists it, including Claude Code (`claude`). By default, the session's shell and each terminal you open from the session menu run `bash`, with completion and a history file at `~/.bash_history`. `bash` reads `~/.bashrc` last, if you create one in the session, so your own settings take precedence.
+Whatever its environment, every session also gets `git`, `gh`, `chainctl`, `curl`, `bash`, `bash-completion`, `ripgrep`, `busybox`, and `gnutar`. Every session also has the `busy` command at `/usr/local/bin/busy`, which keeps a detached session running while it holds the session, as described in [Mark a session busy](/chainguard/workspaces/manage-sessions/#mark-a-session-busy). Nothing else is installed unless the environment lists it, including Claude Code (`claude`). By default, the session's shell and each terminal you open from the session menu run `bash`, with completion and a history file at `~/.bash_history`. `bash` reads `~/.bashrc` last, if you create one in the session, so your own settings take precedence.
 
 `chainctl` never writes to your directory. To find out which environment a session uses, read `/etc/chainguard/session.yaml` in the session. To see each session's environment from your laptop, run `chainctl develop list -o wide`.
 
@@ -54092,14 +54395,12 @@ The file accepts only the following keys:
 | --- | -------- | ----------- |
 | `version` | Yes | The format version. Must be `1`. |
 | `from` | No | A check file directly in `.chainguard/ci/`, such as `.chainguard/ci/go.yaml`, or an environment file in `.chainguard/ci/env/`, such as `.chainguard/ci/env/go.yaml`. It can't name `.chainguard/ci.yaml`, `.chainguard/ci/resources.yaml`, or `.chainguard/ci/identities.yaml`. Sessions take only the file's top-level `environment`, or the environment file that it names. They don't start that environment's `services` or mount its caches other than `gobuild`, as described in [Start with a warm Go build cache](#start-with-a-warm-go-build-cache). |
-| `environment` | Unless you set `from` | Without `from`, the session's environment, in the [same format](/chainguard/checks/configuration/#environment) as a Chainguard Checks file, except that it can't name `services` or any cache other than `gobuild`. With `from`, only `packages` to add and `vars` to set, which replace any variables with the same name. |
+| `environment` | Unless you set `from` | Without `from`, the session's environment, in the [same format](/chainguard/checks/configuration/#environment) as a Chainguard Checks file, except that it can't name `services` or any cache other than `gobuild`. With `from`, only `packages` to add, `vars` to set, which replace any variables with the same name, and `kernel` options. |
 | `resources` | No | The session's size: `cpus`, `memory`, and `disk` together, or a resource class. Refer to [Resources](#resources). |
 | `shell` | No | The shell that the session's terminals run: a program name on the session's `PATH`, such as `zsh`, or an absolute path, such as `/bin/zsh`, with no arguments. Without it, the shell is `bash`. The session's environment must include the shell's package. If the session can't find the shell, it starts `bash`. |
+| `network` | No | An `egress` allowlist for the session, such as `network: {egress: [proxy.golang.org]}`. It must list at least one host or CIDR, and it can't set `policy: destroy` or use presets. Without it, the session reaches the open internet, even if the file that `from` names has a `network` key. Refer to [Network access](#network-access). |
 
-Keep the following in mind when you write the file:
-
-- The file has no `network` key, so a session that uses it reaches the open internet. To limit a session to an `egress` list, open it with `--check` on a check that has one. In the `.chainguard/ci/` layout, do this from a repository URL. Refer to [Network access](#network-access).
-- If your repository uses Chainguard Checks, a pull request that changes the file gets an advisory check that tests it, as described in [File layouts](/chainguard/checks/configuration/#file-layouts).
+If your repository uses Chainguard Checks, a pull request that changes the file gets an advisory check that tests it, as described in [File layouts](/chainguard/checks/configuration/#file-layouts).
 
 ## Use your repository's .chainguard/ci.yaml file
 
@@ -54203,7 +54504,8 @@ A session's network access depends on its environment:
 | Environment | Network access |
 | ----------- | -------------- |
 | The default environment | The open internet |
-| A `.chainguard/develop.yaml` file | The open internet |
+| A `.chainguard/develop.yaml` file with no `network` key | The open internet |
+| A `.chainguard/develop.yaml` file with `network.egress` | Only the hosts in `egress` |
 | A file's top-level `environment`, with no check selected | The open internet |
 | A check that you pass with `--check`, or the file's check named `develop`, with no `network` key | The open internet |
 | A check that you pass with `--check`, or the file's check named `develop`, with `network.egress` | Only the hosts in `egress` |
@@ -54282,6 +54584,16 @@ You need `chainctl` 0.2.386 or later and a local clone of a GitHub repository. T
 
     If the app isn't on that account yet, `chainctl develop init` offers to open its installation page, and finishes linking the account after you install it. You can also [install the app](https://github.com/apps/chainguard/installations/new) before you sign up.
 
+1. **Check your setup**
+
+    In your repository's directory, run:
+
+    ```shell
+    chainctl develop doctor
+    ```
+
+    The command lists what a session needs and marks each item `ok`, `missing`, or `unknown`, with the command that fixes a missing one. It needs `chainctl` 0.2.418 or later. For what each check means, refer to [Step 1](#step-1-sign-up).
+
 1. **Open a session**
 
     In your repository's directory, run:
@@ -54305,6 +54617,20 @@ The following steps open a session one step at a time and explain what `chainctl
 <span id="step-1-install-or-update-chainctl"></span><span id="step-2-install-the-chainguard-app"></span><span id="step-3-sign-up-and-turn-on-checks-and-workspaces"></span>
 
 Sign up as described in [Set up Chainguard Checks and Chainguard Workspaces](/get-started/checks-and-workspaces/set-up/). You install or update `chainctl`, install the Chainguard App on the account that owns your repository, and run `chainctl develop init`, which turns on Chainguard Workspaces and Chainguard Checks together. You also need a local clone of a repository on github.com that you can push to. Claude Code is the only coding agent that sessions supply a credential for, and you can install others yourself. Optionally, install and log in to [Claude Code](https://code.claude.com/docs/en/overview) on your laptop, so you can use it in the session. Alternatively, run `chainctl develop claude login` to let Chainguard hold a Claude login for your sessions, so that Claude Code keeps working while you're detached, as described in [Let Chainguard hold your Claude login](/chainguard/workspaces/coding-agents/#let-chainguard-hold-your-claude-login).
+
+Before you open a session, check that you have everything it needs. In your repository's directory, run the following command, which needs `chainctl` 0.2.418 or later:
+
+```shell
+chainctl develop doctor
+```
+
+The command only reads: it changes nothing and opens no browser. It prints one row for each check, with its status (`ok`, `missing`, or `unknown`), the details, and the command that fixes a missing item. The following checks are required:
+
+- `workspaces`: Chainguard Workspaces is turned on for your organization.
+- `terms`: your organization accepted the terms that Chainguard Workspaces is offered under.
+- `github-app`: the [Chainguard Develop app](/chainguard/workspaces/github-as-you/#install-the-chainguard-develop-app) is installed on the GitHub accounts that your checkout's repositories need. Until you connect your GitHub account with `chainctl develop github login`, this check shows `unknown`.
+
+The other checks show what a session can use, for example which Claude credential it gets (`claude`) and which file its environment comes from (`environment`). The `environment` check is required only when `chainctl` can't read your checkout's environment file. The command exits with status `1` when a required check is missing, and `0` otherwise. For every check, refer to [`chainctl develop doctor`](/chainguard/workspaces/chainctl-develop-reference/#chainctl-develop-doctor).
 
 ### Step 2: Open a session
 
@@ -56083,6 +56409,8 @@ A GitHub account can be linked to only one Chainguard organization at a time. If
 
 If `chainctl develop init` stops with an error, refer to [`chainctl develop init` fails](/chainguard/workspaces/troubleshooting/#chainctl-develop-init-fails).
 
+To check what your first Workspaces session still needs, run `chainctl develop doctor` in your repository's directory. It needs `chainctl` 0.2.418 or later, changes nothing, and prints the command that fixes each missing item. For what each check means, refer to [`chainctl develop doctor`](/chainguard/workspaces/chainctl-develop-reference/#chainctl-develop-doctor).
+
 ### What a Starter organization includes {#what-a-starter-organization-includes}
 
 An organization that `chainctl develop init` creates is on the Starter plan, and you have the `limited_owner` role in it. It includes Chainguard Checks and Chainguard Workspaces, each with its monthly allowance, and up to five non-FIPS container images. For all of the Starter plan's limits, and for upgrading to Chainguard Team, refer to [Chainguard plans](/get-started/self-serve/plans/).
@@ -56998,7 +57326,7 @@ You need the following:
 
 * A Chainguard Starter organization. To create one, refer to [Sign up for Chainguard Starter](/get-started/self-serve/sign-up-starter/).
 * The `limited_owner` or `owner` role in that organization. The person who created a Starter organization has the `limited_owner` role.
-* `chainctl` 0.2.394 or later. To update it, run `sudo chainctl update`, or `brew upgrade chainctl` if you installed it with Homebrew.
+* `chainctl` 0.2.410 or later. To update it, run `sudo chainctl update`, or `brew upgrade chainctl` if you installed it with Homebrew.
 * A credit or debit card and its billing address.
 
 ## Upgrade your organization
@@ -57011,10 +57339,12 @@ To upgrade to Team, complete the following steps:
     chainctl plans update --plan team
     ```
 
+    `chainctl` prints Team's terms and asks whether you accept them. If you don't, it exits without buying anything. To accept the terms without the prompt, such as in a script, add `--yes`.
+
     If you belong to more than one organization, add `--parent` with the name of the organization to upgrade.
 
 1. In the checkout page that opens in your browser, enter your card and billing address, select the checkbox to accept the terms, then save your card. If the page shows **I'm purchasing as a business**, which depends on your billing country, you can select it and enter a business tax ID, such as a VAT number. Saving the card doesn't charge it.
-1. Wait for the first payment. Chainguard charges the card for the first month, and your organization moves to Team once the charge succeeds. That usually takes a few minutes.
+1. Wait for the first payment. Chainguard charges the card for the first month, and your organization moves to Team once the charge succeeds. That usually happens within a minute but can take up to an hour. While you wait, `chainctl` checks for the upgrade, then refreshes your credentials so they carry the `owner` role that the upgrade gives you. When it's done, it prints `The organization is on Team, and your local token carries its owner role.`
 1. Confirm the upgrade:
 
     ```shell
@@ -57023,7 +57353,7 @@ To upgrade to Team, complete the following steps:
 
     The output names the Team plan. Until the payment succeeds, it still reads Starter.
 
-1. Sign in again, so your credentials carry the `owner` role that the upgrade gives you:
+1. If `chainctl` stopped waiting before your credentials carried the `owner` role, sign in again once the organization is on Team. `chainctl` stops waiting after 15 minutes, or at once if you passed `--no-wait` or `--output json`. Until you sign in again, commands that need the `owner` role are refused:
 
     ```shell
     chainctl auth login
@@ -57043,7 +57373,7 @@ Your organization keeps its name, members, and images, and gets the following:
 * **CVE-remediated Chainguard Libraries versions.**
 * **Ticket support** during business hours. Refer to [Get support](/get-started/get-support/).
 
-After the upgrade, `chainctl starter status` and `chainctl starter add-images` work as they did on Starter. They need `chainctl` 0.2.399 or later; earlier releases report that no Starter organization exists.
+After the upgrade, `chainctl starter status` and `chainctl starter add-images` work as they did on Starter.
 
 Team pull tokens are limited to 7 days, a limit Chainguard doesn't enforce yet. For CI pipelines, use a CI identity instead; refer to [Chainguard plans](/get-started/self-serve/plans/#plan-limits).
 
@@ -57110,7 +57440,7 @@ _Path: get-started/self-serve/sign-up-starter.md_
 
 You need the following:
 
-* `chainctl` 0.2.394 or later. To install it, refer to [How to install chainctl](/platform/chainctl-usage/how-to-install-chainctl/). To update an existing installation, run `sudo chainctl update`, or `brew upgrade chainctl` if you installed it with Homebrew.
+* `chainctl` 0.2.400 or later. To install it, refer to [How to install chainctl](/platform/chainctl-usage/how-to-install-chainctl/). To update an existing installation, run `sudo chainctl update`, or `brew upgrade chainctl` if you installed it with Homebrew.
 * A verified email address on one of these accounts: GitHub, GitLab, Google, or an email-and-password account. For GitHub and GitLab, Chainguard uses the account's primary email address.
 
 Use a business email address if you plan to invite colleagues. With a business address, Chainguard names your organization after your email domain, and you can invite people whose addresses are in that domain. A personal email address, such as a Gmail address, creates an organization that isn't tied to any domain and can't invite anyone until it upgrades to Chainguard Team. Only an organization created with a business address is a [verified organization](/platform/administration/iam-organizations/verified-orgs/#how-an-organization-gets-verified), and you can't verify an organization after you create it.
@@ -57128,7 +57458,7 @@ To create a Starter organization, complete the following steps:
 1. Choose an identity provider from the menu. `chainctl` offers to save your choice for later `chainctl auth login` runs. `chainctl starter init` shows the menu each time unless you add `--social-login`.
 1. Sign in using the browser window that opens. You have 5 minutes to finish.
 1. Answer the questions about your name, company, job title, and whether you want updates from Chainguard. Before the questions, `chainctl` prints the terms and privacy notice that you agree to by continuing.
-1. If you signed in with a personal email address, enter a name for your organization. The name can't look like a domain name.
+1. If you signed in with a personal email address, enter a name for your organization. The name can contain letters, numbers, spaces, hyphens (`-`), and underscores (`_`), but not a dot, so it can't look like a domain name. `chainctl` saves the name in lowercase. To rename the organization later, run `chainctl iam organizations update [[ORGANIZATION_ID]] --name [[NEW_NAME]]`, replacing `[[ORGANIZATION_ID]]` with the organization's ID and `[[NEW_NAME]]` with a name that follows the same rules.
 
 `chainctl` creates your organization and prints its name and ID. Chainguard then sets up the organization's access to images, which usually takes a few minutes.
 
@@ -57213,7 +57543,7 @@ The command exits with one of the following codes:
 
 ### Have a person accept the terms
 
-When a coding agent signs up for you, add `--terms-step` so that you, not the agent, accept the terms. This flag needs `chainctl` 0.2.397 or later.
+When a coding agent signs up for you, add `--terms-step` so that you, not the agent, accept the terms.
 
 With `--terms-step` and `--output json`, the JSON object also includes the following fields:
 
@@ -57221,7 +57551,7 @@ With `--terms-step` and `--output json`, the JSON object also includes the follo
 * `plan`: what the Starter plan includes and excludes. The list can include limits that Chainguard doesn't enforce yet. For the current limits, refer to [Chainguard plans](/get-started/self-serve/plans/).
 * `human_step`: the step that only a person can take. Its `command` field holds the command that accepts the terms.
 
-Once the organization exists, `human_step` names the command that accepts the terms, and `next` is empty, so the agent has nothing to run. With `chainctl` releases before 0.2.399, `next` names the command instead. An owner of the organization reads the terms and runs the command. Replace `[[ORGANIZATION_ID]]` with the ID from the JSON's `organization` field:
+Once the organization exists, `human_step` names the command that accepts the terms, and `next` is empty, so the agent has nothing to run. An owner of the organization reads the terms and runs the command. Replace `[[ORGANIZATION_ID]]` with the ID from the JSON's `organization` field:
 
 ```shell
 chainctl starter accept-terms --parent [[ORGANIZATION_ID]]
@@ -57261,9 +57591,7 @@ The following options narrow the list:
 * `--product` shows only the products you name, separated by commas, such as `images`, `libraries`, `checks`, `workspaces`, and `platform`.
 * `--parent` names the organization to check, if you belong to more than one.
 
-Usage figures include anything above an included amount. On Team, storage shows as unlimited, because storage past the included 500 GiB is metered, not refused. Image egress is shown in bytes. If Chainguard can't measure a figure yet, the list shows a dash; for a new organization, that's usually the case until Chainguard's next hourly usage count. Both commands accept `--output json`.
-
-On Starter, the rows for application, base, and AI images each show a limit of 5, but those images share one total of 5, which the catalog images row shows.
+Usage figures include anything above an included amount. On Team, storage shows as unlimited, because storage past the included 500 GiB is metered, not refused. Image egress is shown in bytes. If Chainguard can't measure a figure yet, the list shows a dash. Both commands accept `--output json`.
 
 ### Check usage from a script
 
@@ -71465,7 +71793,7 @@ _Path: platform/chainctl/chainctl-docs/chainctl_auth_pull-token_list.md_
 List all pull-tokens
 
 ```
-chainctl auth pull-token list [--parent=PARENT] [--expired=true|false] [--repository={oci|apk|go|ruby_athena|rust|php_athena|javascript|python_athena|php|java|javascript_athena|dotnet|dotnet_athena|go_athena|ruby|rust_athena|python|java_athena}] [flags]
+chainctl auth pull-token list [--parent=PARENT] [--expired=true|false] [--repository={oci|apk|javascript_athena|php|php_athena|javascript|dotnet_athena|ruby|ruby_athena|rust|swift_athena|java_athena|go|go_athena|swift|java|python|dotnet|rust_athena|python_athena}] [flags]
 ```
 
 ### Examples
@@ -71492,7 +71820,7 @@ chainctl auth pull-token list [--parent=PARENT] [--expired=true|false] [--reposi
 ```
       --expired             If true return only expired pull tokens.
       --parent string       The IAM organization or folder with which the pull-token identity is associated.
-      --repository string   The repository type to list pull tokens for. Must be one of: oci, apk, go, ruby_athena, rust, php_athena, javascript, python_athena, php, java, javascript_athena, dotnet, dotnet_athena, go_athena, ruby, rust_athena, python, java_athena
+      --repository string   The repository type to list pull tokens for. Must be one of: oci, apk, javascript_athena, php, php_athena, javascript, dotnet_athena, ruby, ruby_athena, rust, swift_athena, java_athena, go, go_athena, swift, java, python, dotnet, rust_athena, python_athena
 ```
 
 ### Options inherited from parent commands
@@ -72788,7 +73116,7 @@ chainctl auth pull-token [flags]
       --description string   Optional description for the pull token.
       --name string          Optional name for the pull token. (default "pull-token")
       --parent string        Name or UIDP of the organization or folder the pull token belongs to. Pass ORG/REPO, such as example.com/prod, for a token that pulls only from one Libraries repository.
-      --repository string    Comma-separated repository types to create one pull token for, each one of: oci, apk, go, ruby_athena, rust, php_athena, javascript, python_athena, php, java, javascript_athena, dotnet, dotnet_athena, go_athena, ruby, rust_athena, python, java_athena. "all" selects oci and apk. The token gets one role binding per repository type. This names the kind of registry, not a Libraries repository: pass that in --parent as ORG/REPO. (default "oci")
+      --repository string    Comma-separated repository types to create one pull token for, each one of: oci, apk, javascript_athena, php, php_athena, javascript, dotnet_athena, ruby, ruby_athena, rust, swift_athena, java_athena, go, go_athena, swift, java, python, dotnet, rust_athena, python_athena. "all" selects oci and apk. The token gets one role binding per repository type. This names the kind of registry, not a Libraries repository: pass that in --parent as ORG/REPO. (default "oci")
       --save                 Save the OCI registry pull token to the Docker configuration.
       --ttl ns               Time To Live for the validity of the pull token. Valid unit strings range from nanoseconds to hours and are ns, `us`, `ms`, `s`, `m`, and `h`. The maximum depends on the organization's plan: 720h (30 days) for Starter, 168h (7 days) for Team and 8760h (one year) for other plans. (default 720h0m0s)
 ```
@@ -82117,7 +82445,7 @@ repository's URL, never from the default repository or another repository,
 and grants no right to change the repository.
 
 ```
-chainctl auth pull-token create [--save=true|false] [--name=NAME] [--description=DESC] [--ttl=NUM_HOURS_ACTIVE] [--parent=PARENT] [--repository={oci|apk|go|ruby_athena|rust|php_athena|javascript|python_athena|php|java|javascript_athena|dotnet|dotnet_athena|go_athena|ruby|rust_athena|python|java_athena}[,...] | --repository=all] [flags]
+chainctl auth pull-token create [--save=true|false] [--name=NAME] [--description=DESC] [--ttl=NUM_HOURS_ACTIVE] [--parent=PARENT] [--repository={oci|apk|javascript_athena|php|php_athena|javascript|dotnet_athena|ruby|ruby_athena|rust|swift_athena|java_athena|go|go_athena|swift|java|python|dotnet|rust_athena|python_athena}[,...] | --repository=all] [flags]
 ```
 
 ### Examples
@@ -82154,7 +82482,7 @@ chainctl auth pull-token create [--save=true|false] [--name=NAME] [--description
       --description string   Optional description for the pull token.
       --name string          Optional name for the pull token. (default "pull-token")
       --parent string        Name or UIDP of the organization or folder the pull token belongs to. Pass ORG/REPO, such as example.com/prod, for a token that pulls only from one Libraries repository.
-      --repository string    Comma-separated repository types to create one pull token for, each one of: oci, apk, go, ruby_athena, rust, php_athena, javascript, python_athena, php, java, javascript_athena, dotnet, dotnet_athena, go_athena, ruby, rust_athena, python, java_athena. "all" selects oci and apk. The token gets one role binding per repository type. This names the kind of registry, not a Libraries repository: pass that in --parent as ORG/REPO. (default "oci")
+      --repository string    Comma-separated repository types to create one pull token for, each one of: oci, apk, javascript_athena, php, php_athena, javascript, dotnet_athena, ruby, ruby_athena, rust, swift_athena, java_athena, go, go_athena, swift, java, python, dotnet, rust_athena, python_athena. "all" selects oci and apk. The token gets one role binding per repository type. This names the kind of registry, not a Libraries repository: pass that in --parent as ORG/REPO. (default "oci")
       --save                 Save the OCI registry pull token to the Docker configuration.
       --ttl ns               Time To Live for the validity of the pull token. Valid unit strings range from nanoseconds to hours and are ns, `us`, `ms`, `s`, `m`, and `h`. The maximum depends on the organization's plan: 720h (30 days) for Starter, 168h (7 days) for Team and 8760h (one year) for other plans. (default 720h0m0s)
 ```
@@ -83376,7 +83704,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: cgr.dev
 Ce-Specversion: 1.0
 Ce-Subject: The identifier of the repository being pulled from
-Ce-Time: 2026-11-27T13:55:16.935564273Z
+Ce-Time: 2026-11-30T10:44:01.074231408Z
 Ce-Type: dev.chainguard.registry.pull.v1
 Content-Length: 932
 Content-Type: application/json
@@ -83408,7 +83736,7 @@ User-Agent: Chainguard Enforce
     "tag": "The tag of the image being pulled",
     "type": "Type determines whether the object being pulled is a manifest or blob",
     "user_agent": "The user-agent of the client who pulled",
-    "when": "2026-11-27T13:55:16.933493"
+    "when": "2026-11-30T10:44:01.071266"
   }
 }
 
@@ -83431,7 +83759,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: cgr.dev
 Ce-Specversion: 1.0
 Ce-Subject: The identifier of the repository being pushed to
-Ce-Time: 2026-11-27T13:55:16.933750135Z
+Ce-Time: 2026-11-30T10:44:01.071520342Z
 Ce-Type: dev.chainguard.registry.push.v1
 Content-Length: 707
 Content-Type: application/json
@@ -83460,7 +83788,7 @@ User-Agent: Chainguard Enforce
     "tag": "The tag of the image being pushed",
     "type": "Type determines whether the object being pushed is a manifest or blob",
     "user_agent": "The user-agent of the client who pushed",
-    "when": "2026-11-27T13:55:16.933469"
+    "when": "2026-11-30T10:44:01.071241"
   }
 }
 
@@ -83483,7 +83811,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/auth/v1/register
 Ce-Specversion: 1.0
 Ce-Subject: Chainguard UIDP
-Ce-Time: 2026-11-27T13:55:16.954627914Z
+Ce-Time: 2026-11-30T10:44:01.074764345Z
 Ce-Type: dev.chainguard.api.auth.registered.v1
 Content-Length: 154
 Content-Type: application/json
@@ -83523,7 +83851,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/events/v1/subscriptions
 Ce-Specversion: 1.0
 Ce-Subject: UIDP identifier of the subscription
-Ce-Time: 2026-11-27T13:55:16.963339153Z
+Ce-Time: 2026-11-30T10:44:01.078433513Z
 Ce-Type: dev.chainguard.api.events.subscription.created.v1
 Content-Length: 152
 Content-Type: application/json
@@ -83561,7 +83889,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/events/v1/subscriptions
 Ce-Specversion: 1.0
 Ce-Subject: UIDP identifier of the subscription to delete
-Ce-Time: 2026-11-27T13:55:16.963574267Z
+Ce-Time: 2026-11-30T10:44:01.080688284Z
 Ce-Type: dev.chainguard.api.events.subscription.deleted.v1
 Content-Length: 119
 Content-Type: application/json
@@ -83600,7 +83928,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v1/externalGroupRoleMappings
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the mapping
-Ce-Time: 2026-11-27T13:55:16.956235185Z
+Ce-Time: 2026-11-30T10:44:01.10763868Z
 Ce-Type: dev.chainguard.api.iam.external_group_role_mappings.created.v1
 Content-Length: 290
 Content-Type: application/json
@@ -83641,7 +83969,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v1/externalGroupRoleMappings
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the mapping
-Ce-Time: 2026-11-27T13:55:16.956472834Z
+Ce-Time: 2026-11-30T10:44:01.107827567Z
 Ce-Type: dev.chainguard.api.iam.external_group_role_mappings.deleted.v1
 Content-Length: 93
 Content-Type: application/json
@@ -83678,7 +84006,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v1/externalGroupRoleMappings:batchDelete
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the identity provider
-Ce-Time: 2026-11-27T13:55:16.956632641Z
+Ce-Time: 2026-11-30T10:44:01.107978596Z
 Ce-Type: dev.chainguard.api.iam.external_group_role_mappings.deleted.batch.v1
 Content-Length: 346
 Content-Type: application/json
@@ -83726,7 +84054,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v1/account_associations
 Ce-Specversion: 1.0
 Ce-Subject: UIDP with which this account information is associated
-Ce-Time: 2026-11-27T13:55:16.946337874Z
+Ce-Time: 2026-11-30T10:44:01.105433272Z
 Ce-Type: dev.chainguard.api.iam.account_associations.created.v1
 Content-Length: 385
 Content-Type: application/json
@@ -83772,7 +84100,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v1/account_associations
 Ce-Specversion: 1.0
 Ce-Subject: UIDP with which this account information is associated
-Ce-Time: 2026-11-27T13:55:16.94660821Z
+Ce-Time: 2026-11-30T10:44:01.105618582Z
 Ce-Type: dev.chainguard.api.iam.account_associations.updated.v1
 Content-Length: 336
 Content-Type: application/json
@@ -83818,7 +84146,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v1/account_associations
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the group whose associations will be deleted
-Ce-Time: 2026-11-27T13:55:16.946802598Z
+Ce-Time: 2026-11-30T10:44:01.105812996Z
 Ce-Type: dev.chainguard.api.iam.account_associations.deleted.v1
 Content-Length: 129
 Content-Type: application/json
@@ -83857,7 +84185,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v1/group_invites
 Ce-Specversion: 1.0
 Ce-Subject: group UIDP under which this invite resides
-Ce-Time: 2026-11-27T13:55:16.954291399Z
+Ce-Time: 2026-11-30T10:44:01.081029559Z
 Ce-Type: dev.chainguard.api.iam.group_invite.created.v1
 Content-Length: 145
 Content-Type: application/json
@@ -83897,7 +84225,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v1/group_invites
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the record
-Ce-Time: 2026-11-27T13:55:16.954448517Z
+Ce-Time: 2026-11-30T10:44:01.08123951Z
 Ce-Type: dev.chainguard.api.iam.group_invite.deleted.v1
 Content-Length: 92
 Content-Type: application/json
@@ -83936,7 +84264,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v1/groups
 Ce-Specversion: 1.0
 Ce-Subject: group UIDP under which this group resides
-Ce-Time: 2026-11-27T13:55:16.945415218Z
+Ce-Time: 2026-11-30T10:44:01.100192124Z
 Ce-Type: dev.chainguard.api.iam.group.created.v1
 Content-Length: 169
 Content-Type: application/json
@@ -83975,7 +84303,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v1/groups
 Ce-Specversion: 1.0
 Ce-Subject: group UIDP under which this group resides
-Ce-Time: 2026-11-27T13:55:16.945588728Z
+Ce-Time: 2026-11-30T10:44:01.100368058Z
 Ce-Type: dev.chainguard.api.iam.group.updated.v1
 Content-Length: 169
 Content-Type: application/json
@@ -84014,7 +84342,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v1/groups
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the record
-Ce-Time: 2026-11-27T13:55:16.945773013Z
+Ce-Time: 2026-11-30T10:44:01.100547231Z
 Ce-Type: dev.chainguard.api.iam.group.deleted.v1
 Content-Length: 92
 Content-Type: application/json
@@ -84053,7 +84381,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v1/identities
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of identity
-Ce-Time: 2026-11-27T13:55:16.958456802Z
+Ce-Time: 2026-11-30T10:44:01.08478449Z
 Ce-Type: dev.chainguard.api.iam.identity.created.v1
 Content-Length: 329
 Content-Type: application/json
@@ -84096,7 +84424,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v1/identities
 Ce-Specversion: 1.0
 Ce-Subject: The unique identifier of this specific identity
-Ce-Time: 2026-11-27T13:55:16.958710842Z
+Ce-Time: 2026-11-30T10:44:01.085096372Z
 Ce-Type: dev.chainguard.api.iam.identity.updated.v1
 Content-Length: 245
 Content-Type: application/json
@@ -84136,7 +84464,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v1/identities
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the record
-Ce-Time: 2026-11-27T13:55:16.958934941Z
+Ce-Time: 2026-11-30T10:44:01.085310587Z
 Ce-Type: dev.chainguard.api.iam.identity.deleted.v1
 Content-Length: 92
 Content-Type: application/json
@@ -84175,7 +84503,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v1/identityProviders
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of identity provider
-Ce-Time: 2026-11-27T13:55:16.956880761Z
+Ce-Time: 2026-11-30T10:44:01.100789007Z
 Ce-Type: dev.chainguard.api.iam.identity_providers.created.v1
 Content-Length: 378
 Content-Type: application/json
@@ -84218,7 +84546,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v1/identityProviders
 Ce-Specversion: 1.0
 Ce-Subject: The UIDP of the IAM group to nest this identity provider under
-Ce-Time: 2026-11-27T13:55:16.957103876Z
+Ce-Time: 2026-11-30T10:44:01.100986686Z
 Ce-Type: dev.chainguard.api.iam.identity_providers.updated.v1
 Content-Length: 279
 Content-Type: application/json
@@ -84258,7 +84586,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v1/identityProviders
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the IdP
-Ce-Time: 2026-11-27T13:55:16.957280985Z
+Ce-Time: 2026-11-30T10:44:01.101146627Z
 Ce-Type: dev.chainguard.api.iam.identity_providers.deleted.v1
 Content-Length: 89
 Content-Type: application/json
@@ -84295,7 +84623,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v1/identityProviders
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the identity provider
-Ce-Time: 2026-11-27T13:55:16.957421649Z
+Ce-Time: 2026-11-30T10:44:01.101309361Z
 Ce-Type: dev.chainguard.api.iam.identity_providers.scim_token.generated.v1
 Content-Length: 250
 Content-Type: application/json
@@ -84335,7 +84663,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v1/identityProviders
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the identity provider
-Ce-Time: 2026-11-27T13:55:16.957632076Z
+Ce-Time: 2026-11-30T10:44:01.101461382Z
 Ce-Type: dev.chainguard.api.iam.identity_providers.scim_token.regenerated.v1
 Content-Length: 319
 Content-Type: application/json
@@ -84379,7 +84707,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v1/identityProviders
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the identity provider
-Ce-Time: 2026-11-27T13:55:16.957812905Z
+Ce-Time: 2026-11-30T10:44:01.101643692Z
 Ce-Type: dev.chainguard.api.iam.identity_providers.scim_token.revoked.v1
 Content-Length: 189
 Content-Type: application/json
@@ -84418,7 +84746,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v1/identityProviders
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the identity provider
-Ce-Time: 2026-11-27T13:55:16.957989206Z
+Ce-Time: 2026-11-30T10:44:01.101807481Z
 Ce-Type: dev.chainguard.api.iam.identity_providers.scim_enabled.updated.v1
 Content-Length: 187
 Content-Type: application/json
@@ -84459,7 +84787,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v1/rolebindings
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the Role to bind
-Ce-Time: 2026-11-27T13:55:16.965155979Z
+Ce-Time: 2026-11-30T10:44:01.085542963Z
 Ce-Type: dev.chainguard.api.iam.rolebindings.created.v1
 Content-Length: 261
 Content-Type: application/json
@@ -84501,7 +84829,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v1/rolebindings/batch
 Ce-Specversion: 1.0
 Ce-Subject: UID of this role binding, under a parent group UIDP
-Ce-Time: 2026-11-27T13:55:16.9653254Z
+Ce-Time: 2026-11-30T10:44:01.085776842Z
 Ce-Type: dev.chainguard.api.iam.rolebindings.created.batch.v1
 Content-Length: 220
 Content-Type: application/json
@@ -84544,7 +84872,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v1/rolebindings
 Ce-Specversion: 1.0
 Ce-Subject: UID of this role binding
-Ce-Time: 2026-11-27T13:55:16.965472847Z
+Ce-Time: 2026-11-30T10:44:01.085985529Z
 Ce-Type: dev.chainguard.api.iam.rolebindings.updated.v1
 Content-Length: 173
 Content-Type: application/json
@@ -84583,7 +84911,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v1/rolebindings
 Ce-Specversion: 1.0
 Ce-Subject: UID of the record
-Ce-Time: 2026-11-27T13:55:16.965608895Z
+Ce-Time: 2026-11-30T10:44:01.086144143Z
 Ce-Type: dev.chainguard.api.iam.rolebindings.deleted.v1
 Content-Length: 91
 Content-Type: application/json
@@ -84622,7 +84950,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v1/roles
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the role under the group
-Ce-Time: 2026-11-27T13:55:16.964649753Z
+Ce-Time: 2026-11-30T10:44:01.097363647Z
 Ce-Type: dev.chainguard.api.iam.roles.created.v1
 Content-Length: 159
 Content-Type: application/json
@@ -84661,7 +84989,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v1/roles
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the role under the group
-Ce-Time: 2026-11-27T13:55:16.964796368Z
+Ce-Time: 2026-11-30T10:44:01.097563118Z
 Ce-Type: dev.chainguard.api.iam.roles.updated.v1
 Content-Length: 159
 Content-Type: application/json
@@ -84700,7 +85028,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v1/roles
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the role to delete
-Ce-Time: 2026-11-27T13:55:16.96494152Z
+Ce-Time: 2026-11-30T10:44:01.097740707Z
 Ce-Type: dev.chainguard.api.iam.roles.deleted.v1
 Content-Length: 101
 Content-Type: application/json
@@ -84739,7 +85067,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v1/terms
 Ce-Specversion: 1.0
 Ce-Subject: Chainguard UIDP of the organization
-Ce-Time: 2026-11-27T13:55:16.946006798Z
+Ce-Time: 2026-11-30T10:44:01.094451295Z
 Ce-Type: dev.chainguard.api.iam.terms.accepted.v1
 Content-Length: 159
 Content-Type: application/json
@@ -84782,7 +85110,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/registry/v1/repos
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the destination organization
-Ce-Time: 2026-11-27T13:55:16.961294117Z
+Ce-Time: 2026-11-30T10:44:01.097954386Z
 Ce-Type: dev.chainguard.api.platform.registry.chart.added.v1
 Content-Length: 208
 Content-Type: application/json
@@ -84827,7 +85155,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/registry/v1/repos
 Ce-Specversion: 1.0
 Ce-Subject: The identifier of this specific repository
-Ce-Time: 2026-11-27T13:55:16.960049561Z
+Ce-Time: 2026-11-30T10:44:01.07521492Z
 Ce-Type: dev.chainguard.api.platform.registry.repo.created.v1
 Content-Length: 243
 Content-Type: application/json
@@ -84869,7 +85197,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/registry/v1/repos
 Ce-Specversion: 1.0
 Ce-Subject: The identifier of this specific repository
-Ce-Time: 2026-11-27T13:55:16.960357998Z
+Ce-Time: 2026-11-30T10:44:01.075457616Z
 Ce-Type: dev.chainguard.api.platform.registry.repo.updated.v1
 Content-Length: 243
 Content-Type: application/json
@@ -84911,7 +85239,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/registry/v1/repos
 Ce-Specversion: 1.0
 Ce-Subject: The identifier of this specific repository
-Ce-Time: 2026-11-27T13:55:16.960524588Z
+Ce-Time: 2026-11-30T10:44:01.075599308Z
 Ce-Type: dev.chainguard.api.platform.registry.repo.deleted.v1
 Content-Length: 116
 Content-Type: application/json
@@ -84948,7 +85276,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/registry/v1/tags
 Ce-Specversion: 1.0
 Ce-Subject: The identifier of this specific tag
-Ce-Time: 2026-11-27T13:55:16.960690306Z
+Ce-Time: 2026-11-30T10:44:01.075764818Z
 Ce-Type: dev.chainguard.api.platform.registry.tag.created.v1
 Content-Length: 197
 Content-Type: application/json
@@ -84987,7 +85315,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/registry/v1/tags
 Ce-Specversion: 1.0
 Ce-Subject: The identifier of this specific tag
-Ce-Time: 2026-11-27T13:55:16.96088439Z
+Ce-Time: 2026-11-30T10:44:01.075969505Z
 Ce-Type: dev.chainguard.api.platform.registry.tag.updated.v1
 Content-Length: 197
 Content-Type: application/json
@@ -85026,7 +85354,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/registry/v1/tags
 Ce-Specversion: 1.0
 Ce-Subject: The identifier of this specific tag
-Ce-Time: 2026-11-27T13:55:16.961020966Z
+Ce-Time: 2026-11-30T10:44:01.076137678Z
 Ce-Type: dev.chainguard.api.platform.registry.tag.deleted.v1
 Content-Length: 109
 Content-Type: application/json
@@ -85065,7 +85393,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/policies/v1/bindings
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the binding
-Ce-Time: 2026-11-27T13:55:16.966474746Z
+Ce-Time: 2026-11-30T10:44:01.095489457Z
 Ce-Type: dev.chainguard.api.policies.bindings.created.v1
 Content-Length: 245
 Content-Type: application/json
@@ -85109,7 +85437,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/policies/v1/bindings
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the binding
-Ce-Time: 2026-11-27T13:55:16.96670854Z
+Ce-Time: 2026-11-30T10:44:01.095638286Z
 Ce-Type: dev.chainguard.api.policies.bindings.updated.v1
 Content-Length: 245
 Content-Type: application/json
@@ -85153,7 +85481,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/policies/v1/bindings
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the binding
-Ce-Time: 2026-11-27T13:55:16.966886465Z
+Ce-Time: 2026-11-30T10:44:01.095784339Z
 Ce-Type: dev.chainguard.api.policies.bindings.deleted.v1
 Content-Length: 93
 Content-Type: application/json
@@ -85192,7 +85520,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/policies/v1/overrides
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the override
-Ce-Time: 2026-11-27T13:55:16.967061791Z
+Ce-Time: 2026-11-30T10:44:01.095904959Z
 Ce-Type: dev.chainguard.api.policies.overrides.created.v1
 Content-Length: 303
 Content-Type: application/json
@@ -85234,7 +85562,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/policies/v1/overrides
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the override
-Ce-Time: 2026-11-27T13:55:16.967281233Z
+Ce-Time: 2026-11-30T10:44:01.096025139Z
 Ce-Type: dev.chainguard.api.policies.overrides.deleted.v1
 Content-Length: 94
 Content-Type: application/json
@@ -85273,7 +85601,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/policies/v1/policies
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the policy
-Ce-Time: 2026-11-27T13:55:16.965866351Z
+Ce-Time: 2026-11-30T10:44:01.09466579Z
 Ce-Type: dev.chainguard.api.policies.policies.created.v1
 Content-Length: 337
 Content-Type: application/json
@@ -85317,7 +85645,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/policies/v1/policies
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the policy
-Ce-Time: 2026-11-27T13:55:16.966117528Z
+Ce-Time: 2026-11-30T10:44:01.09521424Z
 Ce-Type: dev.chainguard.api.policies.policies.updated.v1
 Content-Length: 337
 Content-Type: application/json
@@ -85361,7 +85689,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/policies/v1/policies
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the policy
-Ce-Time: 2026-11-27T13:55:16.966311076Z
+Ce-Time: 2026-11-30T10:44:01.095363925Z
 Ce-Type: dev.chainguard.api.policies.policies.deleted.v1
 Content-Length: 92
 Content-Type: application/json
@@ -85400,7 +85728,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/accountAssociations
 Ce-Specversion: 1.0
 Ce-Subject: UIDP with which this account information is associated
-Ce-Time: 2026-11-27T13:55:16.947189966Z
+Ce-Time: 2026-11-30T10:44:01.090496758Z
 Ce-Type: dev.chainguard.api.iam.account_associations.created.v1
 Content-Length: 385
 Content-Type: application/json
@@ -85446,7 +85774,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/accountAssociations
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the group whose associations will be deleted
-Ce-Time: 2026-11-27T13:55:16.947402097Z
+Ce-Time: 2026-11-30T10:44:01.090793951Z
 Ce-Type: dev.chainguard.api.iam.account_associations.deleted.v1
 Content-Length: 129
 Content-Type: application/json
@@ -85483,7 +85811,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/accountAssociations
 Ce-Specversion: 1.0
 Ce-Subject: UIDP with which this account information is associated
-Ce-Time: 2026-11-27T13:55:16.947607445Z
+Ce-Time: 2026-11-30T10:44:01.09098443Z
 Ce-Type: dev.chainguard.api.iam.account_associations.updated.v1
 Content-Length: 336
 Content-Type: application/json
@@ -85531,7 +85859,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/authPolicies
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the root organization the policy governs
-Ce-Time: 2026-11-27T13:55:16.961606426Z
+Ce-Time: 2026-11-30T10:44:01.09344695Z
 Ce-Type: dev.chainguard.api.iam.auth_policies.updated.v1
 Content-Length: 347
 Content-Type: application/json
@@ -85581,7 +85909,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/authPolicies
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the root organization the validation is for
-Ce-Time: 2026-11-27T13:55:16.961857115Z
+Ce-Time: 2026-11-30T10:44:01.093644765Z
 Ce-Type: dev.chainguard.api.iam.auth_policies.validation.started.v1
 Content-Length: 145
 Content-Type: application/json
@@ -85620,7 +85948,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/authPolicies
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the root organization the policy governs
-Ce-Time: 2026-11-27T13:55:16.962081533Z
+Ce-Time: 2026-11-30T10:44:01.093863764Z
 Ce-Type: dev.chainguard.api.iam.auth_policies.break_glass.updated.v1
 Content-Length: 176
 Content-Type: application/json
@@ -85663,7 +85991,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/externalGroupRoleMappings
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the mapping
-Ce-Time: 2026-11-27T13:55:16.952577055Z
+Ce-Time: 2026-11-30T10:44:01.106047172Z
 Ce-Type: dev.chainguard.api.iam.external_group_role_mappings.created.v1
 Content-Length: 290
 Content-Type: application/json
@@ -85704,7 +86032,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/externalGroupRoleMappings
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the mapping
-Ce-Time: 2026-11-27T13:55:16.952781299Z
+Ce-Time: 2026-11-30T10:44:01.106225386Z
 Ce-Type: dev.chainguard.api.iam.external_group_role_mappings.deleted.v1
 Content-Length: 93
 Content-Type: application/json
@@ -85741,7 +86069,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/externalGroupRoleMappings:batchDelete
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the identity provider
-Ce-Time: 2026-11-27T13:55:16.952943777Z
+Ce-Time: 2026-11-30T10:44:01.106372679Z
 Ce-Type: dev.chainguard.api.iam.external_group_role_mappings.deleted.batch.v1
 Content-Length: 346
 Content-Type: application/json
@@ -85789,7 +86117,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/groupInvites
 Ce-Specversion: 1.0
 Ce-Subject: group UIDP under which this invite resides
-Ce-Time: 2026-11-27T13:55:16.962306552Z
+Ce-Time: 2026-11-30T10:44:01.086381134Z
 Ce-Type: dev.chainguard.api.iam.group_invite.created.v1
 Content-Length: 145
 Content-Type: application/json
@@ -85829,7 +86157,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/groupInvites
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the record
-Ce-Time: 2026-11-27T13:55:16.962504756Z
+Ce-Time: 2026-11-30T10:44:01.086590469Z
 Ce-Type: dev.chainguard.api.iam.group_invite.deleted.v1
 Content-Length: 92
 Content-Type: application/json
@@ -85868,7 +86196,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/groups
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the record
-Ce-Time: 2026-11-27T13:55:16.936417493Z
+Ce-Time: 2026-11-30T10:44:01.098252188Z
 Ce-Type: dev.chainguard.api.iam.group.deleted.v1
 Content-Length: 92
 Content-Type: application/json
@@ -85905,7 +86233,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/groups
 Ce-Specversion: 1.0
 Ce-Subject: group UIDP under which this group resides
-Ce-Time: 2026-11-27T13:55:16.936709724Z
+Ce-Time: 2026-11-30T10:44:01.098459979Z
 Ce-Type: dev.chainguard.api.iam.group.created.v1
 Content-Length: 169
 Content-Type: application/json
@@ -85944,7 +86272,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/groups
 Ce-Specversion: 1.0
 Ce-Subject: group UIDP under which this group resides
-Ce-Time: 2026-11-27T13:55:16.937024152Z
+Ce-Time: 2026-11-30T10:44:01.098657761Z
 Ce-Type: dev.chainguard.api.iam.group.updated.v1
 Content-Length: 169
 Content-Type: application/json
@@ -85985,7 +86313,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/identities
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of identity
-Ce-Time: 2026-11-27T13:55:16.937908219Z
+Ce-Time: 2026-11-30T10:44:01.091254854Z
 Ce-Type: dev.chainguard.api.iam.identity.created.v1
 Content-Length: 329
 Content-Type: application/json
@@ -86028,7 +86356,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/identities
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the record
-Ce-Time: 2026-11-27T13:55:16.938237463Z
+Ce-Time: 2026-11-30T10:44:01.091427604Z
 Ce-Type: dev.chainguard.api.iam.identity.deleted.v1
 Content-Length: 92
 Content-Type: application/json
@@ -86065,7 +86393,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/identities
 Ce-Specversion: 1.0
 Ce-Subject: The unique identifier of this specific identity
-Ce-Time: 2026-11-27T13:55:16.938434051Z
+Ce-Time: 2026-11-30T10:44:01.091558984Z
 Ce-Type: dev.chainguard.api.iam.identity.updated.v1
 Content-Length: 245
 Content-Type: application/json
@@ -86105,7 +86433,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/identities:updateIdentityMetadata
 Ce-Specversion: 1.0
 Ce-Subject: The caller's identity UID
-Ce-Time: 2026-11-27T13:55:16.938664445Z
+Ce-Time: 2026-11-30T10:44:01.09174535Z
 Ce-Type: dev.chainguard.api.iam.identity.metadata.updated.v1
 Content-Length: 225
 Content-Type: application/json
@@ -86146,7 +86474,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/identityProviders
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of identity provider
-Ce-Time: 2026-11-27T13:55:16.947929273Z
+Ce-Time: 2026-11-30T10:44:01.102114275Z
 Ce-Type: dev.chainguard.api.iam.identity_providers.created.v1
 Content-Length: 378
 Content-Type: application/json
@@ -86189,7 +86517,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/identityProviders
 Ce-Specversion: 1.0
 Ce-Subject: The UIDP of the IAM group to nest this identity provider under
-Ce-Time: 2026-11-27T13:55:16.948161907Z
+Ce-Time: 2026-11-30T10:44:01.102338258Z
 Ce-Type: dev.chainguard.api.iam.identity_providers.updated.v1
 Content-Length: 279
 Content-Type: application/json
@@ -86229,7 +86557,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/identityProviders
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the IdP
-Ce-Time: 2026-11-27T13:55:16.948372399Z
+Ce-Time: 2026-11-30T10:44:01.102487239Z
 Ce-Type: dev.chainguard.api.iam.identity_providers.deleted.v1
 Content-Length: 89
 Content-Type: application/json
@@ -86266,7 +86594,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/identityProviders
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the identity provider
-Ce-Time: 2026-11-27T13:55:16.948567027Z
+Ce-Time: 2026-11-30T10:44:01.102635476Z
 Ce-Type: dev.chainguard.api.iam.identity_providers.scim_token.generated.v1
 Content-Length: 250
 Content-Type: application/json
@@ -86306,7 +86634,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/identityProviders
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the identity provider
-Ce-Time: 2026-11-27T13:55:16.948760775Z
+Ce-Time: 2026-11-30T10:44:01.102805418Z
 Ce-Type: dev.chainguard.api.iam.identity_providers.scim_token.regenerated.v1
 Content-Length: 319
 Content-Type: application/json
@@ -86350,7 +86678,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/identityProviders
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the identity provider
-Ce-Time: 2026-11-27T13:55:16.948928421Z
+Ce-Time: 2026-11-30T10:44:01.103062698Z
 Ce-Type: dev.chainguard.api.iam.identity_providers.scim_token.revoked.v1
 Content-Length: 189
 Content-Type: application/json
@@ -86389,7 +86717,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/identityProviders
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the identity provider
-Ce-Time: 2026-11-27T13:55:16.94913772Z
+Ce-Time: 2026-11-30T10:44:01.103207631Z
 Ce-Type: dev.chainguard.api.iam.identity_providers.scim_enabled.updated.v1
 Content-Length: 187
 Content-Type: application/json
@@ -86428,7 +86756,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/identityProviders
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the identity provider
-Ce-Time: 2026-11-27T13:55:16.949307942Z
+Ce-Time: 2026-11-30T10:44:01.103375516Z
 Ce-Type: dev.chainguard.api.iam.identity_providers.correlation_rule.reset.v1
 Content-Length: 419
 Content-Type: application/json
@@ -86480,7 +86808,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/identityProviders
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the identity provider
-Ce-Time: 2026-11-27T13:55:16.949570646Z
+Ce-Time: 2026-11-30T10:44:01.103666534Z
 Ce-Type: dev.chainguard.api.iam.identity_providers.manual_bindings.removed.v1
 Content-Length: 355
 Content-Type: application/json
@@ -86531,7 +86859,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/roleBindings
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the Role to bind
-Ce-Time: 2026-11-27T13:55:16.942140041Z
+Ce-Time: 2026-11-30T10:44:01.096192609Z
 Ce-Type: dev.chainguard.api.iam.rolebindings.created.v1
 Content-Length: 261
 Content-Type: application/json
@@ -86573,7 +86901,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/roleBindings
 Ce-Specversion: 1.0
 Ce-Subject: UID of the record
-Ce-Time: 2026-11-27T13:55:16.942402777Z
+Ce-Time: 2026-11-30T10:44:01.096322309Z
 Ce-Type: dev.chainguard.api.iam.rolebindings.deleted.v1
 Content-Length: 91
 Content-Type: application/json
@@ -86610,7 +86938,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/roleBindings:batchCreate
 Ce-Specversion: 1.0
 Ce-Subject: UID of this role binding, under a parent group UIDP
-Ce-Time: 2026-11-27T13:55:16.94262422Z
+Ce-Time: 2026-11-30T10:44:01.096428808Z
 Ce-Type: dev.chainguard.api.iam.rolebindings.created.batch.v1
 Content-Length: 220
 Content-Type: application/json
@@ -86653,7 +86981,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/roleBindings
 Ce-Specversion: 1.0
 Ce-Subject: UID of this role binding
-Ce-Time: 2026-11-27T13:55:16.942827816Z
+Ce-Time: 2026-11-30T10:44:01.096531732Z
 Ce-Type: dev.chainguard.api.iam.rolebindings.updated.v1
 Content-Length: 173
 Content-Type: application/json
@@ -86694,7 +87022,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/roles
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the role under the group
-Ce-Time: 2026-11-27T13:55:16.939024271Z
+Ce-Time: 2026-11-30T10:44:01.096675064Z
 Ce-Type: dev.chainguard.api.iam.roles.created.v1
 Content-Length: 159
 Content-Type: application/json
@@ -86733,7 +87061,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/roles
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the role under the group
-Ce-Time: 2026-11-27T13:55:16.939414943Z
+Ce-Time: 2026-11-30T10:44:01.096942065Z
 Ce-Type: dev.chainguard.api.iam.roles.updated.v1
 Content-Length: 159
 Content-Type: application/json
@@ -86772,7 +87100,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/roles
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the role to delete
-Ce-Time: 2026-11-27T13:55:16.939679047Z
+Ce-Time: 2026-11-30T10:44:01.09710559Z
 Ce-Type: dev.chainguard.api.iam.roles.deleted.v1
 Content-Length: 101
 Content-Type: application/json
@@ -86811,7 +87139,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/terms
 Ce-Specversion: 1.0
 Ce-Subject: Chainguard UIDP of the organization
-Ce-Time: 2026-11-27T13:55:16.967650387Z
+Ce-Time: 2026-11-30T10:44:01.103990265Z
 Ce-Type: dev.chainguard.api.iam.terms.accepted.v1
 Content-Length: 159
 Content-Type: application/json
@@ -86854,7 +87182,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2beta1/accountAssociations
 Ce-Specversion: 1.0
 Ce-Subject: UIDP with which this account information is associated
-Ce-Time: 2026-11-27T13:55:16.953263549Z
+Ce-Time: 2026-11-30T10:44:01.094088931Z
 Ce-Type: dev.chainguard.api.iam.account_associations.created.v1
 Content-Length: 385
 Content-Type: application/json
@@ -86900,7 +87228,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2beta1/accountAssociations
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the group whose associations will be deleted
-Ce-Time: 2026-11-27T13:55:16.953932637Z
+Ce-Time: 2026-11-30T10:44:01.094217288Z
 Ce-Type: dev.chainguard.api.iam.account_associations.deleted.v1
 Content-Length: 129
 Content-Type: application/json
@@ -86937,7 +87265,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2beta1/accountAssociations
 Ce-Specversion: 1.0
 Ce-Subject: UIDP with which this account information is associated
-Ce-Time: 2026-11-27T13:55:16.954097659Z
+Ce-Time: 2026-11-30T10:44:01.094320803Z
 Ce-Type: dev.chainguard.api.iam.account_associations.updated.v1
 Content-Length: 336
 Content-Type: application/json
@@ -86985,7 +87313,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2beta1/externalGroupRoleMappings
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the mapping
-Ce-Time: 2026-11-27T13:55:16.939952966Z
+Ce-Time: 2026-11-30T10:44:01.104784067Z
 Ce-Type: dev.chainguard.api.iam.external_group_role_mappings.created.v1
 Content-Length: 290
 Content-Type: application/json
@@ -87026,7 +87354,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2beta1/externalGroupRoleMappings
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the mapping
-Ce-Time: 2026-11-27T13:55:16.940213655Z
+Ce-Time: 2026-11-30T10:44:01.105010434Z
 Ce-Type: dev.chainguard.api.iam.external_group_role_mappings.deleted.v1
 Content-Length: 93
 Content-Type: application/json
@@ -87063,7 +87391,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2beta1/externalGroupRoleMappings:batchDelete
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the identity provider
-Ce-Time: 2026-11-27T13:55:16.941273966Z
+Ce-Time: 2026-11-30T10:44:01.105195696Z
 Ce-Type: dev.chainguard.api.iam.external_group_role_mappings.deleted.batch.v1
 Content-Length: 346
 Content-Type: application/json
@@ -87111,7 +87439,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2beta1/groupInvites
 Ce-Specversion: 1.0
 Ce-Subject: group UIDP under which this invite resides
-Ce-Time: 2026-11-27T13:55:16.941582443Z
+Ce-Time: 2026-11-30T10:44:01.092065473Z
 Ce-Type: dev.chainguard.api.iam.group_invite.created.v1
 Content-Length: 145
 Content-Type: application/json
@@ -87151,7 +87479,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2beta1/groupInvites
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the record
-Ce-Time: 2026-11-27T13:55:16.941820933Z
+Ce-Time: 2026-11-30T10:44:01.092258231Z
 Ce-Type: dev.chainguard.api.iam.group_invite.deleted.v1
 Content-Length: 92
 Content-Type: application/json
@@ -87190,7 +87518,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2beta1/groups
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the record
-Ce-Time: 2026-11-27T13:55:16.962729542Z
+Ce-Time: 2026-11-30T10:44:01.098924482Z
 Ce-Type: dev.chainguard.api.iam.group.deleted.v1
 Content-Length: 92
 Content-Type: application/json
@@ -87227,7 +87555,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2beta1/groups
 Ce-Specversion: 1.0
 Ce-Subject: group UIDP under which this group resides
-Ce-Time: 2026-11-27T13:55:16.962901083Z
+Ce-Time: 2026-11-30T10:44:01.099110536Z
 Ce-Type: dev.chainguard.api.iam.group.created.v1
 Content-Length: 169
 Content-Type: application/json
@@ -87266,7 +87594,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2beta1/groups
 Ce-Specversion: 1.0
 Ce-Subject: group UIDP under which this group resides
-Ce-Time: 2026-11-27T13:55:16.963118134Z
+Ce-Time: 2026-11-30T10:44:01.099266805Z
 Ce-Type: dev.chainguard.api.iam.group.updated.v1
 Content-Length: 169
 Content-Type: application/json
@@ -87307,7 +87635,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2beta1/identities
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of identity
-Ce-Time: 2026-11-27T13:55:16.963867113Z
+Ce-Time: 2026-11-30T10:44:01.106634775Z
 Ce-Type: dev.chainguard.api.iam.identity.created.v1
 Content-Length: 329
 Content-Type: application/json
@@ -87350,7 +87678,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2beta1/identities
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the record
-Ce-Time: 2026-11-27T13:55:16.964107594Z
+Ce-Time: 2026-11-30T10:44:01.106851358Z
 Ce-Type: dev.chainguard.api.iam.identity.deleted.v1
 Content-Length: 92
 Content-Type: application/json
@@ -87387,7 +87715,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2beta1/identities
 Ce-Specversion: 1.0
 Ce-Subject: The unique identifier of this specific identity
-Ce-Time: 2026-11-27T13:55:16.964262785Z
+Ce-Time: 2026-11-30T10:44:01.107037917Z
 Ce-Type: dev.chainguard.api.iam.identity.updated.v1
 Content-Length: 245
 Content-Type: application/json
@@ -87427,7 +87755,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2beta1/identities:updateIdentityMetadata
 Ce-Specversion: 1.0
 Ce-Subject: The caller's identity UID
-Ce-Time: 2026-11-27T13:55:16.964429279Z
+Ce-Time: 2026-11-30T10:44:01.107200786Z
 Ce-Type: dev.chainguard.api.iam.identity.metadata.updated.v1
 Content-Length: 225
 Content-Type: application/json
@@ -87468,7 +87796,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2beta1/identityProviders
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of identity provider
-Ce-Time: 2026-11-27T13:55:16.943136445Z
+Ce-Time: 2026-11-30T10:44:01.081512111Z
 Ce-Type: dev.chainguard.api.iam.identity_providers.created.v1
 Content-Length: 378
 Content-Type: application/json
@@ -87511,7 +87839,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2beta1/identityProviders
 Ce-Specversion: 1.0
 Ce-Subject: The UIDP of the IAM group to nest this identity provider under
-Ce-Time: 2026-11-27T13:55:16.943374086Z
+Ce-Time: 2026-11-30T10:44:01.083031376Z
 Ce-Type: dev.chainguard.api.iam.identity_providers.updated.v1
 Content-Length: 279
 Content-Type: application/json
@@ -87551,7 +87879,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2beta1/identityProviders
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the IdP
-Ce-Time: 2026-11-27T13:55:16.943579946Z
+Ce-Time: 2026-11-30T10:44:01.083377236Z
 Ce-Type: dev.chainguard.api.iam.identity_providers.deleted.v1
 Content-Length: 89
 Content-Type: application/json
@@ -87588,7 +87916,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2beta1/identityProviders
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the identity provider
-Ce-Time: 2026-11-27T13:55:16.943787917Z
+Ce-Time: 2026-11-30T10:44:01.083599411Z
 Ce-Type: dev.chainguard.api.iam.identity_providers.scim_token.generated.v1
 Content-Length: 250
 Content-Type: application/json
@@ -87628,7 +87956,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2beta1/identityProviders
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the identity provider
-Ce-Time: 2026-11-27T13:55:16.943992681Z
+Ce-Time: 2026-11-30T10:44:01.083802154Z
 Ce-Type: dev.chainguard.api.iam.identity_providers.scim_token.regenerated.v1
 Content-Length: 319
 Content-Type: application/json
@@ -87672,7 +88000,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2beta1/identityProviders
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the identity provider
-Ce-Time: 2026-11-27T13:55:16.944219555Z
+Ce-Time: 2026-11-30T10:44:01.084012841Z
 Ce-Type: dev.chainguard.api.iam.identity_providers.scim_token.revoked.v1
 Content-Length: 189
 Content-Type: application/json
@@ -87711,7 +88039,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2beta1/identityProviders
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the identity provider
-Ce-Time: 2026-11-27T13:55:16.944416759Z
+Ce-Time: 2026-11-30T10:44:01.084174046Z
 Ce-Type: dev.chainguard.api.iam.identity_providers.scim_enabled.updated.v1
 Content-Length: 187
 Content-Type: application/json
@@ -87752,7 +88080,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/registry/v2beta1/repos
 Ce-Specversion: 1.0
 Ce-Subject: The identifier of the repository the image was deleted from
-Ce-Time: 2026-11-27T13:55:16.95594289Z
+Ce-Time: 2026-11-30T10:44:01.107396312Z
 Ce-Type: dev.chainguard.api.platform.registry.image.deleted.v1
 Content-Length: 258
 Content-Type: application/json
@@ -87797,7 +88125,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/registry/v2beta1/overlayBindings
 Ce-Specversion: 1.0
 Ce-Subject: The identifier of this overlay binding
-Ce-Time: 2026-11-27T13:55:16.959200364Z
+Ce-Time: 2026-11-30T10:44:01.099488901Z
 Ce-Type: dev.chainguard.api.platform.registry.overlay_binding.created.v1
 Content-Length: 449
 Content-Type: application/json
@@ -87852,7 +88180,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/registry/v2beta1/overlayBindings
 Ce-Specversion: 1.0
 Ce-Subject: The identifier of this overlay binding
-Ce-Time: 2026-11-27T13:55:16.959463996Z
+Ce-Time: 2026-11-30T10:44:01.099770446Z
 Ce-Type: dev.chainguard.api.platform.registry.overlay_binding.updated.v1
 Content-Length: 449
 Content-Type: application/json
@@ -87907,7 +88235,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/registry/v2beta1/overlayBindings
 Ce-Specversion: 1.0
 Ce-Subject: The identifier of the deleted overlay binding
-Ce-Time: 2026-11-27T13:55:16.959675511Z
+Ce-Time: 2026-11-30T10:44:01.099968308Z
 Ce-Type: dev.chainguard.api.platform.registry.overlay_binding.deleted.v1
 Content-Length: 120
 Content-Type: application/json
@@ -87946,7 +88274,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/registry/v2beta1/overlays
 Ce-Specversion: 1.0
 Ce-Subject: The identifier of this overlay
-Ce-Time: 2026-11-27T13:55:16.944683879Z
+Ce-Time: 2026-11-30T10:44:01.092464198Z
 Ce-Type: dev.chainguard.api.platform.registry.overlay.created.v1
 Content-Length: 224
 Content-Type: application/json
@@ -87991,7 +88319,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/registry/v2beta1/overlays
 Ce-Specversion: 1.0
 Ce-Subject: The identifier of this overlay
-Ce-Time: 2026-11-27T13:55:16.94496031Z
+Ce-Time: 2026-11-30T10:44:01.093048865Z
 Ce-Type: dev.chainguard.api.platform.registry.overlay.updated.v1
 Content-Length: 224
 Content-Type: application/json
@@ -88036,7 +88364,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/registry/v2beta1/overlays
 Ce-Specversion: 1.0
 Ce-Subject: The identifier of the deleted overlay
-Ce-Time: 2026-11-27T13:55:16.945165065Z
+Ce-Time: 2026-11-30T10:44:01.09324088Z
 Ce-Type: dev.chainguard.api.platform.registry.overlay.deleted.v1
 Content-Length: 112
 Content-Type: application/json
@@ -88075,7 +88403,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/registry/v2beta1/repos
 Ce-Specversion: 1.0
 Ce-Subject: The identifier of this specific repository
-Ce-Time: 2026-11-27T13:55:16.968195562Z
+Ce-Time: 2026-11-30T10:44:01.089699371Z
 Ce-Type: dev.chainguard.api.platform.registry.repo.created.v1
 Content-Length: 243
 Content-Type: application/json
@@ -88117,7 +88445,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/registry/v2beta1/repos
 Ce-Specversion: 1.0
 Ce-Subject: The identifier of this specific repository
-Ce-Time: 2026-11-27T13:55:16.968417924Z
+Ce-Time: 2026-11-30T10:44:01.089929259Z
 Ce-Type: dev.chainguard.api.platform.registry.repo.updated.v1
 Content-Length: 243
 Content-Type: application/json
@@ -88159,7 +88487,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/registry/v2beta1/repos
 Ce-Specversion: 1.0
 Ce-Subject: The identifier of this specific repository
-Ce-Time: 2026-11-27T13:55:16.968597593Z
+Ce-Time: 2026-11-30T10:44:01.090108673Z
 Ce-Type: dev.chainguard.api.platform.registry.repo.deleted.v1
 Content-Length: 116
 Content-Type: application/json
@@ -88196,7 +88524,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/registry/v2beta1/repos
 Ce-Specversion: 1.0
 Ce-Subject: The identifier of this specific repository
-Ce-Time: 2026-11-27T13:55:16.968765255Z
+Ce-Time: 2026-11-30T10:44:01.090250013Z
 Ce-Type: dev.chainguard.api.platform.registry.repo.updated.v1
 Content-Length: 243
 Content-Type: application/json
@@ -88240,7 +88568,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2beta1/roleBindings
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the Role to bind
-Ce-Time: 2026-11-27T13:55:16.954853861Z
+Ce-Time: 2026-11-30T10:44:01.087158792Z
 Ce-Type: dev.chainguard.api.iam.rolebindings.created.v1
 Content-Length: 261
 Content-Type: application/json
@@ -88282,7 +88610,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2beta1/roleBindings
 Ce-Specversion: 1.0
 Ce-Subject: UID of the record
-Ce-Time: 2026-11-27T13:55:16.95499862Z
+Ce-Time: 2026-11-30T10:44:01.087331478Z
 Ce-Type: dev.chainguard.api.iam.rolebindings.deleted.v1
 Content-Length: 91
 Content-Type: application/json
@@ -88319,7 +88647,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2beta1/roleBindings:batchCreate
 Ce-Specversion: 1.0
 Ce-Subject: UID of this role binding, under a parent group UIDP
-Ce-Time: 2026-11-27T13:55:16.955471119Z
+Ce-Time: 2026-11-30T10:44:01.087491019Z
 Ce-Type: dev.chainguard.api.iam.rolebindings.created.batch.v1
 Content-Length: 220
 Content-Type: application/json
@@ -88362,7 +88690,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2beta1/roleBindings
 Ce-Specversion: 1.0
 Ce-Subject: UID of this role binding
-Ce-Time: 2026-11-27T13:55:16.955699825Z
+Ce-Time: 2026-11-30T10:44:01.089296414Z
 Ce-Type: dev.chainguard.api.iam.rolebindings.updated.v1
 Content-Length: 173
 Content-Type: application/json
@@ -88403,7 +88731,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2beta1/roles
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the role under the group
-Ce-Time: 2026-11-27T13:55:16.949956334Z
+Ce-Time: 2026-11-30T10:44:01.104210304Z
 Ce-Type: dev.chainguard.api.iam.roles.created.v1
 Content-Length: 159
 Content-Type: application/json
@@ -88442,7 +88770,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2beta1/roles
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the role under the group
-Ce-Time: 2026-11-27T13:55:16.950430714Z
+Ce-Time: 2026-11-30T10:44:01.104380405Z
 Ce-Type: dev.chainguard.api.iam.roles.updated.v1
 Content-Length: 159
 Content-Type: application/json
@@ -88481,7 +88809,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2beta1/roles
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the role to delete
-Ce-Time: 2026-11-27T13:55:16.951848827Z
+Ce-Time: 2026-11-30T10:44:01.104516386Z
 Ce-Type: dev.chainguard.api.iam.roles.deleted.v1
 Content-Length: 101
 Content-Type: application/json
@@ -88520,7 +88848,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/registry/v2beta1/tags
 Ce-Specversion: 1.0
 Ce-Subject: The identifier of this specific tag
-Ce-Time: 2026-11-27T13:55:16.952113059Z
+Ce-Time: 2026-11-30T10:44:01.076689184Z
 Ce-Type: dev.chainguard.api.platform.registry.tag.created.v1
 Content-Length: 197
 Content-Type: application/json
@@ -88559,7 +88887,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/registry/v2beta1/tags
 Ce-Specversion: 1.0
 Ce-Subject: The identifier of this specific tag
-Ce-Time: 2026-11-27T13:55:16.9523569Z
+Ce-Time: 2026-11-30T10:44:01.078180905Z
 Ce-Type: dev.chainguard.api.platform.registry.tag.deleted.v1
 Content-Length: 109
 Content-Type: application/json
@@ -88598,7 +88926,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2beta1/terms
 Ce-Specversion: 1.0
 Ce-Subject: Chainguard UIDP of the organization
-Ce-Time: 2026-11-27T13:55:16.967900932Z
+Ce-Time: 2026-11-30T10:44:01.086854686Z
 Ce-Type: dev.chainguard.api.iam.terms.accepted.v1
 Content-Length: 159
 Content-Type: application/json
@@ -97339,6 +97667,10 @@ Notifications cover a small set of topics, such as breaking changes, incidents, 
 
 The in-app notifications are set up automatically and currently have no configuration options.
 
+Only users with the `owner` role for your organization can manage notification settings. If you don't have that role, **Activity Center** doesn't appear in the **Settings** menu, and you can't open the **Settings > Activity Center** page. These settings apply to everyone in your organization, not only to the owner who changes them.
+
+Everyone who logs in to your organization in the Console receives notifications, and users can't change their own notification settings. An owner can limit each email notification category to owners only.
+
 Slack requires you to establish the connection between our Chainguard Notifications Slack app and your company Slack workspace by completing the Slack OAuth flow that initiates when you connect Slack the first time.
 
 Some customers have access to email notifications. When enabled, you have control over which email notifications are sent. You are also able to set one or more additional email addresses to receive notifications for your organizations; these are called forwarding addresses.
@@ -97403,6 +97735,7 @@ To perform this task, you must use a user account for the Chainguard Console tha
 
 1. Next to the **Email** section heading, click **Edit**.
   You can then change settings for what notification topics will be sent and to whom, either an individual or perhaps to an email alias for a group. To unsubscribe an address, remove it here.
+  To send a category only to owners, set its **Notify** option to **Owners only**. The default, **Organization**, sends it to everyone in your organization.
 
 1. When you are done, click **Save changes**.
 
