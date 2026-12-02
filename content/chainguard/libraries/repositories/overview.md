@@ -582,9 +582,19 @@ You can't push packages to a repository URL.
 ## Configure Python clients
 
 Point Python clients at the repository's simple index,
-`https://libraries.cgr.dev/python/~/example.com/prod/simple/`. The examples
-read the pull token from a `~/.netrc` entry for `libraries.cgr.dev`, as
-described in [.netrc for authentication](/chainguard/libraries/introduction/access/#netrc).
+`https://libraries.cgr.dev/python/~/example.com/prod/simple/`. The pip and uv
+examples read the pull token from a `~/.netrc` entry for `libraries.cgr.dev`,
+as described in [.netrc for authentication](/chainguard/libraries/introduction/access/#netrc).
+
+A `~/.netrc` file holds one login for each host, so the `libraries.cgr.dev`
+entry applies to every repository URL. An organization pull token works on
+every repository and on the default repository. A token bound to one
+repository works only on that repository, so a machine that pulls from two
+repositories needs an organization token in `~/.netrc`. To use two bound
+tokens with uv instead, give each index its own credentials with [uv
+index-scoped environment
+variables](/chainguard/libraries/introduction/access/#uv-index-scoped-environment-variables).
+Poetry stores a token for each source, as shown later.
 
 ### pip
 
@@ -616,9 +626,13 @@ To store the pull token for Poetry and add the repository as the project's
 primary source, run the following commands:
 
 ```shell
-poetry config http-basic.chainguard <identity-id> <pull-token>
-poetry source add --priority=primary chainguard https://libraries.cgr.dev/python/~/example.com/prod/simple/
+poetry config http-basic.chainguard-prod <identity-id> <pull-token>
+poetry source add --priority=primary chainguard-prod https://libraries.cgr.dev/python/~/example.com/prod/simple/
 ```
+
+Use a different source name for each repository. Poetry caches package
+information by source name, so two repositories added under one name can share
+cached information.
 
 ### Remediated builds
 
