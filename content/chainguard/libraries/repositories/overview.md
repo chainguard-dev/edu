@@ -29,7 +29,7 @@ any other repository, nothing changes: the URLs keep working as before.
 A *repository* is an additional, named set of URLs in the same organization.
 Each repository has its own upstream fallback setting and can have its own
 policy. In this beta, Chainguard Libraries serves repository URLs for
-JavaScript, Java, and Go. A common setup uses two repositories:
+JavaScript, Java, Go, and .NET. A common setup uses two repositories:
 
 * A `prod` repository with upstream fallback off, so CI installs only packages
   that Chainguard builds.
@@ -45,6 +45,7 @@ organization name and `prod` is the repository name:
 | Java | `https://libraries.cgr.dev/java/~/example.com/prod/` |
 | Java remediated builds | `https://libraries.cgr.dev/java-remediated/~/example.com/prod/` |
 | Go | `https://libraries.cgr.dev/go/~/example.com/prod/` |
+| .NET | `https://libraries.cgr.dev/dotnet/~/example.com/prod/v3/index.json` |
 
 To manage repositories, update `chainctl` to the latest release. Java
 repositories need `chainctl` v0.2.408 or later. For instructions, refer to
@@ -223,6 +224,21 @@ chainctl libraries repos upstreams disable proxy-golang --parent example.com/pro
 chainctl libraries repos upstreams enable proxy-golang --parent example.com/prod --ecosystem go
 ```
 
+### .NET upstream registry
+
+A .NET repository lists one upstream registry, `nuget`, the public NuGet
+Gallery. As with `npmjs`, a new repository starts with it enabled if your
+organization's Libraries entitlement includes upstream fallback for .NET, and
+disabled if it doesn't.
+
+To view, disable, or enable it, pass `--ecosystem dotnet`:
+
+```shell
+chainctl libraries repos upstreams list --parent example.com/prod --ecosystem dotnet
+chainctl libraries repos upstreams disable nuget --parent example.com/prod --ecosystem dotnet
+chainctl libraries repos upstreams enable nuget --parent example.com/prod --ecosystem dotnet
+```
+
 ## Configure credentials
 
 Two kinds of pull token work with repositories:
@@ -251,6 +267,12 @@ For Go, pass `--repository=go`:
 
 ```shell
 chainctl auth pull-token create --repository=go --parent example.com/prod --name ci-prod-go
+```
+
+For .NET, pass `--repository=dotnet`:
+
+```shell
+chainctl auth pull-token create --repository=dotnet --parent example.com/prod --name ci-prod-dotnet
 ```
 
 For more information about pull tokens, refer to [Chainguard Libraries
@@ -494,6 +516,43 @@ repositories needs an organization token.
 
 You can't upload modules to a repository URL.
 
+## Configure .NET clients
+
+To point NuGet at a repository and write a pull token in one step, run the
+following command in your project directory:
+
+```shell
+chainctl auth configure nuget --pull-token --repo-name example.com/prod
+```
+
+If the directory has no `nuget.config`, the command creates one that names the
+repository as the only package source, so a restore can't fall back to
+nuget.org:
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<configuration>
+  <packageSources>
+    <clear />
+    <add key="chainguard" value="https://libraries.cgr.dev/dotnet/~/example.com/prod/v3/index.json" />
+  </packageSources>
+  <disabledPackageSources>
+    <clear />
+  </disabledPackageSources>
+  <packageSourceCredentials>
+    <chainguard>
+      <add key="Username" value="<identity-id>" />
+      <add key="ClearTextPassword" value="<pull-token>" />
+    </chainguard>
+  </packageSourceCredentials>
+</configuration>
+```
+
+If a `nuget.config` already exists, the command adds the `chainguard` source and
+its credentials and keeps the file's other sources.
+
+You can't push packages to a repository URL.
+
 ## Responses from a repository URL
 
 The following table shows what a client receives from a repository URL. In the
@@ -512,6 +571,9 @@ registry hosts, the examples use `five`.
 | `go mod download` of a module that Chainguard builds, on `prod` or `dev` | Downloads the module |
 | `go mod download` of a module that only the public Go module proxy has, on `prod` | HTTP `404` |
 | `go mod download` of a module that only the public Go module proxy has, on `dev` | Downloads the module |
+| `dotnet restore` of a package that Chainguard builds, on `prod` or `dev` | Restores the package |
+| `dotnet restore` of a package that only nuget.org has, on `prod` | HTTP `404`; the restore fails with `NU1101` |
+| `dotnet restore` of a package that only nuget.org has, on `dev` | Restores the package |
 | A request without credentials | HTTP `401` |
 | A request to a repository that doesn't exist | HTTP `403` |
 | A repository-bound token used on another repository or on the default repository | HTTP `403` |
@@ -542,7 +604,7 @@ NAME` to remove the repository.
 
 ## Policies and access
 
-A JavaScript, Java, or Go repository can have its own
+A JavaScript, Java, Go, or .NET repository can have its own
 [policy](/chainguard/chainguard-repository/library-policies/), with its own
 cooldown, allow list, and block list. A repository without its own policy
 uses the organization's. The organization's block list and malware blocking
@@ -560,6 +622,12 @@ For Go, pass `--ecosystem=GO`:
 
 ```shell
 chainctl libraries policy enable prod-policy --parent=example.com/prod --ecosystem=GO --mode=ENFORCE
+```
+
+For .NET, pass `--ecosystem=DOTNET`:
+
+```shell
+chainctl libraries policy enable prod-policy --parent=example.com/prod --ecosystem=DOTNET --mode=ENFORCE
 ```
 
 You can enable a policy in a repository only after the organization has an
@@ -583,7 +651,7 @@ Only the `owner` role has the three write capabilities. The `viewer` and
 
 The following features aren't available in this beta:
 
-* Repository URLs for Python and .NET.
+* Repository URLs for Python.
 * CUDA Python registries on repository URLs.
 * Upstream registries that you add, or that need their own credentials.
 * Repositories in the Chainguard Console.

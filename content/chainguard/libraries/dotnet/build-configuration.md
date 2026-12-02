@@ -4,7 +4,7 @@ linktitle: "Configure build tools"
 description: "Configuring Chainguard Libraries for .NET on your workstation"
 type: "article"
 date: 2026-09-23T00:00:00+00:00
-lastmod: 2026-10-22T15:52:00+00:00
+lastmod: 2026-12-02T09:00:00+00:00
 draft: false
 tags: ["Chainguard Libraries", ".NET"]
 menu:
@@ -45,6 +45,12 @@ To configure NuGet with a long-lived pull token instead:
 ```bash
 chainctl auth configure nuget --pull-token
 ```
+
+The `https://libraries.cgr.dev/dotnet/v3/index.json` feed is your
+organization's default repository. If your organization uses a named
+repository, pass `--repo-name` with the repository path, such as
+`example.com/prod`, to point NuGet at its URL instead. Repositories are in
+beta; refer to [Repositories](/chainguard/libraries/repositories/overview/#configure-net-clients).
 
 #### Manually configure direct access
 
