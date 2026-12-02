@@ -88,7 +88,7 @@ Libraries are provided in the following sections.
 | --- | --- | --- | --- |
 | Amazon Inspector | ✓ | ✓ | ✓ |
 | Anchore Enterprise | ✓ | ✓ | ✓ |
-| Apiiro | ✓ | ✓ | — |
+| Apiiro | ✓ | ✓ | ✓ |
 | Grype | ✓ | ✓ | ✓ |
 | Trivy | ✓ | ✓ | ✓ |
 | Upwind | ✓ | ✓ | ✓ |
