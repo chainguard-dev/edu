@@ -8,7 +8,7 @@ aliases:
 type: "article"
 description: "Learn how to install chainctl, Chainguard's command-line interface for managing container images, IAM resources, and security configurations across platforms"
 date: 2022-09-22T15:56:52-07:00
-lastmod: 2026-12-02T13:46:19+00:00
+lastmod: 2026-12-02T16:38:20+00:00
 draft: false
 tags: ["chainctl"]
 images: []
@@ -62,12 +62,14 @@ If the command lists files, you have the formula. If it reports `No such keg`, y
 
 Homebrew moves a formula installation to the cask during `brew update` only if you trust the cask. The `brew install chainguard-dev/tap/chainctl` command trusts only the item it installs, so a formula installation leaves the cask untrusted. In that case, `brew update` prints the following warning one time and leaves the formula in place:
 
+```output
 Warning: Not automatically installing chainguard-dev/tap/chainctl because the migration target is
 not trusted.
 ```
 
 After that, `brew outdated` and `brew upgrade` don't list `chainctl`, and `brew upgrade chainctl` fails with the following error:
 
+```output
 Error: Refusing to load cask chainguard-dev/tap/chainctl from untrusted tap chainguard-dev/tap.
 ```
 
