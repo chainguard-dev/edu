@@ -22,7 +22,7 @@ This page describes how to configure [JFrog Artifactory](https://jfrog.com/artif
 
 With upstream fallback enabled, configure Artifactory with a single remote repository that points to the Chainguard NuGet v3 service index: `https://libraries.cgr.dev/dotnet/v3/index.json`.
 
-Chainguard Repository handles upstream fallback and policy enforcement. Artifactory handles local caching, access control, and the endpoint used by your NuGet clients. Do not add a direct `nuget.org` remote to the virtual repository used by your builds unless you intentionally want to manage fallback yourself.
+Chainguard Repository handles upstream fallback and policy enforcement. Artifactory handles local caching, access control, and the endpoint used by your NuGet clients. Do not add a direct `nuget.org` remote to a virtual repository or repository group used by your builds unless you intentionally want to manage fallback yourself.
 
 ## Prerequisites
 
@@ -34,9 +34,11 @@ Before you begin, you need:
 
 ## JFrog Artifactory
 
-JFrog Artifactory supports NuGet repositories for proxying packages and virtual repositories for combining repositories behind a single endpoint.
+JFrog Artifactory supports NuGet remote repositories for proxying packages and virtual repositories for combining repositories behind a single endpoint.
 
-The following configuration uses the recommended upstream-fallback approach. A remote repository that points directly to nuget.org can bypass Chainguard Repository protections. Because Artifactory resolves packages through a virtual repository, a misplaced or incorrectly ordered remote can result in an unprotected package being served without an obvious build error.
+The following configuration uses the recommended upstream-fallback approach. NuGet clients can restore directly from the Chainguard remote repository. A virtual repository is optional, and you need one only to serve your own internal NuGet repositories and Chainguard Libraries from a single endpoint.
+
+A remote repository that points directly to nuget.org bypasses Chainguard Repository protections. If a virtual repository includes a nuget.org remote, Artifactory can serve an unprotected package from it without an obvious build error.
 
 ### Initial configuration
 
@@ -65,18 +67,22 @@ Use the following steps to add Chainguard Libraries for .NET as an Artifactory r
 
 These settings are required because Chainguard Libraries stores artifacts behind redirects to pre-signed URLs. Without them, Artifactory may rewrite the redirect, forward credentials to the redirected host, or cache the redirect response instead of the NuGet package.
 
-### Create a virtual repository
+### Optional: create a virtual repository
 
-Create a virtual repository to give NuGet clients a single access point:
+Skip this section if your builds use only Chainguard Libraries for .NET. Point NuGet clients at the `dotnet-chainguard` remote repository instead.
+
+Create a virtual repository if you want NuGet clients to restore your own internal NuGet packages and Chainguard Libraries from a single endpoint:
 
 1. Click **Create a Repository**, then choose **Virtual**.
 1. Configure the virtual repository with the following values:
     - **Package type**: NuGet
     - **Repository Key**: `dotnet-all`
-    - **Repositories**: add `dotnet-chainguard`
+    - **Repositories**: add `dotnet-chainguard` and your approved internal NuGet repositories
 1. Click **Create Virtual Repository**.
 
-For the recommended configuration, `dotnet-chainguard` should be the only external upstream in `dotnet-all`. You can also add approved internal NuGet repositories to the virtual repository according to your organization's access-control requirements.
+{{< alert context="warning" >}}
+Do not add a remote repository for nuget.org to `dotnet-all`. Chainguard Repository already falls back to nuget.org for packages that Chainguard has not built, and applies your organization's policies to those packages. A nuget.org remote in the virtual repository lets Artifactory serve packages that bypass Chainguard Repository protections. `dotnet-chainguard` must be the only external upstream in `dotnet-all`.
+{{< /alert >}}
 
 ### Validate the remote repository
 
@@ -87,7 +93,7 @@ Validate the Artifactory remote before configuring developer workstations or CI/
 - Confirm that the [Advanced configuration settings](#initial-configuration) are applied.
 - Clear any previously cached test content from `dotnet-chainguard` if the repository was configured with different settings. If the remote previously used `https://api.nuget.org/v3/index.json` as its **NuGet v3 Feed URL**, it can continue to resolve packages from nuget.org after you change the setting and clear the cache. In that case, create a new remote repository with a different repository key.
 - Create or use a test .NET project that references a package available from Chainguard Libraries.
-- Configure the test project to use the Artifactory virtual repository, then clear the NuGet HTTP cache:
+- Configure the test project to use the Artifactory repository your builds will use: `dotnet-chainguard`, or `dotnet-all` if you created a virtual repository. Then clear the NuGet HTTP cache:
 
 ```bash
  dotnet nuget locals all --clear
@@ -99,8 +105,8 @@ Validate the Artifactory remote before configuring developer workstations or CI/
  dotnet restore --force --no-cache --verbosity normal
 ```
 
-- Inspect `obj/project.assets.json`. The `sources` entry must contain the Artifactory `dotnet-all` URL, and must not contain `nuget.org`.
-- In Artifactory, confirm that the package is present in the `dotnet-chainguard` remote cache and that the request is available through the `dotnet-all` virtual repository.
+- Inspect `obj/project.assets.json`. The `sources` entry must contain the Artifactory repository URL, and must not contain `nuget.org`.
+- In Artifactory, confirm that the package is present in the `dotnet-chainguard` remote cache.
 - Confirm that Artifactory downloaded the package from Chainguard. Query the Artifactory storage API for the cached `.nupkg` file and check the `remoteUrl` field. The URL must start with `https://libraries.cgr.dev/dotnet/`:
 
  ```bash
@@ -110,9 +116,9 @@ Validate the Artifactory remote before configuring developer workstations or CI/
 
 ### Configure build tools
 
-After validation, configure each workstation and build server that restores .NET dependencies, including CI/CD infrastructure, to use the Artifactory virtual repository.
+After validation, configure each workstation and build server that restores .NET dependencies, including CI/CD infrastructure, to use the Artifactory repository: `dotnet-chainguard`, or `dotnet-all` if you created a virtual repository.
 
-In Artifactory, select the `dotnet-all` virtual repository and use **Set Me Up** or **Generate Settings** to obtain the URL and authentication instructions for your Artifactory version. The URL commonly has the following form: `https://[[ARTIFACTORY_HOST]]/artifactory/api/nuget/dotnet-all`
+In Artifactory, select the repository and use **Set Me Up** or **Generate Settings** to obtain the URL and authentication instructions for your Artifactory version. The URL commonly has the following form: `https://[[ARTIFACTORY_HOST]]/artifactory/api/nuget/v3/dotnet-chainguard/index.json`, with `dotnet-all` in place of `dotnet-chainguard` if you use the virtual repository.
 
 See [Configuring your build tool](/chainguard/libraries/dotnet/build-configuration/#repository-manager) for more information.
 
