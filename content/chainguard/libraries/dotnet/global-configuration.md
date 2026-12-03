@@ -91,7 +91,7 @@ Validate the Artifactory remote before configuring developer workstations or CI/
 - Confirm that both the remote repository **URL** and the **NuGet v3 Feed URL** are `https://libraries.cgr.dev/dotnet/v3/index.json`.
 - Confirm that the remote uses the current .NET pull-token username and password. Confirm that the token is not expired and was copied correctly.
 - Confirm that the [Advanced configuration settings](#initial-configuration) are applied.
-- Clear any previously cached test content from `dotnet-chainguard` if the repository was configured with different settings. If the remote previously used `https://api.nuget.org/v3/index.json` as its **NuGet v3 Feed URL**, it can continue to resolve packages from nuget.org after you change the setting and clear the cache. In that case, create a new remote repository with a different repository key.
+- If you need to change the settings of an existing remote repository, create a new remote repository with a new repository key. Artifactory can keep using a remote's earlier settings after you update the remote, clear its cache, or delete it and recreate it with the same repository key. For example, a remote that first used `https://api.nuget.org/v3/index.json` as its **NuGet v3 Feed URL** can continue to serve packages from nuget.org after you change that setting.
 - Create or use a test .NET project that references a package available from Chainguard Libraries.
 - Configure the test project to use the Artifactory repository your builds will use: `dotnet-chainguard`, or `dotnet-all` if you created a virtual repository. Then clear the NuGet HTTP cache:
 
