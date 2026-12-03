@@ -142,9 +142,34 @@ The [`cg-oci`](/platform/mcp-servers/cg-oci/) MCP server doesn't work in a sessi
 
 ### Use your laptop's MCP servers and connectors {#use-your-laptops-mcp-servers-and-connectors}
 
-You can give Claude Code in a session access to remote MCP servers configured on your laptop and connectors linked to your claude.ai account. When you attach, `chainctl` shows a checklist if it finds a server or connector you haven't answered for yet. Select the ones you want sessions to use, then confirm. New entries start unselected.
+You can give Claude Code in a session access to remote MCP servers configured on your laptop and connectors linked to your claude.ai account. Use `chainctl` 0.2.411 or later for laptop MCP server sharing; [update to the latest release](/platform/chainctl-usage/how-to-install-chainctl/#updating-chainctl) for subsequent fixes.
 
-To review or change your choices for an existing session, run this command on your laptop, replacing `[[SESSION]]` with its name or short ID:
+Two `chainctl` commands use MCP for different tasks:
+
+| Task | Command |
+| ---- | ------- |
+| Give Claude Code **inside a session** access to your laptop's servers and connectors | `chainctl develop creds [[SESSION]] --mcp` |
+| Let an agent **on your laptop** manage sessions through MCP tools | [`chainctl develop mcp`](/chainguard/workspaces/chainctl-develop-reference/#chainctl-develop-mcp) |
+
+#### Share and verify a remote MCP server
+
+The following procedure uses a server you've already configured in Claude Code on your laptop. Replace `[[SESSION]]` with an existing session's name or short ID, and `[[NAME]]` with the server's configured name.
+
+1. On your laptop, open Claude Code in your project directory and run `/mcp`. Confirm that the server is connected, and sign in if prompted. Ask Claude Code to use one of its read-only tools to confirm that authentication works locally.
+2. In a terminal on your laptop, from the same project directory, attach and approve the server:
+
+    ```shell
+    chainctl develop [[SESSION]] --with mcp:[[NAME]]
+    ```
+
+3. In the session, start Claude Code with `claude`. If it's already running, exit it with `/exit`, then run `claude --continue` to load the server and resume your conversation.
+4. In Claude Code in the session, run `/mcp` and confirm that the server appears and connects. Ask Claude Code to use the same read-only tool you tried on your laptop. A successful tool response confirms that the session can reach and authenticate to the server.
+
+If any step fails, refer to [MCP servers or connectors don't work in a session](/chainguard/workspaces/troubleshooting/#mcp-servers-or-connectors-dont-work-in-a-session).
+
+#### Choose servers and connectors interactively
+
+When you attach, `chainctl` shows a checklist if it finds a server or connector you haven't answered for yet. Select the ones you want sessions to use, then confirm. New entries start unselected. To review or change your choices, run this command on your laptop:
 
 ```shell
 chainctl develop creds [[SESSION]] --mcp
@@ -152,29 +177,23 @@ chainctl develop creds [[SESSION]] --mcp
 
 The `--connectors` flag opens the same checklist. It groups entries under **Local MCPs (project: DIR)**, **User MCPs**, and **claude.ai**. Some unused connectors appear under **Show unused connectors**. Your answers apply to every session you use from this laptop. For a remote MCP server, an approval covers its name and URL; changing the URL requires a new approval.
 
-#### Remote MCP servers
+#### Supported remote MCP servers
 
-Configure the server and sign in to it in Claude Code on your laptop first. Run `chainctl` from the project directory whose local MCP configuration you want to share. `chainctl` reads user-scope servers and the nearest project's local-scope servers from `~/.claude.json`, or the equivalent file under `CLAUDE_CONFIG_DIR`. A local-scope server takes precedence over a user-scope server with the same name.
+`chainctl` reads user-scope servers and the nearest project's local-scope servers from `~/.claude.json`, or the equivalent file under `CLAUDE_CONFIG_DIR`. A local-scope server takes precedence over a user-scope server with the same name. Run `chainctl` from the project directory whose local MCP configuration you want to share.
 
-Sharing supports HTTP and SSE transports over HTTPS, with a DNS hostname and the default HTTPS port. It doesn't share servers that run as local commands, use a localhost or IP address, or supply static headers. Servers in your repository's `.mcp.json` load separately, as described in [MCP servers in a session](#mcp-servers-in-a-session). You can share up to 16 remote MCP servers.
+Sharing supports HTTP and SSE transports over HTTPS, with a DNS hostname and the default HTTPS port. It doesn't share servers that run as local commands, use a localhost or IP address, or supply static headers or a `headersHelper`. Servers in your repository's `.mcp.json` load separately, as described in [MCP servers in a session](#mcp-servers-in-a-session). You can share up to 16 remote MCP servers.
 
-For example, if your laptop has a remote server named `linear`, approve it when you attach:
-
-```shell
-chainctl develop [[SESSION]] --with mcp:linear
-```
+#### Token renewal and revocation
 
 `chainctl` sends the server's OAuth access token to the session's host, which adds it to requests for that server. The refresh token stays on your laptop. While attached, `chainctl` rereads your credentials and uses Claude Code on your laptop to refresh tokens near expiry. A terminal that keeps serving after you detach can continue renewing them. If you close that terminal or your laptop disconnects, authenticated requests work only until the last access token expires. A Claude login held by Chainguard doesn't renew these MCP tokens.
-
-If `chainctl` tells you to restart Claude Code to load a newly shared server, exit Claude Code in the session and run `claude --continue`. If a server needs you to sign in again, do that in Claude Code on your laptop, then reattach. If `chainctl` reports that the session doesn't support laptop MCP servers, it keeps your choices and attaches without sharing them.
 
 To stop sharing one server, run:
 
 ```shell
-chainctl develop creds [[SESSION]] --revoke mcp:linear
+chainctl develop creds [[SESSION]] --revoke mcp:[[NAME]]
 ```
 
-This removes the laptop's approval for that server across sessions and stops its access in the named session immediately. To turn off all laptop MCP servers for the named session, use `--revoke mcp`.
+This removes the laptop's remembered approval for future sharing across sessions and stops access in the named session immediately. It doesn't immediately revoke access in your other running sessions. Run the command for each session where you want access to stop now. To turn off all laptop MCP servers for the named session, use `--revoke mcp`.
 
 #### claude.ai connectors
 
