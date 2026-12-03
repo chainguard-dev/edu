@@ -1,6 +1,6 @@
 # Chainguard Documentation Bundle
 
-_Compiled on: 2026-12-02 02:19:26_
+_Compiled on: 2026-12-03 02:20:13_
 
 This document contains Chainguard documentation compiled from multiple sources.
 
@@ -259,6 +259,17 @@ _Launched November 24, 2026._
 Thwart is the second Guarded Component in Project Theseus: an experimental template engine for Spring web applications. It compiles templates to Java at build time, so nothing interprets a template at runtime and server-side template injection can't happen.
 
 Thwart replaces Thymeleaf, JSP, FreeMarker, and Velocity on Java 8 and later. Migrating changes your templates, so Thwart ships tooling that a coding agent can use to move an existing app onto it. The source is on [GitHub](https://github.com/chainguard-project-theseus/thwart) under the Apache 2.0 license. For details, read [Project Theseus: Thwart removes template injection from Java web apps](https://www.chainguard.dev/unchained/project-theseus-thwart-removes-template-injection-from-java-web-apps).
+
+{{< changelog-label "Breaking Changes" >}}
+
+### chainctl moves from a Homebrew formula to a cask
+
+_Effective November 24, 2026._
+
+Chainguard's Homebrew tap, `chainguard-dev/tap`, now ships `chainctl` as a cask instead of a formula. The formula stays at version 0.2.407 and gets no further updates. New installations with `brew install chainguard-dev/tap/chainctl` get the cask and need no extra steps.
+
+- **Affected:** anyone who installed `chainctl` with Homebrew before November 24, 2026. Homebrew moves these installations to the cask only if the cask is trusted, and the documented install command trusted only the formula. As a result, `brew update` prints `Not automatically installing chainguard-dev/tap/chainctl because the migration target is not trusted` one time, and `chainctl` then stays at 0.2.407 without further warnings.
+- **Action:** run `brew list --formula chainctl`. If it lists files, follow [Move a formula installation to the cask](/platform/chainctl-usage/how-to-install-chainctl/#move-a-formula-installation-to-the-cask), which trusts the cask, removes the formula, and reinstalls `chainctl` from the cask.
 
 {{< changelog-label "EOL" >}}
 
@@ -6507,7 +6518,7 @@ any other repository, nothing changes: the URLs keep working as before.
 A *repository* is an additional, named set of URLs in the same organization.
 Each repository has its own upstream fallback setting and can have its own
 policy. In this beta, Chainguard Libraries serves repository URLs for
-JavaScript and Java. A common setup uses two repositories:
+JavaScript, Java, Go, .NET, and Python. A common setup uses two repositories:
 
 * A `prod` repository with upstream fallback off, so CI installs only packages
   that Chainguard builds.
@@ -6522,6 +6533,10 @@ organization name and `prod` is the repository name:
 | JavaScript | `https://libraries.cgr.dev/javascript/~/example.com/prod/` |
 | Java | `https://libraries.cgr.dev/java/~/example.com/prod/` |
 | Java remediated builds | `https://libraries.cgr.dev/java-remediated/~/example.com/prod/` |
+| Go | `https://libraries.cgr.dev/go/~/example.com/prod/` |
+| .NET | `https://libraries.cgr.dev/dotnet/~/example.com/prod/v3/index.json` |
+| Python | `https://libraries.cgr.dev/python/~/example.com/prod/simple/` |
+| Python remediated builds | `https://libraries.cgr.dev/python-remediated/~/example.com/prod/simple/` |
 
 To manage repositories, update `chainctl` to the latest release. Java
 repositories need `chainctl` v0.2.408 or later. For instructions, refer to
@@ -6685,6 +6700,51 @@ chainctl libraries repos upstreams reorder maven-central gradle-plugins google-m
   --parent example.com/prod --ecosystem java
 ```
 
+### Go upstream registry
+
+A Go repository lists one upstream registry, `proxy-golang`, the public Go
+module proxy. As with `npmjs`, a new repository starts with it enabled if your
+organization's Libraries entitlement includes upstream fallback for Go, and
+disabled if it doesn't.
+
+To view, disable, or enable it, pass `--ecosystem go`:
+
+```shell
+chainctl libraries repos upstreams list --parent example.com/prod --ecosystem go
+chainctl libraries repos upstreams disable proxy-golang --parent example.com/prod --ecosystem go
+chainctl libraries repos upstreams enable proxy-golang --parent example.com/prod --ecosystem go
+```
+
+### .NET upstream registry
+
+A .NET repository lists one upstream registry, `nuget`, the public NuGet
+Gallery. As with `npmjs`, a new repository starts with it enabled if your
+organization's Libraries entitlement includes upstream fallback for .NET, and
+disabled if it doesn't.
+
+To view, disable, or enable it, pass `--ecosystem dotnet`:
+
+```shell
+chainctl libraries repos upstreams list --parent example.com/prod --ecosystem dotnet
+chainctl libraries repos upstreams disable nuget --parent example.com/prod --ecosystem dotnet
+chainctl libraries repos upstreams enable nuget --parent example.com/prod --ecosystem dotnet
+```
+
+### Python upstream registry
+
+A Python repository lists one upstream registry, `pypi`, the public Python
+Package Index. As with `npmjs`, a new repository starts with it enabled if your
+organization's Libraries entitlement includes upstream fallback for Python, and
+disabled if it doesn't.
+
+To view, disable, or enable it, pass `--ecosystem python`:
+
+```shell
+chainctl libraries repos upstreams list --parent example.com/prod --ecosystem python
+chainctl libraries repos upstreams disable pypi --parent example.com/prod --ecosystem python
+chainctl libraries repos upstreams enable pypi --parent example.com/prod --ecosystem python
+```
+
 ## Configure credentials
 
 Two kinds of pull token work with repositories:
@@ -6694,7 +6754,7 @@ Two kinds of pull token work with repositories:
 * A pull token bound to a repository works only on that repository's URLs. On
   the default repository URL or on another repository's URL, the request
   returns HTTP `403`. A Java token bound to a repository works on both of its
-  Java URLs.
+  Java URLs, and a Python token on both of its Python URLs.
 
 To create a pull token bound to the `prod` repository, run the following
 command:
@@ -6707,6 +6767,24 @@ For Java, pass `--repository=java`:
 
 ```shell
 chainctl auth pull-token create --repository=java --parent example.com/prod --name ci-prod-java
+```
+
+For Go, pass `--repository=go`:
+
+```shell
+chainctl auth pull-token create --repository=go --parent example.com/prod --name ci-prod-go
+```
+
+For .NET, pass `--repository=dotnet`:
+
+```shell
+chainctl auth pull-token create --repository=dotnet --parent example.com/prod --name ci-prod-dotnet
+```
+
+For Python, pass `--repository=python`:
+
+```shell
+chainctl auth pull-token create --repository=python --parent example.com/prod --name ci-prod-python
 ```
 
 For more information about pull tokens, refer to [Chainguard Libraries
@@ -6920,6 +6998,142 @@ pluginManagement {
 }
 ```
 
+## Configure Go clients
+
+`chainctl auth configure` has no Go form. Set `GOPROXY` to the repository URL
+as its only entry, and skip the public checksum database, which doesn't list
+Chainguard builds:
+
+```shell
+go env -w GOPROXY=https://libraries.cgr.dev/go/~/example.com/prod/
+go env -w GONOSUMDB='*'
+```
+
+Put the pull token in `~/.netrc`:
+
+```shell
+cat >> ~/.netrc <<EOF
+machine libraries.cgr.dev
+login ${CHAINGUARD_GO_IDENTITY_ID}
+password ${CHAINGUARD_GO_TOKEN}
+EOF
+chmod 600 ~/.netrc
+```
+
+The go command reads one login for each host, so this entry applies to every
+repository URL on `libraries.cgr.dev`. An organization pull token works on
+every repository and on the default repository. A token bound to one
+repository works only on that repository, so a machine that pulls from two
+repositories needs an organization token.
+
+You can't upload modules to a repository URL.
+
+## Configure .NET clients
+
+To point NuGet at a repository and write a pull token in one step, run the
+following command in your project directory:
+
+```shell
+chainctl auth configure nuget --pull-token --repo-name example.com/prod
+```
+
+The command creates a pull token for the whole organization; for a token that
+works only on `prod`, pass `--parent=example.com/prod` instead of `--repo-name`.
+
+If the directory has no `nuget.config`, the command creates one that names the
+repository as the only package source, so a restore can't fall back to
+nuget.org:
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<configuration>
+  <packageSources>
+    <clear />
+    <add key="chainguard" value="https://libraries.cgr.dev/dotnet/~/example.com/prod/v3/index.json" />
+  </packageSources>
+  <disabledPackageSources>
+    <clear />
+  </disabledPackageSources>
+  <packageSourceCredentials>
+    <chainguard>
+      <add key="Username" value="<identity-id>" />
+      <add key="ClearTextPassword" value="<pull-token>" />
+    </chainguard>
+  </packageSourceCredentials>
+</configuration>
+```
+
+If a `nuget.config` already exists, the command adds the `chainguard` source and
+its credentials and keeps the file's other sources.
+
+You can't push packages to a repository URL.
+
+## Configure Python clients
+
+Point Python clients at the repository's simple index,
+`https://libraries.cgr.dev/python/~/example.com/prod/simple/`. The pip and uv
+examples read the pull token from a `~/.netrc` entry for `libraries.cgr.dev`,
+as described in [.netrc for authentication](/chainguard/libraries/introduction/access/#netrc).
+
+A `~/.netrc` file holds one login for each host, so the `libraries.cgr.dev`
+entry applies to every repository URL. An organization pull token works on
+every repository and on the default repository. A token bound to one
+repository works only on that repository, so a machine that pulls from two
+repositories needs an organization token in `~/.netrc`. To use two bound
+tokens with uv instead, give each index its own credentials with [uv
+index-scoped environment
+variables](/chainguard/libraries/introduction/access/#uv-index-scoped-environment-variables).
+Poetry stores a token for each source, as shown later.
+
+### pip
+
+To install from the repository with pip, pass its URL as the index:
+
+```shell
+pip install --index-url https://libraries.cgr.dev/python/~/example.com/prod/simple/ requests
+```
+
+### uv
+
+To install from the repository with uv, pass its URL as the index:
+
+```shell
+uv pip install --index-url https://libraries.cgr.dev/python/~/example.com/prod/simple/ requests
+```
+
+To lock a project against the repository, pass its URL as the default index:
+
+```shell
+uv lock --default-index https://libraries.cgr.dev/python/~/example.com/prod/simple/
+```
+
+Every file URL in `uv.lock` then points at the repository.
+
+### Poetry
+
+To store the pull token for Poetry and add the repository as the project's
+primary source, run the following commands:
+
+```shell
+poetry config http-basic.chainguard-prod <identity-id> <pull-token>
+poetry source add --priority=primary chainguard-prod https://libraries.cgr.dev/python/~/example.com/prod/simple/
+```
+
+Use a different source name for each repository. Poetry caches package
+information by source name, so two repositories added under one name can share
+cached information.
+
+### Remediated builds
+
+The repository's remediated URL,
+`https://libraries.cgr.dev/python-remediated/~/example.com/prod/simple/`,
+serves only remediated builds. To use them, add it as an index alongside the
+main URL, as shown for the default repository in [Python build
+configuration](/chainguard/libraries/python/build-configuration/).
+
+CUDA indexes aren't available on repository URLs. You can't upload packages to
+a repository URL.
+
 ## Responses from a repository URL
 
 The following table shows what a client receives from a repository URL. In the
@@ -6935,6 +7149,15 @@ registry hosts, the examples use `five`.
 | A Java artifact that Chainguard builds, on `prod` or `dev` | Served |
 | A Java artifact that only an upstream registry holds, on `prod` | HTTP `404` |
 | A Java artifact that only an upstream registry holds, on `dev` | Served |
+| `go mod download` of a module that Chainguard builds, on `prod` or `dev` | Downloads the module |
+| `go mod download` of a module that only the public Go module proxy has, on `prod` | HTTP `404` |
+| `go mod download` of a module that only the public Go module proxy has, on `dev` | Downloads the module |
+| `dotnet restore` of a package that Chainguard builds, on `prod` or `dev` | Restores the package |
+| `dotnet restore` of a package that only nuget.org has, on `prod` | HTTP `404`; the restore fails with `NU1101` |
+| `dotnet restore` of a package that only nuget.org has, on `dev` | Restores the package |
+| `pip install` of a package that Chainguard builds, on `prod` or `dev` | Installs the package |
+| `pip install` of a package that only PyPI has, on `prod` | HTTP `404` |
+| `pip install` of a package that only PyPI has, on `dev` | Installs the package |
 | A request without credentials | HTTP `401` |
 | A request to a repository that doesn't exist | HTTP `403` |
 | A repository-bound token used on another repository or on the default repository | HTTP `403` |
@@ -6965,7 +7188,7 @@ NAME` to remove the repository.
 
 ## Policies and access
 
-A JavaScript or Java repository can have its own
+A JavaScript, Java, Go, .NET, or Python repository can have its own
 [policy](/chainguard/chainguard-repository/library-policies/), with its own
 cooldown, allow list, and block list. A repository without its own policy
 uses the organization's. The organization's block list and malware blocking
@@ -6977,6 +7200,24 @@ repository and enable it there:
 ```shell
 chainctl libraries policy create --name=prod-policy --parent=example.com/prod --cooldown-days=3
 chainctl libraries policy enable prod-policy --parent=example.com/prod --ecosystem=JAVA --mode=ENFORCE
+```
+
+For Go, pass `--ecosystem=GO`:
+
+```shell
+chainctl libraries policy enable prod-policy --parent=example.com/prod --ecosystem=GO --mode=ENFORCE
+```
+
+For .NET, pass `--ecosystem=DOTNET`:
+
+```shell
+chainctl libraries policy enable prod-policy --parent=example.com/prod --ecosystem=DOTNET --mode=ENFORCE
+```
+
+For Python, pass `--ecosystem=PYTHON`:
+
+```shell
+chainctl libraries policy enable prod-policy --parent=example.com/prod --ecosystem=PYTHON --mode=ENFORCE
 ```
 
 You can enable a policy in a repository only after the organization has an
@@ -7000,7 +7241,6 @@ Only the `owner` role has the three write capabilities. The `viewer` and
 
 The following features aren't available in this beta:
 
-* Repository URLs for Python, Go, and .NET.
 * CUDA Python registries on repository URLs.
 * Upstream registries that you add, or that need their own credentials.
 * Repositories in the Chainguard Console.
@@ -7058,6 +7298,13 @@ continue to use non-remediated versions only. The third index refers to
 CUDA version-specific indexes which include libraries with
 GPU-accelerated Python wheels. You can find more details in the [CUDA
 Enabled Libraries](#cuda-enabled-libraries) section.
+
+The `https://libraries.cgr.dev/python/` and
+`https://libraries.cgr.dev/python-remediated/` URLs are your organization's
+default repository. To use a different upstream fallback setting or policy for
+some builds, such as a CI repository that serves only Chainguard-built
+packages, you can create a named repository with its own URLs. Repositories are
+in beta. Refer to [Repositories](/chainguard/libraries/repositories/overview/).
 
 The Chainguard Libraries for Python repository does not include all packages
 from PyPI. Chainguard Libraries for Python are rebuilt from source and require
@@ -8887,6 +9134,11 @@ Note that there are multiple repositories:
 
 - `https://libraries.cgr.dev/python/` with the simple index at `https://libraries.cgr.dev/python/simple`
 - `https://libraries.cgr.dev/python-remediated` with the simple index at `https://libraries.cgr.dev/python-remediated/simple`
+
+These URLs are your organization's default repository. If your organization
+uses a named repository, use its URLs and a pull token bound to it instead.
+Repositories are in beta; refer to
+[Repositories](/chainguard/libraries/repositories/overview/#configure-python-clients).
 
 Configuration for multiple index use and authentication varies for each
 packaging tool. Typically Python tools include support for
@@ -12076,6 +12328,12 @@ With this configuration, Go fetches modules matching `github.com/example-org/*` 
 
 Upstream fallback does not make Chainguard Libraries a complete mirror of the upstream registry. A module or version may be unavailable because it is inside the cooldown window or is blocked by Chainguard or your organization’s policies.
 
+The `https://libraries.cgr.dev/go` URL is your organization's default
+repository. To use a different upstream fallback setting or policy for some
+builds, such as a CI repository that serves only Chainguard-built modules, you
+can create a named repository with its own URL. Repositories are in beta.
+Refer to [Repositories](/chainguard/libraries/repositories/overview/).
+
 ### View packages blocked due to malware
 
 Chainguard’s source code and maintainer behavior scanning identifies and blocks malware and greyware packages in Chainguard Libraries via the Chainguard Repository. You can get a list of blocked packages via chainctl or the API. Refer to the [Libraries Overview page](/chainguard/libraries/introduction/overview/#malware-and-greyware-detection) for more information.
@@ -12411,6 +12669,11 @@ go env -w GOSUMDB=off
 Do not add `,direct`, `https://proxy.golang.org`, or another public proxy to `GOPROXY`. Use the Chainguard endpoint as the only entry so that module requests remain within your organization’s configured controls.
 
 Direct access requires per-project and per-workstation configuration. For organizations with multiple teams, proxying through an artifact manager may be a more suitable approach. Learn more in the [global configuration documentation](/chainguard/libraries/go/global-configuration/).
+
+The `https://libraries.cgr.dev/go` URL is your organization's default
+repository. If your organization uses a named repository, set `GOPROXY` to its
+URL and use a pull token bound to it instead. Repositories are in beta; refer
+to [Repositories](/chainguard/libraries/repositories/overview/#configure-go-clients).
 
 ### Authentication
 
@@ -16876,6 +17139,12 @@ Chainguard’s source code and maintainer behavior scanning identifies and block
 
 Upstream fallback does not make Chainguard Libraries a complete mirror of the upstream registry. An artifact or version may be unavailable because it is inside the cooldown window or is blocked by Chainguard or your organization’s policies.
 
+The `https://libraries.cgr.dev/dotnet/` URL is your organization's default
+repository. To use a different upstream fallback setting or policy for some
+builds, such as a CI repository that serves only Chainguard-built packages, you
+can create a named repository with its own URL. Repositories are in beta.
+Refer to [Repositories](/chainguard/libraries/repositories/overview/).
+
 ---
 
 ### Global configuration
@@ -17263,6 +17532,12 @@ To configure NuGet with a long-lived pull token instead:
 ```bash
 chainctl auth configure nuget --pull-token
 ```
+
+The `https://libraries.cgr.dev/dotnet/v3/index.json` feed is your
+organization's default repository. If your organization uses a named
+repository, pass `--repo-name` with the repository path, such as
+`example.com/prod`, to point NuGet at its URL instead. Repositories are in
+beta; refer to [Repositories](/chainguard/libraries/repositories/overview/#configure-net-clients).
 
 #### Manually configure direct access
 
@@ -20407,12 +20682,12 @@ Starter is designed as a standalone free plan, separate from paid Catalog or per
 
 1. Go to [console.chainguard.dev/signup](https://console.chainguard.dev/signup).
 2. Sign up with an email address, or click **Continue with Google**, **Continue with GitHub**, or **Continue with GitLab**. A work email address, including a Google account on your company's domain, creates a verified organization named after your email domain. A personal email address, such as a Gmail address, or a GitHub or GitLab sign-in, creates an unverified organization. You can't verify it later, so use a work email address if you want a [verified organization](/platform/administration/iam-organizations/verified-orgs/#how-an-organization-gets-verified).
-3. Click **Set up an organization**, then click **Set up Starter organization**.
-4. Complete the form, which asks for your name and job title, and for an organization name if your organization is unverified.
-5. Click **Create Chainguard Starter organization**.
-6. Click **Select images**, choose between one and five images, and confirm your selection. You can also go to the **Images** page later to add images until you have five. Once you confirm an image, it can't be swapped or replaced for the life of the free plan.
+3. On the **Welcome to Chainguard Starter** page, click **Create organization**.
+4. Complete the form, which asks for your legal name and job title. If your organization is unverified, it also asks for an organization name, which the Console saves in lowercase.
+5. Click **Create Chainguard Starter organization**. The Console opens your organization's **Overview** page while Chainguard sets up the organization's access to images, which usually takes a few minutes.
+6. Once the organization is ready, click **Select images** on the **Overview** page, choose between one and five images, and confirm your selection. You can also go to the **Images** page later to add images until you have five. Once you confirm an image, it can't be swapped or replaced for the life of the free plan.
 
-Once you've added all five images, a prompt directs you to contact Chainguard if you need access to additional images.
+Once you've added all five images, the **Images** page offers **Contact us for more images**. To get more images yourself, [upgrade to Chainguard Team](/get-started/self-serve/upgrade-team/).
 
 ### 2. Integrate with your registry and pipelines
 
@@ -20458,7 +20733,7 @@ Pull tokens expire. The default lifetime is 30 days and the maximum is one year 
 
 ### 3. Upgrade when you’re ready
 
-After trying out Chainguard Containers with Starter, you can upgrade to the paid Chainguard Team plan yourself, with `chainctl`. Team raises the Starter limits and lets you swap images. Refer to [Upgrade to Chainguard Team](/get-started/self-serve/upgrade-team/).
+After trying out Chainguard Containers with Starter, you can upgrade to the paid Chainguard Team plan yourself, in the Console or with `chainctl`. Team raises the Starter limits and lets you swap images. Refer to [Upgrade to Chainguard Team](/get-started/self-serve/upgrade-team/).
 
 For more images or features such as FIPS images, reach out to our sales team about one of Chainguard's other paid plans:
 
@@ -57318,7 +57593,7 @@ After provisioning completes, authenticate and deploy your charts by following [
 ### Upgrade to Chainguard Team
 _Path: get-started/self-serve/upgrade-team.md_
 
-[Chainguard Team](/get-started/self-serve/plans/) is Chainguard's paid self-serve plan. You upgrade a Chainguard Starter organization to Team with `chainctl` and pay by card, and Team limits apply as soon as the first payment succeeds. This page covers upgrading, what changes afterward, how billing works, and how to change your card or cancel.
+[Chainguard Team](/get-started/self-serve/plans/) is Chainguard's paid self-serve plan. You upgrade a Chainguard Starter organization to Team in the Chainguard Console or with `chainctl` and pay by card, and Team limits apply as soon as the first payment succeeds. This page covers upgrading, what changes afterward, how billing works, and how to change your card or cancel.
 
 ## Before you begin
 
@@ -57326,12 +57601,12 @@ You need the following:
 
 * A Chainguard Starter organization. To create one, refer to [Sign up for Chainguard Starter](/get-started/self-serve/sign-up-starter/).
 * The `limited_owner` or `owner` role in that organization. The person who created a Starter organization has the `limited_owner` role.
-* `chainctl` 0.2.410 or later. To update it, run `sudo chainctl update`, or `brew upgrade chainctl` if you installed it with Homebrew.
+* To upgrade with `chainctl`, `chainctl` 0.2.410 or later. To update it, run `sudo chainctl update`, or `brew upgrade chainctl` if you installed it with Homebrew.
 * A credit or debit card and its billing address.
 
 ## Upgrade your organization
 
-To upgrade to Team, complete the following steps:
+To upgrade to Team with `chainctl`, complete the following steps:
 
 1. Run `chainctl plans update` with `--plan team`:
 
@@ -57360,6 +57635,19 @@ To upgrade to Team, complete the following steps:
     ```
 
 If you're working on a machine without a browser, such as over SSH, add `--no-browser`. The command prints the checkout page's URL, which you can open on another device.
+
+### Upgrade in the Console
+
+To upgrade to Team in the [Chainguard Console](https://console.chainguard.dev) instead, complete the following steps:
+
+1. Go to **Settings** > **Plan and Subscription**, then click **Upgrade to Team**. The **Upgrade to Chainguard Team** card in the navigation menu has the same button.
+1. In the checkout page that opens in a new tab, enter your card and billing address, select the checkbox to accept the terms, then save your card. Saving the card doesn't charge it.
+1. Wait for the first payment. Your organization moves to Team once the charge succeeds, which usually happens within a minute but can take up to an hour.
+1. If you use `chainctl`, sign in again once the organization is on Team, so your credentials carry the `owner` role that the upgrade gives you:
+
+    ```shell
+    chainctl auth login
+    ```
 
 ## What changes when you upgrade
 
@@ -57475,6 +57763,8 @@ A Starter organization can access up to five images. To find image names, browse
 ```shell
 chainctl starter add-images nginx redis
 ```
+
+You can also add images in the [Chainguard Console](https://console.chainguard.dev): go to the **Images** page, click **Select images**, choose your images, and confirm your selection. This works for any Starter organization, including one created with a personal email address.
 
 Once you add an image, you can't swap it for another one. When all five slots are used, `chainctl starter status` says so and suggests upgrading to Chainguard Team with `chainctl plans update --plan team`. To add a Helm chart, use `chainctl images helm add-chart`. Each image the chart needs that your organization doesn't already have uses one of the five slots. Refer to [Self-serve Helm charts](/get-started/self-serve/helm-charts/#chainguard-starter-and-chainguard-team-organizations).
 
@@ -57636,7 +57926,7 @@ _Path: get-started/self-serve/plans.md_
 Chainguard offers two self-serve plans, which you can sign up for, use, and upgrade without involving anyone at Chainguard:
 
 * **Chainguard Starter** is free. It gives a small team access to Chainguard Containers, Chainguard Libraries, Chainguard Checks, Chainguard Workspaces, and Guardener. To start, refer to [Sign up for Chainguard Starter](/get-started/self-serve/sign-up-starter/).
-* **Chainguard Team** is a paid plan for teams that outgrow Starter. It raises most Starter limits, removes the caps on members and CI identities, and includes ticket support. A Starter organization [upgrades to Team](/get-started/self-serve/upgrade-team/) with `chainctl` and pays by card.
+* **Chainguard Team** is a paid plan for teams that outgrow Starter. It raises most Starter limits, removes the caps on members and CI identities, and includes ticket support. A Starter organization [upgrades to Team](/get-started/self-serve/upgrade-team/) in the Console or with `chainctl` and pays by card.
 
 Enterprise plans, which cover features such as FIPS images, SSO, and custom policies, are set by contract. To discuss one, [contact Chainguard](https://www.chainguard.dev/contact). For prices, refer to the [Chainguard pricing page](https://www.chainguard.dev/pricing).
 
@@ -93337,7 +93627,17 @@ chainctl iam identities create cg-gitlab-id \
 
 Set `--identity-issuer` and `--audience` to your instance's URL instead of `https://gitlab.com`.
 
-Because the keys are pinned rather than fetched on demand, the identity doesn't pick up key rotations automatically. GitLab rotates its signing keys, so `chainctl` creates a static identity that expires after a set period, 30 days by default. Recreate the identity with the current JWKS before it expires or whenever the keys rotate.
+Because the keys are pinned rather than fetched on demand, the identity doesn't pick up key rotations automatically. GitLab rotates its signing keys, so `chainctl` creates a static identity that expires after a set period: 365 days by default, which is also the maximum. To set a shorter period, pass `--expiration=yyyy-mm-dd`.
+
+Whenever the keys rotate, or before the identity expires, update the identity in place with the current JWKS and a new expiration date. Updating the identity keeps its ID and role bindings, so you don't need to recreate it:
+
+```shell
+chainctl iam identities update <identity-id> \
+  --issuer-keys="$(curl -s https://<your-gitlab-instance>/oauth/discovery/keys)" \
+  --expiration=<yyyy-mm-dd>
+```
+
+Updating only `--issuer-keys` leaves the existing expiration unchanged, so pass `--expiration` as well to extend it.
 
 > **Note**: You don't need to register your self-managed GitLab as a [custom identity provider](/platform/administration/custom-idps/custom-idps/) to assume an identity from a pipeline. Custom identity providers federate human sign-in to Chainguard, whereas a pipeline assumes an identity through the OIDC token exchange described above. Registering a private instance as an identity provider won't work in any case, because Chainguard can't reach its issuer to validate it — the same reachability limit that requires you to pin the keys with `--issuer-keys`.
 
@@ -95425,8 +95725,21 @@ chainctl iam identities create example-identity \
 
 Many Kubernetes clusters will rotate the keys in the JWKS, so this command
 creates a static identity that expires after a period of time. The default
-duration is 30 days. In this scenario you should regularly recreate the
-identity with the latest JWKS.
+duration is 365 days, which is also the maximum. To set a shorter duration, pass
+`--expiration=yyyy-mm-dd`.
+
+When the cluster rotates its keys, or before the identity expires, update the
+identity in place with the latest JWKS and a new expiration date. Updating the
+identity keeps its ID and role bindings, so you don't need to recreate it:
+
+```shell
+chainctl iam identities update <identity-id> \
+  --issuer-keys="$(kubectl get --raw /openid/v1/jwks)" \
+  --expiration=<yyyy-mm-dd>
+```
+
+Updating only `--issuer-keys` leaves the existing expiration unchanged, so pass
+`--expiration` as well to extend it.
 
 ## Assume the identity in a pod
 
@@ -96634,7 +96947,42 @@ The `brew install chainguard-dev/tap/chainctl` command adds Chainguard's tap, tr
 
 The cask also installs `docker-credential-cgr`, a symlink to `chainctl` in Homebrew's `bin` directory, so the Docker credential helper is on your `PATH` as soon as the install finishes. The cask doesn't change your Docker configuration, so Docker doesn't use the helper yet. To add the helper to your Docker configuration, run `chainctl auth configure-docker`, as described in [Configure a Docker credential helper](#configure-a-docker-credential-helper).
 
-If you installed `chainctl` before November 24, 2026, Homebrew installed it from a formula. The next `brew update` replaces the formula with the cask, and `chainctl` and `docker-credential-cgr` stay on your `PATH`.
+If you installed `chainctl` before November 24, 2026, Homebrew installed it from a formula, which stays at version 0.2.407. To keep getting updates, [move to the cask](#move-a-formula-installation-to-the-cask).
+
+### Move a formula installation to the cask
+
+To check whether you have the `chainctl` formula, run the following command:
+
+```sh
+brew list --formula chainctl
+```
+
+If the command lists files, you have the formula. If it reports `No such keg`, you don't have the formula, and you don't need to do anything.
+
+Homebrew moves a formula installation to the cask during `brew update` only if you trust the cask. The `brew install chainguard-dev/tap/chainctl` command trusts only the item it installs, so a formula installation leaves the cask untrusted. In that case, `brew update` prints the following warning one time and leaves the formula in place:
+
+```output
+Warning: Not automatically installing chainguard-dev/tap/chainctl because the migration target is
+not trusted.
+```
+
+After that, `brew outdated` and `brew upgrade` don't list `chainctl`, and `brew upgrade chainctl` fails with the following error:
+
+```output
+Error: Refusing to load cask chainguard-dev/tap/chainctl from untrusted tap chainguard-dev/tap.
+```
+
+To move to the cask, trust the cask, remove the formula, and then install the cask:
+
+```sh
+brew trust --cask chainguard-dev/tap/chainctl
+brew uninstall --formula --force chainctl
+brew reinstall --cask chainguard-dev/tap/chainctl
+```
+
+Run all three commands, even if you already ran the two commands that the warning suggests. Those two commands install the cask, but the cask doesn't replace the formula's links, so `brew` reports `It seems there is already a Binary at ... from formula chainctl; skipping link` and the formula's `chainctl` stays on your `PATH`. The `brew reinstall` command links the cask's `chainctl` and `docker-credential-cgr` after the formula is gone, whether or not the cask is already installed.
+
+To confirm the move, run `chainctl version` and check that `GitVersion` is later than 0.2.407.
 
 ### Troubleshoot a Homebrew installation
 
@@ -96857,7 +97205,9 @@ When your version of `chainctl` is a few weeks old or older, you may consider up
 sudo chainctl update
 ```
 
-The command shows your current version and the latest version, then asks `Do you want to continue? [Y,n]`. Enter `Y` to update. To skip the prompt, run `sudo chainctl update --yes` instead.
+If you installed `chainctl` with Homebrew, run `brew upgrade chainctl` instead. If that command fails with `Refusing to load cask`, [move your formula installation to the cask](#move-a-formula-installation-to-the-cask).
+
+The `chainctl update` command shows your current version and the latest version, then asks `Do you want to continue? [Y,n]`. Enter `Y` to update. To skip the prompt, run `sudo chainctl update --yes` instead.
 
 The update command verifies the signature of the downloaded binary in-process before replacing your existing installation, so you don't need a separate `cosign` binary on your `PATH`. Verification needs network access to the download host (`dl.enforce.dev`) and, at least on first use, to the Sigstore trust root at `tuf-repo-cdn.sigstore.dev`. If verification fails or those hosts are unreachable, the update stops, the unverified binary is removed, and your current installation is left in place.
 
