@@ -4,7 +4,7 @@ linktitle: "Repositories overview"
 description: "Create named repositories in Chainguard Libraries, each with its own URL and upstream fallback setting"
 type: "article"
 date: 2026-11-12T09:00:00+00:00
-lastmod: 2026-11-25T09:00:00+00:00
+lastmod: 2026-12-03T16:44:35+00:00
 draft: false
 tags: ["Chainguard Libraries", "Overview"]
 weight: 10
@@ -525,4 +525,7 @@ The following features aren't available in this beta:
 * Repository URLs for Python, Go, and .NET.
 * CUDA Python registries on repository URLs.
 * Upstream registries that you add, or that need their own credentials.
-* Repositories in the Chainguard Console.
+* Creating, viewing, or deleting repositories in the Chainguard Console. The
+  Console's **Repositories** page manages policies, overrides, and policy
+  decisions, not repositories.
+  <!-- TODO(console): confirm the Console's Repositories page doesn't list or manage named repositories, or set policies on them (--parent). -->

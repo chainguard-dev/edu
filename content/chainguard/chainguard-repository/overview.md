@@ -8,7 +8,7 @@ lead: "The Chainguard Repository is a single, policy-aware endpoint for all arti
 description: "Chainguard Repository overview"
 type: "article"
 date: 2026-03-16T08:48:23+00:00
-lastmod: 2026-11-12T09:00:00+00:00
+lastmod: 2026-12-03T16:44:35+00:00
 draft: false
 weight: 10
 ---
@@ -65,7 +65,7 @@ As with Libraries, you can also set policies for Chainguard Containers to define
 
 Available policies include:
 
-* **cooldown**: Block newly published container image versions for a defined period before they can be pulled, giving the security community time to detect threats. The cooldown is configurable (0 to 3650 days) with a default of 7 days. It is applied globally across all packages to prevent dependency resolution errors.
+* **cooldown**: Block newly published container image versions for a defined period before they can be pulled, giving the security community time to detect threats. The cooldown is configurable (1 to 365 days) with a default of 7 days. It is applied globally across all packages to prevent dependency resolution errors.
 * **no-eol**: Prevent end-of-life container images from being used.
 * **support-window**: Requires an image's primary package to have a minimum remaining support period, measured as the span between the package's release date and its EOL date. An image is allowed when that span is greater than or equal to the configured number of months, or when the package has no recorded EOL date.
 
@@ -77,7 +77,15 @@ Refer to [Container pull policies](/chainguard/chainguard-repository/container-p
 
 ## Management
 
-The Chainguard Console and `chainctl` can be used for configuring and managing policies across your organization. Learn more in [Using the Chainguard Console](/platform/console/images-directory/) and [Get started with chainctl](/get-started/getting-started-with-chainctl/).
+You can manage policies across your organization in the Chainguard Console or with `chainctl`. In the Console, the **Repositories** page has three tabs:
+
+* **Policies**: Create, enable, and disable policies, and change their settings.
+* **Overrides**: Create and delete overrides, which let one artifact through one policy.
+* **Activities**: Review the decisions your policies made, including what a policy in dry run or preview mode would have blocked.
+
+{{< beta feature="Managing policies in the Chainguard Console" >}}
+
+For steps in both tools, refer to [Container pull policies](/chainguard/chainguard-repository/container-policies/) and [Chainguard Libraries policies](/chainguard/chainguard-repository/library-policies/). To get started with `chainctl`, refer to [Get started with chainctl](/get-started/getting-started-with-chainctl/).
 
 Access the Console at [console.chainguard.dev](https://console.chainguard.dev).
 

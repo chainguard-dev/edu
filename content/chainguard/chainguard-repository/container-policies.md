@@ -5,9 +5,9 @@ aliases:
 title: "Chainguard container image pull policies"
 linktitle: "Container pull policies"
 type: "article"
-description: "Configure and enforce policies that control which Chainguard container and artifact versions your organization can pull, using chainctl"
+description: "Configure and enforce policies that control which Chainguard container and artifact versions your organization can pull, in the Chainguard Console or with chainctl"
 date: 2026-05-21T08:48:45+00:00
-lastmod: 2026-11-03T00:00:00+00:00
+lastmod: 2026-12-03T16:44:35+00:00
 draft: false
 tags: ["Overview"]
 images: []
@@ -16,6 +16,18 @@ weight: 20
 ---
 
 Policies enable you to filter and restrict Chainguard artifact updates. You do this by defining policies that control and restrict versions that will be pulled from Chainguard.
+
+## Manage policies in the Chainguard Console or with chainctl
+
+{{< beta feature="Managing policies in the Chainguard Console" >}}
+
+You can manage container image policies in the [Chainguard Console](https://console.chainguard.dev) or with `chainctl`. Each task on this page shows both methods, where the Console supports the task. In the Console, policies are on the **Repositories** page. To open it, click **Repositories** in the left sidebar. The page has three tabs:
+
+* **Policies**: View system and custom policies, turn them on or off, switch between dry run and enforce mode, and change parameters such as the cooldown period. Organizations on the Enterprise plan can also create, edit, and delete custom policies.
+* **Overrides**: View, create, and delete [overrides](#granting-an-exception-with-an-override).
+* **Activities**: Review the [decisions](#policy-decisions) your policies made, including the images a policy in dry run mode would have denied.
+
+The **Repositories** page covers library policies as well as container image policies. For library policies, refer to [Chainguard Libraries policies](/chainguard/chainguard-repository/library-policies/).
 
 ## Definitions
 
@@ -39,7 +51,7 @@ Every policy belongs to one of two types.
 
 **System policies** are authored and maintained by Chainguard and are available to every organization. You cannot create, edit, or delete one. You choose whether to activate it and, where the policy declares parameters, what values to give it. The `no-eol`, `cooldown`, and `support-window` policies documented on this page are all system policies.
 
-**Custom policies** are authored by you. A custom policy is a [Rego](https://www.openpolicyagent.org/docs/policy-language) expression paired with a single supported resource type and an optional parameter schema, submitted as a YAML manifest. Custom policies are visible only to the organization that owns them.
+**Custom policies** are authored by you. A custom policy is a [Rego](https://www.openpolicyagent.org/docs/policy-language) expression paired with a single supported resource type and an optional parameter schema, submitted as a YAML manifest. Custom policies are visible only to the organization that owns them. Only organizations on the Enterprise plan can create custom policies.
 
 Both types are the same kind of object. They are evaluated by the same engine, activated through the same bindings, produce the same decisions, and can be waived by the same overrides. The difference is who owns the definition, and therefore what you are allowed to do to it.
 
@@ -47,12 +59,12 @@ Reach for a system policy when it already expresses the guardrail you want. Writ
 
 Because policies compose this way, a custom policy cannot loosen a system policy. To let one specific image through, use an [override](#granting-an-exception-with-an-override) instead.
 
-Both types appear together in `chainctl policies list`, distinguished by a type column.
+Both types appear together on the Console's **Policies** tab and in `chainctl policies list`, distinguished by a type column. <!-- TODO(console): confirm how the Policies tab labels system and custom policies (the PRD says "Managed by Chainguard"). -->
 
 To author and manage your own policies, see:
 
 * [Writing custom policies](#writing-custom-policies) — the `allow` rule convention, the input fields a policy can read, and the Rego subset available to it.
-* [Managing custom policies with chainctl](#managing-custom-policies-with-chainctl) — the manifest format and the `validate`, `create`, `update`, and `delete` subcommands.
+* [Managing custom policies](#managing-custom-policies) — creating, updating, and deleting custom policies in the Console or with `chainctl`, including the manifest format and the `validate`, `create`, `update`, and `delete` subcommands.
 * [Custom policies FAQ](#custom-policies-faq) — debugging denials, write-time rejections, and testing a policy before you enforce it.
 
 ## Available policies
@@ -91,7 +103,22 @@ chainctl policies enable --policy=support-window --mode=DRY_RUN --param=months=1
 
 ## Usage
 
-Policies are managed using `chainctl`. System policies are shipped with the platform; to author your own, refer to [Managing custom policies with chainctl](#managing-custom-policies-with-chainctl).
+You can manage policies in the Console or with `chainctl`. System policies are shipped with the platform; to author your own, refer to [Managing custom policies](#managing-custom-policies).
+
+### View policies
+
+See which policies are available to your organization, inspect a policy's definition and parameters before you enable it, and see which policies are active.
+
+{{< tabs label="Method for viewing policies" >}}
+
+{{< tab title="Chainguard Console" >}}
+
+1. On the **Repositories** page, open the **Policies** tab. The tab lists the system and custom policies available to your organization, and the mode of each active policy. To show only container image policies, filter the list by resource type. <!-- TODO(console): confirm the filter label (EXP-691) and the resource type name for container images. -->
+1. To see a policy's details, click its row. The details show the policy's mode, its parameters, its resource type, the organization or folder it applies to, and when it was last updated. <!-- TODO(console): confirm field list (EXP-636). -->
+
+{{< /tab >}}
+
+{{< tab title="chainctl" >}}
 
 See which policies are available to your organization:
 
@@ -111,7 +138,31 @@ See which policies are currently active:
 chainctl policies binding list
 ```
 
-Activate a policy in `DRY_RUN` mode. This example activates the "no end-of-life" artifacts policy. Chainguard recommends that you roll out policies using `DRY_RUN` mode first and track for a time to be certain it has the impact you intend before moving to `ENFORCE`.
+{{< /tab >}}
+
+{{< /tabs >}}
+
+### Enable a policy
+
+Chainguard recommends that you roll out policies using `DRY_RUN` mode first and track for a time to be certain it has the impact you intend before moving to `ENFORCE`. The following examples enable the "no end-of-life" artifacts policy.
+
+{{< tabs label="Method for enabling a policy" >}}
+
+{{< tab title="Chainguard Console" >}}
+
+1. On the **Repositories** page, open the **Policies** tab.
+1. Click the policy's row to open its details.
+1. Turn on the policy and set its mode to **Dry run**. <!-- TODO(console): confirm the control and the mode label. The PRD calls this mode "Preview". -->
+1. If the policy accepts parameters, such as `days` for the `cooldown` policy, set their values. <!-- TODO(console): confirm how parameters are edited. -->
+1. Save your changes. <!-- TODO(console): confirm whether a Save step exists. -->
+
+To promote the policy to enforcement, follow the same steps and set its mode to **Enforce**.
+
+{{< /tab >}}
+
+{{< tab title="chainctl" >}}
+
+Activate a policy in `DRY_RUN` mode:
 
 ```shell
 chainctl policies enable --policy=no-eol --mode=DRY_RUN
@@ -129,11 +180,33 @@ Promote a policy to `ENFORCE`:
 chainctl policies enable --policy=no-eol --mode=ENFORCE
 ```
 
-Disable a policy:
+{{< /tab >}}
+
+{{< /tabs >}}
+
+### Disable a policy
+
+Disabling a policy removes its binding, so the policy no longer applies to pulls. The policy itself stays available, and you can enable it again later.
+
+{{< tabs label="Method for disabling a policy" >}}
+
+{{< tab title="Chainguard Console" >}}
+
+1. On the **Repositories** page, open the **Policies** tab.
+1. Click the policy's row to open its details.
+1. Turn off the policy. <!-- TODO(console): confirm the control label and whether a confirmation follows. -->
+
+{{< /tab >}}
+
+{{< tab title="chainctl" >}}
 
 ```shell
 chainctl policies disable --policy=no-eol
 ```
+
+{{< /tab >}}
+
+{{< /tabs >}}
 
 ## Checking whether an image is allowed
 
@@ -174,6 +247,22 @@ Decisions are recorded for all evaluations, regardless of mode or outcome. Toget
 
 This is distinct from `chainctl policies check`, which evaluates one image against your active policies on demand. Decisions are the historical record of evaluations that already happened during real pulls.
 
+Review the decisions recorded for your organization.
+
+{{< tabs label="Method for reviewing decisions" >}}
+
+{{< tab title="Chainguard Console" >}}
+
+On the **Repositories** page, open the **Activities** tab. The tab lists your organization's decisions, newest first. Each decision shows the artifact, the policy, the outcome, the reason, and when the decision was made. <!-- TODO(console): confirm the column names and outcome labels (the PRD lists "Blocked", "Would block", and "Allowed by exception"). -->
+
+To narrow the list, filter it by policy, outcome, mode, or time period. <!-- TODO(console): confirm the available filters. -->
+
+To let a denied image through, you can create an override from its row. Refer to [Granting an exception with an override](#granting-an-exception-with-an-override).
+
+{{< /tab >}}
+
+{{< tab title="chainctl" >}}
+
 List the decisions recorded for your organization:
 
 ```shell
@@ -189,6 +278,12 @@ chainctl policies decision list
 ```
 
 The ARTIFACT ID column shows a short form of the image digest, use `-o json` to see the full value or `chainctl policies decision list --show-artifact-ids` to list all artifact ids (see [List the unique artifacts in the current result set](#list-the-unique-artifacts-in-the-current-result-set)). The REASON column shows the first line of the policy's own denial reason, with `+ N more` appended when a decision has additional lines.
+
+To filter decisions and inspect them in more detail with `chainctl`, refer to the following sections.
+
+{{< /tab >}}
+
+{{< /tabs >}}
 
 ### Filter decisions
 
@@ -257,6 +352,20 @@ JSON output is not affected by `--show-decision-details` or `--show-artifact-ids
 
 `DRY_RUN` decisions let you measure a policy's impact before it can block anything. Because a `DRY_RUN` binding records outcomes without blocking pulls, you can enable a policy, watch what it would have denied against your real traffic, and only promote it to `ENFORCE` once the results match your expectations.
 
+{{< tabs label="Method for staging a policy with dry run" >}}
+
+{{< tab title="Chainguard Console" >}}
+
+1. On the **Policies** tab, enable the policy in **Dry run** mode, as described in [Enable a policy](#enable-a-policy).
+1. Let your normal pull traffic flow for a representative period.
+1. On the **Activities** tab, filter the list by the policy and by dry run mode to see the images the policy would have denied. <!-- TODO(console): confirm filter labels. -->
+1. Inspect the denied images to confirm the policy is catching what you intend and nothing critical to your workloads. If the results look wrong, adjust the policy's parameters or disable it.
+1. If the results look right, return to the **Policies** tab and set the policy's mode to **Enforce**.
+
+{{< /tab >}}
+
+{{< tab title="chainctl" >}}
+
 First, enable the policy in `DRY_RUN` mode:
 
 ```shell
@@ -275,7 +384,13 @@ Each `DENIED` row is a pull that would have been blocked under `ENFORCE`. Inspec
 chainctl policies enable --policy=no-eol --mode=ENFORCE
 ```
 
-After promoting, keep reviewing decisions to confirm enforcement behaves as expected. The same command now returns `ENFORCE`-mode rows for the pulls the policy is actively blocking.
+The same `decision list` command now returns `ENFORCE`-mode rows for the pulls the policy is actively blocking.
+
+{{< /tab >}}
+
+{{< /tabs >}}
+
+After promoting, keep reviewing decisions to confirm enforcement behaves as expected.
 
 ## Granting an exception with an override
 
@@ -283,7 +398,26 @@ Once a policy is enforcing, it blocks every image that violates it. Sometimes yo
 
 An override is deliberate and attributable. It applies to exactly one policy and one image digest, requires a reason, and records who created it and when. The engine applies it after evaluation, so the recorded decision still reflects the policy's verdict while the override is what ultimately allows the pull.
 
-Creating an override requires the `policies.override.create` capability, which is typically held by organization owners.
+Creating an override requires the `policies.override.create` capability, which is typically held by organization owners. Organizations on the Starter plan can't create overrides.
+
+### Create an override
+
+An override targets a manifest digest rather than a tag, so the waiver applies to one exact artifact. When an image is rebuilt, the new build has a new digest, which the override doesn't cover. A given policy and image can carry at most one override; to change an existing one, delete it and create it again.
+
+{{< tabs label="Method for creating an override" >}}
+
+{{< tab title="Chainguard Console" >}}
+
+1. On the **Repositories** page, open the **Overrides** tab.
+1. Click **Create override**.
+1. Select the policy to waive, enter the image digest, and enter a reason. <!-- TODO(console): confirm the form's field labels. -->
+1. Click **Create**. <!-- TODO(console): confirm the submit button label. -->
+
+You can also create an override for a denied image from its row on the **Activities** tab. <!-- TODO(console): confirm the action label (EXP-786). -->
+
+{{< /tab >}}
+
+{{< tab title="chainctl" >}}
 
 Waive a policy for a specific image, identified by digest, with a reason:
 
@@ -294,9 +428,29 @@ chainctl policies override create \
   --reason="approved exception, ticket OPS-42"
 ```
 
-The `--artifact_id` value must be a manifest digest rather than a tag, so the waiver targets one exact artifact. A given policy and image can carry at most one override; to change an existing one, delete it and create it again. For `chainctl` versions 0.2.337 and earlier, use the `--digest` tag instead of `--artifact_id`.
+For `chainctl` versions 0.2.337 and earlier, use the `--digest` tag instead of `--artifact_id`.
 
-Review the active overrides for an organization to see what has been waived, by whom, and why:
+{{< /tab >}}
+
+{{< /tabs >}}
+
+### List and delete overrides
+
+Review the active overrides for an organization to see what has been waived, by whom, and why. When the exception is no longer needed, delete the override to restore the policy's result for that image.
+
+{{< tabs label="Method for listing and deleting overrides" >}}
+
+{{< tab title="Chainguard Console" >}}
+
+On the **Repositories** page, open the **Overrides** tab. Each row shows the override's ID, the resource, the artifact, the policy it waives, the reason, who created it, and when. The newest overrides appear first. To change the order, sort by the **Created** column.
+
+To delete an override, use the action in its row. <!-- TODO(console): confirm the action label (EXP-786) and whether a confirmation step follows. -->
+
+{{< /tab >}}
+
+{{< tab title="chainctl" >}}
+
+List the overrides:
 
 ```shell
 chainctl policies override list
@@ -308,11 +462,15 @@ chainctl policies override list
  [[OVERRIDE_ID]]  | no-eol | image sha256:abc12… | approved exception, OPS-42 | alice@example.com | 2026-06-28 14:30:00 UTC
 ```
 
-When the exception is no longer needed, delete the override to restore the policy's result for that image. Use `chainctl policies override list` to find the ID, and replace `[[OVERRIDE_ID]]` with it:
+To delete an override, find its ID in the list, and replace `[[OVERRIDE_ID]]` with it:
 
 ```shell
 chainctl policies override delete [[OVERRIDE_ID]]
 ```
+
+{{< /tab >}}
+
+{{< /tabs >}}
 
 Once deleted, the image is again subject to whatever the policy decides.
 
@@ -471,13 +629,13 @@ Everything else in the OPA standard library is available, including the namespac
 * Versions: `semver.*`, useful for comparing `input.main_package_version.version` against a floor
 * Hashing: the non-parsing parts of `crypto.*`, and `units.*`
 
-## Managing custom policies with chainctl
+## Managing custom policies
 
-Custom policies are managed with the `chainctl policies custom` command group, which provides four subcommands: `validate`, `create`, `update`, and `delete`.
+Only organizations on the Enterprise plan can create custom policies. You can create, update, and delete custom policies in the Console or with `chainctl`. With `chainctl`, custom policies are managed with the `chainctl policies custom` command group, which provides four subcommands: `validate`, `create`, `update`, and `delete`.
 
 ### The policy manifest
 
-A custom policy is defined by a YAML manifest. Because the manifest is a single file, it can be checked into git, reviewed on a pull request, and validated in CI alongside the rest of your infrastructure.
+With `chainctl`, a custom policy is defined by a YAML manifest. Because the manifest is a single file, it can be checked into git, reviewed on a pull request, and validated in CI alongside the rest of your infrastructure.
 
 ```yaml
 name: lts-only
@@ -568,6 +726,21 @@ line 12:5: rego_type_error: undefined ref: input.parameters.day
 
 ### Creating a policy
 
+Create a custom policy in your organization. A new policy has no effect until you [enable it](#enable-a-policy).
+
+{{< tabs label="Method for creating a custom policy" >}}
+
+{{< tab title="Chainguard Console" >}}
+
+1. On the **Repositories** page, open the **Policies** tab.
+1. Start a new custom policy. <!-- TODO(console): confirm the button label (EXP-635). -->
+1. Enter the policy's name, description, and resource type, its Rego expression, and any parameters it declares. <!-- TODO(console): confirm the form's field labels, and whether the form accepts a parameter schema. -->
+1. Save the policy. <!-- TODO(console): confirm the submit button label. -->
+
+{{< /tab >}}
+
+{{< tab title="chainctl" >}}
+
 `chainctl policies custom create` creates a policy in your organization. It supports two modes.
 
 **From a manifest.** This is the primary path, and the only one that supports parameters:
@@ -588,6 +761,10 @@ chainctl policies custom create \
 
 If a policy declares parameters, it must be created from a manifest — there is no flag equivalent for a parameter schema. In `--file` mode the manifest is authoritative.
 
+{{< /tab >}}
+
+{{< /tabs >}}
+
 Creation validates the policy before storing it. A rejected policy reports one diagnostic per problem, covering both the name and the expression at once.
 
 #### Policy names
@@ -601,7 +778,24 @@ Names are validated on create and update. A name must:
 
 ### Updating a policy
 
-`chainctl policies custom update` modifies an existing policy, identified by `--policy` with either its name or its UIDP. Only custom policies can be updated; system policies are managed by Chainguard and are rejected with an error. It supports two modes.
+Only custom policies can be updated; system policies are managed by Chainguard.
+
+{{< tabs label="Method for updating a custom policy" >}}
+
+{{< tab title="Chainguard Console" >}}
+
+1. On the **Repositories** page, open the **Policies** tab.
+1. Click the policy's row to open its details.
+1. Edit the policy. <!-- TODO(console): confirm the edit control and which fields can be changed (EXP-634). -->
+1. Save your changes.
+
+If you change the policy's parameters, the Console warns you that the change can affect existing bindings. Refer to [Parameter changes and existing bindings](#parameter-changes-and-existing-bindings).
+
+{{< /tab >}}
+
+{{< tab title="chainctl" >}}
+
+`chainctl policies custom update` modifies an existing policy, identified by `--policy` with either its name or its UIDP. An attempt to update a system policy is rejected with an error. It supports two modes.
 
 **Full replacement from a manifest.** The manifest supplants the entire definition — the resulting policy is exactly what the manifest declares, and any field the manifest omits is cleared:
 
@@ -624,6 +818,10 @@ chainctl policies custom update --policy lts-only --expression new-lts-only.rego
 
 Flag mode is restricted to policies that do **not** declare parameter schemas. For a parameterized policy, use `--file`.
 
+{{< /tab >}}
+
+{{< /tabs >}}
+
 #### Constraints on update
 
 The supported resource type is immutable. A `--file` update whose manifest declares a resource type different from the current policy's is rejected.
@@ -638,7 +836,7 @@ chainctl policies custom update --policy minimum-version --resource-type Python 
 
 Because a `--file` update is a full replacement, a policy can gain, lose, or change parameters between versions. Existing bindings are **not** re-validated against the new schema — a binding created against the old parameter shape stays as it was.
 
-When an update changes the parameter schema, `chainctl` warns you:
+The Console shows a warning when you edit a policy's parameters. When an update changes the parameter schema, `chainctl` warns you:
 
 ```output
 Note: parameter_schemas changed. Existing bindings were not re-validated against the new schema; run `chainctl policies binding list` to check for stale bindings.
@@ -646,17 +844,31 @@ Note: parameter_schemas changed. Existing bindings were not re-validated against
 
 ### Deleting a policy
 
+Only custom policies can be deleted; system policies are managed by Chainguard.
+
+Deletion is permanent — a deleted policy cannot be recovered.
+
+Deletion also cascades. Every binding that referenced the policy is removed, and every override waiving it is removed as well.
+
+{{< tabs label="Method for deleting a custom policy" >}}
+
+{{< tab title="Chainguard Console" >}}
+
+On the **Repositories** page, open the **Policies** tab. Delete the policy from its row, or from its details in edit mode. <!-- TODO(console): confirm the delete control (EXP-794), and whether the confirmation reports the bindings and overrides that will be removed. -->
+
+{{< /tab >}}
+
+{{< tab title="chainctl" >}}
+
 `chainctl policies custom delete` permanently removes a custom policy:
 
 ```shell
 chainctl policies custom delete --policy lts-only
 ```
 
-Only custom policies can be deleted; system policies are managed by Chainguard and are rejected with an error.
+An attempt to delete a system policy is rejected with an error.
 
-Deletion is permanent — a deleted policy cannot be recovered.
-
-Deletion also cascades. Every binding that referenced the policy is removed, and every override waiving it is removed as well. Before deleting, `chainctl` reports how many of each will go and asks you to confirm:
+Before deleting, `chainctl` reports how many bindings and overrides will go and asks you to confirm:
 
 ```output
 Will delete custom policy "lts-only" (720a...c81).
@@ -675,9 +887,13 @@ As with `update`, pass `--resource-type` when a name is shared across resource t
 chainctl policies custom delete --policy minimum-version --resource-type Python
 ```
 
-### A full custom policy lifecycle
+{{< /tab >}}
 
-The following walks a policy from authoring to enforcement and back out again.
+{{< /tabs >}}
+
+### A full custom policy lifecycle with chainctl
+
+The following walks a policy from authoring to enforcement and back out again with `chainctl`.
 
 Write the manifest and validate it locally:
 
