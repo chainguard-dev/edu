@@ -4,7 +4,7 @@ linktitle: "Python overview"
 description: "Learn about Chainguard Libraries for Python, providing enhanced security for PyPI packages through automated vulnerability patching and supply chain protection"
 type: "article"
 date: 2025-04-09T04:00:00+00:00
-lastmod: 2026-11-11T17:15:41+00:00
+lastmod: 2026-12-02T09:00:00+00:00
 draft: false
 tags: ["Chainguard Libraries", "Python", "Overview"]
 menu:
@@ -62,6 +62,13 @@ continue to use non-remediated versions only. The third index refers to
 CUDA version-specific indexes which include libraries with
 GPU-accelerated Python wheels. You can find more details in the [CUDA
 Enabled Libraries](#cuda-enabled-libraries) section.
+
+The `https://libraries.cgr.dev/python/` and
+`https://libraries.cgr.dev/python-remediated/` URLs are your organization's
+default repository. To use a different upstream fallback setting or policy for
+some builds, such as a CI repository that serves only Chainguard-built
+packages, you can create a named repository with its own URLs. Repositories are
+in beta. Refer to [Repositories](/chainguard/libraries/repositories/overview/).
 
 The Chainguard Libraries for Python repository does not include all packages
 from PyPI. Chainguard Libraries for Python are rebuilt from source and require
