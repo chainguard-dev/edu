@@ -4,7 +4,7 @@ linktitle: "Global configuration"
 description: "Configuring Chainguard Libraries for .NET in your organization"
 type: "article"
 date: 2026-09-23T00:00:00+00:00
-lastmod: 2026-10-16T14:27:19+00:00
+lastmod: 2026-12-03T00:00:00+00:00
 draft: false
 tags: ["Chainguard Libraries", ".NET"]
 images: []
@@ -52,6 +52,9 @@ Use the following steps to add Chainguard Libraries for .NET as an Artifactory r
     - **URL**: `https://libraries.cgr.dev/dotnet/v3/index.json`
     - **Username**: the username returned by `chainctl`
     - **Password**: the password returned by `chainctl`
+1. In the **NuGet Settings** section of the **Basic** tab, configure the following:
+    - **NuGet v3 Feed URL**: `https://libraries.cgr.dev/dotnet/v3/index.json`. This field defaults to `https://api.nuget.org/v3/index.json`. NuGet v3 clients, including `dotnet restore`, resolve packages through this URL, so if you leave the default, Artifactory serves packages from nuget.org even though the **URL** field points to Chainguard.
+    - **NuGet Download Context Path** and **NuGet Feed Context Path**: leave the defaults. Artifactory uses these paths only for the NuGet v2 API, which Chainguard Libraries does not serve.
 1. Open the **Advanced configuration** tab and configure the following:
     - In the **Network** section, confirm that **Lenient Host Authentication** is unchecked. This prevents Artifactory from forwarding credentials across a redirect.
     - Optionally select **Enable Cookie Management**. JFrog recommends this for remote repositories that use redirects.
@@ -79,10 +82,10 @@ For the recommended configuration, `dotnet-chainguard` should be the only extern
 
 Validate the Artifactory remote before configuring developer workstations or CI/CD systems. The Artifactory **Test** button is not a reliable indicator of a working Chainguard configuration; a remote can pass the test but still be misconfigured for package retrieval.
 
-- Confirm that the remote repository URL is `https://libraries.cgr.dev/dotnet/v3/index.json`.
+- Confirm that both the remote repository **URL** and the **NuGet v3 Feed URL** are `https://libraries.cgr.dev/dotnet/v3/index.json`.
 - Confirm that the remote uses the current .NET pull-token username and password. Confirm that the token is not expired and was copied correctly.
 - Confirm that the [Advanced configuration settings](#initial-configuration) are applied.
-- Clear any previously cached test content from `dotnet-chainguard` if the repository was configured with different settings.
+- Clear any previously cached test content from `dotnet-chainguard` if the repository was configured with different settings. If the remote previously used `https://api.nuget.org/v3/index.json` as its **NuGet v3 Feed URL**, it can continue to resolve packages from nuget.org after you change the setting and clear the cache. In that case, create a new remote repository with a different repository key.
 - Create or use a test .NET project that references a package available from Chainguard Libraries.
 - Configure the test project to use the Artifactory virtual repository, then clear the NuGet HTTP cache:
 
@@ -98,6 +101,12 @@ Validate the Artifactory remote before configuring developer workstations or CI/
 
 - Inspect `obj/project.assets.json`. The `sources` entry must contain the Artifactory `dotnet-all` URL, and must not contain `nuget.org`.
 - In Artifactory, confirm that the package is present in the `dotnet-chainguard` remote cache and that the request is available through the `dotnet-all` virtual repository.
+- Confirm that Artifactory downloaded the package from Chainguard. Query the Artifactory storage API for the cached `.nupkg` file and check the `remoteUrl` field. The URL must start with `https://libraries.cgr.dev/dotnet/`:
+
+ ```bash
+ curl -u [[USER]]:[[TOKEN]] \
+   https://[[ARTIFACTORY_HOST]]/artifactory/api/storage/dotnet-chainguard-cache/newtonsoft.json.13.0.4.nupkg
+ ```
 
 ### Configure build tools
 
