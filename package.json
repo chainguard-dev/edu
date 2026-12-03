@@ -33,16 +33,12 @@
     "env": "env",
     "precheck": "npm version",
     "check": "hugo version",
-    "postinstall": "node scripts/link-dart-sass.js"
+    "postinstall": "node scripts/link-dart-sass.js && HUGO_NO_EXTENDED=1 hugo version"
   },
   "overrides": {
     "adm-zip": "^0.6.1",
-    "@ai-sdk/provider-utils": ">=4.0.33 <4.0.41",
-    "smol-toml": "1.9.0",
     "katex": "~0.18.2",
-    "undici": "~7.30.1",
-    "markdown-it": "^15.0.3",
-    "re2js": "~2.8.7"
+    "tar": "8.0.2"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
@@ -70,7 +66,7 @@
     "bootstrap-icons": "^1.13.2"
   },
   "allowScripts": {
-    "hugo-extended": true,
+    "hugo-extended": false,
     "vue-demi": true
   }
 }

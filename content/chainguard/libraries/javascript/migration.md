@@ -719,11 +719,11 @@ chainctl libraries verify ./node_modules
 
 {{% blurb/libraries-verify-permissions ecosystem="javascript" %}}
 
-A successful result shows what percentage of your project's dependencies were built by Chainguard. For example:
+A successful result shows how many of your project's dependencies Chainguard built. For example:
 
 ```
 Artifact: ./node_modules
-Verification Coverage: 100.00%
+Packages built by Chainguard: 18 of 18
 ```
 
 For full details on verification options and output, refer to [Verification: Analyze
