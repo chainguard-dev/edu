@@ -6,7 +6,7 @@ aliases:
 description: "Configure and enforce policies that control which Chainguard Libraries package versions your organization can pull, in the Chainguard Console or with chainctl"
 type: "article"
 date: 2026-07-31T00:00:00+00:00
-lastmod: 2026-12-04T16:37:21+00:00
+lastmod: 2026-12-04T19:16:45+00:00
 draft: false
 tags: ["Chainguard Libraries"]
 menu:
@@ -18,8 +18,17 @@ toc: true
 
 Chainguard Libraries policies enable you to filter and restrict package versions pulled through Chainguard Repository.
 
-Policies can delay newly published upstream packages, block specific packages or versions, and allow deliberate exceptions to an otherwise denied package. Policies apply to an ecosystem and are evaluated when packages are pulled. Users with the Owner role can create, enable, disable, and list library policies. Enabling, changing, and disabling a policy each act on the policy's binding. To enable a policy, you need the Owner role or the `policies.binding.create` capability. To change a binding, such as to switch a policy from preview to enforce mode, you need `policies.binding.update`, and to disable a policy, `policies.binding.delete`. The Owner role includes all three. Policies only take effect for an ecosystem when [upstream fallback](/chainguard/libraries/introduction/overview/#upstream-fallback-and-controls) is enabled for it. They then apply to all packages pulled through Chainguard Repository, Chainguard-built and upstream alike.
-<!-- TODO(console): confirm the capabilities for creating, deleting, and viewing policies. -->
+Policies can delay newly published upstream packages, block specific packages or versions, and allow deliberate exceptions to an otherwise denied package. Policies apply to an ecosystem and are evaluated when packages are pulled. Users with the Owner role can create, enable, disable, and list library policies. Policies only take effect for an ecosystem when [upstream fallback](/chainguard/libraries/introduction/overview/#upstream-fallback-and-controls) is enabled for it. They then apply to all packages pulled through Chainguard Repository, Chainguard-built and upstream alike.
+
+Enabling a policy, changing its mode, and disabling it each act on the policy's *binding*. The Owner role includes every capability you need. Otherwise, each task needs these capabilities:
+
+* View policies: `policies.policy.list`
+* Create a policy: `policies.policy.create`
+* Delete a policy: `policies.policy.delete`
+* View bindings: `policies.binding.list`
+* Enable a policy: `policies.binding.create`
+* Change a policy's mode, such as from preview to enforce: `policies.binding.update` and `policies.binding.delete`. Changing the mode updates the binding; it doesn't delete the policy.
+* Disable a policy: `policies.binding.delete`
 
 A policy enabled for your organization applies to its default repository and
 to every named repository that has no policy of its own. A JavaScript or Java
@@ -88,7 +97,7 @@ Append `@[[VERSION]]` to target one version. For example:
 
 ### Create a policy
 
-When you create a policy, you give it a name and set its rules. With `chainctl`, you set a cooldown period, block rules, and allow rules with flags. In the Console, you write the rules as a policy expression. You use the name to enable the policy, to describe it, and to [create overrides](#create-an-override) for it. A new policy has no effect until you [enable it](#enable-a-policy).
+When you create a policy, you give it a name and set its rules. With `chainctl`, you set a cooldown period, block rules, and allow rules with flags. In the Console, you write the rules as a policy expression. You use the name to enable the policy, to describe it, and to [create overrides](#create-an-override) for it. Creating a policy doesn't enable it. A new policy has no effect until you edit it to add a binding, as described in [Enable a policy](#enable-a-policy).
 
 {{< tabs label="Method for creating a policy" >}}
 
@@ -213,8 +222,6 @@ If you omit `--mode`, the command deletes both the enforce and preview bindings 
 
 {{< /tabs >}}
 
-<!-- TODO(console): a policy can have both an ENFORCE and a PREVIEW binding for one ecosystem (chainctl disable deletes both when --mode is omitted). Confirm what selecting Off in the Console deletes, and how the Mode drop-down shows a policy with both bindings. -->
-
 ### Describe a policy
 
 To see a policy in detail, open its details in the Console or describe it with `chainctl`.
@@ -226,7 +233,7 @@ To see a policy in detail, open its details in the Console or describe it with `
 1. On the **Repositories** page, open the **Policies** tab.
 1. Click the policy's row.
 
-The details show the policy's mode, its parameters, its resource type, the organization or folder it applies to, and when it was last updated. <!-- TODO(console): confirm field list (EXP-636). Does the drawer also show the block and allow lists? -->
+The details show the policy's mode, its parameters, its resource type, the organization or folder it applies to, and when it was last updated.
 
 {{< /tab >}}
 

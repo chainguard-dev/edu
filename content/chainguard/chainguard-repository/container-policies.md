@@ -7,7 +7,7 @@ linktitle: "Container pull policies"
 type: "article"
 description: "Configure and enforce policies that control which Chainguard container and artifact versions your organization can pull, in the Chainguard Console or with chainctl"
 date: 2026-05-21T08:48:45+00:00
-lastmod: 2026-12-04T16:37:21+00:00
+lastmod: 2026-12-04T19:16:45+00:00
 draft: false
 tags: ["Overview"]
 images: []
@@ -114,7 +114,7 @@ See which policies are available to your organization, inspect a policy's defini
 {{< tab title="Chainguard Console" >}}
 
 1. On the **Repositories** page, open the **Policies** tab. The tab lists the system and custom policies available to your organization, and the mode of each active policy. To show only container image policies, filter the list by resource type and select **Container images**.
-1. To see a policy's details, click its row. The details show the policy's mode, its parameters, its resource type, the organization or folder it applies to, and when it was last updated. <!-- TODO(console): confirm field list (EXP-636). -->
+1. To see a policy's details, click its row. The details show the policy's mode, its parameters, its resource type, the organization or folder it applies to, and when it was last updated.
 
 You can't change or delete a system policy, but you can change its binding: whether it's enabled, its mode, and its parameters. Use the three-dot menu in its row, as described in [Enable a policy](#enable-a-policy). To change or delete a custom policy, use the same menu, as described in [Updating a policy](#updating-a-policy) and [Deleting a policy](#deleting-a-policy).
 
@@ -148,7 +148,13 @@ chainctl policies binding list
 
 Chainguard recommends that you roll out policies using `DRY_RUN` mode first and track for a time to be certain it has the impact you intend before moving to `ENFORCE`. The following examples enable the "no end-of-life" artifacts policy.
 
-A policy's binding sets whether the policy is enabled, its mode, and its parameters. You can change the binding of both system and custom policies. To enable a policy, you need the Owner role or the `policies.binding.create` capability. To change a binding, such as to switch a policy from dry run to enforce, you need the Owner role or the `policies.binding.update` capability. To disable a policy, you need the Owner role or the `policies.binding.delete` capability, as described in [Disable a policy](#disable-a-policy).
+A policy's binding sets whether the policy is enabled, its mode, and its parameters. You can change the binding of both system and custom policies. The Owner role includes every capability you need. Otherwise, each task needs these capabilities:
+
+* View policies: `policies.policy.list`
+* View bindings: `policies.binding.list`
+* Enable a policy: `policies.binding.create`
+* Change a policy's mode, such as from dry run to enforce: `policies.binding.update` and `policies.binding.delete`. Changing the mode updates the binding; it doesn't delete the policy.
+* Disable a policy: `policies.binding.delete`
 
 {{< tabs label="Method for enabling a policy" >}}
 
@@ -738,7 +744,7 @@ line 12:5: rego_type_error: undefined ref: input.parameters.day
 
 ### Creating a policy
 
-Create a custom policy in your organization. A new policy has no effect until you [enable it](#enable-a-policy).
+Create a custom policy in your organization. Creating a policy doesn't enable it. A new policy has no effect until you edit it to add a binding, as described in [Enable a policy](#enable-a-policy).
 
 {{< tabs label="Method for creating a custom policy" >}}
 
