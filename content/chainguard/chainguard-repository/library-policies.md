@@ -6,7 +6,7 @@ aliases:
 description: "Configure and enforce policies that control which Chainguard Libraries package versions your organization can pull, in the Chainguard Console or with chainctl"
 type: "article"
 date: 2026-07-31T00:00:00+00:00
-lastmod: 2026-12-04T19:16:45+00:00
+lastmod: 2026-12-04T21:29:51+00:00
 draft: false
 tags: ["Chainguard Libraries"]
 menu:
@@ -111,7 +111,7 @@ When you create a policy, you give it a name and set its rules. With `chainctl`,
 1. Optional: Declare the parameters the policy accepts.
 1. Click **Create policy**.
 
-The Console uses the same form for library and container image policies. For the structure of a policy expression, refer to [Writing custom policies](/chainguard/chainguard-repository/container-policies/#writing-custom-policies). <!-- TODO(console): the input fields documented there are for container images. Confirm which input fields a library policy expression can read. -->
+The Console uses the same form for library and container image policies. For the structure of a policy expression, refer to [Writing custom policies](/chainguard/chainguard-repository/container-policies/#writing-custom-policies).
 
 {{< /tab >}}
 
@@ -365,15 +365,16 @@ When upstream fallback is enabled, users with the Owner role can set a cooldown 
 
 {{< tab title="Chainguard Console" >}}
 
-To set the cooldown period in a new policy, enter the number of cooldown days when you [create the policy](#create-a-policy).
-
-To change the cooldown period of an existing policy:
+In the Console, you set a cooldown period in a custom policy's expression.
 
 1. On the **Repositories** page, open the **Policies** tab.
-1. Find the policy. A policy you created has a **Custom** label next to its name.
-1. In the policy's row, click the three-dot menu, then click **Edit**.
-1. Enter the number of cooldown days. <!-- TODO(console): the Console form takes a policy expression and optional parameters, not a cooldown field. Confirm how to set or change a cooldown period in the Console, then rewrite this tab and the Disable cooldown tab. -->
-1. Click **Update policy**.
+1. Click **Create custom policy**.
+1. In the resource drop-down, select the ecosystem the policy applies to.
+1. Enter a name and a description for the policy.
+1. Enter a policy expression that sets the cooldown period.
+1. Click **Create policy**.
+
+To change the cooldown period of an existing policy, click the three-dot menu in the policy's row, then click **Edit**. Change the cooldown period in the policy expression, then click **Update policy**.
 
 Then [enable the policy](#enable-a-policy). To see the effect before you enforce it, set the policy's mode to **Dry run**, as described in [Preview a policy](#preview-a-policy).
 
@@ -402,7 +403,7 @@ To disable the cooldown, set it to 0.
 
 {{< tab title="Chainguard Console" >}}
 
-Follow the steps in [Create and enable a cooldown policy](#create-and-enable-a-cooldown-policy), and set the number of cooldown days to `0`.
+Follow the steps in [Create and enable a cooldown policy](#create-and-enable-a-cooldown-policy), with a policy expression that sets the cooldown period to 0 days.
 
 {{< /tab >}}
 
@@ -423,7 +424,9 @@ chainctl libraries policy enable no-cooldown --ecosystem=JAVA --mode=ENFORCE
 
 ### Block a package or version
 
-Create a custom policy with one or more `--block` entries to deny packages explicitly. Block rules are helpful if your organization has deliberately decided not to allow certain packages. To understand the impact before enforcing a block, [preview the policy](#preview-a-policy). <!-- TODO(console): if the Console's policy form sets block rules, add Console tabs to this section. -->
+Create a custom policy with one or more `--block` entries to deny packages explicitly. Block rules are helpful if your organization has deliberately decided not to allow certain packages. To understand the impact before enforcing a block, [preview the policy](#preview-a-policy).
+
+In the Console, you add block rules in the policy expression when you [create a custom policy](#create-a-policy).
 
 For example, if your organization standardizes on React and wants to prevent teams from pulling in Angular, you can add a `--block` entry for each Angular package you want to deny. In the following example, a policy called `team-policy` has previously been created, and this command is run to update the policy to add blocks of specific Angular packages:
 
@@ -468,7 +471,7 @@ Review what your organization's policies have blocked, and what a policy in prev
 
 {{< tab title="Chainguard Console" >}}
 
-On the **Repositories** page, open the **Activities** tab. The tab lists the decisions your policies made. Each decision shows the artifact, the policy, the result, the reason, when the decision was made, and the identity that requested the package. <!-- TODO(console): the PRD rated the identity column "Should", so confirm it shipped. --> The result is one of the following:
+On the **Repositories** page, open the **Activities** tab. The tab lists the decisions your policies made. Each decision shows the artifact, the policy, the result, the reason, and when the decision was made. The result is one of the following:
 
 * **Blocked**: A policy in enforce mode blocked the package.
 * **Would block**: A policy in preview mode would have blocked the package.
@@ -514,7 +517,7 @@ You can let a package or version through a policy that would otherwise deny it i
 | What it is | A standalone waiver for one named policy and one package | An entry in a library policy's allow list |
 | Effect on the policy | None. The override is a separate object. | Changes the policy's rules |
 | Reason | Required | Required only for malware and greyware exceptions |
-| Managed in | The Console **Overrides** tab, or `chainctl policy override` | `chainctl libraries policy` <!-- TODO(console): add the Console if its policy form sets allow rules. --> |
+| Managed in | The Console **Overrides** tab, or `chainctl policy override` | A custom policy's expression in the Console, or `chainctl libraries policy` |
 
 Both identify the package with a purl. A purl with a version targets that version, and a purl without a version targets all versions of the package.
 
@@ -598,7 +601,9 @@ chainctl policy override delete [[OVERRIDE_ID]]
 
 ### Add an allow rule to a policy
 
-Use `--allow` with `chainctl libraries policy update` to add an entry to a policy's allow list. The entry permits a package that a cooldown or malware and greyware scanning would otherwise block. If the allow list already has an entry for the same purl, the new entry replaces it. Allow rules take precedence over block rules. <!-- TODO(console): if the Console's policy form sets allow rules, add Console tabs to this section. -->
+Use `--allow` with `chainctl libraries policy update` to add an entry to a policy's allow list. The entry permits a package that a cooldown or malware and greyware scanning would otherwise block. If the allow list already has an entry for the same purl, the new entry replaces it. Allow rules take precedence over block rules.
+
+In the Console, you set allow rules in the policy expression of a [custom policy](#create-a-policy).
 
 #### Allow a version during its cooldown
 
