@@ -4,7 +4,7 @@ linktitle: "Use Claude Code"
 description: "Run Claude Code in a Chainguard Workspaces session with your own Claude credential, keep it working while you're away, and run several agents in parallel."
 type: "article"
 date: 2026-10-08T00:00:00+00:00
-lastmod: 2026-12-01T15:54:49+00:00
+lastmod: 2026-12-04T19:12:54+00:00
 draft: false
 tags: ["Chainguard Workspaces", "AI", "Procedural"]
 images: []
@@ -40,7 +40,7 @@ Open a session, then run `claude` in it:
 claude
 ```
 
-Claude Code starts without asking you to log in. Your Claude credential is on the session's host, outside the VM: either `chainctl` sent it from your laptop when you attached, or Chainguard sent it from the Claude login it holds for you. Claude Code's requests go to `http://claude/` in the session, and the host sends them on with your credential. The host passes on requests to the Claude API's messages and models endpoints. If you approve claude.ai connectors, it also passes on requests for those connectors, as described in [Use your laptop's MCP servers and connectors](#use-your-laptops-mcp-servers-and-connectors). It doesn't grant access to account or organization endpoints. For a stored Claude login, `chainctl` sends only the short-lived access token, never the refresh token. Likewise, for a login Chainguard holds, the host gets only short-lived access tokens, and the refresh token never leaves Chainguard.
+Claude Code starts without asking you to log in. Your Claude credential is on the session's host, outside the VM: either `chainctl` sent it from your laptop when you attached, or Chainguard sent it from the Claude login it holds for you. Claude Code's requests go to `http://claude/` in the session, and the host sends them on with your credential. The host passes on only requests to the Claude API's messages and models endpoints and, if you approve claude.ai connectors, requests for those connectors, as described in [Use your laptop's MCP servers and connectors](#use-your-laptops-mcp-servers-and-connectors). It doesn't pass on requests to the account or organization endpoints. For a stored Claude login, `chainctl` sends only the short-lived access token, never the refresh token. Likewise, for a login Chainguard holds, the host gets only short-lived access tokens, and the refresh token never leaves Chainguard.
 
 If Claude Code in the session reports that the token sent to the session expired, attach to the session again so that `chainctl` sends a fresh one. If `chainctl` says that the Claude login on your laptop expired, run `claude` on your laptop once to refresh it. To keep a long task from stopping when a login expires, run `chainctl develop claude login`, as described in [Let Chainguard hold your Claude login](#let-chainguard-hold-your-claude-login). For other errors, refer to [Claude Code reports an error in the session](/chainguard/workspaces/troubleshooting/#claude-code-reports-an-error-in-the-session).
 
@@ -142,20 +142,20 @@ The [`cg-oci`](/platform/mcp-servers/cg-oci/) MCP server doesn't work in a sessi
 
 ### Use your laptop's MCP servers and connectors {#use-your-laptops-mcp-servers-and-connectors}
 
-You can give Claude Code in a session access to remote MCP servers configured on your laptop and connectors linked to your claude.ai account. Use `chainctl` 0.2.411 or later for laptop MCP server sharing; [update to the latest release](/platform/chainctl-usage/how-to-install-chainctl/#updating-chainctl) for subsequent fixes.
+You can give Claude Code in a session access to remote MCP servers configured on your laptop and connectors linked to your claude.ai account. Use `chainctl` 0.2.418 or later. For fixes since then, [update to the latest release](/platform/chainctl-usage/how-to-install-chainctl/#updating-chainctl).
 
 Two `chainctl` commands use MCP for different tasks:
 
 | Task | Command |
 | ---- | ------- |
-| Give Claude Code **inside a session** access to your laptop's servers and connectors | `chainctl develop creds [[SESSION]] --mcp` |
+| Give Claude Code **inside a session** access to your laptop's servers and connectors | `chainctl develop creds [[SESSION]] --connectors` |
 | Let an agent **on your laptop** manage sessions through MCP tools | [`chainctl develop mcp`](/chainguard/workspaces/chainctl-develop-reference/#chainctl-develop-mcp) |
 
 #### Share and verify a remote MCP server
 
 The following procedure uses a server you've already configured in Claude Code on your laptop. Replace `[[SESSION]]` with an existing session's name or short ID, and `[[NAME]]` with the server's configured name.
 
-1. On your laptop, open Claude Code in your project directory and run `/mcp`. Confirm that the server is connected, and sign in if prompted. Ask Claude Code to use one of its read-only tools to confirm that authentication works locally.
+1. On your laptop, open Claude Code in your project directory and run `/mcp`. Confirm that the server is connected, and sign in if prompted. Ask Claude Code to use one of the server's read-only tools to confirm that authentication works locally.
 2. In a terminal on your laptop, from the same project directory, attach and approve the server:
 
     ```shell
@@ -169,19 +169,19 @@ If any step fails, refer to [MCP servers or connectors don't work in a session](
 
 #### Choose servers and connectors interactively
 
-When you attach, `chainctl` shows a checklist if it finds a server or connector you haven't answered for yet. Select the ones you want sessions to use, then confirm. New entries start unselected. To review or change your choices, run this command on your laptop:
+When you attach, `chainctl` shows a checklist if it finds a server or connector you haven't approved or declined yet. Select the ones you want sessions to use, then confirm. New entries start unselected. To review or change your choices, run this command on your laptop:
 
 ```shell
-chainctl develop creds [[SESSION]] --mcp
+chainctl develop creds [[SESSION]] --connectors
 ```
 
-The `--connectors` flag opens the same checklist. It groups entries under **Local MCPs (project: DIR)**, **User MCPs**, and **claude.ai**. Some unused connectors appear under **Show unused connectors**. Your answers apply to every session you use from this laptop. For a remote MCP server, an approval covers its name and URL; changing the URL requires a new approval.
+The checklist groups entries under **Local MCPs (project: DIR)**, **User MCPs**, and **claude.ai**. It hides connectors that you turned off and that Claude Code on your laptop has never connected under **Show unused connectors**. Your choices apply to every session you use from your laptop. For a remote MCP server, an approval covers its name and URL; changing the URL requires a new approval. Some `chainctl` messages name the flag `--mcp`, which is an alias for `--connectors`.
 
 #### Supported remote MCP servers
 
 `chainctl` reads user-scope servers and the nearest project's local-scope servers from `~/.claude.json`, or the equivalent file under `CLAUDE_CONFIG_DIR`. A local-scope server takes precedence over a user-scope server with the same name. Run `chainctl` from the project directory whose local MCP configuration you want to share.
 
-Sharing supports HTTP and SSE transports over HTTPS, with a DNS hostname and the default HTTPS port. It doesn't share servers that run as local commands, use a localhost or IP address, or supply static headers or a `headersHelper`. Servers in your repository's `.mcp.json` load separately, as described in [MCP servers in a session](#mcp-servers-in-a-session). You can share up to 16 remote MCP servers.
+Sharing supports HTTP and SSE transports over HTTPS, with a DNS hostname and port 443. It doesn't share servers that run as local commands, use a localhost or IP address, or supply static headers or a `headersHelper`. Servers in your repository's `.mcp.json` load separately, as described in [MCP servers in a session](#mcp-servers-in-a-session). You can share up to 16 remote MCP servers.
 
 #### Token renewal and revocation
 
@@ -193,9 +193,9 @@ To stop sharing one server, run:
 chainctl develop creds [[SESSION]] --revoke mcp:[[NAME]]
 ```
 
-This removes the laptop's remembered approval for future sharing across sessions and stops access in the named session immediately. It doesn't immediately revoke access in your other running sessions. Run the command for each session where you want access to stop now. To turn off all laptop MCP servers for the named session, use `--revoke mcp`.
+This turns the server off on your laptop for every session. It stops working at once in the named session and in your other sessions that use laptop MCP servers. If `chainctl` can't update one of those sessions, it prints the command to run for that session. To turn off all laptop MCP servers in the named session only, use `--revoke mcp`; your laptop's choices don't change.
 
-#### claude.ai connectors
+#### Share claude.ai connectors
 
 Connectors need your laptop's claude.ai login and a session whose `claude` credential source is `laptop`. An Anthropic API key or a Claude login held by Chainguard doesn't supply connector access. Select each connector in the checklist, or approve one by name or ID when you attach:
 
@@ -203,13 +203,13 @@ Connectors need your laptop's claude.ai login and a session whose `claude` crede
 chainctl develop [[SESSION]] --with connector:[[NAME]]
 ```
 
-The session can list and call only the connectors you approve. Restart Claude Code in the session after enabling connectors so it loads the changed settings. To take one back, run:
+The session can list and call only the connectors you approve. After you approve connectors, exit Claude Code in the session with `/exit`, then run `claude --continue` so it loads the changed settings. To take one back, run:
 
 ```shell
 chainctl develop creds [[SESSION]] --revoke connector:[[NAME]]
 ```
 
-This turns the connector off in this laptop's remembered choices for every session and denies it in the named session, even if another laptop still approves it.
+This turns the connector off on your laptop for every session. It stops working at once in the named session, which also records a deny: the session refuses the connector even if another laptop still approves it, until you approve it for that session again, in the checklist or with `--with connector:[[NAME]]`.
 
 ## Choose a permission mode {#choose-a-permission-mode}
 
