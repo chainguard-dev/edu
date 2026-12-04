@@ -7,7 +7,7 @@ linktitle: "Container pull policies"
 type: "article"
 description: "Configure and enforce policies that control which Chainguard container and artifact versions your organization can pull, in the Chainguard Console or with chainctl"
 date: 2026-05-21T08:48:45+00:00
-lastmod: 2026-12-04T15:19:02+00:00
+lastmod: 2026-12-04T16:25:40+00:00
 draft: false
 tags: ["Overview"]
 images: []
@@ -113,7 +113,7 @@ See which policies are available to your organization, inspect a policy's defini
 
 {{< tab title="Chainguard Console" >}}
 
-1. On the **Repositories** page, open the **Policies** tab. The tab lists the system and custom policies available to your organization, and the mode of each active policy. To show only container image policies, filter the list by resource type. <!-- TODO(console): confirm the filter label (EXP-691) and the resource type name for container images. -->
+1. On the **Repositories** page, open the **Policies** tab. The tab lists the system and custom policies available to your organization, and the mode of each active policy. To show only container image policies, filter the list by resource type and select **Container images**.
 1. To see a policy's details, click its row. The details show the policy's mode, its parameters, its resource type, the organization or folder it applies to, and when it was last updated. <!-- TODO(console): confirm field list (EXP-636). -->
 
 You can't change or delete a system policy, but you can change its binding: whether it's enabled, its mode, and its parameters. Use the three-dot menu in its row, as described in [Enable a policy](#enable-a-policy). To change or delete a custom policy, use the same menu, as described in [Updating a policy](#updating-a-policy) and [Deleting a policy](#deleting-a-policy).
@@ -148,7 +148,7 @@ chainctl policies binding list
 
 Chainguard recommends that you roll out policies using `DRY_RUN` mode first and track for a time to be certain it has the impact you intend before moving to `ENFORCE`. The following examples enable the "no end-of-life" artifacts policy.
 
-A policy's binding sets whether the policy is enabled, its mode, and its parameters. You can change the binding of both system and custom policies. To change an existing binding, such as to switch a policy from dry run to enforce, you need the Owner role or the `policies.binding.update` capability. To disable a policy, you need the `policies.binding.delete` capability instead, as described in [Disable a policy](#disable-a-policy). <!-- TODO(console): confirm whether enabling a policy for the first time needs policies.binding.create (capabilities reference). -->
+A policy's binding sets whether the policy is enabled, its mode, and its parameters. You can change the binding of both system and custom policies. To enable a policy, you need the Owner role or the `policies.binding.create` capability. To change a binding, such as to switch a policy from dry run to enforce, you need the Owner role or the `policies.binding.update` capability. To disable a policy, you need the Owner role or the `policies.binding.delete` capability, as described in [Disable a policy](#disable-a-policy).
 
 {{< tabs label="Method for enabling a policy" >}}
 
@@ -157,7 +157,7 @@ A policy's binding sets whether the policy is enabled, its mode, and its paramet
 1. On the **Repositories** page, open the **Policies** tab.
 1. In the policy's row, click the three-dot menu, then click **Edit**.
 1. Scroll down to the **Mode** drop-down, and select **Dry run**.
-1. If the policy accepts parameters, set their values. <!-- TODO(console): confirm how parameters are edited. -->
+1. If the policy accepts parameters, set their values.
 1. Click **Update binding**.
 
 To promote the policy to enforcement, follow the same steps and select **Enforce**.
@@ -259,11 +259,15 @@ Review the decisions recorded for your organization.
 
 {{< tab title="Chainguard Console" >}}
 
-On the **Repositories** page, open the **Activities** tab. The tab lists your organization's decisions, newest first. Each decision shows the artifact, the policy, the outcome, the reason, and when the decision was made. <!-- TODO(console): confirm the column names and outcome labels (the PRD lists "Blocked", "Would block", and "Allowed by exception"). -->
+On the **Repositories** page, open the **Activities** tab. The tab lists your organization's decisions, newest first. Each decision shows the artifact, the policy, the result, the reason, and when the decision was made. The result is one of the following:
 
-To narrow the list, filter it by policy, outcome, mode, or time period. <!-- TODO(console): confirm the available filters. -->
+* **Blocked**: A policy in enforce mode denied the pull.
+* **Would block**: A policy in dry run mode would have denied the pull.
+* **Allowed**: The policy allowed the pull.
 
-To let a denied image through, you can create an override from its row. Refer to [Granting an exception with an override](#granting-an-exception-with-an-override).
+To narrow the list, filter it by resource, mode, result, or time period.
+
+To let a denied image through, you can create an override from its row. When you can create an override for an artifact, the **Actions** column shows **+ Create override**. Refer to [Granting an exception with an override](#granting-an-exception-with-an-override).
 
 {{< /tab >}}
 
@@ -364,7 +368,7 @@ JSON output is not affected by `--show-decision-details` or `--show-artifact-ids
 
 1. On the **Policies** tab, enable the policy in **Dry run** mode, as described in [Enable a policy](#enable-a-policy).
 1. Let your normal pull traffic flow for a representative period.
-1. On the **Activities** tab, filter the list by the policy and by dry run mode to see the images the policy would have denied. <!-- TODO(console): confirm filter labels. -->
+1. On the **Activities** tab, filter the list by the **Dry run** mode and the **Would block** result to see the images your dry run policies would have denied.
 1. Inspect the denied images to confirm the policy is catching what you intend and nothing critical to your workloads. If the results look wrong, adjust the policy's parameters or disable it.
 1. If the results look right, return to the **Policies** tab and set the policy's mode to **Enforce**.
 
@@ -416,10 +420,12 @@ An override targets a manifest digest rather than a tag, so the waiver applies t
 
 1. On the **Repositories** page, open the **Overrides** tab.
 1. Click **Create override**.
-1. Select the policy to waive, enter the image digest, and enter a reason. <!-- TODO(console): confirm the form's field labels. -->
-1. Click **Create**. <!-- TODO(console): confirm the submit button label. -->
+1. Enter the artifact, which is the image's digest.
+1. Select the policy to waive.
+1. Enter a reason.
+1. Click **Create override**.
 
-You can also create an override for a denied image from its row on the **Activities** tab. <!-- TODO(console): confirm the action label (EXP-786). -->
+You can also create an override for a denied image from the **Activities** tab. In the image's row, under **Actions**, click **+ Create override**.
 
 {{< /tab >}}
 
@@ -450,7 +456,7 @@ Review the active overrides for an organization to see what has been waived, by 
 
 On the **Repositories** page, open the **Overrides** tab. Each row shows the override's ID, the resource, the artifact, the policy it waives, the reason, who created it, and when. The newest overrides appear first. To change the order, sort by the **Created** column.
 
-To delete an override, use the action in its row. <!-- TODO(console): confirm the action label (EXP-786) and whether a confirmation step follows. -->
+To delete an override, click the three-dot menu in its row, then click **Delete**.
 
 {{< /tab >}}
 
@@ -739,9 +745,12 @@ Create a custom policy in your organization. A new policy has no effect until yo
 {{< tab title="Chainguard Console" >}}
 
 1. On the **Repositories** page, open the **Policies** tab.
-1. Start a new custom policy. <!-- TODO(console): confirm the button label (EXP-635). -->
-1. Enter the policy's name, description, and resource type, its Rego expression, and any parameters it declares. <!-- TODO(console): confirm the form's field labels, and whether the form accepts a parameter schema. -->
-1. Save the policy. <!-- TODO(console): confirm the submit button label. -->
+1. Click **Create custom policy**.
+1. Select the resource the policy applies to.
+1. Enter a name and a description for the policy.
+1. Enter the policy expression, written in Rego.
+1. Optional: Declare the parameters the policy accepts.
+1. Click **Create policy**.
 
 {{< /tab >}}
 
@@ -792,7 +801,8 @@ Only custom policies can be updated; system policies are managed by Chainguard.
 
 1. On the **Repositories** page, open the **Policies** tab.
 1. Find the policy. A custom policy has a **Custom** label next to its name.
-1. In the policy's row, click the three-dot menu, then click **Edit**. <!-- TODO(console): confirm which fields can be changed (EXP-634). -->
+1. In the policy's row, click the three-dot menu, then click **Edit**.
+1. Change the fields you want to update. You can change every field except the resource.
 1. Save your changes. <!-- TODO(console): confirm the submit button label. -->
 
 If you change the policy's parameters, the Console warns you that the change can affect existing bindings. Refer to [Parameter changes and existing bindings](#parameter-changes-and-existing-bindings).
@@ -862,7 +872,8 @@ Deletion also cascades. Every binding that referenced the policy is removed, and
 
 1. On the **Repositories** page, open the **Policies** tab.
 1. Find the policy. A custom policy has a **Custom** label next to its name.
-1. In the policy's row, click the three-dot menu, then click **Delete**. <!-- TODO(console): confirm whether a confirmation step follows (EXP-794). -->
+1. In the policy's row, click the three-dot menu, then click **Delete**.
+1. To confirm, click **Delete policy**.
 
 {{< /tab >}}
 

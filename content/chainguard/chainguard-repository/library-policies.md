@@ -6,7 +6,7 @@ aliases:
 description: "Configure and enforce policies that control which Chainguard Libraries package versions your organization can pull, in the Chainguard Console or with chainctl"
 type: "article"
 date: 2026-07-31T00:00:00+00:00
-lastmod: 2026-12-04T15:19:02+00:00
+lastmod: 2026-12-04T16:25:40+00:00
 draft: false
 tags: ["Chainguard Libraries"]
 menu:
@@ -18,8 +18,8 @@ toc: true
 
 Chainguard Libraries policies enable you to filter and restrict package versions pulled through Chainguard Repository.
 
-Policies can delay newly published upstream packages, block specific packages or versions, and allow deliberate exceptions to an otherwise denied package. Policies apply to an ecosystem and are evaluated when packages are pulled. Users with the Owner role can create, enable, disable, and list library policies. To change an enabled policy's binding, such as to switch it from preview to enforce mode, you need the Owner role or the `policies.binding.update` capability. To disable a policy, you need the Owner role or the `policies.binding.delete` capability. Policies only take effect for an ecosystem when [upstream fallback](/chainguard/libraries/introduction/overview/#upstream-fallback-and-controls) is enabled for it. They then apply to all packages pulled through Chainguard Repository, Chainguard-built and upstream alike.
-<!-- TODO(console): confirm the capabilities for creating, deleting, and viewing policies. Does enabling a policy for the first time need policies.binding.create (capabilities reference)? -->
+Policies can delay newly published upstream packages, block specific packages or versions, and allow deliberate exceptions to an otherwise denied package. Policies apply to an ecosystem and are evaluated when packages are pulled. Users with the Owner role can create, enable, disable, and list library policies. Enabling, changing, and disabling a policy each act on the policy's binding. To enable a policy, you need the Owner role or the `policies.binding.create` capability. To change a binding, such as to switch a policy from preview to enforce mode, you need `policies.binding.update`, and to disable a policy, `policies.binding.delete`. The Owner role includes all three. Policies only take effect for an ecosystem when [upstream fallback](/chainguard/libraries/introduction/overview/#upstream-fallback-and-controls) is enabled for it. They then apply to all packages pulled through Chainguard Repository, Chainguard-built and upstream alike.
+<!-- TODO(console): confirm the capabilities for creating, deleting, and viewing policies. -->
 
 A policy enabled for your organization applies to its default repository and
 to every named repository that has no policy of its own. A JavaScript or Java
@@ -249,7 +249,7 @@ On the **Repositories** page, open the **Policies** tab. The tab lists every pol
 
 You can't change or delete a Chainguard-managed policy, but you can change its binding: whether it's enabled and its mode. To change a binding, or to change or delete a custom policy, click the three-dot menu in the policy's row, then click **Edit** or **Delete**.
 
-To show only the policies for one ecosystem, filter the list by resource type. <!-- TODO(console): confirm the filter label (EXP-691) and that inactive policies appear in the list. -->
+To show only the policies for one ecosystem, filter the list by resource type and select **Java**, **JavaScript**, **Python**, or **.NET**. To show every policy again, select **All**.
 
 {{< /tab >}}
 
@@ -283,7 +283,8 @@ You can delete a custom policy, but not a Chainguard-managed policy. Deleting a 
 
 1. On the **Repositories** page, open the **Policies** tab.
 1. Find the policy. A policy you created has a **Custom** label next to its name.
-1. In the policy's row, click the three-dot menu, then click **Delete**. <!-- TODO(console): confirm whether a confirmation step follows. -->
+1. In the policy's row, click the three-dot menu, then click **Delete**.
+1. To confirm, click **Delete policy**.
 
 {{< /tab >}}
 
@@ -453,11 +454,15 @@ Review what your organization's policies have blocked, and what a policy in prev
 
 {{< tab title="Chainguard Console" >}}
 
-On the **Repositories** page, open the **Activities** tab. The tab lists the decisions your policies made: packages a policy blocked, packages a policy in preview mode would have blocked, and packages an override allowed. Each decision shows the artifact, the policy, the reason, when the decision was made, and the identity that requested the package. <!-- TODO(console): confirm the column names and the decision labels (the PRD lists "Blocked", "Would block", and "Allowed by exception"). The PRD rated the identity column "Should", so confirm it shipped. -->
+On the **Repositories** page, open the **Activities** tab. The tab lists the decisions your policies made. Each decision shows the artifact, the policy, the result, the reason, when the decision was made, and the identity that requested the package. <!-- TODO(console): the PRD rated the identity column "Should", so confirm it shipped. --> The result is one of the following:
 
-To narrow the list, filter it by policy, decision, or ecosystem. <!-- TODO(console): confirm the available filters. -->
+* **Blocked**: A policy in enforce mode blocked the package.
+* **Would block**: A policy in preview mode would have blocked the package.
+* **Allowed**: The policy allowed the package.
 
-To let a blocked package through, you can create an override from its row. Refer to [Create an override](#create-an-override).
+To narrow the list, filter it by resource, mode, result, or time period. For example, to see what your preview policies would have blocked, filter by the **Dry run** mode and the **Would block** result.
+
+To let a blocked package through, you can create an override from its row. When you can create an override for an artifact, the **Actions** column shows **+ Create override**. Refer to [Create an override](#create-an-override).
 
 {{< /tab >}}
 
@@ -515,10 +520,12 @@ An override lets one package, or one package version, through one policy without
 
 1. On the **Repositories** page, open the **Overrides** tab.
 1. Click **Create override**.
-1. Select the policy to waive, enter the package's purl, and enter a reason. <!-- TODO(console): confirm the form's field labels. -->
-1. Click **Create**. <!-- TODO(console): confirm the submit button label. -->
+1. Enter the artifact, which is the package's purl.
+1. Select the policy to waive.
+1. Enter a reason.
+1. Click **Create override**.
 
-You can also create an override for a blocked package from its row on the **Activities** tab. <!-- TODO(console): confirm the action label (EXP-786). -->
+You can also create an override for a blocked package from the **Activities** tab. In the package's row, under **Actions**, click **+ Create override**.
 
 {{< /tab >}}
 
@@ -553,7 +560,7 @@ Review your organization's overrides to see what has been waived, by whom, and w
 
 On the **Repositories** page, open the **Overrides** tab. Each row shows the resource, the artifact, the policy it waives, the reason, who created it, and when. The newest overrides appear first. To change the order, sort by the **Created** column.
 
-To delete an override, use the action in its row. <!-- TODO(console): confirm the action label (EXP-786) and whether a confirmation step follows. -->
+To delete an override, click the three-dot menu in its row, then click **Delete**.
 
 {{< /tab >}}
 
