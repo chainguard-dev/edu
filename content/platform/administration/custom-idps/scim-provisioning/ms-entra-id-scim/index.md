@@ -5,7 +5,7 @@ lead: ""
 description: "Procedural tutorial on how to set up SCIM provisioning and SSO from Microsoft Entra ID to the Chainguard platform."
 type: "article"
 date: 2026-08-11T00:00:00+00:00
-lastmod: 2026-10-02T14:38:42+00:00
+lastmod: 2026-12-04T00:00:00+00:00
 draft: false
 tags: ["Procedural"]
 images: []
@@ -82,7 +82,7 @@ chainctl iam identity-providers create \
 
 This `create` command includes two options specific to SCIM linking with Entra ID:
 
-* `--oidc-correlation-rule=oid_equals_external_id` links each login to its provisioned user by the Entra ID `oid` claim. It's immutable — to change it, delete and recreate the identity provider. Confirm it appears in the command's JSON output, and keep that output as your record of the setting.
+* `--oidc-correlation-rule=oid_equals_external_id` links each login to its provisioned user by the Entra ID `oid` claim. `chainctl iam identity-providers update` can't change it. If you created the identity provider without it, change the rule in place as described in [Change the correlation rule](/platform/administration/custom-idps/scim-provisioning/scim-overview/#change-the-correlation-rule); you don't need to delete and recreate the identity provider. Confirm that the rule appears in the command's JSON output, and keep that output as your record of the setting.
 * `--oidc-additional-scopes=profile` is required: Entra ID includes the `oid` claim only when you request `profile`. Pass `--oidc-additional-scopes` once per scope.
 
 Set an environment variable to the identity provider's `id` from the previous command's output:
@@ -267,6 +267,8 @@ Unassigning a user from the application, disabling their account, or deleting th
 
 A correlation mismatch doesn't produce an error — the login proceeds as a normal, unlinked user. Confirm that you created the identity provider with `--oidc-correlation-rule=oid_equals_external_id` and `profile` in its scopes (check the saved `create` output), that the user's `externalId` is their `objectId` GUID, and that the user has logged in through the browser flow described earlier.
 
+If the identity provider was created without `oid_equals_external_id`, [change the correlation rule](/platform/administration/custom-idps/scim-provisioning/scim-overview/#change-the-correlation-rule). Each user links at their next sign-in.
+
 ### Login fails, or the identity provider isn't offered
 
 This is an SSO problem, not SCIM. Recheck the redirect URI, issuer, and client ID from the SSO application.
@@ -274,6 +276,20 @@ This is an SSO problem, not SCIM. Recheck the redirect URI, issuer, and client I
 ### Test connection fails
 
 Confirm that the **Tenant URL** is the SCIM base URL with `?aadOptscim062020` appended and that the **Secret token** is the bare `cgscim_...` value. The URL and token must come from the same `token generate` run.
+
+### Deprovisioning fails with "active must be a boolean"
+
+The Entra ID provisioning logs show an error such as the following:
+
+```
+{"schemas":["urn:ietf:params:scim:api:messages:2.0:Error"],"detail":"bad request: active must be a boolean","status":"400","scimType":"invalidValue"}
+```
+
+The **Tenant URL** is missing `?aadOptscim062020`. Without it, Entra ID sends `active` as the string `"False"` instead of a boolean when it deactivates a user, and Chainguard rejects the request. The user stays active in Chainguard.
+
+Append `?aadOptscim062020` to the **Tenant URL**, click **Test connection**, and restart provisioning. If Entra ID asks for the **Secret token** again, generate a new one with `chainctl iam identity-providers scim token regenerate $IDENTITY_PROVIDER`.
+
+After you add the flag, Entra ID deactivates every user who is unassigned from the application on its next provisioning cycle. Before you add it, assign every user who should keep access.
 
 ### Provisioning is quarantined
 
