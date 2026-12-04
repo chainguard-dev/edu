@@ -1,10 +1,10 @@
 ---
-title: "Chainguard Lockers (lockers.cgruser.dev)"
-linktitle: "Lockers"
+title: "Chainguard Temporary Registry (tmp.cgruser.dev)"
+linktitle: "Temporary Registry"
 type: "article"
-description: "Chainguard Lockers is a free anonymous registry for temporary container images. Push and pull with no account, no login, and no configuration. Images expire automatically."
+description: "Chainguard Temporary Registry is a free, anonymous registry for short-lived container images. Push and pull with no account, no login, and no configuration. Images expire automatically."
 date: 2026-10-21T12:00:00+00:00
-lastmod: 2026-11-23T12:00:00+00:00
+lastmod: 2026-11-30T23:08:53+00:00
 draft: false
 images: []
 tags: ["Registry"]
@@ -15,7 +15,7 @@ weight: 40
 toc: true
 ---
 
-Chainguard Lockers (`lockers.cgruser.dev`) is a free, anonymous, ephemeral OCI registry run by Chainguard. Push an image with no account, no login, and no configuration, hand the reference to a teammate or a test cluster, and it works until it expires. It is handy for sharing a quick build, testing CI pipelines, or pulling into a Kubernetes cluster without configuring pull secrets.
+Chainguard Temporary Registry (`tmp.cgruser.dev`) is a free, anonymous, ephemeral OCI registry run by Chainguard. Push an image with no account, no login, and no configuration, hand the reference to a teammate or a test cluster, and it works until it expires. It is handy for sharing a quick build, testing CI pipelines, or pulling into a Kubernetes cluster without configuring pull secrets.
 
 > **This service is experimental.** It has no SLA, its hostname may change, and anything on it can disappear at any time. Never use it for production images, and never push anything secret: everything on this registry is publicly readable and writable by anyone.
 
@@ -27,11 +27,11 @@ Standard OCI clients just work, because there is no auth to configure:
 # Something to push
 cat > Dockerfile <<'DOCKERFILE'
 FROM cgr.dev/chainguard/busybox:latest
-CMD ["echo", "hello from Lockers"]
+CMD ["echo", "hello from the temporary registry"]
 DOCKERFILE
 
 # Pick a random name once so build, push, and pull all agree
-IMAGE="lockers.cgruser.dev/$(uuidgen | tr 'A-F' 'a-f')/demo:1h"
+IMAGE="tmp.cgruser.dev/$(uuidgen | tr 'A-F' 'a-f')/demo:1h"
 
 docker build -t "$IMAGE" .
 docker push "$IMAGE"
@@ -44,7 +44,7 @@ Or skip the build entirely and copy an existing image with [crane](https://githu
 
 ```sh
 crane copy cgr.dev/chainguard/busybox:latest \
-  "lockers.cgruser.dev/$(uuidgen | tr 'A-F' 'a-f')/busybox:30m"
+  "tmp.cgruser.dev/$(uuidgen | tr 'A-F' 'a-f')/busybox:30m"
 ```
 
 ## The tag is the time-to-live
@@ -73,18 +73,18 @@ Because pulls are anonymous, a cluster needs no `imagePullSecrets` and no regist
 
 ```sh
 # Push something to a random repository name
-IMAGE="lockers.cgruser.dev/$(uuidgen | tr 'A-F' 'a-f')/hello:1h"
+IMAGE="tmp.cgruser.dev/$(uuidgen | tr 'A-F' 'a-f')/hello:1h"
 crane copy cgr.dev/chainguard/busybox:latest "$IMAGE"
 
 # A fresh local cluster, no registry configuration anywhere
-kind create cluster --name lockers-demo
+kind create cluster --name tmp-registry-demo
 
 # A pod that pulls it; note: no imagePullSecrets
 kubectl apply -f - <<EOF
 apiVersion: v1
 kind: Pod
 metadata:
-  name: lockers-demo
+  name: tmp-registry-demo
 spec:
   restartPolicy: Never
   containers:
@@ -96,10 +96,10 @@ EOF
 The kubelet pulls the image anonymously and the pod runs:
 
 ```
-$ kubectl describe pod lockers-demo | grep Pulled
-  Normal  Pulled  1s  kubelet  Successfully pulled image "lockers.cgruser.dev/.../hello:1h" in 1.722s
+$ kubectl describe pod tmp-registry-demo | grep Pulled
+  Normal  Pulled  1s  kubelet  Successfully pulled image "tmp.cgruser.dev/.../hello:1h" in 1.722s
 
-$ kubectl delete pod lockers-demo && kind delete cluster --name lockers-demo
+$ kubectl delete pod tmp-registry-demo && kind delete cluster --name tmp-registry-demo
 ```
 
 The same applies to any cluster that can reach the internet: hand it the image reference and it pulls, no secrets required.
@@ -109,7 +109,7 @@ The same applies to any cluster that can reach the internet: hand it the image r
 - **Everything is public and anonymous.** Anyone can pull or overwrite any tag. Nobody can delete a tag or an image, including the person who pushed it; content is removed when it expires. Use a long random repository name (the `uuidgen` trick above) and pull by digest when integrity matters, replacing `[[NAME]]` with your repository's random name and `[[DIGEST]]` with the digest that `docker push` printed:
 
   ```sh
-  docker pull lockers.cgruser.dev/[[NAME]]/demo@sha256:[[DIGEST]]
+  docker pull tmp.cgruser.dev/[[NAME]]/demo@sha256:[[DIGEST]]
   ```
 
 - **Repositories cannot be listed.** There is no catalog endpoint, so content is only reachable by someone who knows the name. Tag listing works within a repository you already know.
@@ -117,6 +117,6 @@ The same applies to any cluster that can reach the internet: hand it the image r
 - **Every response carries a warning.** The registry sends an [OCI `Warning` header](https://github.com/opencontainers/distribution-spec/blob/main/spec.md#warnings) reminding you that content is anonymous and unreviewed; clients like crane display it on every push and pull.
 - **Content is not scanned or endorsed by Chainguard.** Treat anything you pull from this registry exactly as you would a file from an unknown stranger, because that is what it is.
 
-## What Lockers is not
+## What Chainguard Temporary Registry is not
 
-Lockers is entirely separate from [Chainguard's main registry](/chainguard/containers/registry/overview/) at `cgr.dev`, and has no connection to Chainguard accounts or images. If you need secure, minimal, signed images with real support, that is what [Chainguard Containers](/chainguard/containers/overview/) are for.
+Chainguard Temporary Registry is entirely separate from [Chainguard's main registry](/chainguard/containers/registry/overview/) at `cgr.dev`, and has no connection to Chainguard accounts or images. If you need secure, minimal, signed images with real support, that is what [Chainguard Containers](/chainguard/containers/overview/) are for.
