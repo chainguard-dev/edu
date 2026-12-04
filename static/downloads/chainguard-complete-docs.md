@@ -1,6 +1,6 @@
 # Chainguard Documentation Bundle
 
-_Compiled on: 2026-12-03 02:20:13_
+_Compiled on: 2026-12-04 02:16:13_
 
 This document contains Chainguard documentation compiled from multiple sources.
 
@@ -4859,6 +4859,8 @@ project by Chainguard to create new libraries of older versions containing these
 newer changes. Find more details in [CVE
 Remediation](/chainguard/libraries/policies-and-security/cve-remediation/).
 
+Chainguard publishes remediation data through a [public OpenVEX feed](https://libraries.cgr.dev/openvex/v1/all.json), which supported scanners can use to identify remediated library versions and report fixed vulnerabilities accurately.
+
 This page provides an overview of vulnerability scanning for libraries and
 the use of specific scanning applications in the following sections. For more
 information on scanning containers, refer to our guide on [Working with
@@ -4912,14 +4914,15 @@ Libraries are provided in the following sections.
 
 ## Supported scanners
 
-| Scanner | Python | Java |
-| --- | --- | --- |
-| Amazon Inspector | ✓ | ✓ |
-| Anchore Enterprise | ✓ | ✓ |
-| Grype | ✓ | ✓ |
-| Trivy | ✓ | ✓ |
-| Upwind | ✓ | ✓ |
-| Wiz | ✓ | ✓ |
+| Scanner | Python | Java | JavaScript |
+| --- | --- | --- | --- |
+| Amazon Inspector | ✓ | ✓ | ✓ |
+| Anchore Enterprise | ✓ | ✓ | ✓ |
+| Apiiro | ✓ | ✓ | ✓ |
+| Grype | ✓ | ✓ | ✓ |
+| Trivy | ✓ | ✓ | ✓ |
+| Upwind | ✓ | ✓ | ✓ |
+| Wiz | ✓ | ✓ | ✓ |
 
 ### Amazon Inspector
 
@@ -4940,6 +4943,12 @@ To ensure remediated CVEs are filtered out by default, disable CPE matching for
 the ecosystem in which you are using Chainguard Libraries. Instructions for
 disabling CPE matching are available in the [Anchore
 documentation](https://docs.anchore.com/current/docs/vulnerability_management/).
+
+### Apiiro
+
+Apiiro supports the recognition of remediated Chainguard Libraries for Java and Python when scanning applications and images. Apiiro identifies remediated versions using Chainguard's ecosystem-specific version suffixes and distinguishes them from non-remediated package versions.
+
+Apiiro uses Chainguard's public VEX feed to identify vulnerabilities fixed in remediated library versions. Vulnerabilities not covered by a Chainguard remediation remain active findings.
 
 ### Grype
 
@@ -5277,31 +5286,33 @@ export CHAINCTL_AUTH_TOKEN="$(chainctl auth token --audience=libraries.cgr.dev)"
 chainctl libraries verify [[ARTIFACT_PATH]]
 ```
 
-Without `CHAINCTL_AUTH_TOKEN`, a `pull` role reports 0% coverage, even after you
-sign in with the libraries audience. Because this method creates no pull token,
+Without `CHAINCTL_AUTH_TOKEN`, a `pull` role reports no packages built by
+Chainguard, even after you sign in with the libraries audience. Because this method creates no pull token,
 it also keeps repeated runs, such as CI/CD jobs, from adding a pull token to
 your organization each time.
 
 ## Verification results
 
-`chainctl libraries verify` reports coverage: the share of the inspected
-artifacts that Chainguard built from source. It doesn't report
-vulnerabilities, policy decisions, or whether an artifact is safe to deploy. A
-package that your organization received through [upstream
+`chainctl libraries verify` reports how many of the inspected packages
+Chainguard built from source, as `Packages built by Chainguard: N of M`. JSON
+and YAML output, and chainctl releases before this wording, report the same
+result as coverage: a percentage. It doesn't report vulnerabilities, policy
+decisions, or whether an artifact is safe to deploy. A package that your
+organization received through [upstream
 fallback](/chainguard/libraries/introduction/overview/#upstream-fallback-and-controls)
-counts as not verified, so coverage below 100% is expected when upstream
-fallback is on.
+counts as not built by Chainguard, so a count below the total is expected
+when upstream fallback is on.
 
 The report is informational. Keep the following in mind when you run the
 command in CI/CD:
 
-- The command exits with status 0 whatever the coverage, so the exit status
-  can't gate a build. Gating a build on the coverage percentage isn't the
-  intended use either.
+- The command exits with status 0 whatever the result, so the exit status
+  can't gate a build. Gating a build on the count or the coverage percentage
+  isn't the intended use either.
 - If the command can't obtain credentials, for example because the identity
-  lacks the [required role](#requirements), it prints an error, reports 0%
-  coverage, and still exits with status 0. With `-o json`, the JSON report
-  doesn't include the error. Before you trust a 0% result, check the command's
+  lacks the [required role](#requirements), it prints an error, reports no
+  packages built by Chainguard, and still exits with status 0. With `-o json`, the JSON report
+  doesn't include the error. Before you trust a zero result, check the command's
   error output.
 - For JavaScript lockfiles, entries that the registry couldn't answer for,
   because of an outage or rejected credentials, are reported as unchecked
@@ -5413,7 +5424,7 @@ chainctl libraries verify example-application.tar.gz
 ```
 
 Note that if your deployment archive is a fat JAR, uber JAR, or shaded JAR,
-verification returns 0% coverage. This is expected behavior; refer to [Java fat JAR limitations](#java-fat-jar-limitations) for the recommended verification
+verification reports no packages built by Chainguard. This is expected behavior; refer to [Java fat JAR limitations](#java-fat-jar-limitations) for the recommended verification
 approach.
 
 For other archive types such as tarballs that contain individual unmodified JAR
@@ -5489,7 +5500,7 @@ lost.
 Because `chainctl libraries verify` identifies libraries by checking checksums
 and provenance information against individual JAR files, it cannot trace merged
 class files back to their source JARs. As a result, running `chainctl libraries
-verify` against a fat JAR returns 0% coverage, even if the
+verify` against a fat JAR reports no packages built by Chainguard, even if the
 dependencies inside it were sourced from Chainguard Libraries.
 
 #### Recommended verification approach for fat JARs
@@ -5654,7 +5665,7 @@ An entry counts as verified only when the lockfile binds it to the tarball that 
 
 By default, `chainctl libraries update-hashes` adds the Chainguard hash alongside the original registry hash, which produces multi-hash entries. Those entries verify only while they resolve from the Chainguard built route, so behind a repository manager or a custom `--registry-url` they're reported as not bound. To record a single Chainguard hash per entry, run `chainctl libraries update-hashes --replace`. Entries bound this way verify regardless of where they resolve from.
 
-Entries with no usable digest, such as linked dependencies, git dependencies, and Yarn Berry checksums, are reported at zero coverage.
+Entries with no usable digest, such as linked dependencies, git dependencies, and Yarn Berry checksums, are never counted as built by Chainguard.
 
 #### Download JavaScript SBOMs and attestations
 
@@ -5703,7 +5714,7 @@ Verify JavaScript packages inside a container image, replacing `[[IMAGE]]` and `
 chainctl libraries verify [[IMAGE]]:[[TAG]]
 ```
 
-Coverage is reported as the percentage of JavaScript packages in the image that are confirmed Chainguard-rebuilt libraries.
+The result counts the JavaScript packages in the image that are confirmed Chainguard-rebuilt libraries.
 
 Images built with npm versions earlier than v7, or where `.package-lock.json` was removed during the build, cannot be verified this way.
 
@@ -5740,12 +5751,12 @@ For a package to verify, all of the following conditions must be true:
   that `chainctl` pins. Because of the timestamp, a signature stays valid after
   the signing certificate expires.
 
-A verified package reports 100% coverage. Its details are `Fully verified by
-Chainguard (package signature verified)`. With `-o json --detailed`, the
+A verified package reports `Packages built by Chainguard: 1 of 1`. Its details
+are `Fully verified by Chainguard (package signature verified)`. With `-o json --detailed`, the
 verification method names the signer, the SHA-256 fingerprint of its
 certificate, and the time of the timestamp. A package that fails a condition,
-such as a package from nuget.org that Chainguard did not build, reports 0%
-coverage.
+such as a package from nuget.org that Chainguard did not build, reports
+`Packages built by Chainguard: 0 of 1`.
 
 Chainguard can sign a package with a new certificate that your `chainctl`
 release does not pin yet. The result is then indeterminate, and the details tell
@@ -6083,7 +6094,7 @@ chainctl help libraries verify
 
 ### Why might I see 0% coverage when verifying Java artifacts?
 
-A 0% coverage result is expected when verifying a fat JAR, uber JAR, or shaded JAR. Those packaging formats merge dependency contents into a single archive, so `chainctl libraries verify` cannot trace merged classes back to the original JARs.
+A result of no packages built by Chainguard (0% coverage in JSON output and older releases) is expected when verifying a fat JAR, uber JAR, or shaded JAR. Those packaging formats merge dependency contents into a single archive, so `chainctl libraries verify` cannot trace merged classes back to the original JARs.
 
 ## Resources
 
@@ -6392,11 +6403,11 @@ see the [Error messages documentation](/chainguard/libraries/troubleshooting/err
 
 ## Why might `chainctl libraries verify` report 0% coverage?
 
-There are a few reasons why `chainctl libraries verify` might report 0% coverage:
+There are a few reasons why `chainctl libraries verify` might report no packages built by Chainguard, shown as `Packages built by Chainguard: 0 of N` (or 0% coverage in JSON output and older releases):
 
 * Missing .package-lock.json: If `.package-lock.json` is not present in the directory, the directory is not recognized as an npm tree and verification will not run.
 * The packages you are verifying come from Chainguard's upstream fallback. Packages that Chainguard did not build show as not verified. These packages can be found via the Console or `chainctl libraries packages`.
-* Fat or shaded JAR: For Java, a 0% coverage result is [expected when verifying a fat JAR, uber JAR, or shaded JAR](/chainguard/libraries/policies-and-security/verification#why-might-i-see-0-coverage-when-verifying-java-artifacts).
+* Fat or shaded JAR: For Java, a zero result is [expected when verifying a fat JAR, uber JAR, or shaded JAR](/chainguard/libraries/policies-and-security/verification#why-might-i-see-0-coverage-when-verifying-java-artifacts).
 * Insufficient role or missing credentials: With a regular `chainctl auth login`, the command requires the pull token creator role (for example, for JavaScript: `libraries.javascript.pull_token_creator`), or the owner role, because it creates a pull token internally. If you only have the pull role for an ecosystem, you must pass a libraries-scoped token explicitly. For example:
 
 ```bash
@@ -6405,7 +6416,7 @@ export CHAINCTL_AUTH_TOKEN="$(chainctl auth token --audience=libraries.cgr.dev)"
 chainctl libraries verify ./node_modules
 ```
 
-Without this, a pull-only role will report 0% coverage even after login.
+Without this, a pull-only role will report no packages built by Chainguard even after login.
 
 * You're a member of multiple organizations: If you're a member of multiple Chainguard organizations, you must use the `--parent` flag to specify which one to use. For example, replacing `[[ORGANIZATION]]` with your organization's name:
 
@@ -7498,14 +7509,11 @@ Linux.
 
 ## Manual access
 
-Use the URLs with your [username and password retrieved with
-chainctl](/chainguard/libraries/introduction/access/) to access the Chainguard Libraries for
-Python repository manually with a browser.
-
-After successful login, you are redirected to the `simple` sub-context at
-`https://libraries.cgr.dev/python/simple/` or
-`https://libraries.cgr.dev/python-remediated/simple/` that allow you to inspect
-the available packages. The top level contains an alphabetical list of packages:
+To inspect the available packages manually with a browser, open the `simple`
+index at `https://libraries.cgr.dev/python/simple/` or
+`https://libraries.cgr.dev/python-remediated/simple/` and log in with your
+[username and password retrieved with
+chainctl](/chainguard/libraries/introduction/access/). The top level contains an alphabetical list of packages:
 
 ```
 2captcha-python
@@ -9850,8 +9858,7 @@ A successfully verified project produces output similar to the following:
 
 ```output
 Artifact: .venv/
-Verification Coverage: 55.56%
-Verified packages: 5 of 9
+Packages built by Chainguard: 5 of 9
 ...
   - flask
     Status: Verified as built from source
@@ -11300,11 +11307,11 @@ chainctl libraries verify ~/Library/Caches/bazel/_bazel_example/c22a55500...f423
 
 {{% blurb/libraries-verify-permissions ecosystem="java" %}}
 
-A successful result shows what percentage of your project's dependencies were built by Chainguard:
+A successful result shows how many of your project's dependencies Chainguard built:
 
 ```bash
 Artifact: [[ARTIFACT_PATH]]
-Verification Coverage: 100.00%
+Packages built by Chainguard: 24 of 24
 ```
 
 ## Packages not available in Chainguard Libraries
@@ -11853,7 +11860,7 @@ A successfully verified artifact produces output similar to the following:
 
 ```bash
 Artifact: /Users/example/.m2/repository/com/google/guava/guava/33.4.0-jre/guava-33.4.0-jre.jar
-Verification Coverage: 100.00%
+Packages built by Chainguard: 1 of 1
 ```
 
 Adjust the repository URL to use your repository manager and add any other
@@ -12099,7 +12106,7 @@ A successfully verified artifact produces output similar to the following:
 
 ```bash
 Artifact: ~/.gradle/caches/modules-2/files-2.1/com.google.guava/guava/33.5.0-jre/.../guava-33.5.0-jre.jar
-Verification Coverage: 100.00%
+Packages built by Chainguard: 1 of 1
 ```
 
 Adjust the repository URL to use your repository manager and add any other
@@ -15709,11 +15716,11 @@ chainctl libraries verify ./node_modules
 
 {{% blurb/libraries-verify-permissions ecosystem="javascript" %}}
 
-A successful result shows what percentage of your project's dependencies were built by Chainguard. For example:
+A successful result shows how many of your project's dependencies Chainguard built. For example:
 
 ```
 Artifact: ./node_modules
-Verification Coverage: 100.00%
+Packages built by Chainguard: 18 of 18
 ```
 
 For full details on verification options and output, refer to [Verification: Analyze
@@ -17156,7 +17163,7 @@ This page describes how to configure [JFrog Artifactory](https://jfrog.com/artif
 
 With upstream fallback enabled, configure Artifactory with a single remote repository that points to the Chainguard NuGet v3 service index: `https://libraries.cgr.dev/dotnet/v3/index.json`.
 
-Chainguard Repository handles upstream fallback and policy enforcement. Artifactory handles local caching, access control, and the endpoint used by your NuGet clients. Do not add a direct `nuget.org` remote to the virtual repository used by your builds unless you intentionally want to manage fallback yourself.
+Chainguard Repository handles upstream fallback and policy enforcement. Artifactory handles local caching, access control, and the endpoint used by your NuGet clients. Do not add a direct `nuget.org` remote to a virtual repository or repository group used by your builds unless you intentionally want to manage fallback yourself.
 
 ## Prerequisites
 
@@ -17168,9 +17175,11 @@ Before you begin, you need:
 
 ## JFrog Artifactory
 
-JFrog Artifactory supports NuGet repositories for proxying packages and virtual repositories for combining repositories behind a single endpoint.
+JFrog Artifactory supports NuGet remote repositories for proxying packages and virtual repositories for combining repositories behind a single endpoint.
 
-The following configuration uses the recommended upstream-fallback approach. A remote repository that points directly to nuget.org can bypass Chainguard Repository protections. Because Artifactory resolves packages through a virtual repository, a misplaced or incorrectly ordered remote can result in an unprotected package being served without an obvious build error.
+The following configuration uses the recommended upstream-fallback approach. NuGet clients can restore directly from the Chainguard remote repository. A virtual repository is optional, and you need one only to serve your own internal NuGet repositories and Chainguard Libraries from a single endpoint.
+
+A remote repository that points directly to nuget.org bypasses Chainguard Repository protections. If a virtual repository includes a nuget.org remote, Artifactory can serve an unprotected package from it without an obvious build error.
 
 ### Initial configuration
 
@@ -17186,6 +17195,9 @@ Use the following steps to add Chainguard Libraries for .NET as an Artifactory r
     - **URL**: `https://libraries.cgr.dev/dotnet/v3/index.json`
     - **Username**: the username returned by `chainctl`
     - **Password**: the password returned by `chainctl`
+1. In the **NuGet Settings** section of the **Basic** tab, configure the following:
+    - **NuGet v3 Feed URL**: `https://libraries.cgr.dev/dotnet/v3/index.json`. This field defaults to `https://api.nuget.org/v3/index.json`. NuGet v3 clients, including `dotnet restore`, resolve packages through this URL, so if you leave the default, Artifactory serves packages from nuget.org even though the **URL** field points to Chainguard.
+    - **NuGet Download Context Path** and **NuGet Feed Context Path**: leave the defaults. Artifactory uses these paths only for the NuGet v2 API, which Chainguard Libraries does not serve.
 1. Open the **Advanced configuration** tab and configure the following:
     - In the **Network** section, confirm that **Lenient Host Authentication** is unchecked. This prevents Artifactory from forwarding credentials across a redirect.
     - Optionally select **Enable Cookie Management**. JFrog recommends this for remote repositories that use redirects.
@@ -17196,29 +17208,33 @@ Use the following steps to add Chainguard Libraries for .NET as an Artifactory r
 
 These settings are required because Chainguard Libraries stores artifacts behind redirects to pre-signed URLs. Without them, Artifactory may rewrite the redirect, forward credentials to the redirected host, or cache the redirect response instead of the NuGet package.
 
-### Create a virtual repository
+### Optional: create a virtual repository
 
-Create a virtual repository to give NuGet clients a single access point:
+Skip this section if your builds use only Chainguard Libraries for .NET. Point NuGet clients at the `dotnet-chainguard` remote repository instead.
+
+Create a virtual repository if you want NuGet clients to restore your own internal NuGet packages and Chainguard Libraries from a single endpoint:
 
 1. Click **Create a Repository**, then choose **Virtual**.
 1. Configure the virtual repository with the following values:
     - **Package type**: NuGet
     - **Repository Key**: `dotnet-all`
-    - **Repositories**: add `dotnet-chainguard`
+    - **Repositories**: add `dotnet-chainguard` and your approved internal NuGet repositories
 1. Click **Create Virtual Repository**.
 
-For the recommended configuration, `dotnet-chainguard` should be the only external upstream in `dotnet-all`. You can also add approved internal NuGet repositories to the virtual repository according to your organization's access-control requirements.
+{{< alert context="warning" >}}
+Do not add a remote repository for nuget.org to `dotnet-all`. Chainguard Repository already falls back to nuget.org for packages that Chainguard has not built, and applies your organization's policies to those packages. A nuget.org remote in the virtual repository lets Artifactory serve packages that bypass Chainguard Repository protections. `dotnet-chainguard` must be the only external upstream in `dotnet-all`.
+{{< /alert >}}
 
 ### Validate the remote repository
 
 Validate the Artifactory remote before configuring developer workstations or CI/CD systems. The Artifactory **Test** button is not a reliable indicator of a working Chainguard configuration; a remote can pass the test but still be misconfigured for package retrieval.
 
-- Confirm that the remote repository URL is `https://libraries.cgr.dev/dotnet/v3/index.json`.
+- Confirm that both the remote repository **URL** and the **NuGet v3 Feed URL** are `https://libraries.cgr.dev/dotnet/v3/index.json`.
 - Confirm that the remote uses the current .NET pull-token username and password. Confirm that the token is not expired and was copied correctly.
 - Confirm that the [Advanced configuration settings](#initial-configuration) are applied.
-- Clear any previously cached test content from `dotnet-chainguard` if the repository was configured with different settings.
+- If you need to change the settings of an existing remote repository, create a new remote repository with a new repository key. Artifactory can keep using a remote's earlier settings after you update the remote, clear its cache, or delete it and recreate it with the same repository key. For example, a remote that first used `https://api.nuget.org/v3/index.json` as its **NuGet v3 Feed URL** can continue to serve packages from nuget.org after you change that setting.
 - Create or use a test .NET project that references a package available from Chainguard Libraries.
-- Configure the test project to use the Artifactory virtual repository, then clear the NuGet HTTP cache:
+- Configure the test project to use the Artifactory repository your builds will use: `dotnet-chainguard`, or `dotnet-all` if you created a virtual repository. Then clear the NuGet HTTP cache:
 
 ```bash
  dotnet nuget locals all --clear
@@ -17230,14 +17246,20 @@ Validate the Artifactory remote before configuring developer workstations or CI/
  dotnet restore --force --no-cache --verbosity normal
 ```
 
-- Inspect `obj/project.assets.json`. The `sources` entry must contain the Artifactory `dotnet-all` URL, and must not contain `nuget.org`.
-- In Artifactory, confirm that the package is present in the `dotnet-chainguard` remote cache and that the request is available through the `dotnet-all` virtual repository.
+- Inspect `obj/project.assets.json`. The `sources` entry must contain the Artifactory repository URL, and must not contain `nuget.org`.
+- In Artifactory, confirm that the package is present in the `dotnet-chainguard` remote cache.
+- Confirm that Artifactory downloaded the package from Chainguard. Query the Artifactory storage API for the cached `.nupkg` file and check the `remoteUrl` field. The URL must start with `https://libraries.cgr.dev/dotnet/`:
+
+ ```bash
+ curl -u [[USER]]:[[TOKEN]] \
+   https://[[ARTIFACTORY_HOST]]/artifactory/api/storage/dotnet-chainguard-cache/newtonsoft.json.13.0.4.nupkg
+ ```
 
 ### Configure build tools
 
-After validation, configure each workstation and build server that restores .NET dependencies, including CI/CD infrastructure, to use the Artifactory virtual repository.
+After validation, configure each workstation and build server that restores .NET dependencies, including CI/CD infrastructure, to use the Artifactory repository: `dotnet-chainguard`, or `dotnet-all` if you created a virtual repository.
 
-In Artifactory, select the `dotnet-all` virtual repository and use **Set Me Up** or **Generate Settings** to obtain the URL and authentication instructions for your Artifactory version. The URL commonly has the following form: `https://[[ARTIFACTORY_HOST]]/artifactory/api/nuget/dotnet-all`
+In Artifactory, select the repository and use **Set Me Up** or **Generate Settings** to obtain the URL and authentication instructions for your Artifactory version. The URL commonly has the following form: `https://[[ARTIFACTORY_HOST]]/artifactory/api/nuget/v3/dotnet-chainguard/index.json`, with `dotnet-all` in place of `dotnet-chainguard` if you use the virtual repository.
 
 See [Configuring your build tool](/chainguard/libraries/dotnet/build-configuration/#repository-manager) for more information.
 
@@ -57905,7 +57927,8 @@ To respond to a refusal, do one of the following:
 
 * **Stay within the limit.** For example, if you're at the pull-token limit, revoke a token you no longer use before you create another one.
 * **Wait for the monthly reset.** Monthly limits, such as image egress and package pulls, reset at the start of each calendar month, in UTC.
-* **Upgrade.** On Starter, [upgrade to Chainguard Team](/get-started/self-serve/upgrade-team/). On Team, [contact Chainguard](https://www.chainguard.dev/contact) about an Enterprise plan.
+* **Upgrade.** On Starter, [upgrade to Chainguard Team](/get-started/self-serve/upgrade-team/). Team doesn't raise every limit, so check [Plan limits](/get-started/self-serve/plans/#plan-limits) first. For example, Team has the same Workspaces session limits as Starter. On Team, [contact Chainguard](https://www.chainguard.dev/contact) about an Enterprise plan.
+* **Ask Chainguard.** On either plan, to have more Workspaces sessions at a time, [contact Chainguard](https://www.chainguard.dev/contact).
 
 A refusal stops only the next request. Work that's already running, such as an image pull, finishes.
 
@@ -57951,6 +57974,8 @@ The following table lists what each self-serve plan includes:
 | Checks compute | 500 vCPU-hours a month | 1,000 vCPU-hours a month included, then metered up to 2,000 |
 | Workspaces compute | 500 vCPU-hours a month | 1,000 vCPU-hours a month included, then metered up to 2,000 |
 | Workspaces sessions | 3 per organization, 1 per member | 3 per organization, 1 per member |
+| **Guardener** | | |
+| Model tokens | 1,000,000 a month | 5,000,000 a month |
 | **Organization and access** | | |
 | Members | Up to 5, from your email domain | Unlimited |
 | CI identities | 3 | Unlimited |
@@ -57965,6 +57990,8 @@ Chainguard counts Starter usage against the limits for image egress and package 
 
 Chainguard doesn't yet refuse Team requests past the image egress, package pull, and pull-token limits.
 
+Chainguard doesn't yet count Guardener tokens against either plan's allowance.
+
 FIPS, developer-tool, and commercial images need an Enterprise plan.
 
 On Team, the 5 images you pick come with every build. Every other application, base, and AI image in the catalog comes at its latest build only: the build its `latest` tag points to, or `latest-dev` for the development variant, plus any build that one replaced in the last 14 days. A version tag such as `python:3.12` is refused, even when it points to the newest 3.12 build, because a later Python version exists. To pull a specific version, make the image one of your picks. To add one of these images, refer to [Add a catalog image outside your picks](/get-started/self-serve/upgrade-team/#add-a-catalog-image-outside-your-picks).
@@ -57977,9 +58004,10 @@ Once Chainguard enforces Team's pull-token limit, Team pull tokens last at most 
 
 ### What the limits count
 
-* **Image egress** counts the image layers you download. Manifests don't count.
+* **Image egress** counts the full size of each image layer every time you download it. Manifests don't count.
 * **Package pulls** count one download of one package version, however many files the download includes. A version served from the upstream registry counts the same as one Chainguard built.
 * **Storage** counts the images, uploads, and skills your organization pushes, and the Libraries packages it uploads. The Chainguard images you pull don't count.
+* **Guardener tokens** count the model tokens Guardener uses for your organization: input and output tokens, including cached ones.
 
 ## What happens at a limit
 
