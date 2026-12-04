@@ -6,7 +6,7 @@ description: "Learn about Chainguard Libraries, providing enhanced security for
     comprehensive supply chain protection."
 type: "article"
 date: 2025-03-25T08:04:00+00:00
-lastmod: 2026-11-26T01:00:00+00:00
+lastmod: 2026-12-01T00:00:00+00:00
 draft: false
 tags: ["Chainguard Libraries", "Overview"]
 menu:
@@ -149,6 +149,7 @@ Our current minimum supported toolchains are:
 * **Python**: Python 3.10 and higher.
 * **Java**: Java 8 and higher.
 * **JavaScript**: Any supported, non-EOL version of Node.js.
+* **.NET**: .NET 5 and higher. .NET Framework is not supported.
 
 We will attempt to rebuild any libraries that meet the [licensing and source availability criteria](#licensing-and-source-availability) using the supported toolchains.
 
