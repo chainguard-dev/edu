@@ -6,7 +6,7 @@ aliases:
 description: "Configure and enforce policies that control which Chainguard Libraries package versions your organization can pull, in the Chainguard Console or with chainctl"
 type: "article"
 date: 2026-07-31T00:00:00+00:00
-lastmod: 2026-12-04T15:08:27+00:00
+lastmod: 2026-12-04T15:19:02+00:00
 draft: false
 tags: ["Chainguard Libraries"]
 menu:
@@ -18,8 +18,8 @@ toc: true
 
 Chainguard Libraries policies enable you to filter and restrict package versions pulled through Chainguard Repository.
 
-Policies can delay newly published upstream packages, block specific packages or versions, and allow deliberate exceptions to an otherwise denied package. Policies apply to an ecosystem and are evaluated when packages are pulled. Users with the Owner role can create, enable, disable, and list library policies. To change an enabled policy's binding, such as to switch it from preview to enforce mode, you need the Owner role or the `policies.binding.update` capability. Policies only take effect for an ecosystem when [upstream fallback](/chainguard/libraries/introduction/overview/#upstream-fallback-and-controls) is enabled for it. They then apply to all packages pulled through Chainguard Repository, Chainguard-built and upstream alike.
-<!-- TODO(console): confirm the capabilities for creating, deleting, and viewing policies. Does enabling a policy for the first time need policies.binding.create, and disabling one policies.binding.delete (capabilities reference)? -->
+Policies can delay newly published upstream packages, block specific packages or versions, and allow deliberate exceptions to an otherwise denied package. Policies apply to an ecosystem and are evaluated when packages are pulled. Users with the Owner role can create, enable, disable, and list library policies. To change an enabled policy's binding, such as to switch it from preview to enforce mode, you need the Owner role or the `policies.binding.update` capability. To disable a policy, you need the Owner role or the `policies.binding.delete` capability. Policies only take effect for an ecosystem when [upstream fallback](/chainguard/libraries/introduction/overview/#upstream-fallback-and-controls) is enabled for it. They then apply to all packages pulled through Chainguard Repository, Chainguard-built and upstream alike.
+<!-- TODO(console): confirm the capabilities for creating, deleting, and viewing policies. Does enabling a policy for the first time need policies.binding.create (capabilities reference)? -->
 
 A policy enabled for your organization applies to its default repository and
 to every named repository that has no policy of its own. A JavaScript or Java
@@ -178,7 +178,7 @@ chainctl libraries policy enable disable-cooldown --ecosystem=JAVASCRIPT --mode=
 
 ### Disable a policy
 
-Disabling a policy deletes its binding, so the policy no longer applies to package pulls. The policy itself stays available, and you can enable it again later.
+Disabling a policy deletes its binding, so the policy no longer applies to package pulls. The policy itself stays available, and you can enable it again later. To disable a policy, you need the Owner role or the `policies.binding.delete` capability.
 
 {{< tabs label="Method for disabling a policy" >}}
 

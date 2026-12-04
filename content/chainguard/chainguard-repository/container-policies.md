@@ -7,7 +7,7 @@ linktitle: "Container pull policies"
 type: "article"
 description: "Configure and enforce policies that control which Chainguard container and artifact versions your organization can pull, in the Chainguard Console or with chainctl"
 date: 2026-05-21T08:48:45+00:00
-lastmod: 2026-12-04T15:08:27+00:00
+lastmod: 2026-12-04T15:19:02+00:00
 draft: false
 tags: ["Overview"]
 images: []
@@ -148,7 +148,7 @@ chainctl policies binding list
 
 Chainguard recommends that you roll out policies using `DRY_RUN` mode first and track for a time to be certain it has the impact you intend before moving to `ENFORCE`. The following examples enable the "no end-of-life" artifacts policy.
 
-A policy's binding sets whether the policy is enabled, its mode, and its parameters. You can change the binding of both system and custom policies. To change an existing binding, such as to switch a policy from dry run to enforce, you need the Owner role or the `policies.binding.update` capability. <!-- TODO(console): confirm whether enabling a policy for the first time needs policies.binding.create, and disabling one policies.binding.delete (capabilities reference). -->
+A policy's binding sets whether the policy is enabled, its mode, and its parameters. You can change the binding of both system and custom policies. To change an existing binding, such as to switch a policy from dry run to enforce, you need the Owner role or the `policies.binding.update` capability. To disable a policy, you need the `policies.binding.delete` capability instead, as described in [Disable a policy](#disable-a-policy). <!-- TODO(console): confirm whether enabling a policy for the first time needs policies.binding.create (capabilities reference). -->
 
 {{< tabs label="Method for enabling a policy" >}}
 
@@ -190,7 +190,7 @@ chainctl policies enable --policy=no-eol --mode=ENFORCE
 
 ### Disable a policy
 
-Disabling a policy removes its binding, so the policy no longer applies to pulls. The policy itself stays available, and you can enable it again later.
+Disabling a policy removes its binding, so the policy no longer applies to pulls. The policy itself stays available, and you can enable it again later. To disable a policy, you need the Owner role or the `policies.binding.delete` capability.
 
 {{< tabs label="Method for disabling a policy" >}}
 
