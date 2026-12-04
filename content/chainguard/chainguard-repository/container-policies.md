@@ -7,7 +7,7 @@ linktitle: "Container pull policies"
 type: "article"
 description: "Configure and enforce policies that control which Chainguard container and artifact versions your organization can pull, in the Chainguard Console or with chainctl"
 date: 2026-05-21T08:48:45+00:00
-lastmod: 2026-12-03T16:44:35+00:00
+lastmod: 2026-12-04T15:08:27+00:00
 draft: false
 tags: ["Overview"]
 images: []
@@ -59,7 +59,7 @@ Reach for a system policy when it already expresses the guardrail you want. Writ
 
 Because policies compose this way, a custom policy cannot loosen a system policy. To let one specific image through, use an [override](#granting-an-exception-with-an-override) instead.
 
-Both types appear together on the Console's **Policies** tab and in `chainctl policies list`, distinguished by a type column. <!-- TODO(console): confirm how the Policies tab labels system and custom policies (the PRD says "Managed by Chainguard"). -->
+Both types appear together on the Console's **Policies** tab and in `chainctl policies list`. On the **Policies** tab, a custom policy has a **Custom** label next to its name. In `chainctl policies list`, a type column distinguishes the two.
 
 To author and manage your own policies, see:
 
@@ -116,6 +116,8 @@ See which policies are available to your organization, inspect a policy's defini
 1. On the **Repositories** page, open the **Policies** tab. The tab lists the system and custom policies available to your organization, and the mode of each active policy. To show only container image policies, filter the list by resource type. <!-- TODO(console): confirm the filter label (EXP-691) and the resource type name for container images. -->
 1. To see a policy's details, click its row. The details show the policy's mode, its parameters, its resource type, the organization or folder it applies to, and when it was last updated. <!-- TODO(console): confirm field list (EXP-636). -->
 
+You can't change or delete a system policy, but you can change its binding: whether it's enabled, its mode, and its parameters. Use the three-dot menu in its row, as described in [Enable a policy](#enable-a-policy). To change or delete a custom policy, use the same menu, as described in [Updating a policy](#updating-a-policy) and [Deleting a policy](#deleting-a-policy).
+
 {{< /tab >}}
 
 {{< tab title="chainctl" >}}
@@ -146,17 +148,19 @@ chainctl policies binding list
 
 Chainguard recommends that you roll out policies using `DRY_RUN` mode first and track for a time to be certain it has the impact you intend before moving to `ENFORCE`. The following examples enable the "no end-of-life" artifacts policy.
 
+A policy's binding sets whether the policy is enabled, its mode, and its parameters. You can change the binding of both system and custom policies. To change an existing binding, such as to switch a policy from dry run to enforce, you need the Owner role or the `policies.binding.update` capability. <!-- TODO(console): confirm whether enabling a policy for the first time needs policies.binding.create, and disabling one policies.binding.delete (capabilities reference). -->
+
 {{< tabs label="Method for enabling a policy" >}}
 
 {{< tab title="Chainguard Console" >}}
 
 1. On the **Repositories** page, open the **Policies** tab.
-1. Click the policy's row to open its details.
-1. Turn on the policy and set its mode to **Dry run**. <!-- TODO(console): confirm the control and the mode label. The PRD calls this mode "Preview". -->
-1. If the policy accepts parameters, such as `days` for the `cooldown` policy, set their values. <!-- TODO(console): confirm how parameters are edited. -->
-1. Save your changes. <!-- TODO(console): confirm whether a Save step exists. -->
+1. In the policy's row, click the three-dot menu, then click **Edit**.
+1. Scroll down to the **Mode** drop-down, and select **Dry run**.
+1. If the policy accepts parameters, set their values. <!-- TODO(console): confirm how parameters are edited. -->
+1. Click **Update binding**.
 
-To promote the policy to enforcement, follow the same steps and set its mode to **Enforce**.
+To promote the policy to enforcement, follow the same steps and select **Enforce**.
 
 {{< /tab >}}
 
@@ -193,8 +197,10 @@ Disabling a policy removes its binding, so the policy no longer applies to pulls
 {{< tab title="Chainguard Console" >}}
 
 1. On the **Repositories** page, open the **Policies** tab.
-1. Click the policy's row to open its details.
-1. Turn off the policy. <!-- TODO(console): confirm the control label and whether a confirmation follows. -->
+1. In the policy's row, click the three-dot menu, then click **Edit**.
+1. Scroll down to the **Mode** drop-down, and select **Off**.
+1. Click **Update binding**.
+1. To confirm, click **Turn off**.
 
 {{< /tab >}}
 
@@ -785,9 +791,9 @@ Only custom policies can be updated; system policies are managed by Chainguard.
 {{< tab title="Chainguard Console" >}}
 
 1. On the **Repositories** page, open the **Policies** tab.
-1. Click the policy's row to open its details.
-1. Edit the policy. <!-- TODO(console): confirm the edit control and which fields can be changed (EXP-634). -->
-1. Save your changes.
+1. Find the policy. A custom policy has a **Custom** label next to its name.
+1. In the policy's row, click the three-dot menu, then click **Edit**. <!-- TODO(console): confirm which fields can be changed (EXP-634). -->
+1. Save your changes. <!-- TODO(console): confirm the submit button label. -->
 
 If you change the policy's parameters, the Console warns you that the change can affect existing bindings. Refer to [Parameter changes and existing bindings](#parameter-changes-and-existing-bindings).
 
@@ -854,7 +860,9 @@ Deletion also cascades. Every binding that referenced the policy is removed, and
 
 {{< tab title="Chainguard Console" >}}
 
-On the **Repositories** page, open the **Policies** tab. Delete the policy from its row, or from its details in edit mode. <!-- TODO(console): confirm the delete control (EXP-794), and whether the confirmation reports the bindings and overrides that will be removed. -->
+1. On the **Repositories** page, open the **Policies** tab.
+1. Find the policy. A custom policy has a **Custom** label next to its name.
+1. In the policy's row, click the three-dot menu, then click **Delete**. <!-- TODO(console): confirm whether a confirmation step follows (EXP-794). -->
 
 {{< /tab >}}
 

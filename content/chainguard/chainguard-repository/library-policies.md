@@ -6,7 +6,7 @@ aliases:
 description: "Configure and enforce policies that control which Chainguard Libraries package versions your organization can pull, in the Chainguard Console or with chainctl"
 type: "article"
 date: 2026-07-31T00:00:00+00:00
-lastmod: 2026-12-03T16:44:35+00:00
+lastmod: 2026-12-04T15:08:27+00:00
 draft: false
 tags: ["Chainguard Libraries"]
 menu:
@@ -18,8 +18,8 @@ toc: true
 
 Chainguard Libraries policies enable you to filter and restrict package versions pulled through Chainguard Repository.
 
-Policies can delay newly published upstream packages, block specific packages or versions, and allow deliberate exceptions to an otherwise denied package. Policies apply to an ecosystem and are evaluated when packages are pulled. Users with the Owner role can create, enable, disable, and list library policies. Policies only take effect for an ecosystem when [upstream fallback](/chainguard/libraries/introduction/overview/#upstream-fallback-and-controls) is enabled for it. They then apply to all packages pulled through Chainguard Repository, Chainguard-built and upstream alike.
-<!-- TODO(console): confirm which role or capability each Console tab requires. Does Owner still hold for the Console? -->
+Policies can delay newly published upstream packages, block specific packages or versions, and allow deliberate exceptions to an otherwise denied package. Policies apply to an ecosystem and are evaluated when packages are pulled. Users with the Owner role can create, enable, disable, and list library policies. To change an enabled policy's binding, such as to switch it from preview to enforce mode, you need the Owner role or the `policies.binding.update` capability. Policies only take effect for an ecosystem when [upstream fallback](/chainguard/libraries/introduction/overview/#upstream-fallback-and-controls) is enabled for it. They then apply to all packages pulled through Chainguard Repository, Chainguard-built and upstream alike.
+<!-- TODO(console): confirm the capabilities for creating, deleting, and viewing policies. Does enabling a policy for the first time need policies.binding.create, and disabling one policies.binding.delete (capabilities reference)? -->
 
 A policy enabled for your organization applies to its default repository and
 to every named repository that has no policy of its own. A JavaScript or Java
@@ -50,7 +50,7 @@ This page uses the following terms:
 
 * **Policy**: A reusable set of rules that determines whether a package or version is allowed.
 * **Ecosystem**: The package ecosystem to which a policy applies: Java, JavaScript, or Python.
-* **Preview mode**: Records what a policy would block without preventing package installs.
+* **Preview mode**: Records what a policy would block without preventing package installs. In the Console, this mode is called **Dry run**.
 * **Enforce mode**: Blocks packages that violate the policy.
 * **Override**: A standalone waiver that lets one package, or one package version, through one policy. Creating an override doesn't change the policy.
 
@@ -124,8 +124,9 @@ To understand the impact of a policy before you enforce it, enable it in preview
 {{< tab title="Chainguard Console" >}}
 
 1. On the **Repositories** page, open the **Policies** tab.
-1. Click the policy's row to open its details. <!-- TODO(console): confirm that clicking the row opens the details drawer (EXP-626). -->
-1. Turn on the policy and set its mode to **Preview**. <!-- TODO(console): confirm the control labels, and whether a Save step follows. -->
+1. In the policy's row, click the three-dot menu, then click **Edit**.
+1. Scroll down to the **Mode** drop-down, and select **Dry run**. The Console calls preview mode *dry run*.
+1. Click **Update binding**.
 
 To see what the policy would have blocked, refer to [Check blocked packages](#check-blocked-packages).
 
@@ -154,8 +155,9 @@ After creating a policy, enable it in enforce mode for the ecosystem where you w
 {{< tab title="Chainguard Console" >}}
 
 1. On the **Repositories** page, open the **Policies** tab.
-1. Click the policy's row to open its details.
-1. Turn on the policy and set its mode to **Enforce**. <!-- TODO(console): confirm the control labels, and whether a Save step follows. -->
+1. In the policy's row, click the three-dot menu, then click **Edit**.
+1. Scroll down to the **Mode** drop-down, and select **Enforce**.
+1. Click **Update binding**.
 
 To move a policy from preview mode to enforce mode, follow the same steps.
 
@@ -173,6 +175,38 @@ chainctl libraries policy enable disable-cooldown --ecosystem=JAVASCRIPT --mode=
 {{< /tab >}}
 
 {{< /tabs >}}
+
+### Disable a policy
+
+Disabling a policy deletes its binding, so the policy no longer applies to package pulls. The policy itself stays available, and you can enable it again later.
+
+{{< tabs label="Method for disabling a policy" >}}
+
+{{< tab title="Chainguard Console" >}}
+
+1. On the **Repositories** page, open the **Policies** tab.
+1. In the policy's row, click the three-dot menu, then click **Edit**.
+1. Scroll down to the **Mode** drop-down, and select **Off**.
+1. Click **Update binding**.
+1. To confirm, click **Turn off**.
+
+{{< /tab >}}
+
+{{< tab title="chainctl" >}}
+
+Use `chainctl libraries policy disable`. For example, to disable a policy named `team-policy` for JavaScript:
+
+```bash
+chainctl libraries policy disable team-policy --ecosystem=JAVASCRIPT
+```
+
+If you omit `--mode`, the command deletes both the enforce and preview bindings for the ecosystem. To delete only one, add `--mode=ENFORCE` or `--mode=PREVIEW`.
+
+{{< /tab >}}
+
+{{< /tabs >}}
+
+<!-- TODO(console): a policy can have both an ENFORCE and a PREVIEW binding for one ecosystem (chainctl disable deletes both when --mode is omitted). Confirm what selecting Off in the Console deletes, and how the Mode drop-down shows a policy with both bindings. -->
 
 ### Describe a policy
 
@@ -211,7 +245,9 @@ List your policies to see which ones are active and how each is configured.
 
 {{< tab title="Chainguard Console" >}}
 
-On the **Repositories** page, open the **Policies** tab. The tab lists every policy for your organization and shows whether each one is enforcing or in preview mode.
+On the **Repositories** page, open the **Policies** tab. The tab lists every policy for your organization and shows whether each one is enforcing or in preview mode. A policy you created has a **Custom** label next to its name.
+
+You can't change or delete a Chainguard-managed policy, but you can change its binding: whether it's enabled and its mode. To change a binding, or to change or delete a custom policy, click the three-dot menu in the policy's row, then click **Edit** or **Delete**.
 
 To show only the policies for one ecosystem, filter the list by resource type. <!-- TODO(console): confirm the filter label (EXP-691) and that inactive policies appear in the list. -->
 
@@ -232,6 +268,32 @@ chainctl libraries policy list
 ```
 
 Prior to `chainctl` version 0.2.291, cooldown policies were enabled via the `chainctl entitlements command`. Cooldown policies configured prior to this version of `chainctl` are migrated under the new `chainctl libraries policies` system.
+
+{{< /tab >}}
+
+{{< /tabs >}}
+
+### Delete a policy
+
+You can delete a custom policy, but not a Chainguard-managed policy. Deleting a policy also removes its bindings and every override for it. You can't recover a deleted policy.
+
+{{< tabs label="Method for deleting a policy" >}}
+
+{{< tab title="Chainguard Console" >}}
+
+1. On the **Repositories** page, open the **Policies** tab.
+1. Find the policy. A policy you created has a **Custom** label next to its name.
+1. In the policy's row, click the three-dot menu, then click **Delete**. <!-- TODO(console): confirm whether a confirmation step follows. -->
+
+{{< /tab >}}
+
+{{< tab title="chainctl" >}}
+
+Use `chainctl libraries policy delete`. For example, to delete a policy named `team-policy`:
+
+```bash
+chainctl libraries policy delete team-policy
+```
 
 {{< /tab >}}
 
@@ -293,11 +355,12 @@ To set the cooldown period in a new policy, enter the number of cooldown days wh
 To change the cooldown period of an existing policy:
 
 1. On the **Repositories** page, open the **Policies** tab.
-1. Click the policy's row to open its details.
-1. Edit the policy's settings and enter the number of cooldown days. <!-- TODO(console): confirm the edit control and the field label. -->
-1. Save your changes.
+1. Find the policy. A policy you created has a **Custom** label next to its name.
+1. In the policy's row, click the three-dot menu, then click **Edit**.
+1. Enter the number of cooldown days. <!-- TODO(console): confirm the field label. -->
+1. Save your changes. <!-- TODO(console): confirm the submit button label. -->
 
-Then [enable the policy](#enable-a-policy). To see the effect before you enforce it, set the policy's mode to **Preview**, as described in [Preview a policy](#preview-a-policy).
+Then [enable the policy](#enable-a-policy). To see the effect before you enforce it, set the policy's mode to **Dry run**, as described in [Preview a policy](#preview-a-policy).
 
 {{< /tab >}}
 
