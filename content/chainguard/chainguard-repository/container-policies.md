@@ -7,7 +7,7 @@ linktitle: "Container pull policies"
 type: "article"
 description: "Configure and enforce policies that control which Chainguard container and artifact versions your organization can pull, in the Chainguard Console or with chainctl"
 date: 2026-05-21T08:48:45+00:00
-lastmod: 2026-12-04T16:25:40+00:00
+lastmod: 2026-12-04T16:37:21+00:00
 draft: false
 tags: ["Overview"]
 images: []
@@ -803,7 +803,7 @@ Only custom policies can be updated; system policies are managed by Chainguard.
 1. Find the policy. A custom policy has a **Custom** label next to its name.
 1. In the policy's row, click the three-dot menu, then click **Edit**.
 1. Change the fields you want to update. You can change every field except the resource.
-1. Save your changes. <!-- TODO(console): confirm the submit button label. -->
+1. Click **Update policy**.
 
 If you change the policy's parameters, the Console warns you that the change can affect existing bindings. Refer to [Parameter changes and existing bindings](#parameter-changes-and-existing-bindings).
 

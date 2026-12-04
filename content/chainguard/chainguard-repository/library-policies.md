@@ -6,7 +6,7 @@ aliases:
 description: "Configure and enforce policies that control which Chainguard Libraries package versions your organization can pull, in the Chainguard Console or with chainctl"
 type: "article"
 date: 2026-07-31T00:00:00+00:00
-lastmod: 2026-12-04T16:25:40+00:00
+lastmod: 2026-12-04T16:37:21+00:00
 draft: false
 tags: ["Chainguard Libraries"]
 menu:
@@ -27,6 +27,8 @@ repository can have its own policy, enabled with `--parent` set to the
 repository, such as `example.com/prod`. The organization's block list and
 malware blocking still apply in that repository. Named repositories are in
 beta; refer to [Repositories](/chainguard/libraries/repositories/overview/#policies-and-access).
+In the Console, you can't set a policy on a named repository. Use `chainctl`
+with `--parent` instead.
 
 One custom policy per ecosystem can be enabled at a time. This policy should include all the rules you need, which may include a cooldown period, package block rules, and any allow rules.
 
@@ -86,16 +88,21 @@ Append `@[[VERSION]]` to target one version. For example:
 
 ### Create a policy
 
-When you create a policy, you give it a name and set its rules: a cooldown period, block rules, and allow rules. You use the name to enable the policy, to describe it, and to [create overrides](#create-an-override) for it. A new policy has no effect until you [enable it](#enable-a-policy).
+When you create a policy, you give it a name and set its rules. With `chainctl`, you set a cooldown period, block rules, and allow rules with flags. In the Console, you write the rules as a policy expression. You use the name to enable the policy, to describe it, and to [create overrides](#create-an-override) for it. A new policy has no effect until you [enable it](#enable-a-policy).
 
 {{< tabs label="Method for creating a policy" >}}
 
 {{< tab title="Chainguard Console" >}}
 
 1. On the **Repositories** page, open the **Policies** tab.
-1. Start a new policy. <!-- TODO(console): confirm the button label. -->
-1. Enter a name for the policy, and set its rules. <!-- TODO(console): confirm the form's field labels, and whether the form sets block and allow rules as well as the cooldown period. -->
-1. Save the policy. <!-- TODO(console): confirm the submit button label, and whether the form also enables the policy. -->
+1. Click **Create custom policy**.
+1. In the resource drop-down, select the ecosystem the policy applies to: **Java**, **JavaScript**, **Python**, or **.NET**.
+1. Enter a name and a description for the policy.
+1. Enter the policy expression, written in Rego.
+1. Optional: Declare the parameters the policy accepts.
+1. Click **Create policy**.
+
+The Console uses the same form for library and container image policies. For the structure of a policy expression, refer to [Writing custom policies](/chainguard/chainguard-repository/container-policies/#writing-custom-policies). <!-- TODO(console): the input fields documented there are for container images. Confirm which input fields a library policy expression can read. -->
 
 {{< /tab >}}
 
@@ -358,8 +365,8 @@ To change the cooldown period of an existing policy:
 1. On the **Repositories** page, open the **Policies** tab.
 1. Find the policy. A policy you created has a **Custom** label next to its name.
 1. In the policy's row, click the three-dot menu, then click **Edit**.
-1. Enter the number of cooldown days. <!-- TODO(console): confirm the field label. -->
-1. Save your changes. <!-- TODO(console): confirm the submit button label. -->
+1. Enter the number of cooldown days. <!-- TODO(console): the Console form takes a policy expression and optional parameters, not a cooldown field. Confirm how to set or change a cooldown period in the Console, then rewrite this tab and the Disable cooldown tab. -->
+1. Click **Update policy**.
 
 Then [enable the policy](#enable-a-policy). To see the effect before you enforce it, set the policy's mode to **Dry run**, as described in [Preview a policy](#preview-a-policy).
 
