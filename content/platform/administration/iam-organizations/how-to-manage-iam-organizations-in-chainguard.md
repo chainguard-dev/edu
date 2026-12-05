@@ -60,9 +60,9 @@ chainctl iam organizations list -o table
 ```output
           ID          |     NAME     |   DESCRIPTION
 ----------------------+--------------+---------------------------------
-  <Organization UIDP> | tutorial-org | This is a shared IAM
+  [[ORGANIZATION_ID]]     | tutorial-org | This is a shared IAM
                       |              | organization for tutorials.
-  <Organization UIDP> | demo-org     | This is a shared IAM
+  [[ORGANIZATION_ID]]     | demo-org     | This is a shared IAM
                       |              | organization for running demos
 ```
 
@@ -72,10 +72,10 @@ Some other `chainctl` functions require you to know an organization's UIDP, maki
 
 You can use `chainctl` to generate invite codes in order to invite others to a specific organization.
 
-To do so, run the following command, making sure to replace `$ORGANIZATION` with the name of your chosen organization.
+To do so, run the following command, making sure to replace `[[ORGANIZATION]]` with the name of your chosen organization.
 
 ```sh
-chainctl iam invite create $ORGANIZATION
+chainctl iam invite create [[ORGANIZATION]]
 ```
 
 You will be prompted for the scope that the invite code will be granted. After selecting the [role-bindings](/platform/administration/iam-organizations/roles-role-bindings/), this command will generate both an invite code and an invite link.  If you ever lose the invite code, you can retrieve a list of active invite codes with the following `chainctl` command:
@@ -89,15 +89,15 @@ This will provide output in the form of a table with the organization ID, a time
 ```output
           ID          |        EXPIRATION        |     KEYID     |           ROLE
 ----------------------+--------------------------+---------------+---------------------------------
-  <Organization UIDP> | 2024-03-23T00:55:04.813Z | <Invite code> | [editor] Editor
+  [[ORGANIZATION_ID]]     | 2024-03-23T00:55:04.813Z | [[INVITE_CODE]]   | [editor] Editor
 ```
 
 Note that this invite code found under the `KEYID` column will be shorter than the one returned in the output of the `chainctl iam invite create` command, but they are effectively the same.
 
-To invite team members, auditors, or others to your desired organizations, securely distribute the invite code and have them log in with chainctl as follows.
+To invite team members, auditors, or others to your desired organizations, securely distribute the invite code and have them log in with chainctl as follows, replacing `[[INVITE_CODE]]` with the code.
 
 ```sh
-chainctl auth login --invite-code $INVITE_CODE
+chainctl auth login --invite-code [[INVITE_CODE]]
 ```
 
 You can also securely distribute the invite link and have users open it in their web browser to log in and join the organization.
@@ -105,7 +105,7 @@ You can also securely distribute the invite link and have users open it in their
 Note that you can tighten the scope of an invite code by including the `--email` and `--ttl` flags when creating the invite.
 
 ```sh
-chainctl iam invite create $ORGANIZATION --email linky@example.com --ttl 24h
+chainctl iam invite create [[ORGANIZATION]] --email linky@example.com --ttl 24h
 ```
 
 In this example, the invitation is scoped to a user with the email address `linky@example.com`. If someone with a different email address tries to use the code it will not work. The `--ttl` option in this example means that the code will expire in 24 hours.

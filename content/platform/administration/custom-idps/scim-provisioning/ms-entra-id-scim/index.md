@@ -58,13 +58,13 @@ If you belong to more than one organization, retrieve the ID of the one where yo
 chainctl iam organizations ls -o table
 ```
 
-Then create the identity provider. Replace `<application_client_id>`, `<client_secret>`, and `<directory_tenant_id>` with the three values from the previous step.
+Then create the identity provider. Replace `[[APPLICATION_CLIENT_ID]]`, `[[APPLICATION_CLIENT_SECRET]]`, and `[[DIRECTORY_TENANT_ID]]` with the three values from the previous step.
 
 ```sh
 export NAME=entra-id
-export CLIENT_ID=<application_client_id>
-export CLIENT_SECRET=<client_secret>
-export TENANT_ID=<directory_tenant_id>
+export CLIENT_ID=[[APPLICATION_CLIENT_ID]]
+export CLIENT_SECRET=[[APPLICATION_CLIENT_SECRET]]
+export TENANT_ID=[[DIRECTORY_TENANT_ID]]
 export ISSUER="https://login.microsoftonline.com/${TENANT_ID}/v2.0"
 chainctl iam identity-providers create \
   --configuration-type=OIDC \
@@ -78,17 +78,17 @@ chainctl iam identity-providers create \
   -o json
 ```
 
-`chainctl` installs the provider in your organization automatically when you belong to only one. If you have access to more than one, add `--parent=<organization_id>` to choose where to install it.
+`chainctl` installs the provider in your organization automatically when you belong to only one. If you have access to more than one, add `--parent=[[ORGANIZATION_ID]]` to choose where to install it.
 
 This `create` command includes two options specific to SCIM linking with Entra ID:
 
 * `--oidc-correlation-rule=oid_equals_external_id` links each login to its provisioned user by the Entra ID `oid` claim. `chainctl iam identity-providers update` can't change it. If you created the identity provider without it, change the rule in place as described in [Change the correlation rule](/platform/administration/custom-idps/scim-provisioning/scim-overview/#change-the-correlation-rule); you don't need to delete and recreate the identity provider. Confirm that the rule appears in the command's JSON output, and keep that output as your record of the setting.
 * `--oidc-additional-scopes=profile` is required: Entra ID includes the `oid` claim only when you request `profile`. Pass `--oidc-additional-scopes` once per scope.
 
-Set an environment variable to the identity provider's `id` from the previous command's output:
+Set an environment variable, replacing `[[IDENTITY_PROVIDER_ID]]` with the identity provider's `id` from the previous command's output:
 
 ```sh
-export IDP=<idp_id>
+export IDP=[[IDENTITY_PROVIDER_ID]]
 ```
 
 Then generate a provisioning token:
@@ -122,7 +122,7 @@ Open the enterprise application's **Overview** page, navigate to the **Provision
     * To illustrate, the URL should have the following structure:
 
         ```url
-        https://scim.enforce.dev/scim/v2/<organization_id>/<idp_id>?aadOptscim062020
+        https://scim.enforce.dev/scim/v2/[[ORGANIZATION_ID]]/[[IDENTITY_PROVIDER_ID]]?aadOptscim062020
         ```
 
 * **Secret token**: The bare `cgscim_...` token. Don't add a `Bearer` prefix — Entra ID adds the scheme itself.
@@ -151,10 +151,10 @@ Entra ID runs its provisioning cycle about every 40 minutes. While testing, use 
 
 ## Verify the integration
 
-Provision a user, then query the SCIM API to confirm the user's `externalId` is their `objectId` — a lowercase GUID, not a mail nickname. Replace `<scim_token>` and `<scim_base_url>` with the bearer token and SCIM base URL from the `token generate` command.
+Provision a user, then query the SCIM API to confirm the user's `externalId` is their `objectId` — a lowercase GUID, not a mail nickname. Replace `[[SCIM_TOKEN]]` and `[[SCIM_BASE_URL]]` with the bearer token and SCIM base URL from the `token generate` command.
 
 ```sh
-curl -s -H "Authorization: Bearer <scim_token>" "<scim_base_url>/Users?count=5"
+curl -s -H "Authorization: Bearer [[SCIM_TOKEN]]" "[[SCIM_BASE_URL]]/Users?count=5"
 ```
 
 Then have that user log in at [console.chainguard.dev](https://console.chainguard.dev). They enter your organization name in the **Email or organization** box and click **Continue**, and the Console detects your organization's identity provider and sends them to Entra ID to sign in. The first login must go through this browser flow for linking to complete.
@@ -190,12 +190,12 @@ export ORGANIZATION=$(chainctl iam organizations list -o json | jq -r '.items[0]
 
 This command stores the first organization in the list. If you belong to more than one organization, run `echo $ORGANIZATION` and confirm that it's the organization you're configuring.
 
-Then map the Entra ID group to a Chainguard role. Replace `<group_object_id>` with the group's **Object ID**, which you can find in the Entra admin center under **Entra ID** > **Groups**, and `<role_name>` with the role to grant, such as `viewer` or `editor`:
+Then map the Entra ID group to a Chainguard role. Replace `[[GROUP_OBJECT_ID]]` with the group's **Object ID**, which you can find in the Entra admin center under **Entra ID** > **Groups**, and `[[ROLE_NAME]]` with the role to grant, such as `viewer` or `editor`:
 
 ```sh
 chainctl iam external-group-role-mappings create \
-  --external-group-id "<group_object_id>" \
-  --role <role_name> \
+  --external-group-id "[[GROUP_OBJECT_ID]]" \
+  --role [[ROLE_NAME]] \
   --scope $ORGANIZATION \
   --idp $IDP
 ```
@@ -228,11 +228,11 @@ Have a member of the group log in to Chainguard through Entra ID, then list the 
 chainctl iam role-bindings list --parent $ORGANIZATION -o table
 ```
 
-The output includes a binding with the mapped role and `SCIM` in the **MANAGED BY** column. The binding's **NAME / EMAIL** column is empty, so identify the member by their identity ID instead. To look up that ID, replace `<user_principal_name>` with the member's user principal name:
+The output includes a binding with the mapped role and `SCIM` in the **MANAGED BY** column. The binding's **NAME / EMAIL** column is empty, so identify the member by their identity ID instead. To look up that ID, replace `[[USER_PRINCIPAL_NAME]]` with the member's user principal name:
 
 ```sh
 chainctl iam identity-providers scim users list $IDP -o json \
-  | jq -r '.[] | select(.user_name == "<user_principal_name>") | .identity_id'
+  | jq -r '.[] | select(.user_name == "[[USER_PRINCIPAL_NAME]]") | .identity_id'
 ```
 
 The binding's **IDENTITY** column matches this value. If the command prints `null`, the member hasn't logged in to Chainguard yet.

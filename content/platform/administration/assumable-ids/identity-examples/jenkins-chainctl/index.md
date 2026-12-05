@@ -49,11 +49,11 @@ To get started, create an OIDC token with Jenkins:
 
 ## Create a matching Chainguard identity
 
-Create a Chainguard identity that uses your Jenkins OIDC URL. This is typically `https://YOUR_JENKINS/oidc`:
+Create a Chainguard identity that uses your Jenkins OIDC URL. This is typically `https://[[JENKINS_HOST]]/oidc`, where `[[JENKINS_HOST]]` is your Jenkins server's hostname:
 
 ```shell
 chainctl iam identities create jenkins-ci \
-  --identity-issuer https://YOUR_JENKINS/oidc \
+  --identity-issuer https://[[JENKINS_HOST]]/oidc \
   --subject jenkins \
   --description "Identity for Jenkins builds" \
   --output json

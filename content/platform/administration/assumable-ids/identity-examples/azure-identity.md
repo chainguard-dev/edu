@@ -51,7 +51,7 @@ Each Entra ID tenant has its own OIDC issuer URL, which has the following
 format:
 
 ```
-https://login.microsoftonline.com/<tenant-id>/v2.0
+https://login.microsoftonline.com/[[TENANT_ID]]/v2.0
 ```
 
 Retrieve the tenant ID of your current Azure session with:
@@ -74,17 +74,17 @@ az ad app create \
 ```
 
 Note down the `appId` from the output — this is the client ID we'll use as the
-token audience. Substitute it for `<client-id>` in the following commands.
+token audience. Substitute it for `[[CLIENT_ID]]` in the following commands.
 
 Configure the application to issue v2.0 access tokens and to register
-`api://<client-id>` as an identifier URI, so that Entra ID will resolve it as
+`api://[[CLIENT_ID]]` as an identifier URI, so that Entra ID will resolve it as
 a valid scope when requesting tokens.
 
 ```shell
 az ad app update \
-  --id <client-id> \
+  --id [[CLIENT_ID]] \
   --requested-access-token-version 2 \
-  --identifier-uris "api://<client-id>"
+  --identifier-uris "api://[[CLIENT_ID]]"
 ```
 
 Then create a service principal for the application. Entra ID requires this
@@ -92,7 +92,7 @@ in order to recognise the application as a valid token resource when a
 managed identity requests a token for it.
 
 ```shell
-az ad sp create --id <client-id>
+az ad sp create --id [[CLIENT_ID]]
 ```
 
 ## Create the managed identity
@@ -100,13 +100,13 @@ az ad sp create --id <client-id>
 If you don't already have a
 [user-assigned managed identity](https://learn.microsoft.com/en-us/entra/identity/managed-identities-azure-resources/how-manage-user-assigned-managed-identities)
 to bind the Chainguard identity to, create one now. Substitute
-`<resource-group>` and `<location>` (e.g. `eastus`) for your own values.
+`[[RESOURCE_GROUP]]` and `[[LOCATION]]` (e.g. `eastus`) for your own values.
 
 ```shell
 az identity create \
   --name chainguard-identity \
-  --resource-group <resource-group> \
-  --location <location>
+  --resource-group [[RESOURCE_GROUP]] \
+  --location [[LOCATION]]
 ```
 
 Note down the `principalId` from the output — we'll use this as the subject of
@@ -121,17 +121,17 @@ using `chainctl` over a command-line interface, and another using Terraform.
 ### CLI
 
 Run this `chainctl` command to create the identity and bind it to the
-`registry.pull` role. Substitute `<tenant-id>` with the tenant ID you
-retrieved earlier, `<principal-id>` with the managed identity's principal ID,
-and `<client-id>` with the application's client ID.
+`registry.pull` role. Substitute `[[TENANT_ID]]` with the tenant ID you
+retrieved earlier, `[[PRINCIPAL_ID]]` with the managed identity's principal ID,
+and `[[CLIENT_ID]]` with the application's client ID.
 
 To pull from Chainguard Libraries instead of, or as well as, container images, bind the matching role listed in [Choosing a role](/platform/administration/assumable-ids/assumable-ids/#choosing-a-role).
 
 ```shell
 chainctl iam id create azure-identity \
-  --identity-issuer="https://login.microsoftonline.com/<tenant-id>/v2.0" \
-  --subject="<principal-id>" \
-  --audience="<client-id>" \
+  --identity-issuer="https://login.microsoftonline.com/[[TENANT_ID]]/v2.0" \
+  --subject="[[PRINCIPAL_ID]]" \
+  --audience="[[CLIENT_ID]]" \
   --role=registry.pull
 ```
 
@@ -155,8 +155,8 @@ and
 [AzureAD](https://registry.terraform.io/providers/hashicorp/azuread/latest)
 providers.
 
-Substitute `<org-name>` with your Chainguard organization name,
-`<resource-group>` with your Azure resource group, and `<location>` with the
+Substitute `[[ORGANIZATION]]` with your Chainguard organization name,
+`[[RESOURCE_GROUP]]` with your Azure resource group, and `[[LOCATION]]` with the
 Azure region you want to deploy into.
 
 ```hcl
@@ -197,7 +197,7 @@ resource "azuread_service_principal" "chainguard_audience" {
   owners    = [data.azuread_client_config.current.object_id]
 }
 
-# Register api://<client-id> as the identifier URI so Entra ID resolves
+# Register api://[[CLIENT_ID]] as the identifier URI so Entra ID resolves
 # it as a valid resource for token requests.
 resource "azuread_application_identifier_uri" "chainguard_audience" {
   application_id = azuread_application.chainguard_audience.id
@@ -209,12 +209,12 @@ resource "azuread_application_identifier_uri" "chainguard_audience" {
 # (VMs, Container Apps, Functions, etc).
 resource "azurerm_user_assigned_identity" "chainguard" {
   name                = "chainguard-identity"
-  resource_group_name = "<resource-group>"
-  location            = "<location>"
+  resource_group_name = "[[RESOURCE_GROUP]]"
+  location            = "[[LOCATION]]"
 }
 
 data "chainguard_group" "org" {
-  name = "<org-name>"
+  name = "[[ORGANIZATION]]"
 }
 
 resource "chainguard_identity" "azure" {
@@ -265,25 +265,25 @@ in Chainguard's public `platform-examples` repository.
 ## Assume the identity
 
 Attach the managed identity to the Azure workload you want to authenticate
-from. For example, to attach it to an existing VM:
+from. For example, to attach it to an existing VM, replace `[[VM_NAME]]` with the VM's name and `[[MANAGED_IDENTITY_RESOURCE_ID]]` with the managed identity's resource ID:
 
 ```shell
 az vm identity assign \
-  --name <vm-name> \
-  --resource-group <resource-group> \
-  --identities <managed-identity-resource-id>
+  --name [[VM_NAME]] \
+  --resource-group [[RESOURCE_GROUP]] \
+  --identities [[MANAGED_IDENTITY_RESOURCE_ID]]
 ```
 
 From inside the workload, request a token from the
 [Azure Instance Metadata Service (IMDS)](https://learn.microsoft.com/en-us/entra/identity/managed-identities-azure-resources/how-to-use-vm-token)
-for the audience you configured on the application. Substitute `<client-id>`
-with the application's client ID, and `<managed-identity-client-id>` with the
+for the audience you configured on the application. Substitute `[[CLIENT_ID]]`
+with the application's client ID, and `[[MANAGED_IDENTITY_CLIENT_ID]]` with the
 `clientId` of the managed identity.
 
 ```shell
 AZURE_TOKEN=$(curl -sSf \
   -H "Metadata: true" \
-  "http://169.254.169.254/metadata/identity/oauth2/token?api-version=2018-02-01&resource=api://<client-id>&client_id=<managed-identity-client-id>" \
+  "http://169.254.169.254/metadata/identity/oauth2/token?api-version=2018-02-01&resource=api://[[CLIENT_ID]]&client_id=[[MANAGED_IDENTITY_CLIENT_ID]]" \
   | jq -r .access_token)
 ```
 
@@ -293,12 +293,12 @@ the token directly with the Chainguard STS over the API.
 
 ### CLI
 
-Use the Azure token to log in with `chainctl`. Substitute `<identity-id>`
+Use the Azure token to log in with `chainctl`. Substitute `[[IDENTITY_ID]]`
 with the UIDP of the Chainguard identity created earlier.
 
 ```shell
 chainctl auth login \
-  --identity <identity-id> \
+  --identity [[IDENTITY_ID]] \
   --identity-token "${AZURE_TOKEN}"
 ```
 
@@ -315,28 +315,28 @@ credential helper with `chainctl`. Provide the same identity and token:
 
 ```shell
 chainctl auth configure-docker \
-  --identity <identity-id> \
+  --identity [[IDENTITY_ID]] \
   --identity-token "${AZURE_TOKEN}"
 ```
 
-You can now pull images with `docker`. Substitute `<org-name>` with your
-Chainguard organization name and `<image>` with an image available to your
+You can now pull images with `docker`. Substitute `[[ORGANIZATION]]` with your
+Chainguard organization name and `[[IMAGE]]` with an image available to your
 organization.
 
 ```shell
-docker pull cgr.dev/<org-name>/<image>:latest
+docker pull cgr.dev/[[ORGANIZATION]]/[[IMAGE]]:latest
 ```
 
 ### API
 
 If `chainctl` isn't installed in the workload, you can exchange the Azure
-token for a Chainguard API token directly. Substitute `<identity-id>` with
+token for a Chainguard API token directly. Substitute `[[IDENTITY_ID]]` with
 the UIDP of the Chainguard identity created earlier.
 
 ```shell
 API_TOKEN=$(curl -sSf \
   -H "Authorization: Bearer ${AZURE_TOKEN}" \
-  "https://issuer.enforce.dev/sts/exchange?aud=https://console-api.enforce.dev&identity=<identity-id>" \
+  "https://issuer.enforce.dev/sts/exchange?aud=https://console-api.enforce.dev&identity=[[IDENTITY_ID]]" \
   | jq -r .token)
 ```
 
@@ -360,7 +360,7 @@ demonstrates this pattern.
 Delete the Chainguard identity.
 
 ```shell
-chainctl iam id delete <identity-id>
+chainctl iam id delete [[IDENTITY_ID]]
 ```
 
 Delete the managed identity.
@@ -368,14 +368,14 @@ Delete the managed identity.
 ```shell
 az identity delete \
   --name chainguard-identity \
-  --resource-group <resource-group>
+  --resource-group [[RESOURCE_GROUP]]
 ```
 
 Delete the Entra ID application registration. This will also remove the
 associated service principal.
 
 ```shell
-az ad app delete --id <client-id>
+az ad app delete --id [[CLIENT_ID]]
 ```
 
 ## Learn more

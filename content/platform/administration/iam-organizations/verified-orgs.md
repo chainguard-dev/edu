@@ -25,7 +25,7 @@ A verified organization is a root-level organization whose name Chainguard has c
 
 Verifying your organization lets you:
 
-- Pull container images from a readable path, such as `cgr.dev/example.com/python`, instead of `cgr.dev/<org_id>/python`.
+- Pull container images from a readable path, such as `cgr.dev/example.com/python`, instead of `cgr.dev/[[ORGANIZATION_ID]]/python`.
 - Log in through your [custom identity provider](/platform/administration/custom-idps/custom-idps/) by entering your organization name. This works in `chainctl`, the Chainguard Console, and the [Terraform provider](/platform/administration/terraform-provider/), so users don't need your identity provider's ID.
 - [Request new container images](/chainguard/containers/reference/request-resources/) in the Chainguard Console.
 
@@ -45,7 +45,7 @@ Chainguard decides this once, when the organization is created. [Upgrading to Ch
 
 An unverified Starter or Team organization keeps its plan's images, libraries, and other products. It differs from a verified organization in these ways:
 
-- Its registry path uses the organization's ID, such as `cgr.dev/<org_id>/python`, instead of a name.
+- Its registry path uses the organization's ID, such as `cgr.dev/[[ORGANIZATION_ID]]/python`, instead of a name.
 - It isn't tied to an email domain, which changes who you can invite and how compute is metered. For details, refer to [Plan limits](/get-started/self-serve/plans/#plan-limits).
 
 Chainguard doesn't yet offer a way to verify an existing Starter or Team organization. If you plan to invite colleagues or want to pull images by name, [sign up for Chainguard Starter](/get-started/self-serve/sign-up-starter/) with a business email address. That creates a new organization, separate from any organization you created with a personal address.
@@ -108,7 +108,7 @@ When you log in to the Chainguard Console, the Console detects your organization
 
 ## Pull images by organization name
 
-If your organization has access to Chainguard Containers, its container images are in a private repository within the Chainguard registry. You can pull them from `cgr.dev/<org_id>/<image_name>`, where `<org_id>` is your organization's unique ID. After Chainguard verifies your organization, you can use its name in place of the ID. For example, if your verified organization is named `example.com`, you can pull private images with a command like `docker pull cgr.dev/example.com/<image_name>`.
+If your organization has access to Chainguard Containers, its container images are in a private repository within the Chainguard registry. You can pull them from `cgr.dev/[[ORGANIZATION_ID]]/[[IMAGE_NAME]]`, where `[[ORGANIZATION_ID]]` is your organization's unique ID and `[[IMAGE_NAME]]` is the container image's name. After Chainguard verifies your organization, you can use its name in place of the ID. For example, if your verified organization is named `example.com`, you can pull private images with a command like `docker pull cgr.dev/example.com/[[IMAGE_NAME]]`.
 
 ## Restrictions for verified organizations
 
