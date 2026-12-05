@@ -72,19 +72,19 @@ Use **Test API Credentials** to confirm the URL and token, then save.
 
 Okta's connection test reads the SCIM endpoint and expects to find a user it recognizes there. A newly enabled Chainguard endpoint has no users yet, so on a first-time setup the test fails with this message. Despite the wording, authentication succeeded; the missing user is what blocks the save.
 
-A workaround is to create the first user directly, then run the test again. Replace `<scim_token>` and `<scim_endpoint_url>` with the bearer token and endpoint URL for your identity provider, and `<okta_username>` and `<okta_user_id>` with the details of a real user you intend to provision.
+A workaround is to create the first user directly, then run the test again. Replace `[[SCIM_TOKEN]]` and `[[SCIM_ENDPOINT_URL]]` with the bearer token and endpoint URL for your identity provider, and `[[OKTA_USERNAME]]` and `[[OKTA_USER_ID]]` with the details of a real user you intend to provision.
 
 ```sh
 curl -X POST \
-  -H "Authorization: Bearer <scim_token>" \
+  -H "Authorization: Bearer [[SCIM_TOKEN]]" \
   -H "Content-Type: application/scim+json" \
   -d '{
     "schemas": ["urn:ietf:params:scim:schemas:core:2.0:User"],
-    "userName": "<okta_username>",
-    "externalId": "<okta_user_id>",
+    "userName": "[[OKTA_USERNAME]]",
+    "externalId": "[[OKTA_USER_ID]]",
     "active": true
   }' \
-  "<scim_endpoint_url>/Users"
+  "[[SCIM_ENDPOINT_URL]]/Users"
 ```
 
 Set `externalId` to the user's Okta ID — the `00u...` value in the page URL when you open that user under **Directory** > **People**. Okta's test rejects an arbitrary value even though the endpoint returns the user, so this is not a field you can fill with a placeholder. `externalId` is also what Chainguard matches against at login, and a wrong value leaves the user unlinked with no error, so seed a real user you intend to provision.
@@ -117,12 +117,12 @@ export ORGANIZATION=$(chainctl iam organizations list -o json | jq -r '.items[0]
 
 This command stores the first organization in the list. If you belong to more than one organization, run `echo $ORGANIZATION` and confirm that it's the organization you're configuring.
 
-Then map the Okta group to a Chainguard role. Replace `<okta_group_name>` with the group's name exactly as it appears in Okta, and `<role_name>` with the role to grant, such as `viewer` or `editor`:
+Then map the Okta group to a Chainguard role. Replace `[[OKTA_GROUP_NAME]]` with the group's name exactly as it appears in Okta, and `[[ROLE_NAME]]` with the role to grant, such as `viewer` or `editor`:
 
 ```sh
 chainctl iam external-group-role-mappings create \
-  --external-group-id "<okta_group_name>" \
-  --role <role_name> \
+  --external-group-id "[[OKTA_GROUP_NAME]]" \
+  --role [[ROLE_NAME]] \
   --scope $ORGANIZATION \
   --idp $IDENTITY_PROVIDER
 ```
@@ -166,11 +166,11 @@ Have a member of the group log in to Chainguard through Okta, then list the role
 chainctl iam role-bindings list --parent $ORGANIZATION -o table
 ```
 
-The output includes a binding with the mapped role and `SCIM` in the **MANAGED BY** column. The binding's **NAME / EMAIL** column is empty, so identify the member by their identity ID instead. To look up that ID, replace `<okta_username>` with the member's Okta username:
+The output includes a binding with the mapped role and `SCIM` in the **MANAGED BY** column. The binding's **NAME / EMAIL** column is empty, so identify the member by their identity ID instead. To look up that ID, replace `[[OKTA_USERNAME]]` with the member's Okta username:
 
 ```sh
 chainctl iam identity-providers scim users list $IDENTITY_PROVIDER -o json \
-  | jq -r '.[] | select(.user_name == "<okta_username>") | .identity_id'
+  | jq -r '.[] | select(.user_name == "[[OKTA_USERNAME]]") | .identity_id'
 ```
 
 The binding's **IDENTITY** column matches this value. If the command prints `null`, the member hasn't logged in to Chainguard yet.

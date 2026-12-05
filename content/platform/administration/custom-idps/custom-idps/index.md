@@ -26,11 +26,11 @@ Once an administrator has [configured an identity provider](#setup-and-administr
 [`chainctl`, the Chainguard command line interface (CLI)](/platform/chainctl/), supports SSO authentication by supplying the identity provider organization name as a flag or by setting it as a default in configuration. To use a flag to authenticate using SSO, pass the `--identity-provider` flag to `chainctl auth login`.
 
 ```sh
-export IDP_ID=<idp_id>
+export IDP_ID=[[IDENTITY_PROVIDER_ID]]
 chainctl auth login --identity-provider=$IDP_ID
 ```
 
-You can retrieve all your identity provider's unique IDs by running `chainctl iam identity-providers list`.
+Replace `[[IDENTITY_PROVIDER_ID]]` with your identity provider's unique ID. You can retrieve all your identity provider's unique IDs by running `chainctl iam identity-providers list`.
 
 Note that you can also use the [`--headless` option](/platform/chainctl-usage/authentication-options/#headless-device-code-login) to log in with a custom IdP in an environment that doesn't have a browser installed, such as a container or a remote server. With this option, `chainctl` outputs a special URL. You can then navigate to the URL in another device's browser to log in with your custom IdP.
 
@@ -54,7 +54,7 @@ This command opens your system's default text editor, where you can edit the loc
 
 ```yaml
 default:
-  identity-provider: <idp_id>
+  identity-provider: [[IDENTITY_PROVIDER_ID]]
 ```
 
 Then save and close the file. If your system's default editor is `nano`, for example, you can do so by pressing `CTRL + X`, `Y`, and then `ENTER`.
@@ -62,7 +62,7 @@ Then save and close the file. If your system's default editor is `nano`, for exa
 You can also set this with a single command using the `chainctl config set` subcommand, as in this example.
 
 ```sh
-chainctl config set default.identity-provider <idp_id>
+chainctl config set default.identity-provider [[IDENTITY_PROVIDER_ID]]
 ```
 
 After you set it, `chainctl auth login` uses the configured identity provider automatically.
@@ -176,13 +176,13 @@ chainctl auth login
 
 The bootstrap account can use any supported IdP -- for example you may choose to temporarily use a personal Google account. You can leave this account active as a [backup account](/platform/administration/custom-idps/custom-idps/#backup-accounts) or, if you prefer, you can delete the account by removing the role-binding after configuring the custom IdP.
 
-Create a new identity provider using the details you noted from your OIDC application. Replace `<application_client_id>`, `<client_secret>`, and `<issuer_url>` with the values from your own application.
+Create a new identity provider using the details you noted from your OIDC application. Replace `[[APPLICATION_CLIENT_ID]]`, `[[APPLICATION_CLIENT_SECRET]]`, and `[[ISSUER_URL]]` with the values from your own application.
 
 ```sh
 export NAME=my-sso-identity-provider
-export CLIENT_ID=<application_client_id>
-export CLIENT_SECRET=<client_secret>
-export ISSUER=<issuer_url>
+export CLIENT_ID=[[APPLICATION_CLIENT_ID]]
+export CLIENT_SECRET=[[APPLICATION_CLIENT_SECRET]]
+export ISSUER=[[ISSUER_URL]]
 chainctl iam identity-provider create \
   --configuration-type=OIDC \
   --oidc-client-id=${CLIENT_ID} \
@@ -194,7 +194,7 @@ chainctl iam identity-provider create \
   --name=${NAME}
 ```
 
-`chainctl` installs the provider in your organization automatically when you belong to only one. If you have access to more than one, add `--parent=<organization_id>` to choose where it is installed.
+`chainctl` installs the provider in your organization automatically when you belong to only one. If you have access to more than one, add `--parent=[[ORGANIZATION_ID]]` to choose where it is installed.
 
 The `oidc-issuer`, `oidc-client-id`, and `oidc-client-secret` values are required when setting up an OIDC configuration with `chainctl`. You must also include a unique name for each custom IdP account.
 

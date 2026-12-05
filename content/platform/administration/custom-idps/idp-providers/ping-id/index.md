@@ -103,13 +103,13 @@ chainctl iam organizations ls -o table
 
 Note down the `ID` value for your chosen organization.
 
-With this information in hand, create a new identity provider with the following commands. Replace `<client_id>`, `<client_secret>`, and `<issuer_url>` with the values from your Ping Identity application.
+With this information in hand, create a new identity provider with the following commands. Replace `[[PING_CLIENT_ID]]`, `[[PING_CLIENT_SECRET]]`, and `[[ISSUER_URL]]` with the values from your Ping Identity application.
 
 ```sh
 export NAME=ping-id
-export CLIENT_ID=<client_id>
-export CLIENT_SECRET=<client_secret>
-export ISSUER=<issuer_url>
+export CLIENT_ID=[[PING_CLIENT_ID]]
+export CLIENT_SECRET=[[PING_CLIENT_SECRET]]
+export ISSUER=[[ISSUER_URL]]
 chainctl iam identity-provider create \
   --configuration-type=OIDC \
   --oidc-client-id=${CLIENT_ID} \
@@ -121,7 +121,7 @@ chainctl iam identity-provider create \
   --name=${NAME}
 ```
 
-`chainctl` installs the provider in your organization automatically when you belong to only one. If you have access to more than one, add `--parent=<organization_id>` to choose where it is installed.
+`chainctl` installs the provider in your organization automatically when you belong to only one. If you have access to more than one, add `--parent=[[ORGANIZATION_ID]]` to choose where it is installed.
 
 Note the `--default-role` option. This defines the default role granted to users registering with this identity provider. This example specifies the `viewer` role, but depending on your needs you might choose `editor` or `owner`. If you don't include this option, you'll be prompted to specify the role interactively. For more information, refer to the [IAM and security section](/platform/administration/custom-idps/custom-idps/#iam-and-security) of our Introduction to Custom Identity Providers in Chainguard tutorial.
 
@@ -129,10 +129,10 @@ You can refer to our [Generic integration guide](/platform/administration/custom
 
 To log in to the Chainguard Console with the new identity provider you just created, navigate to [console.chainguard.dev/auth/login](https://console.chainguard.dev/auth/login), enter your Chainguard organization's name into the **Email or organization** box, and click **Continue**. This opens a new window with the Ping Identity login flow, where you can complete the login process.
 
-You can also use the custom identity provider to log in through `chainctl`. To do this, run the `chainctl auth login` command and add the `--identity-provider` option followed by the identity provider's ID value:
+You can also use the custom identity provider to log in through `chainctl`. To do this, run the `chainctl auth login` command and add the `--identity-provider` option followed by the identity provider's ID value in place of `[[IDENTITY_PROVIDER_ID]]`:
 
 ```sh
-chainctl auth login --identity-provider <idp_id>
+chainctl auth login --identity-provider [[IDENTITY_PROVIDER_ID]]
 ```
 
 The ID value appears in the `ID` column of the table returned by the `chainctl iam identity-provider create` command you ran previously. You can also retrieve this table at any time by running `chainctl iam identity-provider ls -o table` when logged in.

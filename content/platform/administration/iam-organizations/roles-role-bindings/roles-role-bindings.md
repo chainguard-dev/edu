@@ -73,7 +73,7 @@ chainctl iam roles create new-role --capabilities=roles.list
 
 This example creates a new role named `new-role` in your organization. The new role can only list roles in the organization.
 
-`chainctl` selects your organization automatically when you belong to only one. If you have access to more than one organization or folder, it prompts you to choose; add `--parent=<organization>` to skip the prompt.
+`chainctl` selects your organization automatically when you belong to only one. If you have access to more than one organization or folder, it prompts you to choose; add `--parent=[[ORGANIZATION]]` to skip the prompt.
 
 You can also grant multiple capabilities to a custom role with one command, as in this example:
 

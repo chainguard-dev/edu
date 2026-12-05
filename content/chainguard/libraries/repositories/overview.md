@@ -567,8 +567,8 @@ nuget.org:
   </disabledPackageSources>
   <packageSourceCredentials>
     <chainguard>
-      <add key="Username" value="<identity-id>" />
-      <add key="ClearTextPassword" value="<pull-token>" />
+      <add key="Username" value="[[IDENTITY_ID]]" />
+      <add key="ClearTextPassword" value="[[PULL_TOKEN]]" />
     </chainguard>
   </packageSourceCredentials>
 </configuration>
@@ -623,10 +623,10 @@ Every file URL in `uv.lock` then points at the repository.
 ### Poetry
 
 To store the pull token for Poetry and add the repository as the project's
-primary source, run the following commands:
+primary source, run the following commands, replacing `[[IDENTITY_ID]]` and `[[PULL_TOKEN]]` with your pull token's username and password:
 
 ```shell
-poetry config http-basic.chainguard-prod <identity-id> <pull-token>
+poetry config http-basic.chainguard-prod [[IDENTITY_ID]] [[PULL_TOKEN]]
 poetry source add --priority=primary chainguard-prod https://libraries.cgr.dev/python/~/example.com/prod/simple/
 ```
 

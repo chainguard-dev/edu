@@ -126,7 +126,7 @@ On the **SCIM syncing** tab, click **Disable** and confirm. Chainguard refuses p
 Deleting an identity provider stops provisioning from it and revokes access for anyone whose membership depends on it. You can't undo the deletion. Before you delete it, make sure someone can still log in to your organization another way, such as with a [backup account](/platform/administration/custom-idps/custom-idps/#backup-accounts).
 
 1. On the **IdP details** tab, click **Delete**.
-2. Type `delete <idp_name>` to confirm, replacing `<idp_name>` with the identity provider's name.
+2. Type `delete [[IDENTITY_PROVIDER_NAME]]` to confirm, replacing `[[IDENTITY_PROVIDER_NAME]]` with the identity provider's name.
 3. Click **Delete IdP**.
 
 ## Related resources
