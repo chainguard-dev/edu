@@ -33,10 +33,10 @@ Before you start, you need the following:
 * A role with the `registry.overlays.edit` capability, such as the built-in `editor` or `owner` role.
 * A repository in your organization with no standard Custom Assembly customization. A repository can't use both. To move a repository from standard Custom Assembly, contact your Chainguard account team.
 
-The examples in this guide use the following environment variables. Set them to match your organization and repository:
+The examples in this guide use the following environment variables. Set them to match your organization and repository, replacing `[[ORGANIZATION_NAME]]` with your organization's name:
 
 ```shell
-export ORGANIZATION=example.com
+export ORGANIZATION=[[ORGANIZATION_NAME]]
 export REPO=python
 ```
 
@@ -129,7 +129,7 @@ The `3.12` tags receive `py3.12-cryptography`, the `3.14` tags receive `py3.14-c
 
 The `--package` flag sets only packages. To set environment variables, annotations, certificates, user accounts, or runtime repositories, write the overlay as a YAML file and pass it with `-f`. The file uses the same format as [`chainctl images repos build apply`](/chainguard/containers/custom-assembly/custom-assembly-chainctl/#applying-packages-non-interactively).
 
-The following commands write an overlay that adds an internal certificate authority and an environment variable, then create the overlay from the file:
+The following commands write an overlay that adds an internal certificate authority and an environment variable, then create the overlay from the file. Replace `[[CERTIFICATE_CONTENTS]]` with the body of your certificate:
 
 ```shell
 cat > internal-ca.yaml <<EOF
@@ -138,7 +138,7 @@ certificates:
     - name: internal-ca
       content: |
         -----BEGIN CERTIFICATE-----
-        <certificate contents>
+        [[CERTIFICATE_CONTENTS]]
         -----END CERTIFICATE-----
 environment:
   REQUESTS_CA_BUNDLE: /etc/ssl/certs/ca-certificates.crt

@@ -82,13 +82,13 @@ To configure the platform, make a note of the following settings from your Okta 
 * **Client Secret**: Find this on the **General** tab under **Client Credentials**
 * **Issuer URL**: You can find this under the **Sign On** tab in the **OpenID Connect ID Token** section
 
-With this information in hand, create a new identity provider with the following commands. Replace `<client_id>`, `<client_secret>`, and `<issuer_url>` with the values you just noted.
+With this information in hand, create a new identity provider with the following commands. Replace `[[OKTA_CLIENT_ID]]`, `[[OKTA_CLIENT_SECRET]]`, and `[[ISSUER_URL]]` with the values you just noted.
 
 ```shell
 export NAME=okta
-export CLIENT_ID=<client_id>
-export CLIENT_SECRET=<client_secret>
-export ISSUER=<issuer_url>
+export CLIENT_ID=[[OKTA_CLIENT_ID]]
+export CLIENT_SECRET=[[OKTA_CLIENT_SECRET]]
+export ISSUER=[[ISSUER_URL]]
 chainctl iam identity-provider create \
   --configuration-type=OIDC \
   --oidc-client-id=${CLIENT_ID} \
@@ -112,10 +112,10 @@ Chainguard reads the standard `email` claim from the token Okta issues, which Ok
 
 To log in to the Chainguard Console with the new identity provider you just created, navigate to [console.chainguard.dev/auth/login](https://console.chainguard.dev/auth/login), enter your Chainguard organization's name into the **Email or organization** box, and click **Continue**. This opens a new window with the Okta login flow, where you can complete the login process.
 
-You can also use the custom identity provider to log in through `chainctl`. To do this, run the `chainctl auth login` command and add the `--identity-provider` option followed by the identity provider's ID value:
+You can also use the custom identity provider to log in through `chainctl`. To do this, run the `chainctl auth login` command and add the `--identity-provider` option followed by the identity provider's ID value in place of `[[IDENTITY_PROVIDER_ID]]`:
 
 ```shell
-chainctl auth login --identity-provider <idp_id>
+chainctl auth login --identity-provider [[IDENTITY_PROVIDER_ID]]
 ```
 
 The ID value appears in the `ID` column of the table returned by the `chainctl iam identity-provider create` command you ran previously. You can also retrieve this table at any time by running `chainctl iam identity-provider ls -o table` when logged in.

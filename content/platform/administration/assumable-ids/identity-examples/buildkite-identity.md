@@ -82,7 +82,7 @@ Now you can move on to creating the last of our Terraform configuration files, `
 
 The `buildkite.tf` file is what actually creates the identity for your Buildkite workflow to assume. The file consists of four sections, which we'll go over one by one.
 
-The first section creates the identity itself:
+The first section creates the identity itself. Replace `[[BUILDKITE_ORG]]` and `[[PIPELINE]]` with your Buildkite organization and pipeline slugs:
 
 ```hcl
 resource "chainguard_identity" "buildkite" {
@@ -95,7 +95,7 @@ resource "chainguard_identity" "buildkite" {
 
   claim_match {
     issuer          = "https://agent.buildkite.com"
-    subject_pattern = "organization:<buildkite-organization>:pipeline:<pipeline>:ref:refs/heads/main:commit:[0-9a-f]+:step:.*"
+    subject_pattern = "organization:[[BUILDKITE_ORG]]:pipeline:[[PIPELINE]]:ref:refs/heads/main:commit:[0-9a-f]+:step:.*"
   }
 }
 ```
@@ -108,7 +108,7 @@ In this case, the `issuer` field points to `https://agent.buildkite.com`, the is
 
 Instead of pointing to a literal value with a `subject` field, though, this file points to a regular expression using the `subject_pattern` field. When you run a Buildkite pipeline, it generates a unique commit for each build. Passing the regular expression `[0-9a-f]+` allows you to generate an identity that works for every build from this pipeline.
 
-You may refer to [the official Buildkite documentation](https://buildkite.com/docs/agent/v3/cli-oidc#claims) for more details on how Buildkite `issuer` and `subject` claims can be formatted to suit your specific needs. For the purposes of this guide, though, you must replace `<buildkite-organization>` and `<pipeline>` with the name of your Buildkite organization and the name of your Buildkite pipeline.
+You may refer to [the official Buildkite documentation](https://buildkite.com/docs/agent/v3/cli-oidc#claims) for more details on how Buildkite `issuer` and `subject` claims can be formatted to suit your specific needs. For the purposes of this guide, though, you must replace `[[BUILDKITE_ORG]]` and `[[PIPELINE]]` with the name of your Buildkite organization and the name of your Buildkite pipeline.
 
 The next section outputs the new identity's `id` value. This is a unique value that represents the identity itself:
 
@@ -189,7 +189,7 @@ Apply complete! Resources: 2 added, 0 changed, 0 destroyed.
 
 Outputs:
 
-buildkite-identity = "<your-buildkite-identity>"
+buildkite-identity = "[[BUILDKITE_IDENTITY]]"
 ```
 
 This is the identity's [UIDP (unique identity path)](/platform/administration/cloudevents/events-reference/#uidp-identifiers), which you configured the `buildkite.tf` file to emit in the previous section. Note this value down, as you'll need it when you test this identity using a Buildkite workflow. If you need to retrieve this UIDP later on, though, you can always run the following `chainctl` command to obtain a list of the UIDPs of all your existing identities:
@@ -204,7 +204,7 @@ You're now ready to edit a Buildkite pipeline in order to test out this identity
 
 To test the identity you created with Terraform in the previous section, navigate to your Buildkite pipeline. From the Buildkite Dashboard, click **Pipelines** in the top navigation bar and then click on the pipeline you specified in the `buildkite.tf` file.
 
-From there, click the **Edit Steps** button to add the following commands to a step in your pipeline. Be sure to replace `<your-buildkite-identity>` with the identity UIDP you noted down in the previous section.
+From there, click the **Edit Steps** button to add the following commands to a step in your pipeline. Be sure to replace `[[BUILDKITE_IDENTITY]]` with the identity UIDP you noted down in the previous section.
 
 If you followed the [**Getting Started** guide linked in the prerequisites](https://buildkite.com/docs/tutorials/getting-started), your pipeline will have a structure like this.
 
@@ -214,7 +214,7 @@ steps:
     command: buildkite-agent pipeline upload
 ```
 
-You could add the commands for testing the identity like this:
+You could add the commands for testing the identity like this, replacing `[[ORGANIZATION]]`, `[[IMAGE]]`, and `[[TAG]]` with your organization's name and the container image and tag to pull:
 
 ```Pipeline
 - command: |
@@ -222,11 +222,11 @@ You could add the commands for testing the identity like this:
     chmod +x chainctl
     mv chainctl /usr/bin
     buildkite-agent oidc request-token --audience issuer.enforce.dev > .token.txt
-    chainctl auth login --identity-token $(cat .token.txt) --identity <your-buildkite-identity>
-    chainctl auth configure-docker --identity-token $(cat .token.txt) --identity <your-buildkite-identity>
+    chainctl auth login --identity-token $(cat .token.txt) --identity [[BUILDKITE_IDENTITY]]
+    chainctl auth configure-docker --identity-token $(cat .token.txt) --identity [[BUILDKITE_IDENTITY]]
     rm .token.txt
     chainctl images repos list
-    docker pull cgr.dev/<organization>/<repo>:<tag>
+    docker pull cgr.dev/[[ORGANIZATION]]/[[IMAGE]]:[[TAG]]
 ```
 
 These commands instruct your Buildkite pipeline to download `chainctl` and make it executable.
@@ -255,7 +255,7 @@ Create a `plugin.yml` file within the `cgrauth` directory. This is a special fil
 cat > .buildkite/plugins/cgrauth/plugin.yml <<EOF
 name: Auth
 description: Authenticate to pull images
-author: https://github.com/<github-id>
+author: https://github.com/[[GITHUB_USERNAME]]
 requirements: [bash]
 configuration:
   properties:
@@ -265,7 +265,7 @@ configuration:
 EOF
 ```
 
-Be sure to replace `<github-id>` with your GitHub username.
+Be sure to replace `[[GITHUB_USERNAME]]` with your GitHub username.
 
 Plugins can implement a number of [plugin hooks](https://buildkite.com/docs/agent/v3/hooks). Run the following command to create a pre-command hook within the `hooks/` subdirectory:
 
@@ -279,12 +279,12 @@ curl -o chainctl "https://dl.enforce.dev/chainctl/latest/chainctl_$(uname -s | t
 chmod +x chainctl
 mv chainctl /usr/bin
 token=$(buildkite-agent oidc request-token --audience issuer.enforce.dev)
-chainctl auth login --identity-token $token --identity <your-buildkite-identity>
-chainctl auth configure-docker --identity-token $token --identity <your-buildkite-identity>
+chainctl auth login --identity-token $token --identity [[BUILDKITE_IDENTITY]]
+chainctl auth configure-docker --identity-token $token --identity [[BUILDKITE_IDENTITY]]
 EOF
 ```
 
-Be sure to replace `<your-buildkite-identity>` with the UIDP of the assumable identity you created earlier.
+Be sure to replace `[[BUILDKITE_IDENTITY]]` with the UIDP of the assumable identity you created earlier.
 
 After merging these new files into your code repository, update your pipeline to use the plugin. The following example is useful for testing that the pipeline can read the identity from the plugin and use it to retrieve a list of your organization's image repositories:
 
@@ -293,7 +293,7 @@ steps:
   - label: "Buildkite test"
     plugins:
       - "./.buildkite/plugins/cgrauth":
-          identity: "<your-buildkite-identity>"
+          identity: "[[BUILDKITE_IDENTITY]]"
     command:
       - 'chainctl images repos list'
 ```

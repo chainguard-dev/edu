@@ -56,8 +56,8 @@ Run any of these commands without a folder name to select one interactively.
 A repository's path is your organization's name, followed by each folder above the repository, followed by the repository name:
 
 ```text
-cgr.dev/<organization>/<folder>/<repository>:<tag>
-cgr.dev/<organization>/<folder>/<nested-folder>/<repository>:<tag>
+cgr.dev/[[ORGANIZATION]]/[[FOLDER]]/[[REPOSITORY]]:[[TAG]]
+cgr.dev/[[ORGANIZATION]]/[[FOLDER]]/[[NESTED_FOLDER]]/[[REPOSITORY]]:[[TAG]]
 ```
 
 The **last** path segment is always the repository. Everything before it identifies the organization and the folders, from the outermost folder to the innermost one.
@@ -117,10 +117,10 @@ A token created at a folder can't pull repositories at the organization root or 
 
 ### Role-bindings
 
-To give an existing identity pull access to a single folder, bind the `registry.pull` role at that folder:
+To give an existing identity pull access to a single folder, bind the `registry.pull` role at that folder, replacing `[[IDENTITY_ID]]` with the identity's UIDP:
 
 ```sh
-chainctl iam role-bindings create --parent=test --identity=<identity-uidp> --role=registry.pull
+chainctl iam role-bindings create --parent=test --identity=[[IDENTITY_ID]] --role=registry.pull
 ```
 
 An identity that already has `registry.pull` at the organization doesn't need an extra binding on the folder. The organization binding already covers it.
@@ -137,8 +137,8 @@ A Custom Assembly build for a repository in a folder can currently use only the 
 
 If a pull from a folder fails, check these in order:
 
-1. **The path.** Confirm each folder in the path exists and the repository is in the innermost one: `chainctl iam folders list <organization>`, then `chainctl images repos list --parent=<folder>`.
-2. **Where the token or role-binding lives.** List pull tokens with `chainctl auth pull-token list`, and role-bindings with `chainctl iam role-bindings list --parent=<organization>`, which includes bindings in every folder below it. The binding must be at the folder or at a location above it, such as the organization.
+1. **The path.** Confirm each folder in the path exists and the repository is in the innermost one: `chainctl iam folders list [[ORGANIZATION]]`, then `chainctl images repos list --parent=[[FOLDER]]`.
+2. **Where the token or role-binding lives.** List pull tokens with `chainctl auth pull-token list`, and role-bindings with `chainctl iam role-bindings list --parent=[[ORGANIZATION]]`, which includes bindings in every folder below it. The binding must be at the folder or at a location above it, such as the organization.
 3. **Mirrors and proxies.** If you pull through an artifact manager such as Artifactory, include the folder in the upstream path it requests from `cgr.dev`.
 
 ## Learn more

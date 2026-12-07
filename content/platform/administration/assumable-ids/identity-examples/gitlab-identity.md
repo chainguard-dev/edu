@@ -37,17 +37,17 @@ Additionally, the Terraform method requires you to have `terraform` installed on
 
 You can create a new Chainguard identity that a GitLab CI/CD pipeline can assume by running the following command.
 
-Be sure to replace `<group_name>` and `<project_name>` with your actual GitLab group and project names. If you have access to more than one Chainguard organization, add `--parent=<organization>` to choose where the identity is created.
+Be sure to replace `[[GROUP_NAME]]` and `[[PROJECT_NAME]]` with your actual GitLab group and project names. If you have access to more than one Chainguard organization, add `--parent=[[ORGANIZATION]]` to choose where the identity is created.
 
 For example, if your GitLab project URL is `https://gitlab.com/mycompany/myproject`, then:
 
-* `<group_name>` should be `mycompany`
-* `<project_name>` should be `myproject`
+* `[[GROUP_NAME]]` should be `mycompany`
+* `[[PROJECT_NAME]]` should be `myproject`
 
 ```shell
 chainctl iam identities create cg-gitlab-id \
   --identity-issuer="https://gitlab.com" \
-  --subject="project_path:<group_name>/<project_name>:ref_type:branch:ref:main" \
+  --subject="project_path:[[GROUP_NAME]]/[[PROJECT_NAME]]:ref_type:branch:ref:main" \
   --audience="https://gitlab.com" \
   --role=viewer
 ```
@@ -76,16 +76,16 @@ This will return `cg-gitlab-id` listed among all your Chainguard identities.
 
 ### Self-managed GitLab instances
 
-The previous example works for GitLab SaaS (`gitlab.com`) and for self-managed instances whose OIDC issuer is reachable from the public internet. To validate a pipeline's token, Chainguard's Security Token Service (STS) fetches the signing keys from the issuer's JWKS endpoint (`https://<your-gitlab-instance>/oauth/discovery/keys`). If your instance isn't reachable from the public internet, this fetch fails and the pipeline can't assume the identity.
+The previous example works for GitLab SaaS (`gitlab.com`) and for self-managed instances whose OIDC issuer is reachable from the public internet. To validate a pipeline's token, Chainguard's Security Token Service (STS) fetches the signing keys from the issuer's JWKS endpoint (`https://[[GITLAB_HOST]]/oauth/discovery/keys`). If your instance isn't reachable from the public internet, this fetch fails and the pipeline can't assume the identity.
 
-For a private instance, pin the signing keys when you create the identity by passing them to `--issuer-keys`. Export the JWKS from a host that can reach your instance and provide it inline:
+For a private instance, pin the signing keys when you create the identity by passing them to `--issuer-keys`. Export the JWKS from a host that can reach your instance and provide it inline, replacing `[[GITLAB_HOST]]` with your instance's hostname:
 
 ```shell
 chainctl iam identities create cg-gitlab-id \
-  --identity-issuer="https://<your-gitlab-instance>" \
-  --issuer-keys="$(curl -s https://<your-gitlab-instance>/oauth/discovery/keys)" \
-  --subject="project_path:<group_name>/<project_name>:ref_type:branch:ref:main" \
-  --audience="https://<your-gitlab-instance>" \
+  --identity-issuer="https://[[GITLAB_HOST]]" \
+  --issuer-keys="$(curl -s https://[[GITLAB_HOST]]/oauth/discovery/keys)" \
+  --subject="project_path:[[GROUP_NAME]]/[[PROJECT_NAME]]:ref_type:branch:ref:main" \
+  --audience="https://[[GITLAB_HOST]]" \
   --role=viewer
 ```
 
@@ -93,12 +93,12 @@ Set `--identity-issuer` and `--audience` to your instance's URL instead of `http
 
 Because the keys are pinned rather than fetched on demand, the identity doesn't pick up key rotations automatically. GitLab rotates its signing keys, so `chainctl` creates a static identity that expires after a set period: 365 days by default, which is also the maximum. To set a shorter period, pass `--expiration=yyyy-mm-dd`.
 
-Whenever the keys rotate, or before the identity expires, update the identity in place with the current JWKS and a new expiration date. Updating the identity keeps its ID and role bindings, so you don't need to recreate it:
+Whenever the keys rotate, or before the identity expires, update the identity in place with the current JWKS and a new expiration date. Updating the identity keeps its ID and role bindings, so you don't need to recreate it. Replace `[[IDENTITY_ID]]` with the identity's UIDP and `[[EXPIRATION_DATE]]` with the new expiration date, in `YYYY-MM-DD` format:
 
 ```shell
-chainctl iam identities update <identity-id> \
-  --issuer-keys="$(curl -s https://<your-gitlab-instance>/oauth/discovery/keys)" \
-  --expiration=<yyyy-mm-dd>
+chainctl iam identities update [[IDENTITY_ID]] \
+  --issuer-keys="$(curl -s https://[[GITLAB_HOST]]/oauth/discovery/keys)" \
+  --expiration=[[EXPIRATION_DATE]]
 ```
 
 Updating only `--issuer-keys` leaves the existing expiration unchanged, so pass `--expiration` as well to extend it.
@@ -162,7 +162,7 @@ resource "chainguard_identity" "gitlab" {
 
   claim_match {
     issuer   = "https://gitlab.com"
-    subject  = "project_path:<group_name>/<project_name>:ref_type:branch:ref:main"
+    subject  = "project_path:[[GROUP_NAME]]/[[PROJECT_NAME]]:ref_type:branch:ref:main"
     audience = "https://gitlab.com"
   }
 }
@@ -174,7 +174,7 @@ The most important part of this section is the `claim_match`. When the GitLab pi
 
 In this case, the `issuer` field points to `https://gitlab.com`, the issuer of JWT tokens for GitLab pipelines. Likewise, the `audience` field also points to `https://gitlab.com`. This will work for demonstration purposes, but if you're taking advantage of GitLab's support for custom audiences then be sure to change this to the appropriate audience. These values are string literals; you can use `identity-issuer-pattern`, `subject-pattern`, and `audience-pattern` to use regular expressions instead.
 
-The GitLab documentation provides [several examples of `subject` claims](https://docs.gitlab.com/ee/ci/cloud_services/#configure-a-conditional-role-with-oidc-claims) which you can refer to if you want to construct a `subject` claim specific to your needs. For the purposes of this guide, though, you will need to replace `<group_name>` and `<project_name>` with the name of your GitLab group and project names, respectively.
+The GitLab documentation provides [several examples of `subject` claims](https://docs.gitlab.com/ee/ci/cloud_services/#configure-a-conditional-role-with-oidc-claims) which you can refer to if you want to construct a `subject` claim specific to your needs. For the purposes of this guide, though, you will need to replace `[[GROUP_NAME]]` and `[[PROJECT_NAME]]` with the name of your GitLab group and project names, respectively.
 
 The next section will output the new identity's `id` value. This is a unique value that represents the identity itself.
 
@@ -250,7 +250,7 @@ Apply complete! Resources: 4 added, 0 changed, 0 destroyed.
 
 Outputs:
 
-gitlab-identity = "<your actions identity>"
+gitlab-identity = "[[GITLAB_IDENTITY]]"
 ```
 
 This is the identity's [UIDP (unique identity path)](/platform/administration/cloudevents/events-reference/#uidp-identifiers), which you configured the `gitlab.tf` file to emit in the previous section. Note this value down, as you'll need it to set up the GitLab CI pipeline you'll use to test the identity. If you need to retrieve this UIDP later on, though, you can always run the following `chainctl` command to obtain a list of the UIDPs of all your existing identities.
@@ -297,10 +297,10 @@ assume-and-explore:
     # Assume the identity.
     chainctl auth login \
       --identity-token $ID_TOKEN_1 \
-      --identity <your gitlab identity>
+      --identity [[GITLAB_IDENTITY]]
     chainctl auth configure-docker \
       --identity-token $ID_TOKEN_1 \
-      --identity <your gitlab identity>
+      --identity [[GITLAB_IDENTITY]]
 
     # Explore available images.
     chainctl images repos list
@@ -314,7 +314,7 @@ Next, this configuration creates a JSON Web Token (JWT) with an [`id_tokens`](ht
 
 Following that, the job runs a few commands to download and install `chainctl`. It then uses `chainctl`, the JWT, and the Chainguard identity's `id` value to assume the Chainguard identity and log in.
 
-> **Note**: Be sure to replace `<your gitlab identity>` with the identity UIDP you noted down in the previous section.
+> **Note**: Be sure to replace `[[GITLAB_IDENTITY]]` with the identity UIDP you noted down in the previous section.
 
 After logging in, the pipeline is able to run any `chainctl` command under the assumed identity. To test out this ability, this configuration runs the `chainctl images repos list` command to list all available image repos associated with the organization.
 
@@ -325,7 +325,7 @@ Click **Build** and then **Pipelines** to view the pipeline, and then click the 
 ```Output
 . . .
 Successfully exchanged token.
-Valid! Id: $ORGANIZATION/$IDENTITY
+Valid! Id: [[IDENTITY_ID]]
 Updated auth config for cgr.dev
 [cgr.dev/example.edu]
 ├ [buildkit]
