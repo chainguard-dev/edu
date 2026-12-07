@@ -59,7 +59,7 @@ Reach for a system policy when it already expresses the guardrail you want. Writ
 
 Because policies compose this way, a custom policy cannot loosen a system policy. To let one specific image through, use an [override](#granting-an-exception-with-an-override) instead.
 
-Both types appear together on the Console's **Policies** tab and in `chainctl policies list`. On the **Policies** tab, a custom policy has a **Custom** label next to its name. In `chainctl policies list`, a type column distinguishes the two.
+Both types appear together on the Console's **Policies** tab and in `chainctl policies list`. On the **Policies** tab, a custom policy has a **Custom** label next to its name. In the output of `chainctl policies list`, a `TYPE` column distinguishes the two.
 
 To author and manage your own policies, see:
 
