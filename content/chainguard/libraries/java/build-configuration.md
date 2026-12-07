@@ -550,7 +550,7 @@ A successfully verified artifact produces output similar to the following:
 
 ```bash
 Artifact: /Users/example/.m2/repository/com/google/guava/guava/33.4.0-jre/guava-33.4.0-jre.jar
-Verification Coverage: 100.00%
+Packages built by Chainguard: 1 of 1
 ```
 
 Adjust the repository URL to use your repository manager and add any other
@@ -796,7 +796,7 @@ A successfully verified artifact produces output similar to the following:
 
 ```bash
 Artifact: ~/.gradle/caches/modules-2/files-2.1/com.google.guava/guava/33.5.0-jre/.../guava-33.5.0-jre.jar
-Verification Coverage: 100.00%
+Packages built by Chainguard: 1 of 1
 ```
 
 Adjust the repository URL to use your repository manager and add any other

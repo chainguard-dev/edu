@@ -281,7 +281,7 @@ pod/nginx-disallowed created
 
 This gives the user a signal that they should update their configuration without disrupting their deployment.
 
-You can also find non-compliant resources that exist in the cluster by reviewing the [`PolicyReport` resources](https://kyverno.io/docs/policy-reports/) created by Kyverno:
+You can also find non-compliant resources that exist in the cluster by reviewing the [`PolicyReport` resources](https://kyverno.io/docs/guides/reports/) created by Kyverno:
 
 ```shell
 kubectl get policyreport -o json | jq -r '.items[] | .metadata.ownerReferences as $resource | .results[] | select(.result == "fail") | {resource: $resource, result: .}'

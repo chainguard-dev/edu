@@ -8,7 +8,7 @@ type: "article"
 description: "A primer on how to use Chainguard-provided upstream Helm charts to deploy Chainguard container images"
 lead: "A primer on how to use Chainguard-provided upstream Helm charts to deploy Chainguard container images"
 date: 2025-07-11T08:49:31+00:00
-lastmod: 2026-10-08T12:48:27+00:00
+lastmod: 2026-12-04T17:22:32+00:00
 draft: false
 tags: ["Chainguard Containers", "Helm charts", "Product"]
 images: []
@@ -45,7 +45,14 @@ helm install --version 3-fips ...
 
 Chainguard rebuilds container images regularly to pick up the latest package versions and CVE fixes. Chart builds run in the same pipeline: whenever Chainguard builds a new image, it automatically kicks off a build for the corresponding Helm chart, which follows shortly after. This keeps your images and charts in sync.
 
-A chart tag always refers to the chart version, not to a fixed set of images. Chainguard rolls the underlying image digests forward within a tag, so even a specific tag like `10.5.13-r1` keeps pointing at the latest images for that chart version. As with image tags, you can pick a tag fidelity that matches your upgrade appetite — `latest`, a version stream, or a specific `x.y.y-r#` version — but every chart tag rolls its dependent image digests forward.
+A chart tag refers to a chart version, not to a fixed set of images. While Chainguard maintains a chart version, it rolls the underlying image digests forward within that version's tags, so even a specific tag like `10.5.13-r1` keeps pointing at the latest images for that chart version. As with image tags, you can pick a tag fidelity that matches your upgrade appetite — `latest`, a version stream, or a specific `x.y.y-r#` version.
+
+Which chart versions Chainguard maintains depends on the chart:
+
+- **Charts with a single version stream**: Most charts have one. Only the current chart version gets image digest updates. When a newer chart version ships, older chart versions stay in your registry, but they keep the image digests they had at that point and get no further image updates.
+- **Charts with multiple version streams**: A few charts, such as cert-manager, dapr, and keda, have separate version streams that follow the upstream project's release tracks. Each supported stream gets image digest updates until its end-of-life date.
+
+To keep getting image fixes from a single-stream chart, upgrade to the current chart version when it ships.
 
 Helm will not apply these updates on its own. A release picks up newer images only when something triggers a redeploy: a `helm upgrade`, or a controller such as Argo CD or Flux reconciling the release. A chart referenced by tag then pulls the current chart digest along with its newer image digests. Running a `helm upgrade` on the same tag will resolve to its newest digest the tag pins to.
 
