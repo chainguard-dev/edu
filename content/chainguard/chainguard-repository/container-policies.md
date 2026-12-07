@@ -148,7 +148,7 @@ chainctl policies binding list
 
 Chainguard recommends that you roll out policies using `DRY_RUN` mode first and track for a time to be certain it has the impact you intend before moving to `ENFORCE`. The following examples enable the "no end-of-life" artifacts policy.
 
-A policy's binding sets whether the policy is enabled, its mode, and its parameters. You can change the binding of both system and custom policies. The Owner role includes every capability you need. Otherwise, each task needs these capabilities:
+A policy's binding sets whether the policy is enabled, its mode, and its parameters. You can change the binding of both system and custom policies. The `owner` role includes every capability you need. Otherwise, each task needs these capabilities:
 
 * View policies: `policies.policy.list`
 * View bindings: `policies.binding.list`
