@@ -4,7 +4,7 @@ type: "article"
 linktitle: "Migrate to Chainguard"
 description: "How to migrate an existing Go project to pull dependencies from Chainguard Libraries"
 date: 2026-09-25T00:00:00+00:00
-lastmod: 2026-10-21T17:44:59+00:00
+lastmod: 2026-12-07T21:36:13+00:00
 draft: false
 tags: ["Chainguard Libraries", "Go"]
 menu:
@@ -42,7 +42,7 @@ To use Chainguard Libraries for Go, your organization must be entitled to the Go
 
 You do not need to manually enable upstream fallback for Go; the entitlement for Go automatically includes Chainguard protections for upstream artifacts.
 
-You can configure a cooldown policy once your organization is entitled to Go. For example, to create and enforce a policy for a 14-day cooldown:
+You can configure a cooldown policy once your organization is entitled to Go. Creating and enabling a policy requires the `owner` role or a [custom role with the policy capabilities](/chainguard/libraries/introduction/access/#custom-policy-role). For example, to create and enforce a policy for a 14-day cooldown:
 
 ```bash
 chainctl libraries policy create --name=go-cooldown-14d --cooldown-days=14
@@ -52,6 +52,11 @@ chainctl libraries policy enable go-cooldown-14d --ecosystem=GO --mode=ENFORCE
 It can take up to 30 minutes for configured policies to take effect. Learn more about cooldown and other policies in the [Libraries policies documentation](/chainguard/chainguard-repository/library-policies/).
 
 ### Create a pull token
+
+Creating a pull token requires the `libraries.go.pull_token_creator` or `owner`
+role. The token's identity holds the `libraries.go.pull` role. For the roles
+for other tasks, see [Roles for Chainguard
+Libraries](/chainguard/libraries/introduction/access/#roles).
 
 Create a pull token for the Go repository:
 

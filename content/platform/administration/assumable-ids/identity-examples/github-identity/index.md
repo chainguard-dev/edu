@@ -11,7 +11,7 @@ lead: ""
 description: "Tutorial outlining how to create a Chainguard identity that can be assumed by a GitHub Actions workflow."
 type: "article"
 date: 2023-05-04T08:48:45+00:00
-lastmod: 2026-11-10T17:44:41+00:00
+lastmod: 2026-12-07T21:36:13+00:00
 draft: false
 tags: ["Chainguard Containers", "Chainguard Libraries"]
 images: []
@@ -72,6 +72,7 @@ pulls:
 | Workflow pulls | Role |
 | --- | --- |
 | Chainguard Containers images from `cgr.dev` | `registry.pull` |
+| Chainguard Libraries for Go | `libraries.go.pull` |
 | Chainguard Libraries for Java | `libraries.java.pull` |
 | Chainguard Libraries for JavaScript | `libraries.javascript.pull` |
 | Chainguard Libraries for Python | `libraries.python.pull` |

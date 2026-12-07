@@ -4,7 +4,7 @@ linktitle: "Configure build tools"
 description: "Configuring Chainguard Libraries for Go on your workstation"
 type: "article"
 date: 2026-09-25T00:00:00+00:00
-lastmod: 2026-12-02T09:00:00+00:00
+lastmod: 2026-12-07T21:36:13+00:00
 draft: false
 tags: ["Chainguard Libraries", "Go"]
 menu:
@@ -72,6 +72,11 @@ chmod 600 ~/.netrc
 ```
 
 Make sure the machine entry is exactly `libraries.cgr.dev` and that the token has not expired. Go sends credentials only to HTTPS proxies.
+
+The identity that downloads modules needs the `libraries.go.pull` role, and your
+organization needs an entitlement to Chainguard Libraries for Go. For the roles
+for other tasks, see [Roles for Chainguard
+Libraries](/chainguard/libraries/introduction/access/#roles).
 
 For CI/CD, use the CI system’s secret store to provide the credentials. Avoid embedding credentials in `GOPROXY` URLs or checked-in configuration files.
 
