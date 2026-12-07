@@ -6,7 +6,7 @@ aliases:
 description: "Configure and enforce policies that control which Chainguard Libraries package versions your organization can pull"
 type: "article"
 date: 2026-07-31T00:00:00+00:00
-lastmod: 2026-11-25T09:00:00+00:00
+lastmod: 2026-12-07T21:37:16+00:00
 draft: false
 tags: ["Chainguard Libraries"]
 menu:
@@ -18,7 +18,7 @@ toc: true
 
 Chainguard Libraries policies enable you to filter and restrict package versions pulled through Chainguard Repository.
 
-Policies can delay newly published upstream packages, block specific packages or versions, and allow deliberate exceptions to an otherwise denied package. Policies apply to an ecosystem and are evaluated when packages are pulled. Users with the Owner role can create, enable, disable, and list library policies. Policies only take effect for an ecosystem when [upstream fallback](/chainguard/libraries/introduction/overview/#upstream-fallback-and-controls) is enabled for it. They then apply to all packages pulled through Chainguard Repository, Chainguard-built and upstream alike.
+Policies can delay newly published upstream packages, block specific packages or versions, and allow deliberate exceptions to an otherwise denied package. Policies apply to an ecosystem and are evaluated when packages are pulled. Users with the `owner` role can create, enable, and disable library policies, and users with the `editor` or `viewer` role can list them. To let someone else change policies, see [Let a non-owner manage library policies](/chainguard/libraries/introduction/access/#custom-policy-role). Policies only take effect for an ecosystem when [upstream fallback](/chainguard/libraries/introduction/overview/#upstream-fallback-and-controls) is enabled for it. They then apply to all packages pulled through Chainguard Repository, Chainguard-built and upstream alike.
 
 A policy enabled for your organization applies to its default repository and
 to every named repository that has no policy of its own. A JavaScript or Java
