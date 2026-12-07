@@ -8,7 +8,7 @@ aliases:
 type: "article"
 description: "Learn how to install chainctl, Chainguard's command-line interface for managing container images, IAM resources, and security configurations across platforms"
 date: 2022-09-22T15:56:52-07:00
-lastmod: 2026-12-02T16:38:20+00:00
+lastmod: 2026-12-07T00:00:00+00:00
 draft: false
 tags: ["chainctl"]
 images: []
@@ -243,7 +243,12 @@ Following the [XDG standard](https://specifications.freedesktop.org/basedir/late
 * **On MacOS**, this is `~/Library/Caches/`
 * **On Windows**, this is `%LocalAppData%` (typically `C:\Users\[[USERNAME]]\AppData\Local`)
 
-The token's path is the local cache directory appended with `/chainguard/[[AUDIENCE]]/oidc-token` or `/chainguard/[[AUDIENCE]]/refresh-token`. The `oidc-token` is a short-lived access token used for authentication, while the `refresh-token` is a longer-lived credential that allows chainctl to obtain new access tokens without requiring you to log in again.
+chainctl stores two kinds of token in the `chainguard` directory there:
+
+* **Access tokens** are short-lived tokens that chainctl uses to authenticate. chainctl stores each one at `chainguard/[[AUDIENCE]]/oidc-token` in the cache directory. When you log in, chainctl saves an access token only for the audience it requested. It gets an access token for any other audience the first time a command needs one.
+* **Refresh tokens** are longer-lived credentials that let chainctl get new access tokens without requiring you to log in again. chainctl stores one refresh token for each login in the `chainguard/.refresh-families/` directory, and uses it for every audience that login covers. Earlier releases of chainctl stored a copy of the refresh token in each audience directory, in a file named `refresh-token`.
+
+The layout of these files can change between chainctl releases, so use `chainctl auth token` to retrieve a token rather than reading the files directly.
 
 For example, on Linux you can find the `oidc-token` for the `https://console-api.enforce.dev` audience in the following location:
 
