@@ -6,7 +6,7 @@ aliases:
 description: "Configure and enforce policies that control which Chainguard Libraries package versions your organization can pull, in the Chainguard Console or with chainctl"
 type: "article"
 date: 2026-07-31T00:00:00+00:00
-lastmod: 2026-12-04T21:29:51+00:00
+lastmod: 2026-12-07T14:53:58+00:00
 draft: false
 tags: ["Chainguard Libraries"]
 menu:
@@ -18,9 +18,9 @@ toc: true
 
 Chainguard Libraries policies enable you to filter and restrict package versions pulled through Chainguard Repository.
 
-Policies can delay newly published upstream packages, block specific packages or versions, and allow deliberate exceptions to an otherwise denied package. Policies apply to an ecosystem and are evaluated when packages are pulled. Users with the Owner role can create, enable, disable, and list library policies. Policies only take effect for an ecosystem when [upstream fallback](/chainguard/libraries/introduction/overview/#upstream-fallback-and-controls) is enabled for it. They then apply to all packages pulled through Chainguard Repository, Chainguard-built and upstream alike.
+Policies can delay newly published upstream packages, block specific packages or versions, and allow deliberate exceptions to an otherwise denied package. Policies apply to an ecosystem and are evaluated when packages are pulled. Users with the `owner` role can create, enable, disable, and list library policies. Policies only take effect for an ecosystem when [upstream fallback](/chainguard/libraries/introduction/overview/#upstream-fallback-and-controls) is enabled for it. They then apply to all packages pulled through Chainguard Repository, Chainguard-built and upstream alike.
 
-Enabling a policy, changing its mode, and disabling it each act on the policy's *binding*. The Owner role includes every capability you need. Otherwise, each task needs these capabilities:
+Enabling a policy, changing its mode, and disabling it each act on the policy's *binding*. The `owner` role includes every capability you need. Otherwise, each task needs these capabilities:
 
 * View policies: `policies.policy.list`
 * Create a policy: `policies.policy.create`
@@ -194,7 +194,7 @@ chainctl libraries policy enable disable-cooldown --ecosystem=JAVASCRIPT --mode=
 
 ### Disable a policy
 
-Disabling a policy deletes its binding, so the policy no longer applies to package pulls. The policy itself stays available, and you can enable it again later. To disable a policy, you need the Owner role or the `policies.binding.delete` capability.
+Disabling a policy deletes its binding, so the policy no longer applies to package pulls. The policy itself stays available, and you can enable it again later. To disable a policy, you need the `owner` role or the `policies.binding.delete` capability.
 
 {{< tabs label="Method for disabling a policy" >}}
 
@@ -359,7 +359,7 @@ Starter plan allows only a library cooldown of 7 days (a cooldown bypass for pkg
 
 ### Create and enable a cooldown policy
 
-When upstream fallback is enabled, users with the Owner role can set a cooldown period. The cooldown period provides an additional layer of defense on top of malware and greyware scanning, giving the broader security community time to surface threats that may not be immediately detectable.
+When upstream fallback is enabled, users with the `owner` role can set a cooldown period. The cooldown period provides an additional layer of defense on top of malware and greyware scanning, giving the broader security community time to surface threats that may not be immediately detectable.
 
 {{< tabs label="Method for setting a cooldown period" >}}
 

@@ -7,7 +7,7 @@ linktitle: "Container pull policies"
 type: "article"
 description: "Configure and enforce policies that control which Chainguard container and artifact versions your organization can pull, in the Chainguard Console or with chainctl"
 date: 2026-05-21T08:48:45+00:00
-lastmod: 2026-12-04T19:16:45+00:00
+lastmod: 2026-12-07T14:53:58+00:00
 draft: false
 tags: ["Overview"]
 images: []
@@ -64,7 +64,7 @@ Both types appear together on the Console's **Policies** tab and in `chainctl po
 To author and manage your own policies, see:
 
 * [Writing custom policies](#writing-custom-policies) — the `allow` rule convention, the input fields a policy can read, and the Rego subset available to it.
-* [Managing custom policies](#managing-custom-policies) — creating, updating, and deleting custom policies in the Console or with `chainctl`, including the manifest format and the `validate`, `create`, `update`, and `delete` subcommands.
+* [Managing custom policies](#managing-custom-policies) — creating, updating, and deleting custom policies in the Console or with `chainctl`.
 * [Custom policies FAQ](#custom-policies-faq) — debugging denials, write-time rejections, and testing a policy before you enforce it.
 
 ## Available policies
@@ -196,7 +196,7 @@ chainctl policies enable --policy=no-eol --mode=ENFORCE
 
 ### Disable a policy
 
-Disabling a policy removes its binding, so the policy no longer applies to pulls. The policy itself stays available, and you can enable it again later. To disable a policy, you need the Owner role or the `policies.binding.delete` capability.
+Disabling a policy removes its binding, so the policy no longer applies to pulls. The policy itself stays available, and you can enable it again later. To disable a policy, you need the `owner` role or the `policies.binding.delete` capability.
 
 {{< tabs label="Method for disabling a policy" >}}
 
