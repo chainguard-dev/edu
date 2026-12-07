@@ -1,6 +1,6 @@
 # Chainguard Documentation Bundle
 
-_Compiled on: 2026-12-04 02:16:13_
+_Compiled on: 2026-12-07 02:15:34_
 
 This document contains Chainguard documentation compiled from multiple sources.
 
@@ -35695,7 +35695,7 @@ pod/nginx-disallowed created
 
 This gives the user a signal that they should update their configuration without disrupting their deployment.
 
-You can also find non-compliant resources that exist in the cluster by reviewing the [`PolicyReport` resources](https://kyverno.io/docs/policy-reports/) created by Kyverno:
+You can also find non-compliant resources that exist in the cluster by reviewing the [`PolicyReport` resources](https://kyverno.io/docs/guides/reports/) created by Kyverno:
 
 ```shell
 kubectl get policyreport -o json | jq -r '.items[] | .metadata.ownerReferences as $resource | .results[] | select(.result == "fail") | {resource: $resource, result: .}'
@@ -45601,7 +45601,14 @@ helm install --version 3-fips ...
 
 Chainguard rebuilds container images regularly to pick up the latest package versions and CVE fixes. Chart builds run in the same pipeline: whenever Chainguard builds a new image, it automatically kicks off a build for the corresponding Helm chart, which follows shortly after. This keeps your images and charts in sync.
 
-A chart tag always refers to the chart version, not to a fixed set of images. Chainguard rolls the underlying image digests forward within a tag, so even a specific tag like `10.5.13-r1` keeps pointing at the latest images for that chart version. As with image tags, you can pick a tag fidelity that matches your upgrade appetite — `latest`, a version stream, or a specific `x.y.y-r#` version — but every chart tag rolls its dependent image digests forward.
+A chart tag refers to a chart version, not to a fixed set of images. While Chainguard maintains a chart version, it rolls the underlying image digests forward within that version's tags, so even a specific tag like `10.5.13-r1` keeps pointing at the latest images for that chart version. As with image tags, you can pick a tag fidelity that matches your upgrade appetite — `latest`, a version stream, or a specific `x.y.y-r#` version.
+
+Which chart versions Chainguard maintains depends on the chart:
+
+- **Charts with a single version stream**: Most charts have one. Only the current chart version gets image digest updates. When a newer chart version ships, older chart versions stay in your registry, but they keep the image digests they had at that point and get no further image updates.
+- **Charts with multiple version streams**: A few charts, such as cert-manager, dapr, and keda, have separate version streams that follow the upstream project's release tracks. Each supported stream gets image digest updates until its end-of-life date.
+
+To keep getting image fixes from a single-stream chart, upgrade to the current chart version when it ships.
 
 Helm will not apply these updates on its own. A release picks up newer images only when something triggers a redeploy: a `helm upgrade`, or a controller such as Argo CD or Flux reconciling the release. A chart referenced by tag then pulls the current chart digest along with its newer image digests. Running a `helm upgrade` on the same tag will resolve to its newest digest the tag pins to.
 
@@ -53326,7 +53333,7 @@ Each tool takes a session, by name or short ID, and finds it as other `chainctl 
 Shows what a session can reach, or changes it.
 
 ```
-chainctl develop creds [[SESSION]] [--revoke [[ENTRY]]]... [--source [[SERVICE]]=[[SOURCE]]]... [--forget] [-o json|table]
+chainctl develop creds [[SESSION]] [--revoke [[ENTRY]]]... [--source [[SERVICE]]=[[SOURCE]]]... [--forget] [--connectors] [-o json|table]
 ```
 
 Without flags, the command lists each service's source and bindings, what your laptop remembers approving, what serves the session's laptop credentials right now, and the latest changes to the session's credentials.
@@ -53335,7 +53342,8 @@ Without flags, the command lists each service's source and bindings, what your l
 | ---- | ----------- |
 | `--revoke` | Takes an entry back from the session and from your laptop's remembered approvals. Repeatable. |
 | `--source` | Sets where a service's credential comes from: `laptop`, `org`, `owner`, or `off`. Repeatable. |
-| `--forget` | Removes everything your laptop remembers for the session's repository, without changing the session. |
+| `--connectors` | Opens the checklist of your laptop's remote MCP servers and claude.ai connectors. `--mcp` is an alias. Refer to [Use your laptop's MCP servers and connectors](/chainguard/workspaces/coding-agents/#use-your-laptops-mcp-servers-and-connectors). |
+| `--forget` | Removes everything your laptop remembers for the session's repository, without changing the session. It keeps your remote MCP server and connector choices, which apply to every session. |
 
 To add access, run `chainctl develop [[SESSION]] --with [[ENTRY]]` instead. Refer to [Review and revoke a session's credentials](/chainguard/workspaces/credentials/#review-and-revoke-a-sessions-credentials) for the entries and sources that each service takes.
 
@@ -53555,7 +53563,7 @@ Open a session, then run `claude` in it:
 claude
 ```
 
-Claude Code starts without asking you to log in. Your Claude credential is on the session's host, outside the VM: either `chainctl` sent it from your laptop when you attached, or Chainguard sent it from the Claude login it holds for you. Claude Code's requests go to `http://claude/` in the session, and the host sends them on with your credential. The host passes on only requests to the Claude API's messages and models endpoints, not its account or organization endpoints. For a stored Claude login, `chainctl` sends only the short-lived access token, never the refresh token. Likewise, for a login Chainguard holds, the host gets only short-lived access tokens, and the refresh token never leaves Chainguard.
+Claude Code starts without asking you to log in. Your Claude credential is on the session's host, outside the VM: either `chainctl` sent it from your laptop when you attached, or Chainguard sent it from the Claude login it holds for you. Claude Code's requests go to `http://claude/` in the session, and the host sends them on with your credential. The host passes on only requests to the Claude API's messages and models endpoints and, if you approve claude.ai connectors, requests for those connectors, as described in [Use your laptop's MCP servers and connectors](#use-your-laptops-mcp-servers-and-connectors). It doesn't pass on requests to the account or organization endpoints. For a stored Claude login, `chainctl` sends only the short-lived access token, never the refresh token. Likewise, for a login Chainguard holds, the host gets only short-lived access tokens, and the refresh token never leaves Chainguard.
 
 If Claude Code in the session reports that the token sent to the session expired, attach to the session again so that `chainctl` sends a fresh one. If `chainctl` says that the Claude login on your laptop expired, run `claude` on your laptop once to refresh it. To keep a long task from stopping when a login expires, run `chainctl develop claude login`, as described in [Let Chainguard hold your Claude login](#let-chainguard-hold-your-claude-login). For other errors, refer to [Claude Code reports an error in the session](/chainguard/workspaces/troubleshooting/#claude-code-reports-an-error-in-the-session).
 
@@ -53598,7 +53606,7 @@ Claude Code that's already running keeps the old provider, so its next request f
 
 ## Configure Claude Code in a session {#configure-claude-code-in-a-session}
 
-From your laptop, a session takes your Claude credential, the Vertex AI settings described in [Use Claude through Vertex AI](#use-claude-through-vertex-ai), and any skills and Claude Code instructions that you share with it. The rest of your Claude Code setup stays on your laptop: `chainctl` doesn't copy `~/.claude/settings.json`, your MCP servers, plugins, subagents, slash commands, or model choice.
+From your laptop, a session takes your Claude credential, the Vertex AI settings described in [Use Claude through Vertex AI](#use-claude-through-vertex-ai), and any skills and Claude Code instructions that you share with it. The rest of your Claude Code setup stays on your laptop: `chainctl` doesn't copy `~/.claude/settings.json`, plugins, subagents, slash commands, or model choice. You can share selected remote MCP servers and claude.ai connectors, as described in [Use your laptop's MCP servers and connectors](#use-your-laptops-mcp-servers-and-connectors).
 
 Instead, Claude Code in a session uses the following:
 
@@ -53654,6 +53662,77 @@ Claude Code also loads the `https://` MCP servers in your repository's `.mcp.jso
 The session's managed settings allow only MCP servers reached over `https://`, and settings in your repository can't allow others. MCP servers that run as local commands, and servers reached over `http://`, don't start, including ones you add in the session with `claude mcp add`.
 
 The [`cg-oci`](/platform/mcp-servers/cg-oci/) MCP server doesn't work in a session, because the session's requests to `cgr.dev` reach only the container registry.
+
+### Use your laptop's MCP servers and connectors {#use-your-laptops-mcp-servers-and-connectors}
+
+You can give Claude Code in a session access to remote MCP servers configured on your laptop and connectors linked to your claude.ai account. Use `chainctl` 0.2.418 or later. For fixes since then, [update to the latest release](/platform/chainctl-usage/how-to-install-chainctl/#updating-chainctl).
+
+Two `chainctl` commands use MCP for different tasks:
+
+| Task | Command |
+| ---- | ------- |
+| Give Claude Code **inside a session** access to your laptop's servers and connectors | `chainctl develop creds [[SESSION]] --connectors` |
+| Let an agent **on your laptop** manage sessions through MCP tools | [`chainctl develop mcp`](/chainguard/workspaces/chainctl-develop-reference/#chainctl-develop-mcp) |
+
+#### Share and verify a remote MCP server
+
+The following procedure uses a server you've already configured in Claude Code on your laptop. Replace `[[SESSION]]` with an existing session's name or short ID, and `[[NAME]]` with the server's configured name.
+
+1. On your laptop, open Claude Code in your project directory and run `/mcp`. Confirm that the server is connected, and sign in if prompted. Ask Claude Code to use one of the server's read-only tools to confirm that authentication works locally.
+2. In a terminal on your laptop, from the same project directory, attach and approve the server:
+
+    ```shell
+    chainctl develop [[SESSION]] --with mcp:[[NAME]]
+    ```
+
+3. In the session, start Claude Code with `claude`. If it's already running, exit it with `/exit`, then run `claude --continue` to load the server and resume your conversation.
+4. In Claude Code in the session, run `/mcp` and confirm that the server appears and connects. Ask Claude Code to use the same read-only tool you tried on your laptop. A successful tool response confirms that the session can reach and authenticate to the server.
+
+If any step fails, refer to [MCP servers or connectors don't work in a session](/chainguard/workspaces/troubleshooting/#mcp-servers-or-connectors-dont-work-in-a-session).
+
+#### Choose servers and connectors interactively
+
+When you attach, `chainctl` shows a checklist if it finds a server or connector you haven't approved or declined yet. Select the ones you want sessions to use, then confirm. New entries start unselected. To review or change your choices, run this command on your laptop:
+
+```shell
+chainctl develop creds [[SESSION]] --connectors
+```
+
+The checklist groups entries under **Local MCPs (project: DIR)**, **User MCPs**, and **claude.ai**. It hides connectors that you turned off and that Claude Code on your laptop has never connected under **Show unused connectors**. Your choices apply to every session you use from your laptop. For a remote MCP server, an approval covers its name and URL; changing the URL requires a new approval. Some `chainctl` messages name the flag `--mcp`, which is an alias for `--connectors`.
+
+#### Supported remote MCP servers
+
+`chainctl` reads user-scope servers and the nearest project's local-scope servers from `~/.claude.json`, or the equivalent file under `CLAUDE_CONFIG_DIR`. A local-scope server takes precedence over a user-scope server with the same name. Run `chainctl` from the project directory whose local MCP configuration you want to share.
+
+Sharing supports HTTP and SSE transports over HTTPS, with a DNS hostname and port 443. It doesn't share servers that run as local commands, use a localhost or IP address, or supply static headers or a `headersHelper`. Servers in your repository's `.mcp.json` load separately, as described in [MCP servers in a session](#mcp-servers-in-a-session). You can share up to 16 remote MCP servers.
+
+#### Token renewal and revocation
+
+`chainctl` sends the server's OAuth access token to the session's host, which adds it to requests for that server. The refresh token stays on your laptop. While attached, `chainctl` rereads your credentials and uses Claude Code on your laptop to refresh tokens near expiry. A terminal that keeps serving after you detach can continue renewing them. If you close that terminal or your laptop disconnects, authenticated requests work only until the last access token expires. A Claude login held by Chainguard doesn't renew these MCP tokens.
+
+To stop sharing one server, run:
+
+```shell
+chainctl develop creds [[SESSION]] --revoke mcp:[[NAME]]
+```
+
+This turns the server off on your laptop for every session. It stops working at once in the named session and in your other sessions that use laptop MCP servers. If `chainctl` can't update one of those sessions, it prints the command to run for that session. To turn off all laptop MCP servers in the named session only, use `--revoke mcp`; your laptop's choices don't change.
+
+#### Share claude.ai connectors
+
+Connectors need your laptop's claude.ai login and a session whose `claude` credential source is `laptop`. An Anthropic API key or a Claude login held by Chainguard doesn't supply connector access. Select each connector in the checklist, or approve one by name or ID when you attach:
+
+```shell
+chainctl develop [[SESSION]] --with connector:[[NAME]]
+```
+
+The session can list and call only the connectors you approve. After you approve connectors, exit Claude Code in the session with `/exit`, then run `claude --continue` so it loads the changed settings. To take one back, run:
+
+```shell
+chainctl develop creds [[SESSION]] --revoke connector:[[NAME]]
+```
+
+This turns the connector off on your laptop for every session. It stops working at once in the named session, which also records a deny: the session refuses the connector even if another laptop still approves it, until you approve it for that session again, in the checklist or with `--with connector:[[NAME]]`.
 
 ## Choose a permission mode {#choose-a-permission-mode}
 
@@ -54070,6 +54149,21 @@ This happens, for example, when a free trial that your organization started with
 
 `chainctl develop list` shows only your own sessions, unless you have the `owner` role and pass `--all`. If you're logged in to `chainctl` with a different account than the one that created a session, `chainctl` reports that no session matches. In some cases, it says instead that you're logged in as one identity but the session belongs to another. Only a session's owner can attach to it. Run `chainctl auth login` and choose the account that owns the session.
 
+## MCP servers or connectors don't work in a session {#mcp-servers-or-connectors-dont-work-in-a-session}
+
+For the setup procedure, refer to [Use your laptop's MCP servers and connectors](/chainguard/workspaces/coding-agents/#use-your-laptops-mcp-servers-and-connectors). Unless a row says otherwise, run these commands on your laptop, replacing `[[SESSION]]` with the session's name or short ID.
+
+| Symptom | What to check |
+| ------- | ------------- |
+| A remote server is missing from the checklist | Run `chainctl` from the project directory where you configured the server. Sharing reads user and local scopes from `~/.claude.json`, not project-scope `.mcp.json` entries. Check that the server uses HTTP or SSE over HTTPS, a DNS hostname, port 443, and no static headers or `headersHelper`. |
+| A claude.ai connector is missing from the checklist | Expand **Show unused connectors**, if present. Connectors require your laptop's claude.ai login and the session's `claude` source set to `laptop`, not an API key or a Claude login held by Chainguard. Check the source with `chainctl develop creds [[SESSION]]`. To change it, run `chainctl develop creds [[SESSION]] --source claude=laptop`. |
+| A selected server doesn't appear in Claude Code in the session | Confirm the selection with `chainctl develop creds [[SESSION]] --connectors`. In Claude Code in the session, run `/exit`, then `claude --continue`, and check `/mcp` again. If the attach output says that the session doesn't support laptop MCP servers, refer to the last row. |
+| A server appears but authentication fails | On your laptop, open Claude Code, run `/mcp`, and sign in to that server again. Confirm that a tool call works locally, then reattach to send the updated access token. |
+| A server can't connect | If the session has an `egress` list, check that it permits the server's hostname, as described in [Network access](/chainguard/workspaces/session-environment/#network-access). |
+| A remote server stops working after you disconnect | MCP access tokens stop renewing when your laptop stops serving the session. Reattach from the laptop where you approved the server. For unattended work, keep the serving terminal open and the laptop connected. A Claude login held by Chainguard doesn't renew MCP tokens. |
+| `chainctl` doesn't recognize the sharing flags | Update `chainctl` to 0.2.418 or later. |
+| `chainctl` reports that the session doesn't support laptop MCP servers | `chainctl` keeps your choices and attaches without sharing the servers. Updating the CLI alone doesn't turn on support in Chainguard. If the message appears again after you update, contact [Chainguard support](/get-started/get-support/). |
+
 ---
 
 ### Manage Chainguard Workspaces session credentials
@@ -54127,7 +54221,7 @@ If no terminal is attached, a session can't ask you, so it refuses the request. 
 
 ## Allow access ahead of time {#allow-access-ahead-of-time}
 
-The `--with` flag adds access to a session when you create it or return to it. You can repeat the flag or separate entries with commas, and entries add to what the session already has. `chainctl` records each change on the session and remembers it on your laptop for the next session on the same organization and repository.
+The `--with` flag adds access to a session when you create it or return to it. You can repeat the flag or separate entries with commas, and entries add to what the session already has. `chainctl` records each change on the session and remembers it on your laptop for the next session on the same organization and repository. Remote MCP server and connector choices are the exception: `chainctl` remembers them for every session on your laptop.
 
 The `--with` flag accepts the following entries:
 
@@ -54138,6 +54232,8 @@ The `--with` flag accepts the following entries:
 | `github:[[OWNER]]/*` | Allows fetching every repository of a GitHub account or organization. |
 | `github:*` | Allows fetching any GitHub repository. |
 | `claude`, `chainguard` | Turns a default service back on. |
+| `mcp:[[NAME]]` | Shares a remote MCP server configured in Claude Code on your laptop. Refer to [Use your laptop's MCP servers and connectors](/chainguard/workspaces/coding-agents/#use-your-laptops-mcp-servers-and-connectors). |
+| `connector:[[NAME]]` | Approves a claude.ai connector by name or ID, using your laptop's claude.ai login. |
 | `cgr.dev` | Pulls from `cgr.dev` as you, with your laptop's `cgr.dev` login. |
 | `gcp` | Lets the session call Google Cloud APIs as you, with your laptop's Google Cloud application default credentials. You can add it to a new or existing session, `all` doesn't include it, and `chainctl` doesn't remember it for the next session. Refer to [Use your Google Cloud credentials in a session](#use-your-google-cloud-credentials-in-a-session). |
 | `aws` | Lets the session call AWS APIs as you, with temporary session credentials from your laptop's `AWS_PROFILE`. Like `gcp`, you can add it to a new or existing session, `all` doesn't include it, and `chainctl` doesn't remember it for the next session. |
@@ -54175,7 +54271,7 @@ Every session sets `GOOGLE_APPLICATION_CREDENTIALS` and `CLOUDSDK_AUTH_CREDENTIA
 
 ## Credentials a session can't supply {#credentials-a-session-cant-supply}
 
-A session gets credentials only for Claude, GitHub, Chainguard's `cgr.dev` and `apk.cgr.dev` registries, and your Chainguard identity, which also reaches Chainguard Libraries. When you turn them on, it also gets credentials for Google APIs on `*.googleapis.com` (`gcp`), AWS APIs (`aws`), and Azure (`azure`). The `--with` flag takes only the entries listed in [Allow access ahead of time](#allow-access-ahead-of-time), so you can't add another service. A session has no credential for services such as the following:
+A session gets credentials only for Claude, GitHub, Chainguard's `cgr.dev` and `apk.cgr.dev` registries, and your Chainguard identity, which also reaches Chainguard Libraries. It also gets access to the remote MCP servers and claude.ai connectors you approve, and credentials for Google APIs on `*.googleapis.com` (`gcp`), AWS APIs (`aws`), and Azure (`azure`) if you turn those on. The `--with` flag takes only the entries listed in [Allow access ahead of time](#allow-access-ahead-of-time), so you can't add another service. A session has no credential for services such as the following:
 
 - Private npm, PyPI, and Maven registries other than Chainguard Libraries
 - Container registries other than `cgr.dev`, such as `ghcr.io` and Google Artifact Registry on `*.pkg.dev`
@@ -54196,9 +54292,10 @@ To change a session's credentials, pass one or more of the following flags to `c
 
 | Flag | What it does |
 | ---- | ------------ |
-| `--revoke [[ENTRY]]` | Takes access back from the session and from your laptop's remembered approvals. `[[ENTRY]]` is `claude`, `cgr.dev`, `chainguard`, `github:[[OWNER]]/[[REPO]]`, or `github:[[OWNER]]/[[REPO]]+push`, which takes back only the push. |
+| `--revoke [[ENTRY]]` | Takes access back from the session and from your laptop's remembered approvals. `[[ENTRY]]` is `claude`, `cgr.dev`, `chainguard`, `mcp` (all laptop MCP servers, in this session only, without changing your laptop's choices), `mcp:[[NAME]]`, `connector:[[NAME]]`, `github:[[OWNER]]/[[REPO]]`, or `github:[[OWNER]]/[[REPO]]+push`, which takes back only the push. |
 | `--source [[SERVICE]]=[[SOURCE]]` | Changes where a credential comes from. `[[SOURCE]]` is `laptop`, `org`, `owner`, or `off`. The `claude` service takes `laptop`, `owner`, or `off`, and takes `owner` only after you run `chainctl develop claude login` and only on a session that uses the Anthropic API. The `gcp`, `aws`, and `azure` services take only `laptop` or `off`, and `chainguard` takes only `off`. To turn `chainguard` back on, use `--with chainguard`. |
-| `--forget` | Removes everything your laptop remembers for the session's repository, without changing the session. |
+| `--connectors` | Opens the checklist of your laptop's remote MCP servers and claude.ai connectors. Changes apply to this session immediately, and your laptop remembers the choices for every session. `--mcp` is an alias. |
+| `--forget` | Removes everything your laptop remembers for the session's repository, without changing the session. It keeps your remote MCP server and connector choices, which apply to every session. |
 
 Changes to `github` have no effect on a session that acts on GitHub as you, as described in [Controls that don't apply to a session that acts as you](/chainguard/workspaces/github-as-you/#controls-that-dont-apply-to-a-session-that-acts-as-you).
 
@@ -91256,7 +91353,7 @@ The Chainguard platform supports single sign-on (SSO) authentication for users. 
 This guide outlines how to register a Microsoft Entra ID (formerly Azure Active Directory) application and integrate it with Chainguard. After completing this guide, you'll be able to log in to Chainguard using Entra ID and you'll no longer be limited to the default SSO options.
 
 {{< note >}}
-If you plan to use SCIM provisioning, check out our guide on [how to provision users into Chainguard from Microsoft Entra ID with SCIM](/platform/administration/custom-idps/scim-provisioning/ms-entra-id-scim/) instead. That guide covers SSO as well, and it creates the identity provider with the correlation rule SCIM linking depends on. The correlation rule is immutable, so adding it later means deleting and recreating your identity provider.
+If you plan to use SCIM provisioning, check out our guide on [how to provision users into Chainguard from Microsoft Entra ID with SCIM](/platform/administration/custom-idps/scim-provisioning/ms-entra-id-scim/) instead. That guide covers SSO as well, and it creates the identity provider with the correlation rule SCIM linking depends on. If you already created the identity provider without that rule, you can [change the correlation rule](/platform/administration/custom-idps/scim-provisioning/scim-overview/#change-the-correlation-rule) without recreating the identity provider.
 {{< /note >}}
 
 ## Prerequisites
@@ -92297,7 +92394,7 @@ chainctl iam identity-providers create \
 
 This `create` command includes two options specific to SCIM linking with Entra ID:
 
-* `--oidc-correlation-rule=oid_equals_external_id` links each login to its provisioned user by the Entra ID `oid` claim. It's immutable — to change it, delete and recreate the identity provider. Confirm it appears in the command's JSON output, and keep that output as your record of the setting.
+* `--oidc-correlation-rule=oid_equals_external_id` links each login to its provisioned user by the Entra ID `oid` claim. `chainctl iam identity-providers update` can't change it. If you created the identity provider without it, change the rule in place as described in [Change the correlation rule](/platform/administration/custom-idps/scim-provisioning/scim-overview/#change-the-correlation-rule); you don't need to delete and recreate the identity provider. Confirm that the rule appears in the command's JSON output, and keep that output as your record of the setting.
 * `--oidc-additional-scopes=profile` is required: Entra ID includes the `oid` claim only when you request `profile`. Pass `--oidc-additional-scopes` once per scope.
 
 Set an environment variable to the identity provider's `id` from the previous command's output:
@@ -92482,6 +92579,8 @@ Unassigning a user from the application, disabling their account, or deleting th
 
 A correlation mismatch doesn't produce an error — the login proceeds as a normal, unlinked user. Confirm that you created the identity provider with `--oidc-correlation-rule=oid_equals_external_id` and `profile` in its scopes (check the saved `create` output), that the user's `externalId` is their `objectId` GUID, and that the user has logged in through the browser flow described earlier.
 
+If the identity provider was created without `oid_equals_external_id`, [change the correlation rule](/platform/administration/custom-idps/scim-provisioning/scim-overview/#change-the-correlation-rule). Each user links at their next sign-in.
+
 ### Login fails, or the identity provider isn't offered
 
 This is an SSO problem, not SCIM. Recheck the redirect URI, issuer, and client ID from the SSO application.
@@ -92489,6 +92588,20 @@ This is an SSO problem, not SCIM. Recheck the redirect URI, issuer, and client I
 ### Test connection fails
 
 Confirm that the **Tenant URL** is the SCIM base URL with `?aadOptscim062020` appended and that the **Secret token** is the bare `cgscim_...` value. The URL and token must come from the same `token generate` run.
+
+### Deprovisioning fails with "active must be a boolean"
+
+The Entra ID provisioning logs show an error such as the following:
+
+```
+{"schemas":["urn:ietf:params:scim:api:messages:2.0:Error"],"detail":"bad request: active must be a boolean","status":"400","scimType":"invalidValue"}
+```
+
+The **Tenant URL** is missing `?aadOptscim062020`. Without it, Entra ID sends `active` as the string `"False"` instead of a boolean when it deactivates a user, and Chainguard rejects the request. The user stays active in Chainguard.
+
+Append `?aadOptscim062020` to the **Tenant URL**, click **Test connection**, and restart provisioning. If Entra ID asks for the **Secret token** again, generate a new one with `chainctl iam identity-providers scim token regenerate $IDENTITY_PROVIDER`.
+
+After you add the flag, Entra ID deactivates every user who is unassigned from the application on its next provisioning cycle. Before you add it, assign every user who should keep access.
 
 ### Provisioning is quarantined
 
