@@ -17,7 +17,7 @@ aliases:
 type: "article"
 description: "How to configure Digestabot to keep digest-pinned references to Chainguard Containers current, including authenticating to a private cgr.dev registry"
 date: 2024-02-07T15:21:01+00:00
-lastmod: 2026-10-15T14:26:56+00:00
+lastmod: 2026-12-08T09:00:00+00:00
 draft: false
 tags: ["Chainguard Containers"]
 images: []
@@ -153,6 +153,107 @@ This is worth knowing if you also use Dependabot, which [leaves an open pull req
 ### Commit signing
 
 Digestabot signs its commits with [gitsign](https://github.com/sigstore/gitsign) by default, which is why the job needs the `id-token: write` permission. GitHub labels these commits as unverified. Refer to [Digestabot's commits show as unverified](#digestabots-commits-show-as-unverified) if a branch protection rule in your repository requires signed commits.
+
+## Share Digestabot across an organization
+
+An identity per repository is manageable for a few repositories, but across an organization it means each team creates an identity before Digestabot can read a private image. Instead, a platform team can run Digestabot from a [reusable workflow](https://docs.github.com/en/actions/how-tos/reuse-automations/reuse-workflows) in a repository it owns, authenticated as one identity that only that workflow can assume. Other repositories call the workflow with a few lines of YAML and need no identity of their own.
+
+This works because the OIDC token for a job in a reusable workflow carries two different claims. The `sub` claim names the calling repository, while the `job_workflow_ref` claim names the reusable workflow file and the ref it ran from, such as `my-org/shared-workflows/.github/workflows/digestabot.yaml@refs/heads/main`. An identity that matches `job_workflow_ref` can be assumed by any repository that calls the workflow, and by no other workflow — including one in a calling repository that passes the same identity ID to `setup-chainctl` directly.
+
+### Create an identity for the shared workflow
+
+Replace `[[GITHUB_ORG]]` with your GitHub organization, `[[GITHUB_OWNER_ID]]` with its numeric ID, and `[[SHARED_REPO]]` with the repository that holds the shared workflow. Run `gh api orgs/[[GITHUB_ORG]] --jq .id` to retrieve the numeric ID.
+
+```shell
+chainctl iam identities create digestabot-shared \
+  --identity-issuer=https://token.actions.githubusercontent.com \
+  --subject-pattern='.+' \
+  --claim-pattern='repository_owner_id:^[[GITHUB_OWNER_ID]]$' \
+  --claim-pattern='job_workflow_ref:^[[GITHUB_ORG]]/[[SHARED_REPO]]/\.github/workflows/digestabot\.yaml@refs/heads/main$' \
+  --role=registry.pull
+```
+
+The `job_workflow_ref` pattern limits the identity to the shared workflow on `main`, and the `repository_owner_id` pattern limits callers to repositories in your organization. Don't drop the second pattern: any repository on GitHub can call a reusable workflow in a public repository, and its token carries the same `job_workflow_ref`. Pass each claim in its own `--claim-pattern` flag; `chainctl` reads a comma-separated value as a single pattern.
+
+The subject pattern accepts any calling repository. To limit which repositories or branches can use the identity, replace `.+` with a pattern for the `sub` claim, which carries the calling repository and its ref in the form described in [Finding your repository's numeric identifiers](/platform/administration/assumable-ids/identity-examples/github-identity/#finding-your-repositorys-numeric-identifiers).
+
+### Create the shared workflow
+
+In `[[SHARED_REPO]]`, create `.github/workflows/digestabot.yaml` with the following content, replacing `[[SHARED_IDENTITY_ID]]` with the ID of the identity you created for the shared workflow:
+
+```yaml
+name: Digestabot
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  digestabot:
+    name: Digestabot
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: write      # Push the branch holding the digest updates
+      pull-requests: write # Open the pull request
+      id-token: write      # Assume the Chainguard identity and sign commits
+
+    steps:
+    - uses: step-security/harden-runner@e14015d583714f6e62063499dc959a02595150a1 # v2.21.1
+      with:
+        egress-policy: audit
+
+    - uses: chainguard-dev/setup-chainctl@2cddd35a2f120d9973e58094dc6878c93cf58c28 # v0.5.1
+      with:
+        identity: "[[SHARED_IDENTITY_ID]]"
+
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+    - uses: chainguard-dev/digestabot@33d0b78e580aa0c83fe188eb3dfad6611b662479 # v1.3.2
+      with:
+        token: ${{ secrets.GITHUB_TOKEN }}
+        labels-for-pr: ''
+```
+
+Commit this file to the `main` branch of `[[SHARED_REPO]]`. To let callers set Digestabot options such as `include-files`, declare them as `inputs` under `workflow_call` and pass them through.
+
+The workflow runs in the context of the calling repository: `actions/checkout` checks out the caller's code, and Digestabot opens the pull request there with the caller's `GITHUB_TOKEN`. Every step in the job can use the identity, so don't add a step that runs code from the checkout, such as a build or test script. That would let anyone who can push to a calling repository act as the identity.
+
+If `[[SHARED_REPO]]` is private or internal, go to **Settings > Actions > General** in that repository and, under **Access**, select **Accessible from repositories in the '[[GITHUB_ORG]]' organization**. Otherwise other repositories can't call the workflow.
+
+### Call the shared workflow
+
+In each repository that uses Digestabot, create `.github/workflows/digestabot.yaml` with the following content:
+
+```yaml
+name: Digestabot
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 1 * * *"
+
+permissions:
+  contents: read
+
+jobs:
+  digestabot:
+    permissions:
+      contents: write
+      pull-requests: write
+      id-token: write
+    uses: [[GITHUB_ORG]]/[[SHARED_REPO]]/.github/workflows/digestabot.yaml@main
+```
+
+The calling job has to grant the permissions the shared workflow uses, because a reusable workflow can't raise them. The calling repository also needs **Allow GitHub Actions to create and approve pull requests** selected, as described in [Prerequisites](#prerequisites).
+
+Reference the shared workflow by branch, not by commit SHA. The `job_workflow_ref` claim carries the ref as the caller writes it, so a caller that pins the workflow to a SHA presents `digestabot.yaml@[[COMMIT_SHA]]`, which doesn't match `refs/heads/main`. Widening the pattern to accept SHAs would accept any commit in `[[SHARED_REPO]]`, including commits on branches nobody has reviewed. If you'd rather callers pin to release tags, match `refs/tags/` in the pattern and protect the tags with a ruleset so they can't be moved.
+
+When `setup-chainctl` can't assume the identity, the job log reports the value the workflow presented, as in `token has invalid "job_workflow_ref": [[JOB_WORKFLOW_REF]]`. Compare that value with the pattern on the identity.
+
+The [`digestabot-examples`](https://github.com/chainguard-demo/digestabot-examples) repository holds a working version of this setup in `.github/workflows/digestabot-shared.yaml` and `.github/workflows/shared-workflow.yaml`.
 
 ## Choose which files to scan
 
