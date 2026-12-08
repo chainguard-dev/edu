@@ -6,7 +6,7 @@ linktitle: "chainctl vs Console"
 type: "article"
 description: "Learn when to use chainctl CLI versus Chainguard Console for managing container security, with practical examples and use case recommendations"
 date: 2025-06-02T11:07:52+02:00
-lastmod: 2026-11-12T00:00:00+00:00
+lastmod: 2026-12-07T00:00:00+00:00
 draft: false
 tags: ["chainctl", "Chainguard Console"]
 images: []
@@ -67,7 +67,13 @@ To list every image Chainguard publishes, along with the upstream images each on
 chainctl images catalog
 ```
 
-Both lists can be long, so consider piping the output into `grep` or redirecting it into a file.
+To search the catalog for a specific container image, use the `--name` flag. For example, the following command lists every image whose name contains `python`:
+
+```sh
+chainctl images catalog --name python
+```
+
+The repository list can be long, so consider piping the output of `chainctl images repos list` into `grep` or redirecting it into a file.
 
 ## Add an image to your organization
 
@@ -188,7 +194,7 @@ chainctl image history kubectl:latest
 The output is a reverse-chronological history of each time the tag moved to a new manifest digest. This list can be long. Here's an excerpt:
 
 ```output
--- time: 2026-11-11 03:39:22 UTC
+- time: 2026-11-11 03:39:22 UTC
   digest: sha256:64002e49274e12df6910d2cba06dd4a11c996db8724a772050a514c6515437c5
   architectures:
     amd64: sha256:f3cb2f46f335a845b5f0eefac1f5acf69f1d0d93bafab68b41955005f81944d9 (18.85 MB)
