@@ -158,7 +158,7 @@ Digestabot signs its commits with [gitsign](https://github.com/sigstore/gitsign)
 
 An identity per repository is manageable for a few repositories, but across an organization it means each team creates an identity before Digestabot can read a private image. Instead, a platform team can run Digestabot from a [reusable workflow](https://docs.github.com/en/actions/how-tos/reuse-automations/reuse-workflows) in a repository it owns, authenticated as one identity that only that workflow can assume. Other repositories call the workflow with a few lines of YAML and need no identity of their own.
 
-This works because the OIDC token for a job in a reusable workflow carries two different claims. The `sub` claim names the calling repository, while the `job_workflow_ref` claim names the reusable workflow file and the ref it ran from, such as `[[GITHUB_ORG]]/[[SHARED_REPO]]/.github/workflows/digestabot.yaml@refs/heads/main`. An identity that matches `job_workflow_ref` can be assumed by any repository that calls the workflow, and by no other workflow — including one in a calling repository that passes the same identity ID to `setup-chainctl` directly.
+This works because the OIDC token for a job in a reusable workflow carries two different claims. The `sub` claim names the calling repository, while the `job_workflow_ref` claim names the reusable workflow file and the ref it ran from, such as `my-org/shared-workflows/.github/workflows/digestabot.yaml@refs/heads/main`. An identity that matches `job_workflow_ref` can be assumed by any repository that calls the workflow, and by no other workflow — including one in a calling repository that passes the same identity ID to `setup-chainctl` directly.
 
 ### Create an identity for the shared workflow
 
@@ -179,7 +179,7 @@ The subject pattern accepts any calling repository. To limit which repositories 
 
 ### Create the shared workflow
 
-In `[[SHARED_REPO]]`, create `.github/workflows/digestabot.yaml` with the following content, replacing `[[IDENTITY_ID]]` with the ID of the identity:
+In `[[SHARED_REPO]]`, create `.github/workflows/digestabot.yaml` with the following content, replacing `[[SHARED_IDENTITY_ID]]` with the ID of the identity you created for the shared workflow:
 
 ```yaml
 name: Digestabot
@@ -207,7 +207,7 @@ jobs:
 
     - uses: chainguard-dev/setup-chainctl@2cddd35a2f120d9973e58094dc6878c93cf58c28 # v0.5.1
       with:
-        identity: "[[IDENTITY_ID]]"
+        identity: "[[SHARED_IDENTITY_ID]]"
 
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -249,9 +249,9 @@ jobs:
 
 The calling job has to grant the permissions the shared workflow uses, because a reusable workflow can't raise them. The calling repository also needs **Allow GitHub Actions to create and approve pull requests** selected, as described in [Prerequisites](#prerequisites).
 
-Reference the shared workflow by branch, not by commit SHA. The `job_workflow_ref` claim carries the ref as the caller writes it, so a caller that pins the workflow to a SHA presents `digestabot.yaml@[[SHA]]`, which doesn't match `refs/heads/main`. Widening the pattern to accept SHAs would accept any commit in `[[SHARED_REPO]]`, including commits on branches nobody has reviewed. If you'd rather callers pin to release tags, match `refs/tags/` in the pattern and protect the tags with a ruleset so they can't be moved.
+Reference the shared workflow by branch, not by commit SHA. The `job_workflow_ref` claim carries the ref as the caller writes it, so a caller that pins the workflow to a SHA presents `digestabot.yaml@[[COMMIT_SHA]]`, which doesn't match `refs/heads/main`. Widening the pattern to accept SHAs would accept any commit in `[[SHARED_REPO]]`, including commits on branches nobody has reviewed. If you'd rather callers pin to release tags, match `refs/tags/` in the pattern and protect the tags with a ruleset so they can't be moved.
 
-When `setup-chainctl` can't assume the identity, the job log reports the value the workflow presented, as in `token has invalid "job_workflow_ref": [[VALUE]]`. Compare that value with the pattern on the identity.
+When `setup-chainctl` can't assume the identity, the job log reports the value the workflow presented, as in `token has invalid "job_workflow_ref": [[JOB_WORKFLOW_REF]]`. Compare that value with the pattern on the identity.
 
 The [`digestabot-examples`](https://github.com/chainguard-demo/digestabot-examples) repository holds a working version of this setup in `.github/workflows/digestabot-shared.yaml` and `.github/workflows/shared-workflow.yaml`.
 
