@@ -4,7 +4,7 @@ linktitle: "Changelog"
 type: "article"
 description: "Weekly changelog of Chainguard product updates — product announcements, breaking changes, container images reaching end-of-life or the end of their grace period, and images newly added to it."
 date: 2026-07-28T00:00:00+00:00
-lastmod: 2026-12-08T13:21:18+00:00
+lastmod: 2026-12-08T15:47:51+00:00
 draft: false
 tags: ["Chainguard Containers", "Changelog"]
 images: []
@@ -40,6 +40,7 @@ The following container images reached end-of-life and entered their grace perio
 | Image | End-of-life | Grace period ends |
 | --- | --- | --- |
 | `eks-distro:1.34` | 2026-12-02 | 2027-12-02 |
+
 ### Images whose grace period has ended
 
 The following container images reached the end of their grace period and no longer receive updates or CVE remediations. Your organization keeps access to each image's last successful build:
@@ -47,6 +48,7 @@ The following container images reached the end of their grace period and no long
 | Image | End-of-life | Grace period ended |
 | --- | --- | --- |
 | `nodejs:25` | 2026-06-01 | 2026-12-01 |
+
 {{< changelog-label "New Images" >}}
 
 Chainguard built 63 new container images this week, including both standard and FIPS variants.
