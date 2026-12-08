@@ -7,7 +7,7 @@ linktitle: "Container pull policies"
 type: "article"
 description: "Configure and enforce policies that control which Chainguard container and artifact versions your organization can pull, in the Chainguard Console or with chainctl"
 date: 2026-05-21T08:48:45+00:00
-lastmod: 2026-12-07T14:53:58+00:00
+lastmod: 2026-12-08T21:32:24+00:00
 draft: false
 tags: ["Overview"]
 images: []
@@ -27,7 +27,7 @@ You can manage container image policies in the [Chainguard Console](https://cons
 * **Overrides**: View, create, and delete [overrides](#granting-an-exception-with-an-override).
 * **Activities**: Review the [decisions](#policy-decisions) your policies made, including the images a policy in dry run mode would have denied.
 
-The **Repositories** page covers library policies as well as container image policies. For library policies, refer to [Chainguard Libraries policies](/chainguard/chainguard-repository/library-policies/).
+The Console's **Repositories** page also lists library policies, but this docs page covers only container image policies. For library policies, refer to [Chainguard Libraries policies](/chainguard/chainguard-repository/library-policies/).
 
 ## Definitions
 
@@ -273,7 +273,7 @@ On the **Repositories** page, open the **Activities** tab. The tab lists your or
 
 To narrow the list, filter it by resource, mode, result, or time period.
 
-To let a denied image through, you can create an override from its row. When you can create an override for an artifact, the **Actions** column shows **+ Create override**. Refer to [Granting an exception with an override](#granting-an-exception-with-an-override).
+To let a denied image through, you can create an override from its row. Each row's **Actions** column shows **+ Create override**. If you don't have permission to create overrides, the button is disabled. Refer to [Granting an exception with an override](#granting-an-exception-with-an-override).
 
 {{< /tab >}}
 
@@ -446,7 +446,7 @@ chainctl policies override create \
   --reason="approved exception, ticket OPS-42"
 ```
 
-For `chainctl` versions 0.2.337 and earlier, use the `--digest` tag instead of `--artifact_id`.
+The `--artifact_id` flag requires `chainctl` 0.2.338 or later. If you have an earlier version, [update `chainctl`](/get-started/getting-started-with-chainctl/#update-chainctl-to-the-latest-release).
 
 {{< /tab >}}
 

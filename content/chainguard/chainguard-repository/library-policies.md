@@ -6,7 +6,7 @@ aliases:
 description: "Configure and enforce policies that control which Chainguard Libraries package versions your organization can pull, in the Chainguard Console or with chainctl"
 type: "article"
 date: 2026-07-31T00:00:00+00:00
-lastmod: 2026-12-08T17:24:45+00:00
+lastmod: 2026-12-08T21:32:24+00:00
 draft: false
 tags: ["Chainguard Libraries"]
 menu:
@@ -53,7 +53,7 @@ You can manage library policies in the [Chainguard Console](https://console.chai
 * **Overrides**: View, create, and delete [overrides](#exceptions-to-a-policy).
 * **Activities**: Review the decisions your policies made, including the packages a policy in preview mode would have blocked.
 
-The **Repositories** page covers container image policies as well as library policies. For container image policies, refer to [Container pull policies](/chainguard/chainguard-repository/container-policies/).
+The Console's **Repositories** page also lists container image policies, but this docs page covers only library policies. For container image policies, refer to [Container pull policies](/chainguard/chainguard-repository/container-policies/).
 
 ## Policy types and definitions
 
@@ -481,7 +481,7 @@ On the **Repositories** page, open the **Activities** tab. The tab lists the dec
 
 To narrow the list, filter it by resource, mode, result, or time period. For example, to see what your preview policies would have blocked, filter by the **Dry run** mode and the **Would block** result.
 
-To let a blocked package through, you can create an override from its row. When you can create an override for an artifact, the **Actions** column shows **+ Create override**. Refer to [Create an override](#create-an-override).
+To let a blocked package through, you can create an override from its row. Each row's **Actions** column shows **+ Create override**. If you don't have permission to create overrides, the button is disabled. Refer to [Create an override](#create-an-override).
 
 {{< /tab >}}
 
