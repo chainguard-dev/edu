@@ -29,7 +29,7 @@ any other repository, nothing changes: the URLs keep working as before.
 A *repository* is an additional, named set of URLs in the same organization.
 Each repository has its own upstream fallback setting and can have its own
 policy. In this beta, Chainguard Libraries serves repository URLs for
-JavaScript and Java. A common setup uses two repositories:
+JavaScript, Java, Go, .NET, and Python. A common setup uses two repositories:
 
 * A `prod` repository with upstream fallback off, so CI installs only packages
   that Chainguard builds.
@@ -44,6 +44,10 @@ organization name and `prod` is the repository name:
 | JavaScript | `https://libraries.cgr.dev/javascript/~/example.com/prod/` |
 | Java | `https://libraries.cgr.dev/java/~/example.com/prod/` |
 | Java remediated builds | `https://libraries.cgr.dev/java-remediated/~/example.com/prod/` |
+| Go | `https://libraries.cgr.dev/go/~/example.com/prod/` |
+| .NET | `https://libraries.cgr.dev/dotnet/~/example.com/prod/v3/index.json` |
+| Python | `https://libraries.cgr.dev/python/~/example.com/prod/simple/` |
+| Python remediated builds | `https://libraries.cgr.dev/python-remediated/~/example.com/prod/simple/` |
 
 To manage repositories, update `chainctl` to the latest release. Java
 repositories need `chainctl` v0.2.408 or later. For instructions, refer to
@@ -207,6 +211,51 @@ chainctl libraries repos upstreams reorder maven-central gradle-plugins google-m
   --parent example.com/prod --ecosystem java
 ```
 
+### Go upstream registry
+
+A Go repository lists one upstream registry, `proxy-golang`, the public Go
+module proxy. As with `npmjs`, a new repository starts with it enabled if your
+organization's Libraries entitlement includes upstream fallback for Go, and
+disabled if it doesn't.
+
+To view, disable, or enable it, pass `--ecosystem go`:
+
+```shell
+chainctl libraries repos upstreams list --parent example.com/prod --ecosystem go
+chainctl libraries repos upstreams disable proxy-golang --parent example.com/prod --ecosystem go
+chainctl libraries repos upstreams enable proxy-golang --parent example.com/prod --ecosystem go
+```
+
+### .NET upstream registry
+
+A .NET repository lists one upstream registry, `nuget`, the public NuGet
+Gallery. As with `npmjs`, a new repository starts with it enabled if your
+organization's Libraries entitlement includes upstream fallback for .NET, and
+disabled if it doesn't.
+
+To view, disable, or enable it, pass `--ecosystem dotnet`:
+
+```shell
+chainctl libraries repos upstreams list --parent example.com/prod --ecosystem dotnet
+chainctl libraries repos upstreams disable nuget --parent example.com/prod --ecosystem dotnet
+chainctl libraries repos upstreams enable nuget --parent example.com/prod --ecosystem dotnet
+```
+
+### Python upstream registry
+
+A Python repository lists one upstream registry, `pypi`, the public Python
+Package Index. As with `npmjs`, a new repository starts with it enabled if your
+organization's Libraries entitlement includes upstream fallback for Python, and
+disabled if it doesn't.
+
+To view, disable, or enable it, pass `--ecosystem python`:
+
+```shell
+chainctl libraries repos upstreams list --parent example.com/prod --ecosystem python
+chainctl libraries repos upstreams disable pypi --parent example.com/prod --ecosystem python
+chainctl libraries repos upstreams enable pypi --parent example.com/prod --ecosystem python
+```
+
 ## Configure credentials
 
 Two kinds of pull token work with repositories:
@@ -216,7 +265,7 @@ Two kinds of pull token work with repositories:
 * A pull token bound to a repository works only on that repository's URLs. On
   the default repository URL or on another repository's URL, the request
   returns HTTP `403`. A Java token bound to a repository works on both of its
-  Java URLs.
+  Java URLs, and a Python token on both of its Python URLs.
 
 To create a pull token bound to the `prod` repository, run the following
 command:
@@ -229,6 +278,24 @@ For Java, pass `--repository=java`:
 
 ```shell
 chainctl auth pull-token create --repository=java --parent example.com/prod --name ci-prod-java
+```
+
+For Go, pass `--repository=go`:
+
+```shell
+chainctl auth pull-token create --repository=go --parent example.com/prod --name ci-prod-go
+```
+
+For .NET, pass `--repository=dotnet`:
+
+```shell
+chainctl auth pull-token create --repository=dotnet --parent example.com/prod --name ci-prod-dotnet
+```
+
+For Python, pass `--repository=python`:
+
+```shell
+chainctl auth pull-token create --repository=python --parent example.com/prod --name ci-prod-python
 ```
 
 For more information about pull tokens, refer to [Chainguard Libraries
@@ -442,6 +509,142 @@ pluginManagement {
 }
 ```
 
+## Configure Go clients
+
+`chainctl auth configure` has no Go form. Set `GOPROXY` to the repository URL
+as its only entry, and skip the public checksum database, which doesn't list
+Chainguard builds:
+
+```shell
+go env -w GOPROXY=https://libraries.cgr.dev/go/~/example.com/prod/
+go env -w GONOSUMDB='*'
+```
+
+Put the pull token in `~/.netrc`:
+
+```shell
+cat >> ~/.netrc <<EOF
+machine libraries.cgr.dev
+login ${CHAINGUARD_GO_IDENTITY_ID}
+password ${CHAINGUARD_GO_TOKEN}
+EOF
+chmod 600 ~/.netrc
+```
+
+The go command reads one login for each host, so this entry applies to every
+repository URL on `libraries.cgr.dev`. An organization pull token works on
+every repository and on the default repository. A token bound to one
+repository works only on that repository, so a machine that pulls from two
+repositories needs an organization token.
+
+You can't upload modules to a repository URL.
+
+## Configure .NET clients
+
+To point NuGet at a repository and write a pull token in one step, run the
+following command in your project directory:
+
+```shell
+chainctl auth configure nuget --pull-token --repo-name example.com/prod
+```
+
+The command creates a pull token for the whole organization; for a token that
+works only on `prod`, pass `--parent=example.com/prod` instead of `--repo-name`.
+
+If the directory has no `nuget.config`, the command creates one that names the
+repository as the only package source, so a restore can't fall back to
+nuget.org:
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<configuration>
+  <packageSources>
+    <clear />
+    <add key="chainguard" value="https://libraries.cgr.dev/dotnet/~/example.com/prod/v3/index.json" />
+  </packageSources>
+  <disabledPackageSources>
+    <clear />
+  </disabledPackageSources>
+  <packageSourceCredentials>
+    <chainguard>
+      <add key="Username" value="<identity-id>" />
+      <add key="ClearTextPassword" value="<pull-token>" />
+    </chainguard>
+  </packageSourceCredentials>
+</configuration>
+```
+
+If a `nuget.config` already exists, the command adds the `chainguard` source and
+its credentials and keeps the file's other sources.
+
+You can't push packages to a repository URL.
+
+## Configure Python clients
+
+Point Python clients at the repository's simple index,
+`https://libraries.cgr.dev/python/~/example.com/prod/simple/`. The pip and uv
+examples read the pull token from a `~/.netrc` entry for `libraries.cgr.dev`,
+as described in [.netrc for authentication](/chainguard/libraries/introduction/access/#netrc).
+
+A `~/.netrc` file holds one login for each host, so the `libraries.cgr.dev`
+entry applies to every repository URL. An organization pull token works on
+every repository and on the default repository. A token bound to one
+repository works only on that repository, so a machine that pulls from two
+repositories needs an organization token in `~/.netrc`. To use two bound
+tokens with uv instead, give each index its own credentials with [uv
+index-scoped environment
+variables](/chainguard/libraries/introduction/access/#uv-index-scoped-environment-variables).
+Poetry stores a token for each source, as shown later.
+
+### pip
+
+To install from the repository with pip, pass its URL as the index:
+
+```shell
+pip install --index-url https://libraries.cgr.dev/python/~/example.com/prod/simple/ requests
+```
+
+### uv
+
+To install from the repository with uv, pass its URL as the index:
+
+```shell
+uv pip install --index-url https://libraries.cgr.dev/python/~/example.com/prod/simple/ requests
+```
+
+To lock a project against the repository, pass its URL as the default index:
+
+```shell
+uv lock --default-index https://libraries.cgr.dev/python/~/example.com/prod/simple/
+```
+
+Every file URL in `uv.lock` then points at the repository.
+
+### Poetry
+
+To store the pull token for Poetry and add the repository as the project's
+primary source, run the following commands:
+
+```shell
+poetry config http-basic.chainguard-prod <identity-id> <pull-token>
+poetry source add --priority=primary chainguard-prod https://libraries.cgr.dev/python/~/example.com/prod/simple/
+```
+
+Use a different source name for each repository. Poetry caches package
+information by source name, so two repositories added under one name can share
+cached information.
+
+### Remediated builds
+
+The repository's remediated URL,
+`https://libraries.cgr.dev/python-remediated/~/example.com/prod/simple/`,
+serves only remediated builds. To use them, add it as an index alongside the
+main URL, as shown for the default repository in [Python build
+configuration](/chainguard/libraries/python/build-configuration/).
+
+CUDA indexes aren't available on repository URLs. You can't upload packages to
+a repository URL.
+
 ## Responses from a repository URL
 
 The following table shows what a client receives from a repository URL. In the
@@ -457,6 +660,15 @@ registry hosts, the examples use `five`.
 | A Java artifact that Chainguard builds, on `prod` or `dev` | Served |
 | A Java artifact that only an upstream registry holds, on `prod` | HTTP `404` |
 | A Java artifact that only an upstream registry holds, on `dev` | Served |
+| `go mod download` of a module that Chainguard builds, on `prod` or `dev` | Downloads the module |
+| `go mod download` of a module that only the public Go module proxy has, on `prod` | HTTP `404` |
+| `go mod download` of a module that only the public Go module proxy has, on `dev` | Downloads the module |
+| `dotnet restore` of a package that Chainguard builds, on `prod` or `dev` | Restores the package |
+| `dotnet restore` of a package that only nuget.org has, on `prod` | HTTP `404`; the restore fails with `NU1101` |
+| `dotnet restore` of a package that only nuget.org has, on `dev` | Restores the package |
+| `pip install` of a package that Chainguard builds, on `prod` or `dev` | Installs the package |
+| `pip install` of a package that only PyPI has, on `prod` | HTTP `404` |
+| `pip install` of a package that only PyPI has, on `dev` | Installs the package |
 | A request without credentials | HTTP `401` |
 | A request to a repository that doesn't exist | HTTP `403` |
 | A repository-bound token used on another repository or on the default repository | HTTP `403` |
@@ -487,7 +699,7 @@ NAME` to remove the repository.
 
 ## Policies and access
 
-A JavaScript or Java repository can have its own
+A JavaScript, Java, Go, .NET, or Python repository can have its own
 [policy](/chainguard/chainguard-repository/library-policies/), with its own
 cooldown, allow list, and block list. A repository without its own policy
 uses the organization's. The organization's block list and malware blocking
@@ -499,6 +711,24 @@ repository and enable it there:
 ```shell
 chainctl libraries policy create --name=prod-policy --parent=example.com/prod --cooldown-days=3
 chainctl libraries policy enable prod-policy --parent=example.com/prod --ecosystem=JAVA --mode=ENFORCE
+```
+
+For Go, pass `--ecosystem=GO`:
+
+```shell
+chainctl libraries policy enable prod-policy --parent=example.com/prod --ecosystem=GO --mode=ENFORCE
+```
+
+For .NET, pass `--ecosystem=DOTNET`:
+
+```shell
+chainctl libraries policy enable prod-policy --parent=example.com/prod --ecosystem=DOTNET --mode=ENFORCE
+```
+
+For Python, pass `--ecosystem=PYTHON`:
+
+```shell
+chainctl libraries policy enable prod-policy --parent=example.com/prod --ecosystem=PYTHON --mode=ENFORCE
 ```
 
 You can enable a policy in a repository only after the organization has an
@@ -522,7 +752,6 @@ Only the `owner` role has the three write capabilities. The `viewer` and
 
 The following features aren't available in this beta:
 
-* Repository URLs for Python, Go, and .NET.
 * CUDA Python registries on repository URLs.
 * Upstream registries that you add, or that need their own credentials.
 * Creating, viewing, or deleting repositories in the Chainguard Console. The

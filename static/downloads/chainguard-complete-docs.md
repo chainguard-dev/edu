@@ -1,6 +1,6 @@
 # Chainguard Documentation Bundle
 
-_Compiled on: 2026-12-02 02:19:26_
+_Compiled on: 2026-12-07 02:15:34_
 
 This document contains Chainguard documentation compiled from multiple sources.
 
@@ -259,6 +259,17 @@ _Launched November 24, 2026._
 Thwart is the second Guarded Component in Project Theseus: an experimental template engine for Spring web applications. It compiles templates to Java at build time, so nothing interprets a template at runtime and server-side template injection can't happen.
 
 Thwart replaces Thymeleaf, JSP, FreeMarker, and Velocity on Java 8 and later. Migrating changes your templates, so Thwart ships tooling that a coding agent can use to move an existing app onto it. The source is on [GitHub](https://github.com/chainguard-project-theseus/thwart) under the Apache 2.0 license. For details, read [Project Theseus: Thwart removes template injection from Java web apps](https://www.chainguard.dev/unchained/project-theseus-thwart-removes-template-injection-from-java-web-apps).
+
+{{< changelog-label "Breaking Changes" >}}
+
+### chainctl moves from a Homebrew formula to a cask
+
+_Effective November 24, 2026._
+
+Chainguard's Homebrew tap, `chainguard-dev/tap`, now ships `chainctl` as a cask instead of a formula. The formula stays at version 0.2.407 and gets no further updates. New installations with `brew install chainguard-dev/tap/chainctl` get the cask and need no extra steps.
+
+- **Affected:** anyone who installed `chainctl` with Homebrew before November 24, 2026. Homebrew moves these installations to the cask only if the cask is trusted, and the documented install command trusted only the formula. As a result, `brew update` prints `Not automatically installing chainguard-dev/tap/chainctl because the migration target is not trusted` one time, and `chainctl` then stays at 0.2.407 without further warnings.
+- **Action:** run `brew list --formula chainctl`. If it lists files, follow [Move a formula installation to the cask](/platform/chainctl-usage/how-to-install-chainctl/#move-a-formula-installation-to-the-cask), which trusts the cask, removes the formula, and reinstalls `chainctl` from the cask.
 
 {{< changelog-label "EOL" >}}
 
@@ -4848,6 +4859,8 @@ project by Chainguard to create new libraries of older versions containing these
 newer changes. Find more details in [CVE
 Remediation](/chainguard/libraries/policies-and-security/cve-remediation/).
 
+Chainguard publishes remediation data through a [public OpenVEX feed](https://libraries.cgr.dev/openvex/v1/all.json), which supported scanners can use to identify remediated library versions and report fixed vulnerabilities accurately.
+
 This page provides an overview of vulnerability scanning for libraries and
 the use of specific scanning applications in the following sections. For more
 information on scanning containers, refer to our guide on [Working with
@@ -4901,14 +4914,15 @@ Libraries are provided in the following sections.
 
 ## Supported scanners
 
-| Scanner | Python | Java |
-| --- | --- | --- |
-| Amazon Inspector | ✓ | ✓ |
-| Anchore Enterprise | ✓ | ✓ |
-| Grype | ✓ | ✓ |
-| Trivy | ✓ | ✓ |
-| Upwind | ✓ | ✓ |
-| Wiz | ✓ | ✓ |
+| Scanner | Python | Java | JavaScript |
+| --- | --- | --- | --- |
+| Amazon Inspector | ✓ | ✓ | ✓ |
+| Anchore Enterprise | ✓ | ✓ | ✓ |
+| Apiiro | ✓ | ✓ | ✓ |
+| Grype | ✓ | ✓ | ✓ |
+| Trivy | ✓ | ✓ | ✓ |
+| Upwind | ✓ | ✓ | ✓ |
+| Wiz | ✓ | ✓ | ✓ |
 
 ### Amazon Inspector
 
@@ -4929,6 +4943,12 @@ To ensure remediated CVEs are filtered out by default, disable CPE matching for
 the ecosystem in which you are using Chainguard Libraries. Instructions for
 disabling CPE matching are available in the [Anchore
 documentation](https://docs.anchore.com/current/docs/vulnerability_management/).
+
+### Apiiro
+
+Apiiro supports the recognition of remediated Chainguard Libraries for Java and Python when scanning applications and images. Apiiro identifies remediated versions using Chainguard's ecosystem-specific version suffixes and distinguishes them from non-remediated package versions.
+
+Apiiro uses Chainguard's public VEX feed to identify vulnerabilities fixed in remediated library versions. Vulnerabilities not covered by a Chainguard remediation remain active findings.
 
 ### Grype
 
@@ -5266,31 +5286,33 @@ export CHAINCTL_AUTH_TOKEN="$(chainctl auth token --audience=libraries.cgr.dev)"
 chainctl libraries verify [[ARTIFACT_PATH]]
 ```
 
-Without `CHAINCTL_AUTH_TOKEN`, a `pull` role reports 0% coverage, even after you
-sign in with the libraries audience. Because this method creates no pull token,
+Without `CHAINCTL_AUTH_TOKEN`, a `pull` role reports no packages built by
+Chainguard, even after you sign in with the libraries audience. Because this method creates no pull token,
 it also keeps repeated runs, such as CI/CD jobs, from adding a pull token to
 your organization each time.
 
 ## Verification results
 
-`chainctl libraries verify` reports coverage: the share of the inspected
-artifacts that Chainguard built from source. It doesn't report
-vulnerabilities, policy decisions, or whether an artifact is safe to deploy. A
-package that your organization received through [upstream
+`chainctl libraries verify` reports how many of the inspected packages
+Chainguard built from source, as `Packages built by Chainguard: N of M`. JSON
+and YAML output, and chainctl releases before this wording, report the same
+result as coverage: a percentage. It doesn't report vulnerabilities, policy
+decisions, or whether an artifact is safe to deploy. A package that your
+organization received through [upstream
 fallback](/chainguard/libraries/introduction/overview/#upstream-fallback-and-controls)
-counts as not verified, so coverage below 100% is expected when upstream
-fallback is on.
+counts as not built by Chainguard, so a count below the total is expected
+when upstream fallback is on.
 
 The report is informational. Keep the following in mind when you run the
 command in CI/CD:
 
-- The command exits with status 0 whatever the coverage, so the exit status
-  can't gate a build. Gating a build on the coverage percentage isn't the
-  intended use either.
+- The command exits with status 0 whatever the result, so the exit status
+  can't gate a build. Gating a build on the count or the coverage percentage
+  isn't the intended use either.
 - If the command can't obtain credentials, for example because the identity
-  lacks the [required role](#requirements), it prints an error, reports 0%
-  coverage, and still exits with status 0. With `-o json`, the JSON report
-  doesn't include the error. Before you trust a 0% result, check the command's
+  lacks the [required role](#requirements), it prints an error, reports no
+  packages built by Chainguard, and still exits with status 0. With `-o json`, the JSON report
+  doesn't include the error. Before you trust a zero result, check the command's
   error output.
 - For JavaScript lockfiles, entries that the registry couldn't answer for,
   because of an outage or rejected credentials, are reported as unchecked
@@ -5402,7 +5424,7 @@ chainctl libraries verify example-application.tar.gz
 ```
 
 Note that if your deployment archive is a fat JAR, uber JAR, or shaded JAR,
-verification returns 0% coverage. This is expected behavior; refer to [Java fat JAR limitations](#java-fat-jar-limitations) for the recommended verification
+verification reports no packages built by Chainguard. This is expected behavior; refer to [Java fat JAR limitations](#java-fat-jar-limitations) for the recommended verification
 approach.
 
 For other archive types such as tarballs that contain individual unmodified JAR
@@ -5478,7 +5500,7 @@ lost.
 Because `chainctl libraries verify` identifies libraries by checking checksums
 and provenance information against individual JAR files, it cannot trace merged
 class files back to their source JARs. As a result, running `chainctl libraries
-verify` against a fat JAR returns 0% coverage, even if the
+verify` against a fat JAR reports no packages built by Chainguard, even if the
 dependencies inside it were sourced from Chainguard Libraries.
 
 #### Recommended verification approach for fat JARs
@@ -5643,7 +5665,7 @@ An entry counts as verified only when the lockfile binds it to the tarball that 
 
 By default, `chainctl libraries update-hashes` adds the Chainguard hash alongside the original registry hash, which produces multi-hash entries. Those entries verify only while they resolve from the Chainguard built route, so behind a repository manager or a custom `--registry-url` they're reported as not bound. To record a single Chainguard hash per entry, run `chainctl libraries update-hashes --replace`. Entries bound this way verify regardless of where they resolve from.
 
-Entries with no usable digest, such as linked dependencies, git dependencies, and Yarn Berry checksums, are reported at zero coverage.
+Entries with no usable digest, such as linked dependencies, git dependencies, and Yarn Berry checksums, are never counted as built by Chainguard.
 
 #### Download JavaScript SBOMs and attestations
 
@@ -5692,7 +5714,7 @@ Verify JavaScript packages inside a container image, replacing `[[IMAGE]]` and `
 chainctl libraries verify [[IMAGE]]:[[TAG]]
 ```
 
-Coverage is reported as the percentage of JavaScript packages in the image that are confirmed Chainguard-rebuilt libraries.
+The result counts the JavaScript packages in the image that are confirmed Chainguard-rebuilt libraries.
 
 Images built with npm versions earlier than v7, or where `.package-lock.json` was removed during the build, cannot be verified this way.
 
@@ -5729,12 +5751,12 @@ For a package to verify, all of the following conditions must be true:
   that `chainctl` pins. Because of the timestamp, a signature stays valid after
   the signing certificate expires.
 
-A verified package reports 100% coverage. Its details are `Fully verified by
-Chainguard (package signature verified)`. With `-o json --detailed`, the
+A verified package reports `Packages built by Chainguard: 1 of 1`. Its details
+are `Fully verified by Chainguard (package signature verified)`. With `-o json --detailed`, the
 verification method names the signer, the SHA-256 fingerprint of its
 certificate, and the time of the timestamp. A package that fails a condition,
-such as a package from nuget.org that Chainguard did not build, reports 0%
-coverage.
+such as a package from nuget.org that Chainguard did not build, reports
+`Packages built by Chainguard: 0 of 1`.
 
 Chainguard can sign a package with a new certificate that your `chainctl`
 release does not pin yet. The result is then indeterminate, and the details tell
@@ -6072,7 +6094,7 @@ chainctl help libraries verify
 
 ### Why might I see 0% coverage when verifying Java artifacts?
 
-A 0% coverage result is expected when verifying a fat JAR, uber JAR, or shaded JAR. Those packaging formats merge dependency contents into a single archive, so `chainctl libraries verify` cannot trace merged classes back to the original JARs.
+A result of no packages built by Chainguard (0% coverage in JSON output and older releases) is expected when verifying a fat JAR, uber JAR, or shaded JAR. Those packaging formats merge dependency contents into a single archive, so `chainctl libraries verify` cannot trace merged classes back to the original JARs.
 
 ## Resources
 
@@ -6381,11 +6403,11 @@ see the [Error messages documentation](/chainguard/libraries/troubleshooting/err
 
 ## Why might `chainctl libraries verify` report 0% coverage?
 
-There are a few reasons why `chainctl libraries verify` might report 0% coverage:
+There are a few reasons why `chainctl libraries verify` might report no packages built by Chainguard, shown as `Packages built by Chainguard: 0 of N` (or 0% coverage in JSON output and older releases):
 
 * Missing .package-lock.json: If `.package-lock.json` is not present in the directory, the directory is not recognized as an npm tree and verification will not run.
 * The packages you are verifying come from Chainguard's upstream fallback. Packages that Chainguard did not build show as not verified. These packages can be found via the Console or `chainctl libraries packages`.
-* Fat or shaded JAR: For Java, a 0% coverage result is [expected when verifying a fat JAR, uber JAR, or shaded JAR](/chainguard/libraries/policies-and-security/verification#why-might-i-see-0-coverage-when-verifying-java-artifacts).
+* Fat or shaded JAR: For Java, a zero result is [expected when verifying a fat JAR, uber JAR, or shaded JAR](/chainguard/libraries/policies-and-security/verification#why-might-i-see-0-coverage-when-verifying-java-artifacts).
 * Insufficient role or missing credentials: With a regular `chainctl auth login`, the command requires the pull token creator role (for example, for JavaScript: `libraries.javascript.pull_token_creator`), or the owner role, because it creates a pull token internally. If you only have the pull role for an ecosystem, you must pass a libraries-scoped token explicitly. For example:
 
 ```bash
@@ -6394,7 +6416,7 @@ export CHAINCTL_AUTH_TOKEN="$(chainctl auth token --audience=libraries.cgr.dev)"
 chainctl libraries verify ./node_modules
 ```
 
-Without this, a pull-only role will report 0% coverage even after login.
+Without this, a pull-only role will report no packages built by Chainguard even after login.
 
 * You're a member of multiple organizations: If you're a member of multiple Chainguard organizations, you must use the `--parent` flag to specify which one to use. For example, replacing `[[ORGANIZATION]]` with your organization's name:
 
@@ -6507,7 +6529,7 @@ any other repository, nothing changes: the URLs keep working as before.
 A *repository* is an additional, named set of URLs in the same organization.
 Each repository has its own upstream fallback setting and can have its own
 policy. In this beta, Chainguard Libraries serves repository URLs for
-JavaScript and Java. A common setup uses two repositories:
+JavaScript, Java, Go, .NET, and Python. A common setup uses two repositories:
 
 * A `prod` repository with upstream fallback off, so CI installs only packages
   that Chainguard builds.
@@ -6522,6 +6544,10 @@ organization name and `prod` is the repository name:
 | JavaScript | `https://libraries.cgr.dev/javascript/~/example.com/prod/` |
 | Java | `https://libraries.cgr.dev/java/~/example.com/prod/` |
 | Java remediated builds | `https://libraries.cgr.dev/java-remediated/~/example.com/prod/` |
+| Go | `https://libraries.cgr.dev/go/~/example.com/prod/` |
+| .NET | `https://libraries.cgr.dev/dotnet/~/example.com/prod/v3/index.json` |
+| Python | `https://libraries.cgr.dev/python/~/example.com/prod/simple/` |
+| Python remediated builds | `https://libraries.cgr.dev/python-remediated/~/example.com/prod/simple/` |
 
 To manage repositories, update `chainctl` to the latest release. Java
 repositories need `chainctl` v0.2.408 or later. For instructions, refer to
@@ -6685,6 +6711,51 @@ chainctl libraries repos upstreams reorder maven-central gradle-plugins google-m
   --parent example.com/prod --ecosystem java
 ```
 
+### Go upstream registry
+
+A Go repository lists one upstream registry, `proxy-golang`, the public Go
+module proxy. As with `npmjs`, a new repository starts with it enabled if your
+organization's Libraries entitlement includes upstream fallback for Go, and
+disabled if it doesn't.
+
+To view, disable, or enable it, pass `--ecosystem go`:
+
+```shell
+chainctl libraries repos upstreams list --parent example.com/prod --ecosystem go
+chainctl libraries repos upstreams disable proxy-golang --parent example.com/prod --ecosystem go
+chainctl libraries repos upstreams enable proxy-golang --parent example.com/prod --ecosystem go
+```
+
+### .NET upstream registry
+
+A .NET repository lists one upstream registry, `nuget`, the public NuGet
+Gallery. As with `npmjs`, a new repository starts with it enabled if your
+organization's Libraries entitlement includes upstream fallback for .NET, and
+disabled if it doesn't.
+
+To view, disable, or enable it, pass `--ecosystem dotnet`:
+
+```shell
+chainctl libraries repos upstreams list --parent example.com/prod --ecosystem dotnet
+chainctl libraries repos upstreams disable nuget --parent example.com/prod --ecosystem dotnet
+chainctl libraries repos upstreams enable nuget --parent example.com/prod --ecosystem dotnet
+```
+
+### Python upstream registry
+
+A Python repository lists one upstream registry, `pypi`, the public Python
+Package Index. As with `npmjs`, a new repository starts with it enabled if your
+organization's Libraries entitlement includes upstream fallback for Python, and
+disabled if it doesn't.
+
+To view, disable, or enable it, pass `--ecosystem python`:
+
+```shell
+chainctl libraries repos upstreams list --parent example.com/prod --ecosystem python
+chainctl libraries repos upstreams disable pypi --parent example.com/prod --ecosystem python
+chainctl libraries repos upstreams enable pypi --parent example.com/prod --ecosystem python
+```
+
 ## Configure credentials
 
 Two kinds of pull token work with repositories:
@@ -6694,7 +6765,7 @@ Two kinds of pull token work with repositories:
 * A pull token bound to a repository works only on that repository's URLs. On
   the default repository URL or on another repository's URL, the request
   returns HTTP `403`. A Java token bound to a repository works on both of its
-  Java URLs.
+  Java URLs, and a Python token on both of its Python URLs.
 
 To create a pull token bound to the `prod` repository, run the following
 command:
@@ -6707,6 +6778,24 @@ For Java, pass `--repository=java`:
 
 ```shell
 chainctl auth pull-token create --repository=java --parent example.com/prod --name ci-prod-java
+```
+
+For Go, pass `--repository=go`:
+
+```shell
+chainctl auth pull-token create --repository=go --parent example.com/prod --name ci-prod-go
+```
+
+For .NET, pass `--repository=dotnet`:
+
+```shell
+chainctl auth pull-token create --repository=dotnet --parent example.com/prod --name ci-prod-dotnet
+```
+
+For Python, pass `--repository=python`:
+
+```shell
+chainctl auth pull-token create --repository=python --parent example.com/prod --name ci-prod-python
 ```
 
 For more information about pull tokens, refer to [Chainguard Libraries
@@ -6920,6 +7009,142 @@ pluginManagement {
 }
 ```
 
+## Configure Go clients
+
+`chainctl auth configure` has no Go form. Set `GOPROXY` to the repository URL
+as its only entry, and skip the public checksum database, which doesn't list
+Chainguard builds:
+
+```shell
+go env -w GOPROXY=https://libraries.cgr.dev/go/~/example.com/prod/
+go env -w GONOSUMDB='*'
+```
+
+Put the pull token in `~/.netrc`:
+
+```shell
+cat >> ~/.netrc <<EOF
+machine libraries.cgr.dev
+login ${CHAINGUARD_GO_IDENTITY_ID}
+password ${CHAINGUARD_GO_TOKEN}
+EOF
+chmod 600 ~/.netrc
+```
+
+The go command reads one login for each host, so this entry applies to every
+repository URL on `libraries.cgr.dev`. An organization pull token works on
+every repository and on the default repository. A token bound to one
+repository works only on that repository, so a machine that pulls from two
+repositories needs an organization token.
+
+You can't upload modules to a repository URL.
+
+## Configure .NET clients
+
+To point NuGet at a repository and write a pull token in one step, run the
+following command in your project directory:
+
+```shell
+chainctl auth configure nuget --pull-token --repo-name example.com/prod
+```
+
+The command creates a pull token for the whole organization; for a token that
+works only on `prod`, pass `--parent=example.com/prod` instead of `--repo-name`.
+
+If the directory has no `nuget.config`, the command creates one that names the
+repository as the only package source, so a restore can't fall back to
+nuget.org:
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<configuration>
+  <packageSources>
+    <clear />
+    <add key="chainguard" value="https://libraries.cgr.dev/dotnet/~/example.com/prod/v3/index.json" />
+  </packageSources>
+  <disabledPackageSources>
+    <clear />
+  </disabledPackageSources>
+  <packageSourceCredentials>
+    <chainguard>
+      <add key="Username" value="<identity-id>" />
+      <add key="ClearTextPassword" value="<pull-token>" />
+    </chainguard>
+  </packageSourceCredentials>
+</configuration>
+```
+
+If a `nuget.config` already exists, the command adds the `chainguard` source and
+its credentials and keeps the file's other sources.
+
+You can't push packages to a repository URL.
+
+## Configure Python clients
+
+Point Python clients at the repository's simple index,
+`https://libraries.cgr.dev/python/~/example.com/prod/simple/`. The pip and uv
+examples read the pull token from a `~/.netrc` entry for `libraries.cgr.dev`,
+as described in [.netrc for authentication](/chainguard/libraries/introduction/access/#netrc).
+
+A `~/.netrc` file holds one login for each host, so the `libraries.cgr.dev`
+entry applies to every repository URL. An organization pull token works on
+every repository and on the default repository. A token bound to one
+repository works only on that repository, so a machine that pulls from two
+repositories needs an organization token in `~/.netrc`. To use two bound
+tokens with uv instead, give each index its own credentials with [uv
+index-scoped environment
+variables](/chainguard/libraries/introduction/access/#uv-index-scoped-environment-variables).
+Poetry stores a token for each source, as shown later.
+
+### pip
+
+To install from the repository with pip, pass its URL as the index:
+
+```shell
+pip install --index-url https://libraries.cgr.dev/python/~/example.com/prod/simple/ requests
+```
+
+### uv
+
+To install from the repository with uv, pass its URL as the index:
+
+```shell
+uv pip install --index-url https://libraries.cgr.dev/python/~/example.com/prod/simple/ requests
+```
+
+To lock a project against the repository, pass its URL as the default index:
+
+```shell
+uv lock --default-index https://libraries.cgr.dev/python/~/example.com/prod/simple/
+```
+
+Every file URL in `uv.lock` then points at the repository.
+
+### Poetry
+
+To store the pull token for Poetry and add the repository as the project's
+primary source, run the following commands:
+
+```shell
+poetry config http-basic.chainguard-prod <identity-id> <pull-token>
+poetry source add --priority=primary chainguard-prod https://libraries.cgr.dev/python/~/example.com/prod/simple/
+```
+
+Use a different source name for each repository. Poetry caches package
+information by source name, so two repositories added under one name can share
+cached information.
+
+### Remediated builds
+
+The repository's remediated URL,
+`https://libraries.cgr.dev/python-remediated/~/example.com/prod/simple/`,
+serves only remediated builds. To use them, add it as an index alongside the
+main URL, as shown for the default repository in [Python build
+configuration](/chainguard/libraries/python/build-configuration/).
+
+CUDA indexes aren't available on repository URLs. You can't upload packages to
+a repository URL.
+
 ## Responses from a repository URL
 
 The following table shows what a client receives from a repository URL. In the
@@ -6935,6 +7160,15 @@ registry hosts, the examples use `five`.
 | A Java artifact that Chainguard builds, on `prod` or `dev` | Served |
 | A Java artifact that only an upstream registry holds, on `prod` | HTTP `404` |
 | A Java artifact that only an upstream registry holds, on `dev` | Served |
+| `go mod download` of a module that Chainguard builds, on `prod` or `dev` | Downloads the module |
+| `go mod download` of a module that only the public Go module proxy has, on `prod` | HTTP `404` |
+| `go mod download` of a module that only the public Go module proxy has, on `dev` | Downloads the module |
+| `dotnet restore` of a package that Chainguard builds, on `prod` or `dev` | Restores the package |
+| `dotnet restore` of a package that only nuget.org has, on `prod` | HTTP `404`; the restore fails with `NU1101` |
+| `dotnet restore` of a package that only nuget.org has, on `dev` | Restores the package |
+| `pip install` of a package that Chainguard builds, on `prod` or `dev` | Installs the package |
+| `pip install` of a package that only PyPI has, on `prod` | HTTP `404` |
+| `pip install` of a package that only PyPI has, on `dev` | Installs the package |
 | A request without credentials | HTTP `401` |
 | A request to a repository that doesn't exist | HTTP `403` |
 | A repository-bound token used on another repository or on the default repository | HTTP `403` |
@@ -6965,7 +7199,7 @@ NAME` to remove the repository.
 
 ## Policies and access
 
-A JavaScript or Java repository can have its own
+A JavaScript, Java, Go, .NET, or Python repository can have its own
 [policy](/chainguard/chainguard-repository/library-policies/), with its own
 cooldown, allow list, and block list. A repository without its own policy
 uses the organization's. The organization's block list and malware blocking
@@ -6977,6 +7211,24 @@ repository and enable it there:
 ```shell
 chainctl libraries policy create --name=prod-policy --parent=example.com/prod --cooldown-days=3
 chainctl libraries policy enable prod-policy --parent=example.com/prod --ecosystem=JAVA --mode=ENFORCE
+```
+
+For Go, pass `--ecosystem=GO`:
+
+```shell
+chainctl libraries policy enable prod-policy --parent=example.com/prod --ecosystem=GO --mode=ENFORCE
+```
+
+For .NET, pass `--ecosystem=DOTNET`:
+
+```shell
+chainctl libraries policy enable prod-policy --parent=example.com/prod --ecosystem=DOTNET --mode=ENFORCE
+```
+
+For Python, pass `--ecosystem=PYTHON`:
+
+```shell
+chainctl libraries policy enable prod-policy --parent=example.com/prod --ecosystem=PYTHON --mode=ENFORCE
 ```
 
 You can enable a policy in a repository only after the organization has an
@@ -7000,7 +7252,6 @@ Only the `owner` role has the three write capabilities. The `viewer` and
 
 The following features aren't available in this beta:
 
-* Repository URLs for Python, Go, and .NET.
 * CUDA Python registries on repository URLs.
 * Upstream registries that you add, or that need their own credentials.
 * Repositories in the Chainguard Console.
@@ -7058,6 +7309,13 @@ continue to use non-remediated versions only. The third index refers to
 CUDA version-specific indexes which include libraries with
 GPU-accelerated Python wheels. You can find more details in the [CUDA
 Enabled Libraries](#cuda-enabled-libraries) section.
+
+The `https://libraries.cgr.dev/python/` and
+`https://libraries.cgr.dev/python-remediated/` URLs are your organization's
+default repository. To use a different upstream fallback setting or policy for
+some builds, such as a CI repository that serves only Chainguard-built
+packages, you can create a named repository with its own URLs. Repositories are
+in beta. Refer to [Repositories](/chainguard/libraries/repositories/overview/).
 
 The Chainguard Libraries for Python repository does not include all packages
 from PyPI. Chainguard Libraries for Python are rebuilt from source and require
@@ -7251,14 +7509,11 @@ Linux.
 
 ## Manual access
 
-Use the URLs with your [username and password retrieved with
-chainctl](/chainguard/libraries/introduction/access/) to access the Chainguard Libraries for
-Python repository manually with a browser.
-
-After successful login, you are redirected to the `simple` sub-context at
-`https://libraries.cgr.dev/python/simple/` or
-`https://libraries.cgr.dev/python-remediated/simple/` that allow you to inspect
-the available packages. The top level contains an alphabetical list of packages:
+To inspect the available packages manually with a browser, open the `simple`
+index at `https://libraries.cgr.dev/python/simple/` or
+`https://libraries.cgr.dev/python-remediated/simple/` and log in with your
+[username and password retrieved with
+chainctl](/chainguard/libraries/introduction/access/). The top level contains an alphabetical list of packages:
 
 ```
 2captcha-python
@@ -8888,6 +9143,11 @@ Note that there are multiple repositories:
 - `https://libraries.cgr.dev/python/` with the simple index at `https://libraries.cgr.dev/python/simple`
 - `https://libraries.cgr.dev/python-remediated` with the simple index at `https://libraries.cgr.dev/python-remediated/simple`
 
+These URLs are your organization's default repository. If your organization
+uses a named repository, use its URLs and a pull token bound to it instead.
+Repositories are in beta; refer to
+[Repositories](/chainguard/libraries/repositories/overview/#configure-python-clients).
+
 Configuration for multiple index use and authentication varies for each
 packaging tool. Typically Python tools include support for
 [.netrc](/chainguard/libraries/introduction/access/#netrc).
@@ -9598,8 +9858,7 @@ A successfully verified project produces output similar to the following:
 
 ```output
 Artifact: .venv/
-Verification Coverage: 55.56%
-Verified packages: 5 of 9
+Packages built by Chainguard: 5 of 9
 ...
   - flask
     Status: Verified as built from source
@@ -11048,11 +11307,11 @@ chainctl libraries verify ~/Library/Caches/bazel/_bazel_example/c22a55500...f423
 
 {{% blurb/libraries-verify-permissions ecosystem="java" %}}
 
-A successful result shows what percentage of your project's dependencies were built by Chainguard:
+A successful result shows how many of your project's dependencies Chainguard built:
 
 ```bash
 Artifact: [[ARTIFACT_PATH]]
-Verification Coverage: 100.00%
+Packages built by Chainguard: 24 of 24
 ```
 
 ## Packages not available in Chainguard Libraries
@@ -11601,7 +11860,7 @@ A successfully verified artifact produces output similar to the following:
 
 ```bash
 Artifact: /Users/example/.m2/repository/com/google/guava/guava/33.4.0-jre/guava-33.4.0-jre.jar
-Verification Coverage: 100.00%
+Packages built by Chainguard: 1 of 1
 ```
 
 Adjust the repository URL to use your repository manager and add any other
@@ -11847,7 +12106,7 @@ A successfully verified artifact produces output similar to the following:
 
 ```bash
 Artifact: ~/.gradle/caches/modules-2/files-2.1/com.google.guava/guava/33.5.0-jre/.../guava-33.5.0-jre.jar
-Verification Coverage: 100.00%
+Packages built by Chainguard: 1 of 1
 ```
 
 Adjust the repository URL to use your repository manager and add any other
@@ -12075,6 +12334,12 @@ With this configuration, Go fetches modules matching `github.com/example-org/*` 
 [Upstream fallback](/chainguard/libraries/introduction/#upstream-fallback-and-controls) is enabled by default for Chainguard Libraries for Go. The Go endpoint serves eligible versions from the upstream Go module proxy under Chainguard security controls.
 
 Upstream fallback does not make Chainguard Libraries a complete mirror of the upstream registry. A module or version may be unavailable because it is inside the cooldown window or is blocked by Chainguard or your organization’s policies.
+
+The `https://libraries.cgr.dev/go` URL is your organization's default
+repository. To use a different upstream fallback setting or policy for some
+builds, such as a CI repository that serves only Chainguard-built modules, you
+can create a named repository with its own URL. Repositories are in beta.
+Refer to [Repositories](/chainguard/libraries/repositories/overview/).
 
 ### View packages blocked due to malware
 
@@ -12411,6 +12676,11 @@ go env -w GOSUMDB=off
 Do not add `,direct`, `https://proxy.golang.org`, or another public proxy to `GOPROXY`. Use the Chainguard endpoint as the only entry so that module requests remain within your organization’s configured controls.
 
 Direct access requires per-project and per-workstation configuration. For organizations with multiple teams, proxying through an artifact manager may be a more suitable approach. Learn more in the [global configuration documentation](/chainguard/libraries/go/global-configuration/).
+
+The `https://libraries.cgr.dev/go` URL is your organization's default
+repository. If your organization uses a named repository, set `GOPROXY` to its
+URL and use a pull token bound to it instead. Repositories are in beta; refer
+to [Repositories](/chainguard/libraries/repositories/overview/#configure-go-clients).
 
 ### Authentication
 
@@ -15446,11 +15716,11 @@ chainctl libraries verify ./node_modules
 
 {{% blurb/libraries-verify-permissions ecosystem="javascript" %}}
 
-A successful result shows what percentage of your project's dependencies were built by Chainguard. For example:
+A successful result shows how many of your project's dependencies Chainguard built. For example:
 
 ```
 Artifact: ./node_modules
-Verification Coverage: 100.00%
+Packages built by Chainguard: 18 of 18
 ```
 
 For full details on verification options and output, refer to [Verification: Analyze
@@ -16876,6 +17146,12 @@ Chainguard’s source code and maintainer behavior scanning identifies and block
 
 Upstream fallback does not make Chainguard Libraries a complete mirror of the upstream registry. An artifact or version may be unavailable because it is inside the cooldown window or is blocked by Chainguard or your organization’s policies.
 
+The `https://libraries.cgr.dev/dotnet/` URL is your organization's default
+repository. To use a different upstream fallback setting or policy for some
+builds, such as a CI repository that serves only Chainguard-built packages, you
+can create a named repository with its own URL. Repositories are in beta.
+Refer to [Repositories](/chainguard/libraries/repositories/overview/).
+
 ---
 
 ### Global configuration
@@ -16887,7 +17163,7 @@ This page describes how to configure [JFrog Artifactory](https://jfrog.com/artif
 
 With upstream fallback enabled, configure Artifactory with a single remote repository that points to the Chainguard NuGet v3 service index: `https://libraries.cgr.dev/dotnet/v3/index.json`.
 
-Chainguard Repository handles upstream fallback and policy enforcement. Artifactory handles local caching, access control, and the endpoint used by your NuGet clients. Do not add a direct `nuget.org` remote to the virtual repository used by your builds unless you intentionally want to manage fallback yourself.
+Chainguard Repository handles upstream fallback and policy enforcement. Artifactory handles local caching, access control, and the endpoint used by your NuGet clients. Do not add a direct `nuget.org` remote to a virtual repository or repository group used by your builds unless you intentionally want to manage fallback yourself.
 
 ## Prerequisites
 
@@ -16899,9 +17175,11 @@ Before you begin, you need:
 
 ## JFrog Artifactory
 
-JFrog Artifactory supports NuGet repositories for proxying packages and virtual repositories for combining repositories behind a single endpoint.
+JFrog Artifactory supports NuGet remote repositories for proxying packages and virtual repositories for combining repositories behind a single endpoint.
 
-The following configuration uses the recommended upstream-fallback approach. A remote repository that points directly to nuget.org can bypass Chainguard Repository protections. Because Artifactory resolves packages through a virtual repository, a misplaced or incorrectly ordered remote can result in an unprotected package being served without an obvious build error.
+The following configuration uses the recommended upstream-fallback approach. NuGet clients can restore directly from the Chainguard remote repository. A virtual repository is optional, and you need one only to serve your own internal NuGet repositories and Chainguard Libraries from a single endpoint.
+
+A remote repository that points directly to nuget.org bypasses Chainguard Repository protections. If a virtual repository includes a nuget.org remote, Artifactory can serve an unprotected package from it without an obvious build error.
 
 ### Initial configuration
 
@@ -16917,6 +17195,9 @@ Use the following steps to add Chainguard Libraries for .NET as an Artifactory r
     - **URL**: `https://libraries.cgr.dev/dotnet/v3/index.json`
     - **Username**: the username returned by `chainctl`
     - **Password**: the password returned by `chainctl`
+1. In the **NuGet Settings** section of the **Basic** tab, configure the following:
+    - **NuGet v3 Feed URL**: `https://libraries.cgr.dev/dotnet/v3/index.json`. This field defaults to `https://api.nuget.org/v3/index.json`. NuGet v3 clients, including `dotnet restore`, resolve packages through this URL, so if you leave the default, Artifactory serves packages from nuget.org even though the **URL** field points to Chainguard.
+    - **NuGet Download Context Path** and **NuGet Feed Context Path**: leave the defaults. Artifactory uses these paths only for the NuGet v2 API, which Chainguard Libraries does not serve.
 1. Open the **Advanced configuration** tab and configure the following:
     - In the **Network** section, confirm that **Lenient Host Authentication** is unchecked. This prevents Artifactory from forwarding credentials across a redirect.
     - Optionally select **Enable Cookie Management**. JFrog recommends this for remote repositories that use redirects.
@@ -16927,29 +17208,33 @@ Use the following steps to add Chainguard Libraries for .NET as an Artifactory r
 
 These settings are required because Chainguard Libraries stores artifacts behind redirects to pre-signed URLs. Without them, Artifactory may rewrite the redirect, forward credentials to the redirected host, or cache the redirect response instead of the NuGet package.
 
-### Create a virtual repository
+### Optional: create a virtual repository
 
-Create a virtual repository to give NuGet clients a single access point:
+Skip this section if your builds use only Chainguard Libraries for .NET. Point NuGet clients at the `dotnet-chainguard` remote repository instead.
+
+Create a virtual repository if you want NuGet clients to restore your own internal NuGet packages and Chainguard Libraries from a single endpoint:
 
 1. Click **Create a Repository**, then choose **Virtual**.
 1. Configure the virtual repository with the following values:
     - **Package type**: NuGet
     - **Repository Key**: `dotnet-all`
-    - **Repositories**: add `dotnet-chainguard`
+    - **Repositories**: add `dotnet-chainguard` and your approved internal NuGet repositories
 1. Click **Create Virtual Repository**.
 
-For the recommended configuration, `dotnet-chainguard` should be the only external upstream in `dotnet-all`. You can also add approved internal NuGet repositories to the virtual repository according to your organization's access-control requirements.
+{{< alert context="warning" >}}
+Do not add a remote repository for nuget.org to `dotnet-all`. Chainguard Repository already falls back to nuget.org for packages that Chainguard has not built, and applies your organization's policies to those packages. A nuget.org remote in the virtual repository lets Artifactory serve packages that bypass Chainguard Repository protections. `dotnet-chainguard` must be the only external upstream in `dotnet-all`.
+{{< /alert >}}
 
 ### Validate the remote repository
 
 Validate the Artifactory remote before configuring developer workstations or CI/CD systems. The Artifactory **Test** button is not a reliable indicator of a working Chainguard configuration; a remote can pass the test but still be misconfigured for package retrieval.
 
-- Confirm that the remote repository URL is `https://libraries.cgr.dev/dotnet/v3/index.json`.
+- Confirm that both the remote repository **URL** and the **NuGet v3 Feed URL** are `https://libraries.cgr.dev/dotnet/v3/index.json`.
 - Confirm that the remote uses the current .NET pull-token username and password. Confirm that the token is not expired and was copied correctly.
 - Confirm that the [Advanced configuration settings](#initial-configuration) are applied.
-- Clear any previously cached test content from `dotnet-chainguard` if the repository was configured with different settings.
+- If you need to change the settings of an existing remote repository, create a new remote repository with a new repository key. Artifactory can keep using a remote's earlier settings after you update the remote, clear its cache, or delete it and recreate it with the same repository key. For example, a remote that first used `https://api.nuget.org/v3/index.json` as its **NuGet v3 Feed URL** can continue to serve packages from nuget.org after you change that setting.
 - Create or use a test .NET project that references a package available from Chainguard Libraries.
-- Configure the test project to use the Artifactory virtual repository, then clear the NuGet HTTP cache:
+- Configure the test project to use the Artifactory repository your builds will use: `dotnet-chainguard`, or `dotnet-all` if you created a virtual repository. Then clear the NuGet HTTP cache:
 
 ```bash
  dotnet nuget locals all --clear
@@ -16961,14 +17246,20 @@ Validate the Artifactory remote before configuring developer workstations or CI/
  dotnet restore --force --no-cache --verbosity normal
 ```
 
-- Inspect `obj/project.assets.json`. The `sources` entry must contain the Artifactory `dotnet-all` URL, and must not contain `nuget.org`.
-- In Artifactory, confirm that the package is present in the `dotnet-chainguard` remote cache and that the request is available through the `dotnet-all` virtual repository.
+- Inspect `obj/project.assets.json`. The `sources` entry must contain the Artifactory repository URL, and must not contain `nuget.org`.
+- In Artifactory, confirm that the package is present in the `dotnet-chainguard` remote cache.
+- Confirm that Artifactory downloaded the package from Chainguard. Query the Artifactory storage API for the cached `.nupkg` file and check the `remoteUrl` field. The URL must start with `https://libraries.cgr.dev/dotnet/`:
+
+ ```bash
+ curl -u [[USER]]:[[TOKEN]] \
+   https://[[ARTIFACTORY_HOST]]/artifactory/api/storage/dotnet-chainguard-cache/newtonsoft.json.13.0.4.nupkg
+ ```
 
 ### Configure build tools
 
-After validation, configure each workstation and build server that restores .NET dependencies, including CI/CD infrastructure, to use the Artifactory virtual repository.
+After validation, configure each workstation and build server that restores .NET dependencies, including CI/CD infrastructure, to use the Artifactory repository: `dotnet-chainguard`, or `dotnet-all` if you created a virtual repository.
 
-In Artifactory, select the `dotnet-all` virtual repository and use **Set Me Up** or **Generate Settings** to obtain the URL and authentication instructions for your Artifactory version. The URL commonly has the following form: `https://[[ARTIFACTORY_HOST]]/artifactory/api/nuget/dotnet-all`
+In Artifactory, select the repository and use **Set Me Up** or **Generate Settings** to obtain the URL and authentication instructions for your Artifactory version. The URL commonly has the following form: `https://[[ARTIFACTORY_HOST]]/artifactory/api/nuget/v3/dotnet-chainguard/index.json`, with `dotnet-all` in place of `dotnet-chainguard` if you use the virtual repository.
 
 See [Configuring your build tool](/chainguard/libraries/dotnet/build-configuration/#repository-manager) for more information.
 
@@ -17263,6 +17554,12 @@ To configure NuGet with a long-lived pull token instead:
 ```bash
 chainctl auth configure nuget --pull-token
 ```
+
+The `https://libraries.cgr.dev/dotnet/v3/index.json` feed is your
+organization's default repository. If your organization uses a named
+repository, pass `--repo-name` with the repository path, such as
+`example.com/prod`, to point NuGet at its URL instead. Repositories are in
+beta; refer to [Repositories](/chainguard/libraries/repositories/overview/#configure-net-clients).
 
 #### Manually configure direct access
 
@@ -20407,12 +20704,12 @@ Starter is designed as a standalone free plan, separate from paid Catalog or per
 
 1. Go to [console.chainguard.dev/signup](https://console.chainguard.dev/signup).
 2. Sign up with an email address, or click **Continue with Google**, **Continue with GitHub**, or **Continue with GitLab**. A work email address, including a Google account on your company's domain, creates a verified organization named after your email domain. A personal email address, such as a Gmail address, or a GitHub or GitLab sign-in, creates an unverified organization. You can't verify it later, so use a work email address if you want a [verified organization](/platform/administration/iam-organizations/verified-orgs/#how-an-organization-gets-verified).
-3. Click **Set up an organization**, then click **Set up Starter organization**.
-4. Complete the form, which asks for your name and job title, and for an organization name if your organization is unverified.
-5. Click **Create Chainguard Starter organization**.
-6. Click **Select images**, choose between one and five images, and confirm your selection. You can also go to the **Images** page later to add images until you have five. Once you confirm an image, it can't be swapped or replaced for the life of the free plan.
+3. On the **Welcome to Chainguard Starter** page, click **Create organization**.
+4. Complete the form, which asks for your legal name and job title. If your organization is unverified, it also asks for an organization name, which the Console saves in lowercase.
+5. Click **Create Chainguard Starter organization**. The Console opens your organization's **Overview** page while Chainguard sets up the organization's access to images, which usually takes a few minutes.
+6. Once the organization is ready, click **Select images** on the **Overview** page, choose between one and five images, and confirm your selection. You can also go to the **Images** page later to add images until you have five. Once you confirm an image, it can't be swapped or replaced for the life of the free plan.
 
-Once you've added all five images, a prompt directs you to contact Chainguard if you need access to additional images.
+Once you've added all five images, the **Images** page offers **Contact us for more images**. To get more images yourself, [upgrade to Chainguard Team](/get-started/self-serve/upgrade-team/).
 
 ### 2. Integrate with your registry and pipelines
 
@@ -20458,7 +20755,7 @@ Pull tokens expire. The default lifetime is 30 days and the maximum is one year 
 
 ### 3. Upgrade when you’re ready
 
-After trying out Chainguard Containers with Starter, you can upgrade to the paid Chainguard Team plan yourself, with `chainctl`. Team raises the Starter limits and lets you swap images. Refer to [Upgrade to Chainguard Team](/get-started/self-serve/upgrade-team/).
+After trying out Chainguard Containers with Starter, you can upgrade to the paid Chainguard Team plan yourself, in the Console or with `chainctl`. Team raises the Starter limits and lets you swap images. Refer to [Upgrade to Chainguard Team](/get-started/self-serve/upgrade-team/).
 
 For more images or features such as FIPS images, reach out to our sales team about one of Chainguard's other paid plans:
 
@@ -35398,7 +35695,7 @@ pod/nginx-disallowed created
 
 This gives the user a signal that they should update their configuration without disrupting their deployment.
 
-You can also find non-compliant resources that exist in the cluster by reviewing the [`PolicyReport` resources](https://kyverno.io/docs/policy-reports/) created by Kyverno:
+You can also find non-compliant resources that exist in the cluster by reviewing the [`PolicyReport` resources](https://kyverno.io/docs/guides/reports/) created by Kyverno:
 
 ```shell
 kubectl get policyreport -o json | jq -r '.items[] | .metadata.ownerReferences as $resource | .results[] | select(.result == "fail") | {resource: $resource, result: .}'
@@ -45304,7 +45601,14 @@ helm install --version 3-fips ...
 
 Chainguard rebuilds container images regularly to pick up the latest package versions and CVE fixes. Chart builds run in the same pipeline: whenever Chainguard builds a new image, it automatically kicks off a build for the corresponding Helm chart, which follows shortly after. This keeps your images and charts in sync.
 
-A chart tag always refers to the chart version, not to a fixed set of images. Chainguard rolls the underlying image digests forward within a tag, so even a specific tag like `10.5.13-r1` keeps pointing at the latest images for that chart version. As with image tags, you can pick a tag fidelity that matches your upgrade appetite — `latest`, a version stream, or a specific `x.y.y-r#` version — but every chart tag rolls its dependent image digests forward.
+A chart tag refers to a chart version, not to a fixed set of images. While Chainguard maintains a chart version, it rolls the underlying image digests forward within that version's tags, so even a specific tag like `10.5.13-r1` keeps pointing at the latest images for that chart version. As with image tags, you can pick a tag fidelity that matches your upgrade appetite — `latest`, a version stream, or a specific `x.y.y-r#` version.
+
+Which chart versions Chainguard maintains depends on the chart:
+
+- **Charts with a single version stream**: Most charts have one. Only the current chart version gets image digest updates. When a newer chart version ships, older chart versions stay in your registry, but they keep the image digests they had at that point and get no further image updates.
+- **Charts with multiple version streams**: A few charts, such as cert-manager, dapr, and keda, have separate version streams that follow the upstream project's release tracks. Each supported stream gets image digest updates until its end-of-life date.
+
+To keep getting image fixes from a single-stream chart, upgrade to the current chart version when it ships.
 
 Helm will not apply these updates on its own. A release picks up newer images only when something triggers a redeploy: a `helm upgrade`, or a controller such as Argo CD or Flux reconciling the release. A chart referenced by tag then pulls the current chart digest along with its newer image digests. Running a `helm upgrade` on the same tag will resolve to its newest digest the tag pins to.
 
@@ -53029,7 +53333,7 @@ Each tool takes a session, by name or short ID, and finds it as other `chainctl 
 Shows what a session can reach, or changes it.
 
 ```
-chainctl develop creds [[SESSION]] [--revoke [[ENTRY]]]... [--source [[SERVICE]]=[[SOURCE]]]... [--forget] [-o json|table]
+chainctl develop creds [[SESSION]] [--revoke [[ENTRY]]]... [--source [[SERVICE]]=[[SOURCE]]]... [--forget] [--connectors] [-o json|table]
 ```
 
 Without flags, the command lists each service's source and bindings, what your laptop remembers approving, what serves the session's laptop credentials right now, and the latest changes to the session's credentials.
@@ -53038,7 +53342,8 @@ Without flags, the command lists each service's source and bindings, what your l
 | ---- | ----------- |
 | `--revoke` | Takes an entry back from the session and from your laptop's remembered approvals. Repeatable. |
 | `--source` | Sets where a service's credential comes from: `laptop`, `org`, `owner`, or `off`. Repeatable. |
-| `--forget` | Removes everything your laptop remembers for the session's repository, without changing the session. |
+| `--connectors` | Opens the checklist of your laptop's remote MCP servers and claude.ai connectors. `--mcp` is an alias. Refer to [Use your laptop's MCP servers and connectors](/chainguard/workspaces/coding-agents/#use-your-laptops-mcp-servers-and-connectors). |
+| `--forget` | Removes everything your laptop remembers for the session's repository, without changing the session. It keeps your remote MCP server and connector choices, which apply to every session. |
 
 To add access, run `chainctl develop [[SESSION]] --with [[ENTRY]]` instead. Refer to [Review and revoke a session's credentials](/chainguard/workspaces/credentials/#review-and-revoke-a-sessions-credentials) for the entries and sources that each service takes.
 
@@ -53258,7 +53563,7 @@ Open a session, then run `claude` in it:
 claude
 ```
 
-Claude Code starts without asking you to log in. Your Claude credential is on the session's host, outside the VM: either `chainctl` sent it from your laptop when you attached, or Chainguard sent it from the Claude login it holds for you. Claude Code's requests go to `http://claude/` in the session, and the host sends them on with your credential. The host passes on only requests to the Claude API's messages and models endpoints, not its account or organization endpoints. For a stored Claude login, `chainctl` sends only the short-lived access token, never the refresh token. Likewise, for a login Chainguard holds, the host gets only short-lived access tokens, and the refresh token never leaves Chainguard.
+Claude Code starts without asking you to log in. Your Claude credential is on the session's host, outside the VM: either `chainctl` sent it from your laptop when you attached, or Chainguard sent it from the Claude login it holds for you. Claude Code's requests go to `http://claude/` in the session, and the host sends them on with your credential. The host passes on only requests to the Claude API's messages and models endpoints and, if you approve claude.ai connectors, requests for those connectors, as described in [Use your laptop's MCP servers and connectors](#use-your-laptops-mcp-servers-and-connectors). It doesn't pass on requests to the account or organization endpoints. For a stored Claude login, `chainctl` sends only the short-lived access token, never the refresh token. Likewise, for a login Chainguard holds, the host gets only short-lived access tokens, and the refresh token never leaves Chainguard.
 
 If Claude Code in the session reports that the token sent to the session expired, attach to the session again so that `chainctl` sends a fresh one. If `chainctl` says that the Claude login on your laptop expired, run `claude` on your laptop once to refresh it. To keep a long task from stopping when a login expires, run `chainctl develop claude login`, as described in [Let Chainguard hold your Claude login](#let-chainguard-hold-your-claude-login). For other errors, refer to [Claude Code reports an error in the session](/chainguard/workspaces/troubleshooting/#claude-code-reports-an-error-in-the-session).
 
@@ -53301,7 +53606,7 @@ Claude Code that's already running keeps the old provider, so its next request f
 
 ## Configure Claude Code in a session {#configure-claude-code-in-a-session}
 
-From your laptop, a session takes your Claude credential, the Vertex AI settings described in [Use Claude through Vertex AI](#use-claude-through-vertex-ai), and any skills and Claude Code instructions that you share with it. The rest of your Claude Code setup stays on your laptop: `chainctl` doesn't copy `~/.claude/settings.json`, your MCP servers, plugins, subagents, slash commands, or model choice.
+From your laptop, a session takes your Claude credential, the Vertex AI settings described in [Use Claude through Vertex AI](#use-claude-through-vertex-ai), and any skills and Claude Code instructions that you share with it. The rest of your Claude Code setup stays on your laptop: `chainctl` doesn't copy `~/.claude/settings.json`, plugins, subagents, slash commands, or model choice. You can share selected remote MCP servers and claude.ai connectors, as described in [Use your laptop's MCP servers and connectors](#use-your-laptops-mcp-servers-and-connectors).
 
 Instead, Claude Code in a session uses the following:
 
@@ -53357,6 +53662,77 @@ Claude Code also loads the `https://` MCP servers in your repository's `.mcp.jso
 The session's managed settings allow only MCP servers reached over `https://`, and settings in your repository can't allow others. MCP servers that run as local commands, and servers reached over `http://`, don't start, including ones you add in the session with `claude mcp add`.
 
 The [`cg-oci`](/platform/mcp-servers/cg-oci/) MCP server doesn't work in a session, because the session's requests to `cgr.dev` reach only the container registry.
+
+### Use your laptop's MCP servers and connectors {#use-your-laptops-mcp-servers-and-connectors}
+
+You can give Claude Code in a session access to remote MCP servers configured on your laptop and connectors linked to your claude.ai account. Use `chainctl` 0.2.418 or later. For fixes since then, [update to the latest release](/platform/chainctl-usage/how-to-install-chainctl/#updating-chainctl).
+
+Two `chainctl` commands use MCP for different tasks:
+
+| Task | Command |
+| ---- | ------- |
+| Give Claude Code **inside a session** access to your laptop's servers and connectors | `chainctl develop creds [[SESSION]] --connectors` |
+| Let an agent **on your laptop** manage sessions through MCP tools | [`chainctl develop mcp`](/chainguard/workspaces/chainctl-develop-reference/#chainctl-develop-mcp) |
+
+#### Share and verify a remote MCP server
+
+The following procedure uses a server you've already configured in Claude Code on your laptop. Replace `[[SESSION]]` with an existing session's name or short ID, and `[[NAME]]` with the server's configured name.
+
+1. On your laptop, open Claude Code in your project directory and run `/mcp`. Confirm that the server is connected, and sign in if prompted. Ask Claude Code to use one of the server's read-only tools to confirm that authentication works locally.
+2. In a terminal on your laptop, from the same project directory, attach and approve the server:
+
+    ```shell
+    chainctl develop [[SESSION]] --with mcp:[[NAME]]
+    ```
+
+3. In the session, start Claude Code with `claude`. If it's already running, exit it with `/exit`, then run `claude --continue` to load the server and resume your conversation.
+4. In Claude Code in the session, run `/mcp` and confirm that the server appears and connects. Ask Claude Code to use the same read-only tool you tried on your laptop. A successful tool response confirms that the session can reach and authenticate to the server.
+
+If any step fails, refer to [MCP servers or connectors don't work in a session](/chainguard/workspaces/troubleshooting/#mcp-servers-or-connectors-dont-work-in-a-session).
+
+#### Choose servers and connectors interactively
+
+When you attach, `chainctl` shows a checklist if it finds a server or connector you haven't approved or declined yet. Select the ones you want sessions to use, then confirm. New entries start unselected. To review or change your choices, run this command on your laptop:
+
+```shell
+chainctl develop creds [[SESSION]] --connectors
+```
+
+The checklist groups entries under **Local MCPs (project: DIR)**, **User MCPs**, and **claude.ai**. It hides connectors that you turned off and that Claude Code on your laptop has never connected under **Show unused connectors**. Your choices apply to every session you use from your laptop. For a remote MCP server, an approval covers its name and URL; changing the URL requires a new approval. Some `chainctl` messages name the flag `--mcp`, which is an alias for `--connectors`.
+
+#### Supported remote MCP servers
+
+`chainctl` reads user-scope servers and the nearest project's local-scope servers from `~/.claude.json`, or the equivalent file under `CLAUDE_CONFIG_DIR`. A local-scope server takes precedence over a user-scope server with the same name. Run `chainctl` from the project directory whose local MCP configuration you want to share.
+
+Sharing supports HTTP and SSE transports over HTTPS, with a DNS hostname and port 443. It doesn't share servers that run as local commands, use a localhost or IP address, or supply static headers or a `headersHelper`. Servers in your repository's `.mcp.json` load separately, as described in [MCP servers in a session](#mcp-servers-in-a-session). You can share up to 16 remote MCP servers.
+
+#### Token renewal and revocation
+
+`chainctl` sends the server's OAuth access token to the session's host, which adds it to requests for that server. The refresh token stays on your laptop. While attached, `chainctl` rereads your credentials and uses Claude Code on your laptop to refresh tokens near expiry. A terminal that keeps serving after you detach can continue renewing them. If you close that terminal or your laptop disconnects, authenticated requests work only until the last access token expires. A Claude login held by Chainguard doesn't renew these MCP tokens.
+
+To stop sharing one server, run:
+
+```shell
+chainctl develop creds [[SESSION]] --revoke mcp:[[NAME]]
+```
+
+This turns the server off on your laptop for every session. It stops working at once in the named session and in your other sessions that use laptop MCP servers. If `chainctl` can't update one of those sessions, it prints the command to run for that session. To turn off all laptop MCP servers in the named session only, use `--revoke mcp`; your laptop's choices don't change.
+
+#### Share claude.ai connectors
+
+Connectors need your laptop's claude.ai login and a session whose `claude` credential source is `laptop`. An Anthropic API key or a Claude login held by Chainguard doesn't supply connector access. Select each connector in the checklist, or approve one by name or ID when you attach:
+
+```shell
+chainctl develop [[SESSION]] --with connector:[[NAME]]
+```
+
+The session can list and call only the connectors you approve. After you approve connectors, exit Claude Code in the session with `/exit`, then run `claude --continue` so it loads the changed settings. To take one back, run:
+
+```shell
+chainctl develop creds [[SESSION]] --revoke connector:[[NAME]]
+```
+
+This turns the connector off on your laptop for every session. It stops working at once in the named session, which also records a deny: the session refuses the connector even if another laptop still approves it, until you approve it for that session again, in the checklist or with `--with connector:[[NAME]]`.
 
 ## Choose a permission mode {#choose-a-permission-mode}
 
@@ -53773,6 +54149,21 @@ This happens, for example, when a free trial that your organization started with
 
 `chainctl develop list` shows only your own sessions, unless you have the `owner` role and pass `--all`. If you're logged in to `chainctl` with a different account than the one that created a session, `chainctl` reports that no session matches. In some cases, it says instead that you're logged in as one identity but the session belongs to another. Only a session's owner can attach to it. Run `chainctl auth login` and choose the account that owns the session.
 
+## MCP servers or connectors don't work in a session {#mcp-servers-or-connectors-dont-work-in-a-session}
+
+For the setup procedure, refer to [Use your laptop's MCP servers and connectors](/chainguard/workspaces/coding-agents/#use-your-laptops-mcp-servers-and-connectors). Unless a row says otherwise, run these commands on your laptop, replacing `[[SESSION]]` with the session's name or short ID.
+
+| Symptom | What to check |
+| ------- | ------------- |
+| A remote server is missing from the checklist | Run `chainctl` from the project directory where you configured the server. Sharing reads user and local scopes from `~/.claude.json`, not project-scope `.mcp.json` entries. Check that the server uses HTTP or SSE over HTTPS, a DNS hostname, port 443, and no static headers or `headersHelper`. |
+| A claude.ai connector is missing from the checklist | Expand **Show unused connectors**, if present. Connectors require your laptop's claude.ai login and the session's `claude` source set to `laptop`, not an API key or a Claude login held by Chainguard. Check the source with `chainctl develop creds [[SESSION]]`. To change it, run `chainctl develop creds [[SESSION]] --source claude=laptop`. |
+| A selected server doesn't appear in Claude Code in the session | Confirm the selection with `chainctl develop creds [[SESSION]] --connectors`. In Claude Code in the session, run `/exit`, then `claude --continue`, and check `/mcp` again. If the attach output says that the session doesn't support laptop MCP servers, refer to the last row. |
+| A server appears but authentication fails | On your laptop, open Claude Code, run `/mcp`, and sign in to that server again. Confirm that a tool call works locally, then reattach to send the updated access token. |
+| A server can't connect | If the session has an `egress` list, check that it permits the server's hostname, as described in [Network access](/chainguard/workspaces/session-environment/#network-access). |
+| A remote server stops working after you disconnect | MCP access tokens stop renewing when your laptop stops serving the session. Reattach from the laptop where you approved the server. For unattended work, keep the serving terminal open and the laptop connected. A Claude login held by Chainguard doesn't renew MCP tokens. |
+| `chainctl` doesn't recognize the sharing flags | Update `chainctl` to 0.2.418 or later. |
+| `chainctl` reports that the session doesn't support laptop MCP servers | `chainctl` keeps your choices and attaches without sharing the servers. Updating the CLI alone doesn't turn on support in Chainguard. If the message appears again after you update, contact [Chainguard support](/get-started/get-support/). |
+
 ---
 
 ### Manage Chainguard Workspaces session credentials
@@ -53830,7 +54221,7 @@ If no terminal is attached, a session can't ask you, so it refuses the request. 
 
 ## Allow access ahead of time {#allow-access-ahead-of-time}
 
-The `--with` flag adds access to a session when you create it or return to it. You can repeat the flag or separate entries with commas, and entries add to what the session already has. `chainctl` records each change on the session and remembers it on your laptop for the next session on the same organization and repository.
+The `--with` flag adds access to a session when you create it or return to it. You can repeat the flag or separate entries with commas, and entries add to what the session already has. `chainctl` records each change on the session and remembers it on your laptop for the next session on the same organization and repository. Remote MCP server and connector choices are the exception: `chainctl` remembers them for every session on your laptop.
 
 The `--with` flag accepts the following entries:
 
@@ -53841,6 +54232,8 @@ The `--with` flag accepts the following entries:
 | `github:[[OWNER]]/*` | Allows fetching every repository of a GitHub account or organization. |
 | `github:*` | Allows fetching any GitHub repository. |
 | `claude`, `chainguard` | Turns a default service back on. |
+| `mcp:[[NAME]]` | Shares a remote MCP server configured in Claude Code on your laptop. Refer to [Use your laptop's MCP servers and connectors](/chainguard/workspaces/coding-agents/#use-your-laptops-mcp-servers-and-connectors). |
+| `connector:[[NAME]]` | Approves a claude.ai connector by name or ID, using your laptop's claude.ai login. |
 | `cgr.dev` | Pulls from `cgr.dev` as you, with your laptop's `cgr.dev` login. |
 | `gcp` | Lets the session call Google Cloud APIs as you, with your laptop's Google Cloud application default credentials. You can add it to a new or existing session, `all` doesn't include it, and `chainctl` doesn't remember it for the next session. Refer to [Use your Google Cloud credentials in a session](#use-your-google-cloud-credentials-in-a-session). |
 | `aws` | Lets the session call AWS APIs as you, with temporary session credentials from your laptop's `AWS_PROFILE`. Like `gcp`, you can add it to a new or existing session, `all` doesn't include it, and `chainctl` doesn't remember it for the next session. |
@@ -53878,7 +54271,7 @@ Every session sets `GOOGLE_APPLICATION_CREDENTIALS` and `CLOUDSDK_AUTH_CREDENTIA
 
 ## Credentials a session can't supply {#credentials-a-session-cant-supply}
 
-A session gets credentials only for Claude, GitHub, Chainguard's `cgr.dev` and `apk.cgr.dev` registries, and your Chainguard identity, which also reaches Chainguard Libraries. When you turn them on, it also gets credentials for Google APIs on `*.googleapis.com` (`gcp`), AWS APIs (`aws`), and Azure (`azure`). The `--with` flag takes only the entries listed in [Allow access ahead of time](#allow-access-ahead-of-time), so you can't add another service. A session has no credential for services such as the following:
+A session gets credentials only for Claude, GitHub, Chainguard's `cgr.dev` and `apk.cgr.dev` registries, and your Chainguard identity, which also reaches Chainguard Libraries. It also gets access to the remote MCP servers and claude.ai connectors you approve, and credentials for Google APIs on `*.googleapis.com` (`gcp`), AWS APIs (`aws`), and Azure (`azure`) if you turn those on. The `--with` flag takes only the entries listed in [Allow access ahead of time](#allow-access-ahead-of-time), so you can't add another service. A session has no credential for services such as the following:
 
 - Private npm, PyPI, and Maven registries other than Chainguard Libraries
 - Container registries other than `cgr.dev`, such as `ghcr.io` and Google Artifact Registry on `*.pkg.dev`
@@ -53899,9 +54292,10 @@ To change a session's credentials, pass one or more of the following flags to `c
 
 | Flag | What it does |
 | ---- | ------------ |
-| `--revoke [[ENTRY]]` | Takes access back from the session and from your laptop's remembered approvals. `[[ENTRY]]` is `claude`, `cgr.dev`, `chainguard`, `github:[[OWNER]]/[[REPO]]`, or `github:[[OWNER]]/[[REPO]]+push`, which takes back only the push. |
+| `--revoke [[ENTRY]]` | Takes access back from the session and from your laptop's remembered approvals. `[[ENTRY]]` is `claude`, `cgr.dev`, `chainguard`, `mcp` (all laptop MCP servers, in this session only, without changing your laptop's choices), `mcp:[[NAME]]`, `connector:[[NAME]]`, `github:[[OWNER]]/[[REPO]]`, or `github:[[OWNER]]/[[REPO]]+push`, which takes back only the push. |
 | `--source [[SERVICE]]=[[SOURCE]]` | Changes where a credential comes from. `[[SOURCE]]` is `laptop`, `org`, `owner`, or `off`. The `claude` service takes `laptop`, `owner`, or `off`, and takes `owner` only after you run `chainctl develop claude login` and only on a session that uses the Anthropic API. The `gcp`, `aws`, and `azure` services take only `laptop` or `off`, and `chainguard` takes only `off`. To turn `chainguard` back on, use `--with chainguard`. |
-| `--forget` | Removes everything your laptop remembers for the session's repository, without changing the session. |
+| `--connectors` | Opens the checklist of your laptop's remote MCP servers and claude.ai connectors. Changes apply to this session immediately, and your laptop remembers the choices for every session. `--mcp` is an alias. |
+| `--forget` | Removes everything your laptop remembers for the session's repository, without changing the session. It keeps your remote MCP server and connector choices, which apply to every session. |
 
 Changes to `github` have no effect on a session that acts on GitHub as you, as described in [Controls that don't apply to a session that acts as you](/chainguard/workspaces/github-as-you/#controls-that-dont-apply-to-a-session-that-acts-as-you).
 
@@ -57318,7 +57712,7 @@ After provisioning completes, authenticate and deploy your charts by following [
 ### Upgrade to Chainguard Team
 _Path: get-started/self-serve/upgrade-team.md_
 
-[Chainguard Team](/get-started/self-serve/plans/) is Chainguard's paid self-serve plan. You upgrade a Chainguard Starter organization to Team with `chainctl` and pay by card, and Team limits apply as soon as the first payment succeeds. This page covers upgrading, what changes afterward, how billing works, and how to change your card or cancel.
+[Chainguard Team](/get-started/self-serve/plans/) is Chainguard's paid self-serve plan. You upgrade a Chainguard Starter organization to Team in the Chainguard Console or with `chainctl` and pay by card, and Team limits apply as soon as the first payment succeeds. This page covers upgrading, what changes afterward, how billing works, and how to change your card or cancel.
 
 ## Before you begin
 
@@ -57326,12 +57720,12 @@ You need the following:
 
 * A Chainguard Starter organization. To create one, refer to [Sign up for Chainguard Starter](/get-started/self-serve/sign-up-starter/).
 * The `limited_owner` or `owner` role in that organization. The person who created a Starter organization has the `limited_owner` role.
-* `chainctl` 0.2.410 or later. To update it, run `sudo chainctl update`, or `brew upgrade chainctl` if you installed it with Homebrew.
+* To upgrade with `chainctl`, `chainctl` 0.2.410 or later. To update it, run `sudo chainctl update`, or `brew upgrade chainctl` if you installed it with Homebrew.
 * A credit or debit card and its billing address.
 
 ## Upgrade your organization
 
-To upgrade to Team, complete the following steps:
+To upgrade to Team with `chainctl`, complete the following steps:
 
 1. Run `chainctl plans update` with `--plan team`:
 
@@ -57360,6 +57754,19 @@ To upgrade to Team, complete the following steps:
     ```
 
 If you're working on a machine without a browser, such as over SSH, add `--no-browser`. The command prints the checkout page's URL, which you can open on another device.
+
+### Upgrade in the Console
+
+To upgrade to Team in the [Chainguard Console](https://console.chainguard.dev) instead, complete the following steps:
+
+1. Go to **Settings** > **Plan and Subscription**, then click **Upgrade to Team**. The **Upgrade to Chainguard Team** card in the navigation menu has the same button.
+1. In the checkout page that opens in a new tab, enter your card and billing address, select the checkbox to accept the terms, then save your card. Saving the card doesn't charge it.
+1. Wait for the first payment. Your organization moves to Team once the charge succeeds, which usually happens within a minute but can take up to an hour.
+1. If you use `chainctl`, sign in again once the organization is on Team, so your credentials carry the `owner` role that the upgrade gives you:
+
+    ```shell
+    chainctl auth login
+    ```
 
 ## What changes when you upgrade
 
@@ -57475,6 +57882,8 @@ A Starter organization can access up to five images. To find image names, browse
 ```shell
 chainctl starter add-images nginx redis
 ```
+
+You can also add images in the [Chainguard Console](https://console.chainguard.dev): go to the **Images** page, click **Select images**, choose your images, and confirm your selection. This works for any Starter organization, including one created with a personal email address.
 
 Once you add an image, you can't swap it for another one. When all five slots are used, `chainctl starter status` says so and suggests upgrading to Chainguard Team with `chainctl plans update --plan team`. To add a Helm chart, use `chainctl images helm add-chart`. Each image the chart needs that your organization doesn't already have uses one of the five slots. Refer to [Self-serve Helm charts](/get-started/self-serve/helm-charts/#chainguard-starter-and-chainguard-team-organizations).
 
@@ -57615,7 +58024,8 @@ To respond to a refusal, do one of the following:
 
 * **Stay within the limit.** For example, if you're at the pull-token limit, revoke a token you no longer use before you create another one.
 * **Wait for the monthly reset.** Monthly limits, such as image egress and package pulls, reset at the start of each calendar month, in UTC.
-* **Upgrade.** On Starter, [upgrade to Chainguard Team](/get-started/self-serve/upgrade-team/). On Team, [contact Chainguard](https://www.chainguard.dev/contact) about an Enterprise plan.
+* **Upgrade.** On Starter, [upgrade to Chainguard Team](/get-started/self-serve/upgrade-team/). Team doesn't raise every limit, so check [Plan limits](/get-started/self-serve/plans/#plan-limits) first. For example, Team has the same Workspaces session limits as Starter. On Team, [contact Chainguard](https://www.chainguard.dev/contact) about an Enterprise plan.
+* **Ask Chainguard.** On either plan, to have more Workspaces sessions at a time, [contact Chainguard](https://www.chainguard.dev/contact).
 
 A refusal stops only the next request. Work that's already running, such as an image pull, finishes.
 
@@ -57636,7 +58046,7 @@ _Path: get-started/self-serve/plans.md_
 Chainguard offers two self-serve plans, which you can sign up for, use, and upgrade without involving anyone at Chainguard:
 
 * **Chainguard Starter** is free. It gives a small team access to Chainguard Containers, Chainguard Libraries, Chainguard Checks, Chainguard Workspaces, and Guardener. To start, refer to [Sign up for Chainguard Starter](/get-started/self-serve/sign-up-starter/).
-* **Chainguard Team** is a paid plan for teams that outgrow Starter. It raises most Starter limits, removes the caps on members and CI identities, and includes ticket support. A Starter organization [upgrades to Team](/get-started/self-serve/upgrade-team/) with `chainctl` and pays by card.
+* **Chainguard Team** is a paid plan for teams that outgrow Starter. It raises most Starter limits, removes the caps on members and CI identities, and includes ticket support. A Starter organization [upgrades to Team](/get-started/self-serve/upgrade-team/) in the Console or with `chainctl` and pays by card.
 
 Enterprise plans, which cover features such as FIPS images, SSO, and custom policies, are set by contract. To discuss one, [contact Chainguard](https://www.chainguard.dev/contact). For prices, refer to the [Chainguard pricing page](https://www.chainguard.dev/pricing).
 
@@ -57661,6 +58071,8 @@ The following table lists what each self-serve plan includes:
 | Checks compute | 500 vCPU-hours a month | 1,000 vCPU-hours a month included, then metered up to 2,000 |
 | Workspaces compute | 500 vCPU-hours a month | 1,000 vCPU-hours a month included, then metered up to 2,000 |
 | Workspaces sessions | 3 per organization, 1 per member | 3 per organization, 1 per member |
+| **Guardener** | | |
+| Model tokens | 1,000,000 a month | 5,000,000 a month |
 | **Organization and access** | | |
 | Members | Up to 5, from your email domain | Unlimited |
 | CI identities | 3 | Unlimited |
@@ -57675,6 +58087,8 @@ Chainguard counts Starter usage against the limits for image egress and package 
 
 Chainguard doesn't yet refuse Team requests past the image egress, package pull, and pull-token limits.
 
+Chainguard doesn't yet count Guardener tokens against either plan's allowance.
+
 FIPS, developer-tool, and commercial images need an Enterprise plan.
 
 On Team, the 5 images you pick come with every build. Every other application, base, and AI image in the catalog comes at its latest build only: the build its `latest` tag points to, or `latest-dev` for the development variant, plus any build that one replaced in the last 14 days. A version tag such as `python:3.12` is refused, even when it points to the newest 3.12 build, because a later Python version exists. To pull a specific version, make the image one of your picks. To add one of these images, refer to [Add a catalog image outside your picks](/get-started/self-serve/upgrade-team/#add-a-catalog-image-outside-your-picks).
@@ -57687,9 +58101,10 @@ Once Chainguard enforces Team's pull-token limit, Team pull tokens last at most 
 
 ### What the limits count
 
-* **Image egress** counts the image layers you download. Manifests don't count.
+* **Image egress** counts the full size of each image layer every time you download it. Manifests don't count.
 * **Package pulls** count one download of one package version, however many files the download includes. A version served from the upstream registry counts the same as one Chainguard built.
 * **Storage** counts the images, uploads, and skills your organization pushes, and the Libraries packages it uploads. The Chainguard images you pull don't count.
+* **Guardener tokens** count the model tokens Guardener uses for your organization: input and output tokens, including cached ones.
 
 ## What happens at a limit
 
@@ -90938,7 +91353,7 @@ The Chainguard platform supports single sign-on (SSO) authentication for users. 
 This guide outlines how to register a Microsoft Entra ID (formerly Azure Active Directory) application and integrate it with Chainguard. After completing this guide, you'll be able to log in to Chainguard using Entra ID and you'll no longer be limited to the default SSO options.
 
 {{< note >}}
-If you plan to use SCIM provisioning, check out our guide on [how to provision users into Chainguard from Microsoft Entra ID with SCIM](/platform/administration/custom-idps/scim-provisioning/ms-entra-id-scim/) instead. That guide covers SSO as well, and it creates the identity provider with the correlation rule SCIM linking depends on. The correlation rule is immutable, so adding it later means deleting and recreating your identity provider.
+If you plan to use SCIM provisioning, check out our guide on [how to provision users into Chainguard from Microsoft Entra ID with SCIM](/platform/administration/custom-idps/scim-provisioning/ms-entra-id-scim/) instead. That guide covers SSO as well, and it creates the identity provider with the correlation rule SCIM linking depends on. If you already created the identity provider without that rule, you can [change the correlation rule](/platform/administration/custom-idps/scim-provisioning/scim-overview/#change-the-correlation-rule) without recreating the identity provider.
 {{< /note >}}
 
 ## Prerequisites
@@ -91979,7 +92394,7 @@ chainctl iam identity-providers create \
 
 This `create` command includes two options specific to SCIM linking with Entra ID:
 
-* `--oidc-correlation-rule=oid_equals_external_id` links each login to its provisioned user by the Entra ID `oid` claim. It's immutable — to change it, delete and recreate the identity provider. Confirm it appears in the command's JSON output, and keep that output as your record of the setting.
+* `--oidc-correlation-rule=oid_equals_external_id` links each login to its provisioned user by the Entra ID `oid` claim. `chainctl iam identity-providers update` can't change it. If you created the identity provider without it, change the rule in place as described in [Change the correlation rule](/platform/administration/custom-idps/scim-provisioning/scim-overview/#change-the-correlation-rule); you don't need to delete and recreate the identity provider. Confirm that the rule appears in the command's JSON output, and keep that output as your record of the setting.
 * `--oidc-additional-scopes=profile` is required: Entra ID includes the `oid` claim only when you request `profile`. Pass `--oidc-additional-scopes` once per scope.
 
 Set an environment variable to the identity provider's `id` from the previous command's output:
@@ -92164,6 +92579,8 @@ Unassigning a user from the application, disabling their account, or deleting th
 
 A correlation mismatch doesn't produce an error — the login proceeds as a normal, unlinked user. Confirm that you created the identity provider with `--oidc-correlation-rule=oid_equals_external_id` and `profile` in its scopes (check the saved `create` output), that the user's `externalId` is their `objectId` GUID, and that the user has logged in through the browser flow described earlier.
 
+If the identity provider was created without `oid_equals_external_id`, [change the correlation rule](/platform/administration/custom-idps/scim-provisioning/scim-overview/#change-the-correlation-rule). Each user links at their next sign-in.
+
 ### Login fails, or the identity provider isn't offered
 
 This is an SSO problem, not SCIM. Recheck the redirect URI, issuer, and client ID from the SSO application.
@@ -92171,6 +92588,20 @@ This is an SSO problem, not SCIM. Recheck the redirect URI, issuer, and client I
 ### Test connection fails
 
 Confirm that the **Tenant URL** is the SCIM base URL with `?aadOptscim062020` appended and that the **Secret token** is the bare `cgscim_...` value. The URL and token must come from the same `token generate` run.
+
+### Deprovisioning fails with "active must be a boolean"
+
+The Entra ID provisioning logs show an error such as the following:
+
+```
+{"schemas":["urn:ietf:params:scim:api:messages:2.0:Error"],"detail":"bad request: active must be a boolean","status":"400","scimType":"invalidValue"}
+```
+
+The **Tenant URL** is missing `?aadOptscim062020`. Without it, Entra ID sends `active` as the string `"False"` instead of a boolean when it deactivates a user, and Chainguard rejects the request. The user stays active in Chainguard.
+
+Append `?aadOptscim062020` to the **Tenant URL**, click **Test connection**, and restart provisioning. If Entra ID asks for the **Secret token** again, generate a new one with `chainctl iam identity-providers scim token regenerate $IDENTITY_PROVIDER`.
+
+After you add the flag, Entra ID deactivates every user who is unassigned from the application on its next provisioning cycle. Before you add it, assign every user who should keep access.
 
 ### Provisioning is quarantined
 
@@ -93337,7 +93768,17 @@ chainctl iam identities create cg-gitlab-id \
 
 Set `--identity-issuer` and `--audience` to your instance's URL instead of `https://gitlab.com`.
 
-Because the keys are pinned rather than fetched on demand, the identity doesn't pick up key rotations automatically. GitLab rotates its signing keys, so `chainctl` creates a static identity that expires after a set period, 30 days by default. Recreate the identity with the current JWKS before it expires or whenever the keys rotate.
+Because the keys are pinned rather than fetched on demand, the identity doesn't pick up key rotations automatically. GitLab rotates its signing keys, so `chainctl` creates a static identity that expires after a set period: 365 days by default, which is also the maximum. To set a shorter period, pass `--expiration=yyyy-mm-dd`.
+
+Whenever the keys rotate, or before the identity expires, update the identity in place with the current JWKS and a new expiration date. Updating the identity keeps its ID and role bindings, so you don't need to recreate it:
+
+```shell
+chainctl iam identities update <identity-id> \
+  --issuer-keys="$(curl -s https://<your-gitlab-instance>/oauth/discovery/keys)" \
+  --expiration=<yyyy-mm-dd>
+```
+
+Updating only `--issuer-keys` leaves the existing expiration unchanged, so pass `--expiration` as well to extend it.
 
 > **Note**: You don't need to register your self-managed GitLab as a [custom identity provider](/platform/administration/custom-idps/custom-idps/) to assume an identity from a pipeline. Custom identity providers federate human sign-in to Chainguard, whereas a pipeline assumes an identity through the OIDC token exchange described above. Registering a private instance as an identity provider won't work in any case, because Chainguard can't reach its issuer to validate it — the same reachability limit that requires you to pin the keys with `--issuer-keys`.
 
@@ -95425,8 +95866,21 @@ chainctl iam identities create example-identity \
 
 Many Kubernetes clusters will rotate the keys in the JWKS, so this command
 creates a static identity that expires after a period of time. The default
-duration is 30 days. In this scenario you should regularly recreate the
-identity with the latest JWKS.
+duration is 365 days, which is also the maximum. To set a shorter duration, pass
+`--expiration=yyyy-mm-dd`.
+
+When the cluster rotates its keys, or before the identity expires, update the
+identity in place with the latest JWKS and a new expiration date. Updating the
+identity keeps its ID and role bindings, so you don't need to recreate it:
+
+```shell
+chainctl iam identities update <identity-id> \
+  --issuer-keys="$(kubectl get --raw /openid/v1/jwks)" \
+  --expiration=<yyyy-mm-dd>
+```
+
+Updating only `--issuer-keys` leaves the existing expiration unchanged, so pass
+`--expiration` as well to extend it.
 
 ## Assume the identity in a pod
 
@@ -96634,7 +97088,42 @@ The `brew install chainguard-dev/tap/chainctl` command adds Chainguard's tap, tr
 
 The cask also installs `docker-credential-cgr`, a symlink to `chainctl` in Homebrew's `bin` directory, so the Docker credential helper is on your `PATH` as soon as the install finishes. The cask doesn't change your Docker configuration, so Docker doesn't use the helper yet. To add the helper to your Docker configuration, run `chainctl auth configure-docker`, as described in [Configure a Docker credential helper](#configure-a-docker-credential-helper).
 
-If you installed `chainctl` before November 24, 2026, Homebrew installed it from a formula. The next `brew update` replaces the formula with the cask, and `chainctl` and `docker-credential-cgr` stay on your `PATH`.
+If you installed `chainctl` before November 24, 2026, Homebrew installed it from a formula, which stays at version 0.2.407. To keep getting updates, [move to the cask](#move-a-formula-installation-to-the-cask).
+
+### Move a formula installation to the cask
+
+To check whether you have the `chainctl` formula, run the following command:
+
+```sh
+brew list --formula chainctl
+```
+
+If the command lists files, you have the formula. If it reports `No such keg`, you don't have the formula, and you don't need to do anything.
+
+Homebrew moves a formula installation to the cask during `brew update` only if you trust the cask. The `brew install chainguard-dev/tap/chainctl` command trusts only the item it installs, so a formula installation leaves the cask untrusted. In that case, `brew update` prints the following warning one time and leaves the formula in place:
+
+```output
+Warning: Not automatically installing chainguard-dev/tap/chainctl because the migration target is
+not trusted.
+```
+
+After that, `brew outdated` and `brew upgrade` don't list `chainctl`, and `brew upgrade chainctl` fails with the following error:
+
+```output
+Error: Refusing to load cask chainguard-dev/tap/chainctl from untrusted tap chainguard-dev/tap.
+```
+
+To move to the cask, trust the cask, remove the formula, and then install the cask:
+
+```sh
+brew trust --cask chainguard-dev/tap/chainctl
+brew uninstall --formula --force chainctl
+brew reinstall --cask chainguard-dev/tap/chainctl
+```
+
+Run all three commands, even if you already ran the two commands that the warning suggests. Those two commands install the cask, but the cask doesn't replace the formula's links, so `brew` reports `It seems there is already a Binary at ... from formula chainctl; skipping link` and the formula's `chainctl` stays on your `PATH`. The `brew reinstall` command links the cask's `chainctl` and `docker-credential-cgr` after the formula is gone, whether or not the cask is already installed.
+
+To confirm the move, run `chainctl version` and check that `GitVersion` is later than 0.2.407.
 
 ### Troubleshoot a Homebrew installation
 
@@ -96857,7 +97346,9 @@ When your version of `chainctl` is a few weeks old or older, you may consider up
 sudo chainctl update
 ```
 
-The command shows your current version and the latest version, then asks `Do you want to continue? [Y,n]`. Enter `Y` to update. To skip the prompt, run `sudo chainctl update --yes` instead.
+If you installed `chainctl` with Homebrew, run `brew upgrade chainctl` instead. If that command fails with `Refusing to load cask`, [move your formula installation to the cask](#move-a-formula-installation-to-the-cask).
+
+The `chainctl update` command shows your current version and the latest version, then asks `Do you want to continue? [Y,n]`. Enter `Y` to update. To skip the prompt, run `sudo chainctl update --yes` instead.
 
 The update command verifies the signature of the downloaded binary in-process before replacing your existing installation, so you don't need a separate `cosign` binary on your `PATH`. Verification needs network access to the download host (`dl.enforce.dev`) and, at least on first use, to the Sigstore trust root at `tuf-repo-cdn.sigstore.dev`. If verification fails or those hosts are unreachable, the update stops, the unverified binary is removed, and your current installation is left in place.
 

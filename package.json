@@ -37,17 +37,18 @@
   },
   "overrides": {
     "adm-zip": "^0.6.1",
-    "katex": "~0.18.2"
+    "katex": "~0.18.2",
+    "tar": "8.0.2"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@fullhuman/postcss-purgecss": "^9.1",
     "autoprefixer": "^10.7",
     "bootstrap": "^5.3",
-    "eslint": "^10.15.0",
+    "eslint": "^10.16.0",
     "globals": "^17.14.0",
     "highlight.js": "^11.12",
-    "hugo-extended": "^0.170.0",
+    "hugo-extended": "^0.170.1",
     "instant.page": "^5.2",
     "lazysizes": "^5.3",
     "markdownlint-cli2": "^0.24.2",
@@ -61,7 +62,7 @@
   "dependencies": {
     "@docsearch/css": "^5.2.0",
     "@docsearch/js": "^5.2.0",
-    "@scalar/api-reference": "^1.83.0",
+    "@scalar/api-reference": "^1.86.0",
     "bootstrap-icons": "^1.13.2"
   },
   "allowScripts": {

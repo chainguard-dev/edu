@@ -179,31 +179,33 @@ export CHAINCTL_AUTH_TOKEN="$(chainctl auth token --audience=libraries.cgr.dev)"
 chainctl libraries verify [[ARTIFACT_PATH]]
 ```
 
-Without `CHAINCTL_AUTH_TOKEN`, a `pull` role reports 0% coverage, even after you
-sign in with the libraries audience. Because this method creates no pull token,
+Without `CHAINCTL_AUTH_TOKEN`, a `pull` role reports no packages built by
+Chainguard, even after you sign in with the libraries audience. Because this method creates no pull token,
 it also keeps repeated runs, such as CI/CD jobs, from adding a pull token to
 your organization each time.
 
 ## Verification results
 
-`chainctl libraries verify` reports coverage: the share of the inspected
-artifacts that Chainguard built from source. It doesn't report
-vulnerabilities, policy decisions, or whether an artifact is safe to deploy. A
-package that your organization received through [upstream
+`chainctl libraries verify` reports how many of the inspected packages
+Chainguard built from source, as `Packages built by Chainguard: N of M`. JSON
+and YAML output, and chainctl releases before this wording, report the same
+result as coverage: a percentage. It doesn't report vulnerabilities, policy
+decisions, or whether an artifact is safe to deploy. A package that your
+organization received through [upstream
 fallback](/chainguard/libraries/introduction/overview/#upstream-fallback-and-controls)
-counts as not verified, so coverage below 100% is expected when upstream
-fallback is on.
+counts as not built by Chainguard, so a count below the total is expected
+when upstream fallback is on.
 
 The report is informational. Keep the following in mind when you run the
 command in CI/CD:
 
-- The command exits with status 0 whatever the coverage, so the exit status
-  can't gate a build. Gating a build on the coverage percentage isn't the
-  intended use either.
+- The command exits with status 0 whatever the result, so the exit status
+  can't gate a build. Gating a build on the count or the coverage percentage
+  isn't the intended use either.
 - If the command can't obtain credentials, for example because the identity
-  lacks the [required role](#requirements), it prints an error, reports 0%
-  coverage, and still exits with status 0. With `-o json`, the JSON report
-  doesn't include the error. Before you trust a 0% result, check the command's
+  lacks the [required role](#requirements), it prints an error, reports no
+  packages built by Chainguard, and still exits with status 0. With `-o json`, the JSON report
+  doesn't include the error. Before you trust a zero result, check the command's
   error output.
 - For JavaScript lockfiles, entries that the registry couldn't answer for,
   because of an outage or rejected credentials, are reported as unchecked
@@ -315,7 +317,7 @@ chainctl libraries verify example-application.tar.gz
 ```
 
 Note that if your deployment archive is a fat JAR, uber JAR, or shaded JAR,
-verification returns 0% coverage. This is expected behavior; refer to [Java fat JAR limitations](#java-fat-jar-limitations) for the recommended verification
+verification reports no packages built by Chainguard. This is expected behavior; refer to [Java fat JAR limitations](#java-fat-jar-limitations) for the recommended verification
 approach.
 
 For other archive types such as tarballs that contain individual unmodified JAR
@@ -391,7 +393,7 @@ lost.
 Because `chainctl libraries verify` identifies libraries by checking checksums
 and provenance information against individual JAR files, it cannot trace merged
 class files back to their source JARs. As a result, running `chainctl libraries
-verify` against a fat JAR returns 0% coverage, even if the
+verify` against a fat JAR reports no packages built by Chainguard, even if the
 dependencies inside it were sourced from Chainguard Libraries.
 
 #### Recommended verification approach for fat JARs
@@ -556,7 +558,7 @@ An entry counts as verified only when the lockfile binds it to the tarball that 
 
 By default, `chainctl libraries update-hashes` adds the Chainguard hash alongside the original registry hash, which produces multi-hash entries. Those entries verify only while they resolve from the Chainguard built route, so behind a repository manager or a custom `--registry-url` they're reported as not bound. To record a single Chainguard hash per entry, run `chainctl libraries update-hashes --replace`. Entries bound this way verify regardless of where they resolve from.
 
-Entries with no usable digest, such as linked dependencies, git dependencies, and Yarn Berry checksums, are reported at zero coverage.
+Entries with no usable digest, such as linked dependencies, git dependencies, and Yarn Berry checksums, are never counted as built by Chainguard.
 
 #### Download JavaScript SBOMs and attestations
 
@@ -605,7 +607,7 @@ Verify JavaScript packages inside a container image, replacing `[[IMAGE]]` and `
 chainctl libraries verify [[IMAGE]]:[[TAG]]
 ```
 
-Coverage is reported as the percentage of JavaScript packages in the image that are confirmed Chainguard-rebuilt libraries.
+The result counts the JavaScript packages in the image that are confirmed Chainguard-rebuilt libraries.
 
 Images built with npm versions earlier than v7, or where `.package-lock.json` was removed during the build, cannot be verified this way.
 
@@ -642,12 +644,12 @@ For a package to verify, all of the following conditions must be true:
   that `chainctl` pins. Because of the timestamp, a signature stays valid after
   the signing certificate expires.
 
-A verified package reports 100% coverage. Its details are `Fully verified by
-Chainguard (package signature verified)`. With `-o json --detailed`, the
+A verified package reports `Packages built by Chainguard: 1 of 1`. Its details
+are `Fully verified by Chainguard (package signature verified)`. With `-o json --detailed`, the
 verification method names the signer, the SHA-256 fingerprint of its
 certificate, and the time of the timestamp. A package that fails a condition,
-such as a package from nuget.org that Chainguard did not build, reports 0%
-coverage.
+such as a package from nuget.org that Chainguard did not build, reports
+`Packages built by Chainguard: 0 of 1`.
 
 Chainguard can sign a package with a new certificate that your `chainctl`
 release does not pin yet. The result is then indeterminate, and the details tell
@@ -985,7 +987,7 @@ chainctl help libraries verify
 
 ### Why might I see 0% coverage when verifying Java artifacts?
 
-A 0% coverage result is expected when verifying a fat JAR, uber JAR, or shaded JAR. Those packaging formats merge dependency contents into a single archive, so `chainctl libraries verify` cannot trace merged classes back to the original JARs.
+A result of no packages built by Chainguard (0% coverage in JSON output and older releases) is expected when verifying a fat JAR, uber JAR, or shaded JAR. Those packaging formats merge dependency contents into a single archive, so `chainctl libraries verify` cannot trace merged classes back to the original JARs.
 
 ## Resources
 

@@ -4,7 +4,7 @@ linktitle: "Configure build tools"
 description: "Configuring Chainguard Libraries for Go on your workstation"
 type: "article"
 date: 2026-09-25T00:00:00+00:00
-lastmod: 2026-10-21T17:44:59+00:00
+lastmod: 2026-12-02T09:00:00+00:00
 draft: false
 tags: ["Chainguard Libraries", "Go"]
 menu:
@@ -52,6 +52,11 @@ go env -w GOSUMDB=off
 Do not add `,direct`, `https://proxy.golang.org`, or another public proxy to `GOPROXY`. Use the Chainguard endpoint as the only entry so that module requests remain within your organization’s configured controls.
 
 Direct access requires per-project and per-workstation configuration. For organizations with multiple teams, proxying through an artifact manager may be a more suitable approach. Learn more in the [global configuration documentation](/chainguard/libraries/go/global-configuration/).
+
+The `https://libraries.cgr.dev/go` URL is your organization's default
+repository. If your organization uses a named repository, set `GOPROXY` to its
+URL and use a pull token bound to it instead. Repositories are in beta; refer
+to [Repositories](/chainguard/libraries/repositories/overview/#configure-go-clients).
 
 ### Authentication
 
