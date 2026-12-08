@@ -4,7 +4,7 @@ linktitle: "Temporary Registry"
 type: "article"
 description: "Chainguard Temporary Registry is a free, anonymous registry for short-lived container images. Push and pull with no account, no login, and no configuration. Images expire automatically."
 date: 2026-10-21T12:00:00+00:00
-lastmod: 2026-11-30T23:08:53+00:00
+lastmod: 2026-12-07T23:30:00+00:00
 draft: false
 images: []
 tags: ["Registry"]
@@ -79,6 +79,9 @@ crane copy cgr.dev/chainguard/busybox:latest "$IMAGE"
 # A fresh local cluster, no registry configuration anywhere
 kind create cluster --name tmp-registry-demo
 
+# Wait until the new cluster is ready to accept pods
+kubectl wait --for=create serviceaccount/default --timeout=60s
+
 # A pod that pulls it; note: no imagePullSecrets
 kubectl apply -f - <<EOF
 apiVersion: v1
@@ -90,6 +93,7 @@ spec:
   containers:
     - name: hello
       image: ${IMAGE}
+      command: ["echo", "hello from the temporary registry"]
 EOF
 ```
 
