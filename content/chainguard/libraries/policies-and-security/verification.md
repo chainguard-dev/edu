@@ -741,7 +741,7 @@ extracted files to compare, and its details say that it was fetched. With
 `--fetch-missing`, you can verify a lockfile with no restore:
 
 ```sh
-chainctl libraries verify --fetch-missing --parent <your-organization> packages.lock.json
+chainctl libraries verify --fetch-missing --parent [[ORGANIZATION]] packages.lock.json
 ```
 
 An entry for a package that the feed does not serve reports `Not verified: the
@@ -778,7 +778,7 @@ libraries verify` reports its entries as not verified.
 #### Verify a published app or a container image
 
 A published .NET app holds DLL files, not `.nupkg` files. Its deps file is
-`<app>.deps.json`. For each NuGet package that the app uses, the deps file
+`[[APP_NAME]].deps.json`. For each NuGet package that the app uses, the deps file
 names the version, the SHA-512 digest, and the files from the package that the
 app holds. Verify the deps file, or the publish directory that holds it:
 
@@ -813,7 +813,7 @@ file is inside the executable, are not supported.
 To verify the .NET packages of an app in a container image, pass the image:
 
 ```sh
-chainctl libraries verify --parent <your-organization> registry.example.com/my-app:latest
+chainctl libraries verify --parent [[ORGANIZATION]] registry.example.com/my-app:latest
 ```
 
 An image has no packages folder, so `chainctl` always fetches the packages from
@@ -845,7 +845,7 @@ entitled to Chainguard Libraries for .NET. It also needs network access to
 [Requirements](#requirements).
 
 Files are saved under `--output-dir`, which defaults to `attestations`, in a
-directory named `<id>/<version>/`, both in lowercase, as the feed names them.
+directory named `[[PACKAGE_ID]]/[[VERSION]]/`, both in lowercase, as the feed names them.
 For the preceding command, the directory is `attestations/semver/3.0.0/`. When
 they are available, it holds these files:
 

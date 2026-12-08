@@ -36,7 +36,7 @@ Each AWS account has a different issuer URL for outbound identity federation. Yo
 The token issuer URL will align with the following format:
 
 ```
-https://<uuid>.tokens.sts.global.api.aws
+https://[[UUID]].tokens.sts.global.api.aws
 ```
 
 ## Create the identity
@@ -68,10 +68,10 @@ Firstly, attach a policy to your AWS role or user that allows it to call `sts:Ge
 }
 ```
 
-Then, run this command which uses `chainctl` to create a Chainguard identity and assign it the `registry.pull` role. To pull from Chainguard Libraries instead of, or as well as, container images, bind the matching role listed in [Choosing a role](/platform/administration/assumable-ids/assumable-ids/#choosing-a-role). Substitute `<identity-name>`, `<issuer-url>` and `<aws-arn>` with the name you want to give the identity, the issuer URL you just retrieved and the ARN of the AWS user or role you want to assume the identity with, respectively.
+Then, run this command which uses `chainctl` to create a Chainguard identity and assign it the `registry.pull` role. To pull from Chainguard Libraries instead of, or as well as, container images, bind the matching role listed in [Choosing a role](/platform/administration/assumable-ids/assumable-ids/#choosing-a-role). Substitute `[[IDENTITY_NAME]]`, `[[ISSUER_URL]]` and `[[AWS_ARN]]` with the name you want to give the identity, the issuer URL you just retrieved and the ARN of the AWS user or role you want to assume the identity with, respectively.
 
 ```shell
-chainctl iam id create <identity-name> --identity-issuer=<issuer-url> --subject=<aws-arn> --role=registry.pull
+chainctl iam id create [[IDENTITY_NAME]] --identity-issuer=[[ISSUER_URL]] --subject=[[AWS_ARN]] --role=registry.pull
 ```
 
 This command should return the identity's [UIDP (unique identity path)](/platform/administration/cloudevents/events-reference/#uidp-identifiers). Note this value down, as you'll need it to assume the identity later.
@@ -79,7 +79,7 @@ This command should return the identity's [UIDP (unique identity path)](/platfor
 If you need to retrieve the UIDP later on, you can always run the following `chainctl` command to list the identity.
 
 ```sh
-chainctl iam identities list --name=<identity-name>
+chainctl iam identities list --name=[[IDENTITY_NAME]]
 ```
 
 If you're unsure which ARN or issuer URL to provide to `chainctl iam id create`, you can issue a token with `aws sts get-web-identity-token` and inspect the claims with `jwt`. To complete this command, you must install `jwt` as described on [this page](https://github.com/mike-engel/jwt-cli#installation).
@@ -129,7 +129,7 @@ The `sub` and `iss` claims are the values you should provide to `--subject` and 
 
 You can also create an assumable identity with the [Chainguard Terraform provider](https://registry.terraform.io/providers/chainguard-dev/chainguard/latest). The following example demonstrates creating an identity that can be assumed by an IAM role. It binds the `registry.pull` role to the identity.
 
-Substitute your Chainguard organization name for `<org-name>` and the issuer URL for `<issuer-url>`.
+Substitute your Chainguard organization name for `[[ORGANIZATION]]` and the issuer URL for `[[ISSUER_URL]]`.
 
 ```hcl
 terraform {
@@ -172,14 +172,14 @@ resource "aws_iam_role_policy" "example_policy" {
 }
 
 data "chainguard_group" "org" {
-  name = "<org-name>"
+  name = "[[ORGANIZATION]]"
 }
 
 resource "chainguard_identity" "my_identity_name" {
   parent_id = data.chainguard_group.org.id
   name      = "my-identity-name"
   claim_match {
-    issuer  = "<issuer-url>"
+    issuer  = "[[ISSUER_URL]]"
     subject = aws_iam_role.example.arn
   }
 }
@@ -209,11 +209,11 @@ After creating an identity with either method outlined previously, generate a to
 TOK=$(aws sts get-web-identity-token --audience=https://issuer.enforce.dev --signing-algorithm=ES384 --query WebIdentityToken --output text)
 ```
 
-Then use the token to log in with `chainctl`. Provide the UIDP of the identity as `<identity-id>`:
+Then use the token to log in with `chainctl`. Provide the UIDP of the identity as `[[IDENTITY_ID]]`:
 
 ```shell
 chainctl auth login \
-  --identity <identity-id> \
+  --identity [[IDENTITY_ID]] \
   --identity-token "${TOK}"
 ```
 

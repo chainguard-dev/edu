@@ -72,12 +72,12 @@ Now that you have a better understanding of what assumable identities are, let's
 
 ## Terraform
 
-To set up an assumable identity with Terraform, you will need to add a few specific blocks to your Terraform configuration. The following example `resource` block is the most important of these, as it is what creates the assumable identity.
+To set up an assumable identity with Terraform, you will need to add a few specific blocks to your Terraform configuration. The following example `resource` block is the most important of these, as it is what creates the assumable identity. Replace `[[ID_REF]]` with a name for the Terraform resource, `[[ORGANIZATION_ID]]` with your organization's ID, and `[[IDENTITY_NAME]]` with a name for the identity.
 
 ```hcl
-resource "chainguard_identity" "<id-ref>" {
-  parent_id   = <chainguard organization ID>
-  name     = "<identity name>"
+resource "chainguard_identity" "[[ID_REF]]" {
+  parent_id   = [[ORGANIZATION_ID]]
+  name     = "[[IDENTITY_NAME]]"
   description = <<EOF
     This is an example description for an identity.
   EOF
@@ -108,8 +108,8 @@ This gives you some more flexibility with defining who has access to the identit
 Another block to include in your Terraform configuration is an `output` block that outputs the UIDP of the identity you're trying to assume. This is a unique value that you can use to let Chainguard know that you want to assume the role.
 
 ```hcl
-output "<id-ref>-identity" {
-  value = chainguard_identity.<id-ref>.id
+output "[[ID_REF]]-identity" {
+  value = chainguard_identity.[[ID_REF]].id
 }
 ```
 
@@ -125,7 +125,7 @@ Then you need to include another `resource` block to create the role-binding usi
 
 ```hcl
 resource "chainguard_rolebinding" "view-stuff" {
-  identity = chainguard_identity.<id-ref>.id
+  identity = chainguard_identity.[[ID_REF]].id
   group    = chainguard_group.user-group.id
   role     = data.chainguard_role.viewer.items[0].id
 }
@@ -140,12 +140,12 @@ Applying this configuration will create the assumable identity. You can follow a
 You can also set up an assumed identity using the `chainctl` command-line tool. Specifically, you can run the `chainctl iam identities create` subcommand, which uses the following syntax:
 
 ```sh
-chainctl iam identities create <identity-name> \
-    --identity-issuer=<issuer of the identity> \
-    --issuer-keys=<keys for the issuer> \
-    --subject=<subject of the identity> \
-    --group=<organization name> \
-    --role=<role>
+chainctl iam identities create [[IDENTITY_NAME]] \
+    --identity-issuer=[[ISSUER]] \
+    --issuer-keys=[[ISSUER_KEYS]] \
+    --subject=[[SUBJECT]] \
+    --group=[[ORGANIZATION]] \
+    --role=[[ROLE]]
 ```
 
 As with Terraform, you must provide `chainctl` with certain information about the identity you want to create, including the issuer and subject of the identity, the role-bindings associated with the identity (if any), and the organization under which the identity should be created.
@@ -153,7 +153,7 @@ As with Terraform, you must provide `chainctl` with certain information about th
 Be aware that you can use regular expressions to create an identity that matches claims using a pattern. The following example passes pattern expressions to the `--identity-issuer-pattern` and `--subject-pattern` flags:
 
 ```shell
-chainctl iam identities create <identity-name> \
+chainctl iam identities create [[IDENTITY_NAME]] \
     --identity-issuer-pattern="https://*.mycompany\.com" \
     --subject-pattern="^\d{4}$"
 ```
@@ -168,13 +168,13 @@ You can use the following `chainctl` flags to match claims to patterns:
 You can change an existing identity with the `update` command. The following example would update the identity's issuer.
 
 ```sh
-chainctl iam identities update <identity-name> --identity-issuer=https://new-issuer.mycompany.com
+chainctl iam identities update [[IDENTITY_NAME]] --identity-issuer=https://new-issuer.mycompany.com
 ```
 
 To delete an identity, use the `delete` subcommand.
 
 ```sh
-chainctl iam identities delete <identity-name>
+chainctl iam identities delete [[IDENTITY_NAME]]
 ```
 
 For more detailed information on managing identities with `chainctl`, we encourage you to check out the [`chainctl` reference documentation](/platform/chainctl/chainctl-docs/chainctl_iam_identities/).
@@ -202,17 +202,17 @@ There are a few different ways to do this.
 On some platforms, such as
 [GitHub](/platform/administration/assumable-ids/identity-examples/github-identity/)
 or Google Cloud Platform, `chainctl` is able to detect your credentials
-transparently. This means you only need to provide the identity's UIDP to log in, as in this example:
+transparently. This means you only need to provide the identity's UIDP to log in, as in this example, where `[[IDENTITY_ID]]` is the identity's UIDP:
 
 ```sh
-chainctl auth login --identity <identity-id>
+chainctl auth login --identity [[IDENTITY_ID]]
 ```
 
 Otherwise, you will need to provide the OIDC token explicitly. This can
-either be the raw token value or a path to the token on disk:
+either be the raw token value or a path to the token on disk. Replace `[[IDENTITY_TOKEN]]` with either one:
 
 ```sh
-chainctl auth login --identity <identity-id> --identity-token <identity-token>
+chainctl auth login --identity [[IDENTITY_ID]] --identity-token [[IDENTITY_TOKEN]]
 ```
 
 Once you're logged in, you will be able to perform the operations that the
@@ -236,22 +236,22 @@ curl -sSf \
 
 If you want to interact with the API directly without using `chainctl`,
 you can exchange your platform's OIDC token for a Chainguard API token
-like in the following example. Be sure to substitute `<identity-id>` and `<identity-token>` with the
+like in the following example. Be sure to substitute `[[IDENTITY_ID]]` and `[[IDENTITY_TOKEN]]` with the
 identity's UIDP and the OIDC token, respectively:
 
 ```sh
 curl -sSf \
-    -H "Authorization: Bearer <identity-token>" \
-    "https://issuer.enforce.dev/sts/exchange?aud=https://console-api.enforce.dev&identity=<identity-id>" \
+    -H "Authorization: Bearer [[IDENTITY_TOKEN]]" \
+    "https://issuer.enforce.dev/sts/exchange?aud=https://console-api.enforce.dev&identity=[[IDENTITY_ID]]" \
     | jq -r .token
 ```
 
 This will return a token for the Chainguard API that you can use for subsequent
-requests to the API. For instance, listing repositories:
+requests to the API. For instance, listing repositories, replacing `[[API_TOKEN]]` with the token that the previous command returned:
 
 ```sh
 curl -sSf \
-    -H "Authorization: Bearer <api-token>" \
+    -H "Authorization: Bearer [[API_TOKEN]]" \
     https://console-api.enforce.dev/registry/v1/repos \
     | jq -r .items[].name
 ```
