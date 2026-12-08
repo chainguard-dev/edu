@@ -6,7 +6,7 @@ aliases:
 description: "Configure and enforce policies that control which Chainguard Libraries package versions your organization can pull, in the Chainguard Console or with chainctl"
 type: "article"
 date: 2026-07-31T00:00:00+00:00
-lastmod: 2026-12-08T17:13:01+00:00
+lastmod: 2026-12-08T17:24:45+00:00
 draft: false
 tags: ["Chainguard Libraries"]
 menu:
@@ -605,7 +605,7 @@ chainctl policy override delete [[OVERRIDE_ID]]
 
 ### Add an allow rule to a policy
 
-Use `--allow` with `chainctl libraries policy update` to add an entry to a policy's allow list. The entry permits a package that a cooldown or malware and greyware scanning would otherwise block. If the allow list already has an entry for the same purl, the new entry replaces it. Allow rules take precedence over block rules.
+Use `--allow` with `chainctl libraries policy update` to add an entry to a policy's allow list. The entry permits a package that a policy would otherwise block, such as a package flagged as malware. If the allow list already has an entry for the same purl, the new entry replaces it. Allow rules take precedence over block rules.
 
 In the Console, you set allow rules in the policy expression of a [custom policy](#create-a-policy).
 

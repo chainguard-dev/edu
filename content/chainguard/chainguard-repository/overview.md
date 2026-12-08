@@ -8,7 +8,7 @@ lead: "The Chainguard Repository is a single, policy-aware endpoint for all arti
 description: "Chainguard Repository overview"
 type: "article"
 date: 2026-03-16T08:48:23+00:00
-lastmod: 2026-12-08T17:13:01+00:00
+lastmod: 2026-12-08T17:24:45+00:00
 draft: false
 weight: 10
 ---
@@ -65,7 +65,7 @@ As with Libraries, you can also set policies for Chainguard Containers to define
 
 Available policies include:
 
-* **cooldown**: Block newly published container image versions for a defined period before they can be pulled, giving the security community time to detect threats. The cooldown is configurable (1 to 365 days) with a default of 7 days. It is applied globally across all packages to prevent dependency resolution errors.
+* **cooldown**: Block newly published container image versions for a defined period before they can be pulled, giving the security community time to detect threats. The cooldown is configurable (1 to 365 days on the Enterprise plan) with a default of 7 days. It is applied globally across all packages to prevent dependency resolution errors.
     * Note that Chainguard Starter accounts cannot change the default cooldown value. Chainguard Team accounts can configure the cooldown between 0 and 7 days.
 * **no-eol**: Prevent end-of-life container images from being used.
 * **support-window**: Requires an image's primary package to have a minimum remaining support period, measured as the span between the package's release date and its EOL date. An image is allowed when that span is greater than or equal to the configured number of months, or when the package has no recorded EOL date.
