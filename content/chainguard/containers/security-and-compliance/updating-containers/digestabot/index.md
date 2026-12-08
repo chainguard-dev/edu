@@ -173,7 +173,7 @@ chainctl iam identities create digestabot-shared \
   --role=registry.pull
 ```
 
-The `repository_owner_id` pattern limits callers to repositories in your organization, and the `job_workflow_ref` pattern limits the identity to the shared workflow on `main`. Pass each claim in its own `--claim-pattern` flag; `chainctl` reads a comma-separated value as a single pattern.
+The `job_workflow_ref` pattern limits the identity to the shared workflow on `main`, and the `repository_owner_id` pattern limits callers to repositories in your organization. Don't drop the second pattern: any repository on GitHub can call a reusable workflow in a public repository, and its token carries the same `job_workflow_ref`. Pass each claim in its own `--claim-pattern` flag; `chainctl` reads a comma-separated value as a single pattern.
 
 The subject pattern accepts any calling repository. To limit which repositories or branches can use the identity, replace `.+` with a pattern for the `sub` claim, which carries the calling repository and its ref in the form described in [Finding your repository's numeric identifiers](/platform/administration/assumable-ids/identity-examples/github-identity/#finding-your-repositorys-numeric-identifiers).
 
