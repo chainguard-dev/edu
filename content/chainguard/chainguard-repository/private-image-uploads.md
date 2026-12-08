@@ -4,7 +4,7 @@ linktitle: "Private image uploads"
 description: "Push the container images you build to a private registry in Chainguard Repository at cgruser.dev, pull them with your Chainguard login, and manage their repositories with chainctl"
 type: "article"
 date: 2026-12-03T22:12:12+00:00
-lastmod: 2026-12-03T22:12:12+00:00
+lastmod: 2026-12-08T00:10:00+00:00
 draft: false
 tags: ["Chainguard Containers", "Procedural", "OCI"]
 images: []
@@ -14,7 +14,7 @@ weight: 30
 
 Private image uploads let your organization store the container images it builds in Chainguard Repository. Your images live in a private registry at `cgruser.dev/[[ORGANIZATION]]/`, separate from the Chainguard images you pull from `cgr.dev`. Only members and identities that hold a role in your organization can pull them, and an image stays until you delete it.
 
-> **Note**: Private image uploads are in beta. Chainguard turns the feature on for one organization at a time. Until it's on for yours, every request to `cgruser.dev` returns `403 Forbidden`. To ask for access, [contact Chainguard](https://www.chainguard.dev/contact).
+> **Note**: Private image uploads are in beta, and access is by request. At the moment, Chainguard reviews each request before approving it. Until your organization is approved, every request to `cgruser.dev` returns `403 Forbidden`. To request access, [contact Chainguard](https://www.chainguard.dev/contact).
 
 To share a throwaway image with no account and no login, use [Chainguard Temporary Registry](/chainguard/containers/registry/temporary-registry/) instead. Anyone who has the reference can pull an image from it, and its images expire within 24 hours.
 
@@ -22,7 +22,7 @@ To share a throwaway image with no account and no login, use [Chainguard Tempora
 
 You need the following:
 
-* A Chainguard organization with private image uploads turned on.
+* A Chainguard organization that's approved for private image uploads.
 * The `owner` role in that organization. An owner can run every step on this page.
 * `chainctl` version 0.2.420 or later. To check your version, run `chainctl version`. To install or update `chainctl`, refer to [How to install chainctl](/platform/chainctl-usage/how-to-install-chainctl/).
 * Docker, or another client listed in [Supported clients](#supported-clients).
@@ -232,6 +232,6 @@ The registry answers every refused request with the same `403 Forbidden`, so a r
 * **An owner accepted the terms.** Pushes are refused until an owner [accepts the upload terms](#accept-the-upload-terms).
 * **Your sign-in is current.** The registry sign-in lasts 20 hours. Sign in again with the command in [Configure Docker](#configure-docker).
 * **The identity holds a role with `registry.use`.** A pull token needs the role described in [Pull from Kubernetes](#pull-from-kubernetes).
-* **The feature is on for your organization.** During the beta, Chainguard turns on private image uploads for one organization at a time.
+* **Your organization is approved.** During the beta, Chainguard reviews each access request before approving it.
 
 If `chainctl auth configure-docker --registered` fails with `configure platform.registered-registry as a canonical registry host without a scheme or path`, the registry's address isn't saved. Run the first step in [Configure Docker](#configure-docker), then run the command again.
