@@ -1,6 +1,6 @@
 # Chainguard Documentation Bundle
 
-_Compiled on: 2026-12-07 02:15:34_
+_Compiled on: 2026-12-08 02:14:31_
 
 This document contains Chainguard documentation compiled from multiple sources.
 
@@ -4512,10 +4512,10 @@ pip install --no-cache-dir --force-reinstall [[PACKAGE]]==[[VERSION]]
 
 .NET (NuGet):
 
-Remove the cached package version from the NuGet global packages folder, then restore and regenerate `packages.lock.json`. The global packages folder is `~/.nuget/packages` unless `NUGET_PACKAGES` or `globalPackagesFolder` in `nuget.config` points somewhere else. Use the lowercase package ID in the path.
+Remove the cached package version from the NuGet global packages folder, then restore and regenerate `packages.lock.json`. Replace `[[PACKAGE_ID]]` with the package ID in lowercase and `[[VERSION]]` with the version. The global packages folder is `~/.nuget/packages` unless `NUGET_PACKAGES` or `globalPackagesFolder` in `nuget.config` points somewhere else. Use the lowercase package ID in the path.
 
 ```bash
-rm -rf ~/.nuget/packages/<package-id-lowercase>/<version>
+rm -rf ~/.nuget/packages/[[PACKAGE_ID]]/[[VERSION]]
 dotnet restore --force-evaluate
 ```
 
@@ -4690,6 +4690,8 @@ changes. Remediated artifacts are published as incremental patch versions, allow
 CVE remediation is available for a subset of [Chainguard Libraries for
 Python](/chainguard/libraries/python/overview/), [Chainguard Libraries for Java](/chainguard/libraries/java/overview/), and [Chainguard Libraries for JavaScript](/chainguard/libraries/javascript/overview/) (available in beta). If you want to request CVE
 remediation for additional libraries, reach out to your account team.
+Remediation requests have no service-level agreement (SLA), and Chainguard
+doesn't commit to a timeline for fulfilling them.
 
 ## About CVE remediation
 
@@ -5848,7 +5850,7 @@ extracted files to compare, and its details say that it was fetched. With
 `--fetch-missing`, you can verify a lockfile with no restore:
 
 ```sh
-chainctl libraries verify --fetch-missing --parent <your-organization> packages.lock.json
+chainctl libraries verify --fetch-missing --parent [[ORGANIZATION]] packages.lock.json
 ```
 
 An entry for a package that the feed does not serve reports `Not verified: the
@@ -5885,7 +5887,7 @@ libraries verify` reports its entries as not verified.
 #### Verify a published app or a container image
 
 A published .NET app holds DLL files, not `.nupkg` files. Its deps file is
-`<app>.deps.json`. For each NuGet package that the app uses, the deps file
+`[[APP_NAME]].deps.json`. For each NuGet package that the app uses, the deps file
 names the version, the SHA-512 digest, and the files from the package that the
 app holds. Verify the deps file, or the publish directory that holds it:
 
@@ -5920,7 +5922,7 @@ file is inside the executable, are not supported.
 To verify the .NET packages of an app in a container image, pass the image:
 
 ```sh
-chainctl libraries verify --parent <your-organization> registry.example.com/my-app:latest
+chainctl libraries verify --parent [[ORGANIZATION]] registry.example.com/my-app:latest
 ```
 
 An image has no packages folder, so `chainctl` always fetches the packages from
@@ -5952,7 +5954,7 @@ entitled to Chainguard Libraries for .NET. It also needs network access to
 [Requirements](#requirements).
 
 Files are saved under `--output-dir`, which defaults to `attestations`, in a
-directory named `<id>/<version>/`, both in lowercase, as the feed names them.
+directory named `[[PACKAGE_ID]]/[[VERSION]]/`, both in lowercase, as the feed names them.
 For the preceding command, the directory is `attestations/semver/3.0.0/`. When
 they are available, it holds these files:
 
@@ -7067,8 +7069,8 @@ nuget.org:
   </disabledPackageSources>
   <packageSourceCredentials>
     <chainguard>
-      <add key="Username" value="<identity-id>" />
-      <add key="ClearTextPassword" value="<pull-token>" />
+      <add key="Username" value="[[IDENTITY_ID]]" />
+      <add key="ClearTextPassword" value="[[PULL_TOKEN]]" />
     </chainguard>
   </packageSourceCredentials>
 </configuration>
@@ -7123,10 +7125,10 @@ Every file URL in `uv.lock` then points at the repository.
 ### Poetry
 
 To store the pull token for Poetry and add the repository as the project's
-primary source, run the following commands:
+primary source, run the following commands, replacing `[[IDENTITY_ID]]` and `[[PULL_TOKEN]]` with your pull token's username and password:
 
 ```shell
-poetry config http-basic.chainguard-prod <identity-id> <pull-token>
+poetry config http-basic.chainguard-prod [[IDENTITY_ID]] [[PULL_TOKEN]]
 poetry source add --priority=primary chainguard-prod https://libraries.cgr.dev/python/~/example.com/prod/simple/
 ```
 
@@ -18911,7 +18913,7 @@ An organization Owner does this once per organization, signed in at a workstatio
     The API returns the UIDP of your organization's `skills` folder:
 
     ```json
-    {"id": "<org UIDP>/<16 hex characters>"}
+    {"id": "[[ORGANIZATION_ID]]/<16 hex characters>"}
     ```
 
     The entitlement creates the `uploads`, `skills`, and `skills/users` folders under your organization. Creating it again returns the same ID. The path must name your organization, not a folder in it.
@@ -18937,7 +18939,7 @@ Uploads fail until an Owner accepts the [Agent Skills Terms of Service](https://
     ```
 
     ```json
-    {"group": "<org UIDP>", "documentIds": ["agent-skills-tos.v1", "sfdpa.v1"]}
+    {"group": "[[ORGANIZATION_ID]]", "documentIds": ["agent-skills-tos.v1", "sfdpa.v1"]}
     ```
 
 2. Check the acceptance:
@@ -18978,10 +18980,10 @@ Owners can already do everything on this page. Anyone else, including a CI ident
 | Role | Bound on | Lets the identity |
 | --- | --- | --- |
 | `skills.hardener` | The organization | Submit, read, list, and cancel hardening jobs, and read reports. |
-| `registry.push` | `<org>/uploads` | Upload skills, and delete uploads. |
-| `registry.pull` | `<org>/skills` | Download and list hardened skills. |
+| `registry.push` | `[[ORGANIZATION_ID]]/uploads` | Upload skills, and delete uploads. |
+| `registry.pull` | `[[ORGANIZATION_ID]]/skills` | Download and list hardened skills. |
 
-Two tasks need more. [Verifying a signature](#verify-the-signature) needs the `viewer` role on the organization, to read the organization's signing identity. [Deleting a result](#delete-skills) needs delete permission on `<org>/skills`.
+Two tasks need more. [Verifying a signature](#verify-the-signature) needs the `viewer` role on the organization, to read the organization's signing identity. [Deleting a result](#delete-skills) needs delete permission on `[[ORGANIZATION_ID]]/skills`.
 
 Built-in role IDs differ between Chainguard environments, so look them up rather than copying them.
 
@@ -19068,7 +19070,7 @@ The skill must follow these rules:
 - `description` is required: 1 to 1,024 characters.
 - An upload can be at most 10 MB, with at most 8 MiB per file and 4,096 files, nested at most 32 folders deep.
 - Only regular files are kept. Hardening drops symbolic links. It keeps binary files as they are, but it can't change them, so a scanner finding in a binary file fails the job.
-- Upload the skill directly under your organization, as `uploads.cgr.dev/<org>/<skill>`. Hardening can't reach a skill uploaded to a folder within the organization.
+- Upload the skill directly under your organization, as `uploads.cgr.dev/[[ORGANIZATION_ID]]/[[SKILL]]`. Hardening can't reach a skill uploaded to a folder within the organization.
 
 ## Upload the skill
 
@@ -19126,11 +19128,11 @@ The API returns a long-running operation:
 
 ```json
 {
-  "name": "harden/<org UIDP>/<job ID>",
+  "name": "harden/[[ORGANIZATION_ID]]/[[JOB_ID]]",
   "metadata": {
     "@type": "type.googleapis.com/chainguard.platform.skills.v1alpha1.HardenOperationMetadata",
-    "jobId": "<job ID>",
-    "group": "<org UIDP>",
+    "jobId": "[[JOB_ID]]",
+    "group": "[[ORGANIZATION_ID]]",
     "skillName": "summarize-text",
     "contentDigest": "sha256:<64 hex characters>",
     "phase": "HARDEN_PHASE_QUEUED"
@@ -19139,7 +19141,7 @@ The API returns a long-running operation:
 }
 ```
 
-- The API accepts the request before it reads the upload. A digest that isn't in `uploads.cgr.dev/<org>/<skill>` is accepted, and the job then fails at its first stage.
+- The API accepts the request before it reads the upload. A digest that isn't in `uploads.cgr.dev/[[ORGANIZATION_ID]]/[[SKILL]]` is accepted, and the job then fails at its first stage.
 - Submitting the same skill and digest again returns the same operation. It doesn't start a second job.
 
 ### Track the job
@@ -19176,7 +19178,7 @@ While the job runs, `metadata.phase` moves from `HARDEN_PHASE_QUEUED` to `HARDEN
 | Not hardened | `error`, and `error.details` holding a response with `hardened: false`. The post-hardening scan rejected the rewrite, so Chainguard published your skill unmodified, with a `HARDENING.md` report. | Download `hardenedRef` from `error.details`, and read `HARDENING.md`. |
 | Failed | `error` only. `metadata.stage` names the stage that failed, and `metadata.failure` names the scanner and rule when a finding stopped the job. | Fix the skill and upload a new version, or [retry the job](#retry-a-failed-job). |
 
-`hardenedRef` looks like `skills.cgr.dev/<org UIDP>/users/<user folder>/summarize-text@sha256:<64 hex characters>`. Chainguard publishes each result under the user who submitted it, so two people who harden the same skill each get their own result. `response.tagId` identifies the result's tag, and the loop prints it as `TAG_ID`. You use it to [review the report](#review-the-report) and to [delete the result](#delete-skills). In CI, keep the printed `TAG_ID` in the job log: an Owner needs one to [let the identity delete its results](#delete-a-hardened-result).
+`hardenedRef` looks like `skills.cgr.dev/[[ORGANIZATION_ID]]/users/[[USER_FOLDER]]/summarize-text@sha256:<64 hex characters>`. Chainguard publishes each result under the user who submitted it, so two people who harden the same skill each get their own result. `response.tagId` identifies the result's tag, and the loop prints it as `TAG_ID`. You use it to [review the report](#review-the-report) and to [delete the result](#delete-skills). In CI, keep the printed `TAG_ID` in the job log: an Owner needs one to [let the identity delete its results](#delete-a-hardened-result).
 
 ### Resume after closing the terminal
 
@@ -19318,7 +19320,7 @@ curl --fail-with-body -sS --get "$API/registry/v1/tags" \
   jq -r '.items[]? | [.id, .name, .digest] | @tsv'
 ```
 
-Results live at `<org>/skills/users/<user folder>/<skill>`. Each result gets one tag, named after the hexadecimal part of the upload's manifest digest. Results never get a `latest` tag.
+Results live at `[[ORGANIZATION_ID]]/skills/users/[[USER_FOLDER]]/[[SKILL]]`. Each result gets one tag, named after the hexadecimal part of the upload's manifest digest. Results never get a `latest` tag.
 
 ## Verify the signature
 
@@ -19334,7 +19336,7 @@ Chainguard signs each result as your organization's SKILLS identity and attaches
     ```
 
     ```output
-    <org UIDP>/<16 hex characters>
+    [[ORGANIZATION_ID]]/<16 hex characters>
     ```
 
 2. Log Cosign in to skills.cgr.dev:
@@ -19360,7 +19362,7 @@ Match the identity exactly. Don't use `--certificate-identity-regexp`. Cosign v3
 
 Delete results through the API. The registry refuses an OCI `DELETE` on skills.cgr.dev.
 
-Deleting a result needs `tag.delete` and `repo.delete` on `<org>/skills`. Owners have them. `skills.hardener` and `registry.pull` don't, so an Owner binds a role that has them. Binding `registry.push` on `SKILLS_GROUP` works, but that role also lets the identity create, update, and delete tags for every user's results in `<org>/skills`.
+Deleting a result needs `tag.delete` and `repo.delete` on `[[ORGANIZATION_ID]]/skills`. Owners have them. `skills.hardener` and `registry.pull` don't, so an Owner binds a role that has them. Binding `registry.push` on `SKILLS_GROUP` works, but that role also lets the identity create, update, and delete tags for every user's results in `[[ORGANIZATION_ID]]/skills`.
 
 For a CI identity, a narrower binding is safer: bind `registry.push` on the identity's own user folder only, which reaches only that identity's results. The folder exists once the identity's first result is published, and its UIDP is the tag ID without its last two `/` segments. Run this as an Owner. Set `IDENTITY_ID` to the CI identity. Set `CI_TAG_ID` to a `TAG_ID` that the CI identity's job printed in [Track the job](#track-the-job). Don't use a tag ID from your own jobs: that would grant the identity your user folder.
 
@@ -19385,7 +19387,7 @@ bind_role "${CI_TAG_ID%/*/*}" "$(role_id registry.push)"
 
 ### Delete an upload
 
-Delete the upload you hardened from uploads.cgr.dev with ORAS, by its digest. Deleting by the `latest` tag would delete whatever you pushed last. `registry.push` on `<org>/uploads` allows this:
+Delete the upload you hardened from uploads.cgr.dev with ORAS, by its digest. Deleting by the `latest` tag would delete whatever you pushed last. `registry.push` on `[[ORGANIZATION_ID]]/uploads` allows this:
 
 ```shell
 oras manifest delete --force --registry-config "$STATE/registry.json" \
@@ -19401,7 +19403,7 @@ oras manifest delete --force --registry-config "$STATE/registry.json" \
 | `400` | Unknown terms document ID. | Send exactly `agent-skills-tos.v1` and `sfdpa.v1`. |
 | `400` | `FAILED_PRECONDITION`: `retryOf` names a job that didn't fail, or one that a newer attempt replaced. | Poll the existing job, or retry the newest failed attempt. |
 | `401` | The token is missing, malformed, or expired, or it has the wrong audience. | Sign in again for that service. |
-| `401` from the STS | The OIDC token isn't sent as `Authorization: Bearer <token>`. | Send the OIDC token in the `Authorization` header. It has no body field. |
+| `401` from the STS | The OIDC token isn't sent as `Authorization: Bearer [[TOKEN]]`. | Send the OIDC token in the `Authorization` header. It has no body field. |
 | `403` on upload | "org is not entitled to use uploads.cgr.dev": the organization has no Skills entitlement. | An Owner [enables Agent Skills](#enable-agent-skills). |
 | `403` on upload | "registry terms of service not accepted". | An Owner [accepts the terms](#accept-the-terms). |
 | `403` on upload | The configuration's `name` doesn't match the repository name, or its media type is wrong. | Use the skill name in both places, and the media types from [Upload the skill](#upload-the-skill). |
@@ -19417,7 +19419,7 @@ A job that fails after the API accepts it reports the failure in the operation, 
 
 The Python client signs in, uploads a skill, submits and polls a hardening job, and downloads its result. It needs Python 3.10 or later, PyYAML, and ORAS. It doesn't check signatures; use Cosign as described in [Verify the signature](#verify-the-signature).
 
-The script stores the tokens and the state of one job in `~/.cache/skills-api-example`. To keep another job's state separate, pass `--state <folder>` before the subcommand. Keep each state folder private.
+The script stores the tokens and the state of one job in `~/.cache/skills-api-example`. To keep another job's state separate, pass `--state [[FOLDER]]` before the subcommand. Keep each state folder private.
 
 1. Save the script as `skills_api.py`, and install PyYAML in a virtual environment:
 
@@ -19445,7 +19447,7 @@ The script stores the tokens and the state of one job in `~/.cache/skills-api-ex
     python skills_api.py push ./summarize-text --org '[[ORGANIZATION]]'
     ```
 
-4. Harden the skill. The script submits the upload and prints the phase and stage every 10 seconds. It stops waiting after 20 minutes, and `--timeout <seconds>` changes that limit. The job keeps running, and `harden --resume` resumes polling it without submitting another job. When the job finishes, the script prints the result's reference and tag ID, and saves both in `result.json`:
+4. Harden the skill. The script submits the upload and prints the phase and stage every 10 seconds. It stops waiting after 20 minutes, and `--timeout [[SECONDS]]` changes that limit. The job keeps running, and `harden --resume` resumes polling it without submitting another job. When the job finishes, the script prints the result's reference and tag ID, and saves both in `result.json`:
 
     ```shell
     python skills_api.py harden
@@ -31515,7 +31517,7 @@ The following examples require [Cosign](/open-source/sigstore/cosign/how-to-inst
 Attestations are provided per image build, so you'll need to specify the correct tag and registry when pulling attestations from an image with `cosign`. This guide works with Chainguard's public and private registries:
 
 - `cgr.dev/chainguard`: The public registry contains Chainguard's **Free container images**, which only include the `:latest` versions of an image.
-- `cgr.dev/YOUR-ORGANIZATION`: A private/dedicated registry contains your organization's **Production container images**, which include all versioned tags of an image and special images that are not available in the public registry (including FIPS images and other custom builds).
+- `cgr.dev/[[ORGANIZATION]]`: A private/dedicated registry contains your organization's **Production container images**, which include all versioned tags of an image and special images that are not available in the public registry (including FIPS images and other custom builds).
 
 The commands listed on this page default to the `:latest` tag, but you can specify a different tag to fetch attestations for.
 
@@ -38947,10 +38949,10 @@ Before you start, you need the following:
 * A role with the `registry.overlays.edit` capability, such as the built-in `editor` or `owner` role.
 * A repository in your organization with no standard Custom Assembly customization. A repository can't use both. To move a repository from standard Custom Assembly, contact your Chainguard account team.
 
-The examples in this guide use the following environment variables. Set them to match your organization and repository:
+The examples in this guide use the following environment variables. Set them to match your organization and repository, replacing `[[ORGANIZATION_NAME]]` with your organization's name:
 
 ```shell
-export ORGANIZATION=example.com
+export ORGANIZATION=[[ORGANIZATION_NAME]]
 export REPO=python
 ```
 
@@ -39043,7 +39045,7 @@ The `3.12` tags receive `py3.12-cryptography`, the `3.14` tags receive `py3.14-c
 
 The `--package` flag sets only packages. To set environment variables, annotations, certificates, user accounts, or runtime repositories, write the overlay as a YAML file and pass it with `-f`. The file uses the same format as [`chainctl images repos build apply`](/chainguard/containers/custom-assembly/custom-assembly-chainctl/#applying-packages-non-interactively).
 
-The following commands write an overlay that adds an internal certificate authority and an environment variable, then create the overlay from the file:
+The following commands write an overlay that adds an internal certificate authority and an environment variable, then create the overlay from the file. Replace `[[CERTIFICATE_CONTENTS]]` with the body of your certificate:
 
 ```shell
 cat > internal-ca.yaml <<EOF
@@ -39052,7 +39054,7 @@ certificates:
     - name: internal-ca
       content: |
         -----BEGIN CERTIFICATE-----
-        <certificate contents>
+        [[CERTIFICATE_CONTENTS]]
         -----END CERTIFICATE-----
 environment:
   REQUESTS_CA_BUNDLE: /etc/ssl/certs/ca-certificates.crt
@@ -39313,10 +39315,10 @@ contents:
 
 When Chainguard builds each tag, it replaces the placeholders with the major and minor version of the image's main package. The `3.12` tags of the `python` image receive `py3.12-cryptography`, and the `3.14` tags receive `py3.14-cryptography`. When a tag moves to a new version, the package follows it.
 
-Chainguard reads each image's main package from its `dev.chainguard.package.main` label. To check the label, run the following [crane](https://github.com/google/go-containerregistry/tree/main/cmd/crane) command:
+Chainguard reads each image's main package from its `dev.chainguard.package.main` label. To check the label, run the following [crane](https://github.com/google/go-containerregistry/tree/main/cmd/crane) command, replacing `[[ORGANIZATION]]` with your organization's name:
 
 ```shell
-crane config cgr.dev/$ORGANIZATION/python:3.12 | jq -r '.config.Labels["dev.chainguard.package.main"]'
+crane config cgr.dev/[[ORGANIZATION]]/python:3.12 | jq -r '.config.Labels["dev.chainguard.package.main"]'
 ```
 
 ```output
@@ -53632,7 +53634,7 @@ The session writes none of these files to `/work`, so they don't show up in `git
 
 ### Tell Claude Code how to work in a session {#tell-claude-code-how-to-work-in-a-session}
 
-The session's guide for agents explains `run-ci`, but rules you commit to your repository's `CLAUDE.md` apply in every session. To add rules for sessions, copy the following section into `CLAUDE.md`, or into `AGENTS.md` for other coding agents. Replace `$ORGANIZATION` with the name of your Chainguard organization. Claude Code also reads `CLAUDE.md` on your laptop, so the section starts by saying when its rules apply.
+The session's guide for agents explains `run-ci`, but rules you commit to your repository's `CLAUDE.md` apply in every session. To add rules for sessions, copy the following section into `CLAUDE.md`, or into `AGENTS.md` for other coding agents. Replace `[[ORGANIZATION]]` with the name of your Chainguard organization. Claude Code also reads `CLAUDE.md` on your laptop, so the section starts by saying when its rules apply.
 
 ```markdown {title="CLAUDE.md"}
 ## Chainguard Workspaces sessions
@@ -53643,8 +53645,8 @@ Follow these rules when the `run-ci` command exists, which means you're working 
 - Put large files, such as build output or virtual environments, under `/var/tmp` or `/work`. The `/tmp` directory is held in memory.
 - Don't run `chainctl auth login`. `chainctl` already acts as the user in the session.
 - Don't ask for credentials that the session doesn't supply, such as a private registry token. Tell the user what you need, so they can do that work on their laptop.
-- After you push, wait for the pull request's checks with `chainctl checks status OWNER/REPO#NUMBER --watch --parent $ORGANIZATION`.
-- If a check fails, run `chainctl checks failures OWNER/REPO#NUMBER --parent $ORGANIZATION` to see why. For more of a check's log, run `chainctl checks logs OWNER/REPO#NUMBER --check CHECK --errors --parent $ORGANIZATION`. Fix the change and push again.
+- After you push, wait for the pull request's checks with `chainctl checks status OWNER/REPO#NUMBER --watch --parent [[ORGANIZATION]]`.
+- If a check fails, run `chainctl checks failures OWNER/REPO#NUMBER --parent [[ORGANIZATION]]` to see why. For more of a check's log, run `chainctl checks logs OWNER/REPO#NUMBER --check CHECK --errors --parent [[ORGANIZATION]]`. Fix the change and push again.
 ```
 
 ### Choose a model
@@ -89378,10 +89380,10 @@ This article includes an example of how to use `chainctl` to create an event sub
 
 ## Subscribing to events
 
-To subscribe to Chainguard events for your account, use the following `chainctl` command:
+To subscribe to Chainguard events for your account, use the following `chainctl` command, replacing `[[WEBHOOK_URL]]` with your webhook's URL:
 
 ```shell
-chainctl events subscriptions create https://<Your webhook URL>
+chainctl events subscriptions create [[WEBHOOK_URL]]
 ```
 
 The webhook URL should connect to a service that you use to process the requests. This can use whatever infrastructure works for your team, but a common choice is to use a serverless service such as [AWS Lambda](https://aws.amazon.com/lambda/) or [Google Cloud Run](https://cloud.google.com/run/docs/overview/what-is-cloud-run).
@@ -89460,11 +89462,11 @@ This sample request has the following headers:
 | content-type | `application/json` |
 | ce-type | `dev.chainguard.registry.pull.v1` |
 | ce-time | `2025-04-23T00:37:47Z` |
-| ce-subject | `<identity-uid>` |
+| ce-subject | `[[IDENTITY_UID]]` |
 | ce-specversion | `1.0` |
 | ce-source | `cgr.dev` |
 | ce-id | `188888b6-27d2-4a80-8ad5-c7450ab89c0c` |
-| ce-group | `<group-uid>` |
+| ce-group | `[[GROUP_UID]]` |
 | ce-audience | `customer` |
 | ce-actor | `enforce-prod-registry-jzjewxe4@prod-enforce-fabc.iam.gserviceaccount.com` |
 | authorization | `Bearer …` |
@@ -89561,16 +89563,16 @@ The next five lines configure a few variables that you will need to update to re
 * The next line specifies the location of the Artifact Registry repository and the Cloud Run subscriber.
 * The final line defines `dst_repo` value, which is used to create a name for the repository in the Artifact Registry where container images will be mirrored.
 
-As an example, if the `name` value you specify is `chainguard-dev` and the `dst_repo` value is `mirrored` (as shown in the following example) any pushes to `cgr.dev/<organization>/foo` will be mirrored to `<location>-docker.pkg.dev/<project_id>/chainguard-dev-mirrored`
+As an example, if the `name` value you specify is `chainguard-dev` and the `dst_repo` value is `mirrored` (as shown in the following example) any pushes to `cgr.dev/[[ORGANIZATION]]/foo` will be mirrored to `[[LOCATION]]-docker.pkg.dev/[[PROJECT_ID]]/chainguard-dev-mirrored`
 
-Be sure to include a closing curly bracket after the final line.
+Be sure to include a closing curly bracket after the final line. Replace `[[PROJECT_ID]]` with your Google Cloud project ID and `[[ORGANIZATION]]` with your Chainguard organization's name.
 
 ```hcl
   name = "chainguard-dev"
 
-  project_id = "<project-id>"
+  project_id = "[[PROJECT_ID]]"
 
-  group_name = "<organization-name>"
+  group_name = "[[ORGANIZATION]]"
 
   location = "us-central1"
 
@@ -89587,9 +89589,9 @@ module "image-copy" {
 
   name = "chainguard-dev"
 
-  project_id = "<project-id>"
+  project_id = "[[PROJECT_ID]]"
 
-  group_name = "<organization-name>"
+  group_name = "[[ORGANIZATION]]"
 
   location = "us-central1"
 
@@ -89661,7 +89663,7 @@ Assuming all the resources were created as expected, you can observe the applica
 
 If the `terraform apply` command you ran in the previous section was successful, the Terraform configuration will have set up a Cloud Run service to host the example application.
 
-As mentioned previously, this application listens for `registry.push` events that occur on your organization's repository; any time a new Container gets added to your organization's Registry the application will mirror it to your GCP project's Artifact Registry and into a repository named with the `name` and `dst_repo` values you set in your `main.tf` file. For example, if these values were `chainguard-dev` and `mirrored`, respectively, (as shown in the previous example) the mirror repository would be found at `<location>-docker.pkg.dev/<project_id>/chainguard-dev-mirrored`.
+As mentioned previously, this application listens for `registry.push` events that occur on your organization's repository; any time a new Container gets added to your organization's Registry the application will mirror it to your GCP project's Artifact Registry and into a repository named with the `name` and `dst_repo` values you set in your `main.tf` file. For example, if these values were `chainguard-dev` and `mirrored`, respectively, (as shown in the previous example) the mirror repository would be found at `[[LOCATION]]-docker.pkg.dev/[[PROJECT_ID]]/chainguard-dev-mirrored`.
 
 You can find the results of the application in your GCP Project's dashboard. Navigate to your GCP Project's **Artifact Registry**, then click on the mirror repository you set up with Terraform. There, you will find any container images that have been added to your organization's Registry since you deployed the application. This example shows a repository named `chainguard-dev-mirrored` with two images (`node` and `python`) mirrored into it.
 
@@ -89704,7 +89706,7 @@ A verified organization is a root-level organization whose name Chainguard has c
 
 Verifying your organization lets you:
 
-- Pull container images from a readable path, such as `cgr.dev/example.com/python`, instead of `cgr.dev/<org_id>/python`.
+- Pull container images from a readable path, such as `cgr.dev/example.com/python`, instead of `cgr.dev/[[ORGANIZATION_ID]]/python`.
 - Log in through your [custom identity provider](/platform/administration/custom-idps/custom-idps/) by entering your organization name. This works in `chainctl`, the Chainguard Console, and the [Terraform provider](/platform/administration/terraform-provider/), so users don't need your identity provider's ID.
 - [Request new container images](/chainguard/containers/reference/request-resources/) in the Chainguard Console.
 
@@ -89724,7 +89726,7 @@ Chainguard decides this once, when the organization is created. [Upgrading to Ch
 
 An unverified Starter or Team organization keeps its plan's images, libraries, and other products. It differs from a verified organization in these ways:
 
-- Its registry path uses the organization's ID, such as `cgr.dev/<org_id>/python`, instead of a name.
+- Its registry path uses the organization's ID, such as `cgr.dev/[[ORGANIZATION_ID]]/python`, instead of a name.
 - It isn't tied to an email domain, which changes who you can invite and how compute is metered. For details, refer to [Plan limits](/get-started/self-serve/plans/#plan-limits).
 
 Chainguard doesn't yet offer a way to verify an existing Starter or Team organization. If you plan to invite colleagues or want to pull images by name, [sign up for Chainguard Starter](/get-started/self-serve/sign-up-starter/) with a business email address. That creates a new organization, separate from any organization you created with a personal address.
@@ -89787,7 +89789,7 @@ When you log in to the Chainguard Console, the Console detects your organization
 
 ## Pull images by organization name
 
-If your organization has access to Chainguard Containers, its container images are in a private repository within the Chainguard registry. You can pull them from `cgr.dev/<org_id>/<image_name>`, where `<org_id>` is your organization's unique ID. After Chainguard verifies your organization, you can use its name in place of the ID. For example, if your verified organization is named `example.com`, you can pull private images with a command like `docker pull cgr.dev/example.com/<image_name>`.
+If your organization has access to Chainguard Containers, its container images are in a private repository within the Chainguard registry. You can pull them from `cgr.dev/[[ORGANIZATION_ID]]/[[IMAGE_NAME]]`, where `[[ORGANIZATION_ID]]` is your organization's unique ID and `[[IMAGE_NAME]]` is the container image's name. After Chainguard verifies your organization, you can use its name in place of the ID. For example, if your verified organization is named `example.com`, you can pull private images with a command like `docker pull cgr.dev/example.com/[[IMAGE_NAME]]`.
 
 ## Restrictions for verified organizations
 
@@ -89836,9 +89838,9 @@ chainctl iam organizations list -o table
 ```output
           ID          |     NAME     |   DESCRIPTION
 ----------------------+--------------+---------------------------------
-  <Organization UIDP> | tutorial-org | This is a shared IAM
+  [[ORGANIZATION_ID]]     | tutorial-org | This is a shared IAM
                       |              | organization for tutorials.
-  <Organization UIDP> | demo-org     | This is a shared IAM
+  [[ORGANIZATION_ID]]     | demo-org     | This is a shared IAM
                       |              | organization for running demos
 ```
 
@@ -89848,10 +89850,10 @@ Some other `chainctl` functions require you to know an organization's UIDP, maki
 
 You can use `chainctl` to generate invite codes in order to invite others to a specific organization.
 
-To do so, run the following command, making sure to replace `$ORGANIZATION` with the name of your chosen organization.
+To do so, run the following command, making sure to replace `[[ORGANIZATION]]` with the name of your chosen organization.
 
 ```sh
-chainctl iam invite create $ORGANIZATION
+chainctl iam invite create [[ORGANIZATION]]
 ```
 
 You will be prompted for the scope that the invite code will be granted. After selecting the [role-bindings](/platform/administration/iam-organizations/roles-role-bindings/), this command will generate both an invite code and an invite link.  If you ever lose the invite code, you can retrieve a list of active invite codes with the following `chainctl` command:
@@ -89865,15 +89867,15 @@ This will provide output in the form of a table with the organization ID, a time
 ```output
           ID          |        EXPIRATION        |     KEYID     |           ROLE
 ----------------------+--------------------------+---------------+---------------------------------
-  <Organization UIDP> | 2024-03-23T00:55:04.813Z | <Invite code> | [editor] Editor
+  [[ORGANIZATION_ID]]     | 2024-03-23T00:55:04.813Z | [[INVITE_CODE]]   | [editor] Editor
 ```
 
 Note that this invite code found under the `KEYID` column will be shorter than the one returned in the output of the `chainctl iam invite create` command, but they are effectively the same.
 
-To invite team members, auditors, or others to your desired organizations, securely distribute the invite code and have them log in with chainctl as follows.
+To invite team members, auditors, or others to your desired organizations, securely distribute the invite code and have them log in with chainctl as follows, replacing `[[INVITE_CODE]]` with the code.
 
 ```sh
-chainctl auth login --invite-code $INVITE_CODE
+chainctl auth login --invite-code [[INVITE_CODE]]
 ```
 
 You can also securely distribute the invite link and have users open it in their web browser to log in and join the organization.
@@ -89881,7 +89883,7 @@ You can also securely distribute the invite link and have users open it in their
 Note that you can tighten the scope of an invite code by including the `--email` and `--ttl` flags when creating the invite.
 
 ```sh
-chainctl iam invite create $ORGANIZATION --email linky@example.com --ttl 24h
+chainctl iam invite create [[ORGANIZATION]] --email linky@example.com --ttl 24h
 ```
 
 In this example, the invitation is scoped to a user with the email address `linky@example.com`. If someone with a different email address tries to use the code it will not work. The `--ttl` option in this example means that the code will expire in 24 hours.
@@ -89937,8 +89939,8 @@ Run any of these commands without a folder name to select one interactively.
 A repository's path is your organization's name, followed by each folder above the repository, followed by the repository name:
 
 ```text
-cgr.dev/<organization>/<folder>/<repository>:<tag>
-cgr.dev/<organization>/<folder>/<nested-folder>/<repository>:<tag>
+cgr.dev/[[ORGANIZATION]]/[[FOLDER]]/[[REPOSITORY]]:[[TAG]]
+cgr.dev/[[ORGANIZATION]]/[[FOLDER]]/[[NESTED_FOLDER]]/[[REPOSITORY]]:[[TAG]]
 ```
 
 The **last** path segment is always the repository. Everything before it identifies the organization and the folders, from the outermost folder to the innermost one.
@@ -89998,10 +90000,10 @@ A token created at a folder can't pull repositories at the organization root or 
 
 ### Role-bindings
 
-To give an existing identity pull access to a single folder, bind the `registry.pull` role at that folder:
+To give an existing identity pull access to a single folder, bind the `registry.pull` role at that folder, replacing `[[IDENTITY_ID]]` with the identity's UIDP:
 
 ```sh
-chainctl iam role-bindings create --parent=test --identity=<identity-uidp> --role=registry.pull
+chainctl iam role-bindings create --parent=test --identity=[[IDENTITY_ID]] --role=registry.pull
 ```
 
 An identity that already has `registry.pull` at the organization doesn't need an extra binding on the folder. The organization binding already covers it.
@@ -90018,8 +90020,8 @@ A Custom Assembly build for a repository in a folder can currently use only the 
 
 If a pull from a folder fails, check these in order:
 
-1. **The path.** Confirm each folder in the path exists and the repository is in the innermost one: `chainctl iam folders list <organization>`, then `chainctl images repos list --parent=<folder>`.
-2. **Where the token or role-binding lives.** List pull tokens with `chainctl auth pull-token list`, and role-bindings with `chainctl iam role-bindings list --parent=<organization>`, which includes bindings in every folder below it. The binding must be at the folder or at a location above it, such as the organization.
+1. **The path.** Confirm each folder in the path exists and the repository is in the innermost one: `chainctl iam folders list [[ORGANIZATION]]`, then `chainctl images repos list --parent=[[FOLDER]]`.
+2. **Where the token or role-binding lives.** List pull tokens with `chainctl auth pull-token list`, and role-bindings with `chainctl iam role-bindings list --parent=[[ORGANIZATION]]`, which includes bindings in every folder below it. The binding must be at the folder or at a location above it, such as the organization.
 3. **Mirrors and proxies.** If you pull through an artifact manager such as Artifactory, include the folder in the upstream path it requests from `cgr.dev`.
 
 ## Learn more
@@ -90273,11 +90275,11 @@ Which capabilities you need depends on your organization's plan:
 * **Per-image plans:** The entitlement holds each image individually, and the `registry.entitlements.images` capabilities control which images it holds.
 * **Catalog Pricing:** The entitlement already covers every image in your catalog, so you don't change it. Adding an image to your organization creates a repository instead, which needs the `repo` capabilities described in [Self-serve catalog experience](/chainguard/containers/reference/pricing/#self-serve-catalog-experience).
 
-On a per-image plan, the following command creates a role that can manage the entitlement with the [`chainctl images entitlements`](/platform/chainctl/chainctl-docs/chainctl_images_entitlements/) commands. Replace `$ORGANIZATION` with the name of your organization. Creating a custom role requires the `owner` role:
+On a per-image plan, the following command creates a role that can manage the entitlement with the [`chainctl images entitlements`](/platform/chainctl/chainctl-docs/chainctl_images_entitlements/) commands. Replace `[[ORGANIZATION]]` with the name of your organization. Creating a custom role requires the `owner` role:
 
 ```shell
 chainctl iam roles create entitlement-manager \
-  --parent=$ORGANIZATION \
+  --parent=[[ORGANIZATION]] \
   --capabilities=groups.list,registry.entitlements.list,registry.entitlements.images.add,registry.entitlements.images.remove,registry.entitlements.images.swap
 ```
 
@@ -90360,7 +90362,7 @@ chainctl iam roles create new-role --capabilities=roles.list
 
 This example creates a new role named `new-role` in your organization. The new role can only list roles in the organization.
 
-`chainctl` selects your organization automatically when you belong to only one. If you have access to more than one organization or folder, it prompts you to choose; add `--parent=<organization>` to skip the prompt.
+`chainctl` selects your organization automatically when you belong to only one. If you have access to more than one organization or folder, it prompts you to choose; add `--parent=[[ORGANIZATION]]` to skip the prompt.
 
 You can also grant multiple capabilities to a custom role with one command, as in this example:
 
@@ -90493,10 +90495,10 @@ This will help make it easier to clean up your system at the end of this guide.
 
 Next, you'll need to set up a few environment variables that the Terraform configuration in this guide assumes you will have in place.
 
-Start by creating an environment variable named `GITHUB_ORG` that points to the name of your GitHub organization. Run the following command to create this variable, but be sure to replace `<your GitHub organization>` with actual name of your organization as it appears in URLs. For example, if your organization owns a repository at the URL `htttps://github.com/orgName-example/repository-name`, then the value you would pass here would be `orgName-example`.
+Start by creating an environment variable named `GITHUB_ORG` that points to the name of your GitHub organization. Run the following command to create this variable, but be sure to replace `[[GITHUB_ORG_NAME]]` with actual name of your organization as it appears in URLs. For example, if your organization owns a repository at the URL `htttps://github.com/orgName-example/repository-name`, then the value you would pass here would be `orgName-example`.
 
 ```sh
-export GITHUB_ORG=<your GitHub organization>
+export GITHUB_ORG=[[GITHUB_ORG_NAME]]
 ```
 
 Next, create a variable named `GITHUB_TEAM` set to the slug of the GitHub team for which you want to create a set of role-bindings. The Terraform configuration will use this detail to find and retrieve information about your GitHub team.
@@ -90524,22 +90526,22 @@ Scroll through this command's output to find the `slug` value for the team in qu
 ]
 ```
 
-With the team's slug in hand, run the following command to create the `GITHUB_TEAM` environment variable.
+With the team's slug in hand, run the following command to create the `GITHUB_TEAM` environment variable, replacing `[[GITHUB_TEAM_SLUG]]` with the slug.
 
 ```sh
-export GITHUB_TEAM=<your GitHub team slug>
+export GITHUB_TEAM=[[GITHUB_TEAM_SLUG]]
 ```
 
-Following that, you will need to provide Terraform with your GitHub personal access token so it can access information related to your GitHub organization. Rather than hard coding your token into the Terraform configuration or having Terraform prompt you to enter it manually, you can create an environment variable named `GITHUB_TOKEN` which Terraform will automatically use. Create this variable with the following command.
+Following that, you will need to provide Terraform with your GitHub personal access token so it can access information related to your GitHub organization. Rather than hard coding your token into the Terraform configuration or having Terraform prompt you to enter it manually, you can create an environment variable named `GITHUB_TOKEN` which Terraform will automatically use. Create this variable with the following command, replacing `[[GITHUB_ACCESS_TOKEN]]` with your token.
 
 ```sh
-export GITHUB_TOKEN=<your GitHub token>
+export GITHUB_TOKEN=[[GITHUB_ACCESS_TOKEN]]
 ```
 
-Lastly, the Chainguard role-bindings that this guide's Terraform configuration will create must all be tied to an organization. Create another variable named `CHAINGUARD_ORG` with the following command, replacing `<UIDP of target Chainguard IAM organization>` with the UIDP of the Chainguard IAM organization you want to tie the role-bindings to. You can find the UIDP for your Chainguard IAM organization by running `chainctl iam organizations ls -o table`.
+Lastly, the Chainguard role-bindings that this guide's Terraform configuration will create must all be tied to an organization. Create another variable named `CHAINGUARD_ORG` with the following command, replacing `[[ORGANIZATION_ID]]` with the UIDP of the Chainguard IAM organization you want to tie the role-bindings to. You can find the UIDP for your Chainguard IAM organization by running `chainctl iam organizations ls -o table`.
 
 ```sh
-export CHAINGUARD_ORG="<UIDP of target Chainguard IAM organization>"
+export CHAINGUARD_ORG="[[ORGANIZATION_ID]]"
 ```
 
 Following that, you will have everything you need in place to set up the Terraform configuration.
@@ -90783,7 +90785,7 @@ The Terraform configuration language is quite flexible. You can update your Terr
 
 ```
 data "github_user" "user" {
-  username = "$USERNAME"
+  username = "[[GITHUB_USERNAME]]"
 }
 ```
 
@@ -90792,7 +90794,7 @@ Likewise, you can retrieve a GitHub user's Chainguard identity without having to
 ```
 data "chainguard_identity" "gh-user-chainguard-rb" {
   issuer  = "https://auth.chainguard.dev/"
-  subject = "github|${data.github_user.$USERNAME.id}"
+  subject = "github|${data.github_user.user.id}"
 }
 ```
 
@@ -90846,14 +90848,14 @@ Chainguard manages MFA for email and password accounts, so replacing a lost auth
 
 We recommend confirming both of the following before proceeding:
 
-* Your custom identity provider is configured and working. You can verify this by listing your identity providers and authenticating with one:
+* Your custom identity provider is configured and working. You can verify this by listing your identity providers and authenticating with one, replacing `[[IDENTITY_PROVIDER_ID]]` with its ID:
 
     ```sh
     chainctl iam identity-providers list
     ```
 
     ```sh
-    chainctl auth login --identity-provider <IDP_ID>
+    chainctl auth login --identity-provider [[IDENTITY_PROVIDER_ID]]
     ```
 
 * You have a [backup account](/platform/administration/custom-idps/custom-idps/#backup-accounts) that does not rely on Google login (for example, an [assumable identity](/platform/administration/assumable-ids/assumable-ids/)), so you retain a recovery path.
@@ -90897,7 +90899,7 @@ chainctl auth login --org-name example.com
 Otherwise, users authenticate by passing the identity provider's ID:
 
 ```sh
-chainctl auth login --identity-provider <IDP_ID>
+chainctl auth login --identity-provider [[IDENTITY_PROVIDER_ID]]
 ```
 
 To avoid specifying this on every login, users can set a default identity provider or organization name in their `chainctl` configuration, as described in the [custom identity providers guide](/platform/administration/custom-idps/custom-idps/#set-a-default-identity-provider). In the Chainguard Console, users in a verified organization can enter their organization name or email address to be routed to your identity provider.
@@ -91023,11 +91025,11 @@ Each command creates one mapping. To map many groups at once, see [Automate mapp
 ## Step 4: Verify the mapping
 
 1. Have a user who belongs to the mapped group log in to Chainguard through your IdP. Use a real login; a token from your IdP's test tools doesn't confirm what Chainguard receives. If the user is already logged in, have them log out first. Chainguard applies group-derived roles at login, so refreshing an existing session doesn't pick up a new mapping.
-2. Confirm that the user received the granted role. This access doesn't appear in `chainctl iam role-bindings list`, because it's session-scoped. Instead, have the user log in with `chainctl` and inspect their session:
+2. Confirm that the user received the granted role. This access doesn't appear in `chainctl iam role-bindings list`, because it's session-scoped. Instead, have the user log in with `chainctl` and inspect their session, replacing `[[ORGANIZATION]]` with your organization's name:
 
     ```sh
     chainctl auth logout
-    chainctl auth login --org-name <organization-name>
+    chainctl auth login --org-name [[ORGANIZATION]]
     chainctl auth status
     ```
 
@@ -91045,10 +91047,10 @@ Once mappings are in place, you can adjust access by changing group membership w
 - **Remove a role from everyone in a group.** Delete the mapping. This revokes the mapped role for all users in that group and leaves their other access intact:
 
     ```sh
-    chainctl iam external-group-role-mappings delete $MAPPING_ID
+    chainctl iam external-group-role-mappings delete [[MAPPING_ID]]
     ```
 
-    Be sure to replace `$MAPPING_ID` with the mapping's UIDP, which you can find by running the `chainctl iam external-group-role-mappings list` command shown in Step 3.
+    Be sure to replace `[[MAPPING_ID]]` with the mapping's UIDP, which you can find by running the `chainctl iam external-group-role-mappings list` command shown in Step 3.
 
 - **Remove every mapping for an identity provider.** When offboarding a provider, delete all of its mappings in one command. `chainctl` asks you to confirm first; include the `--yes` flag to skip the prompt:
 
@@ -91161,18 +91163,18 @@ Delete a single mapping by its UIDP:
 
 ```sh
 curl -s -X DELETE -H "Authorization: Bearer $TOKEN" \
-  "$API/iam/v2/externalGroupRoleMappings/$MAPPING_UID"
+  "$API/iam/v2/externalGroupRoleMappings/[[MAPPING_ID]]"
 ```
 
 A successful delete returns an empty JSON object, and a mapping that's already gone returns HTTP 404.
 
-To remove several mappings in one call, pass their UIDPs to the `:batchDelete` endpoint along with the identity provider they belong to:
+To remove several mappings in one call, pass their UIDPs to the `:batchDelete` endpoint along with the identity provider they belong to, replacing `[[MAPPING_ID_1]]` and `[[MAPPING_ID_2]]` with the mappings' UIDPs:
 
 ```sh
 curl -s -X POST -H "Authorization: Bearer $TOKEN" \
   -H "Content-Type: application/json" \
   "$API/iam/v2/externalGroupRoleMappings:batchDelete" \
-  -d "{\"parent\": \"$IDENTITY_PROVIDER\", \"names\": [\"$MAPPING_UID_1\", \"$MAPPING_UID_2\"]}" | jq .
+  -d "{\"parent\": \"$IDENTITY_PROVIDER\", \"names\": [\"[[MAPPING_ID_1]]\", \"[[MAPPING_ID_2]]\"]}" | jq .
 ```
 
 The response lists the mappings it deleted. Names that no longer exist are skipped without error, so repeating a teardown is safe. Every name must belong to the identity provider named in `parent`; one that doesn't fails the whole call with `INVALID_ARGUMENT` and deletes nothing.
@@ -91333,7 +91335,7 @@ On the **SCIM syncing** tab, click **Disable** and confirm. Chainguard refuses p
 Deleting an identity provider stops provisioning from it and revokes access for anyone whose membership depends on it. You can't undo the deletion. Before you delete it, make sure someone can still log in to your organization another way, such as with a [backup account](/platform/administration/custom-idps/custom-idps/#backup-accounts).
 
 1. On the **IdP details** tab, click **Delete**.
-2. Type `delete <idp_name>` to confirm, replacing `<idp_name>` with the identity provider's name.
+2. Type `delete [[IDENTITY_PROVIDER_NAME]]` to confirm, replacing `[[IDENTITY_PROVIDER_NAME]]` with the identity provider's name.
 3. Click **Delete IdP**.
 
 ## Related resources
@@ -91424,13 +91426,13 @@ chainctl iam organizations ls -o table
 
 Note the `ID` value for your chosen organization.
 
-With this information in hand, create a new identity provider with the following commands. Replace `<application_client_id>`, `<client_secret>`, and `<directory_tenant_id>` with the values from your Entra ID application.
+With this information in hand, create a new identity provider with the following commands. Replace `[[APPLICATION_CLIENT_ID]]`, `[[APPLICATION_CLIENT_SECRET]]`, and `[[DIRECTORY_TENANT_ID]]` with the values from your Entra ID application.
 
 ```sh
 export NAME=entra-id
-export CLIENT_ID=<application_client_id>
-export CLIENT_SECRET=<client_secret>
-export TENANT_ID=<directory_tenant_id>
+export CLIENT_ID=[[APPLICATION_CLIENT_ID]]
+export CLIENT_SECRET=[[APPLICATION_CLIENT_SECRET]]
+export TENANT_ID=[[DIRECTORY_TENANT_ID]]
 export ISSUER="https://login.microsoftonline.com/${TENANT_ID}/v2.0"
 chainctl iam identity-providers create \
   --configuration-type=OIDC \
@@ -91443,7 +91445,7 @@ chainctl iam identity-providers create \
   --default-role=viewer
 ```
 
-`chainctl` installs the provider in your organization automatically when you belong to only one. If you have access to more than one, add `--parent=<organization_id>` to choose where it is installed.
+`chainctl` installs the provider in your organization automatically when you belong to only one. If you have access to more than one, add `--parent=[[ORGANIZATION_ID]]` to choose where it is installed.
 
 {{< note >}}
 Customers using Azure Government Cloud should set `ISSUER="https://login.microsoftonline.us/${TENANT_ID}/v2.0"` instead.
@@ -91463,10 +91465,10 @@ Chainguard reads the standard `email` claim from the token Entra ID issues. Entr
 
 To log in to the Chainguard Console with the new identity provider you just created, navigate to [console.chainguard.dev/auth/login](https://console.chainguard.dev/auth/login), enter your Chainguard organization's name into the **Email or organization** box, and click **Continue**. This opens a new window with the Microsoft Entra ID login flow, where you can complete the login process.
 
-You can also use the custom identity provider to log in through `chainctl`. To do this, run the `chainctl auth login` command and add the `--identity-provider` option followed by the identity provider's ID value:
+You can also use the custom identity provider to log in through `chainctl`. To do this, run the `chainctl auth login` command and add the `--identity-provider` option followed by the identity provider's ID value in place of `[[IDENTITY_PROVIDER_ID]]`:
 
 ```sh
-chainctl auth login --identity-provider <idp_id>
+chainctl auth login --identity-provider [[IDENTITY_PROVIDER_ID]]
 ```
 
 The ID value appears in the `ID` column of the table returned by the `chainctl iam identity-providers create` command you ran previously. You can also retrieve this table at any time by running `chainctl iam identity-providers ls -o table` when logged in.
@@ -91544,13 +91546,13 @@ To configure the platform, make a note of the following settings from your Okta 
 * **Client Secret**: Find this on the **General** tab under **Client Credentials**
 * **Issuer URL**: You can find this under the **Sign On** tab in the **OpenID Connect ID Token** section
 
-With this information in hand, create a new identity provider with the following commands. Replace `<client_id>`, `<client_secret>`, and `<issuer_url>` with the values you just noted.
+With this information in hand, create a new identity provider with the following commands. Replace `[[OKTA_CLIENT_ID]]`, `[[OKTA_CLIENT_SECRET]]`, and `[[ISSUER_URL]]` with the values you just noted.
 
 ```shell
 export NAME=okta
-export CLIENT_ID=<client_id>
-export CLIENT_SECRET=<client_secret>
-export ISSUER=<issuer_url>
+export CLIENT_ID=[[OKTA_CLIENT_ID]]
+export CLIENT_SECRET=[[OKTA_CLIENT_SECRET]]
+export ISSUER=[[ISSUER_URL]]
 chainctl iam identity-provider create \
   --configuration-type=OIDC \
   --oidc-client-id=${CLIENT_ID} \
@@ -91574,10 +91576,10 @@ Chainguard reads the standard `email` claim from the token Okta issues, which Ok
 
 To log in to the Chainguard Console with the new identity provider you just created, navigate to [console.chainguard.dev/auth/login](https://console.chainguard.dev/auth/login), enter your Chainguard organization's name into the **Email or organization** box, and click **Continue**. This opens a new window with the Okta login flow, where you can complete the login process.
 
-You can also use the custom identity provider to log in through `chainctl`. To do this, run the `chainctl auth login` command and add the `--identity-provider` option followed by the identity provider's ID value:
+You can also use the custom identity provider to log in through `chainctl`. To do this, run the `chainctl auth login` command and add the `--identity-provider` option followed by the identity provider's ID value in place of `[[IDENTITY_PROVIDER_ID]]`:
 
 ```shell
-chainctl auth login --identity-provider <idp_id>
+chainctl auth login --identity-provider [[IDENTITY_PROVIDER_ID]]
 ```
 
 The ID value appears in the `ID` column of the table returned by the `chainctl iam identity-provider create` command you ran previously. You can also retrieve this table at any time by running `chainctl iam identity-provider ls -o table` when logged in.
@@ -91638,7 +91640,7 @@ To configure Chainguard, make a note of the following details from your Keycloak
 
 * **Client ID**: This can be found on the **Settings** tab of the Keycloak Client.
 * **Client Secret**: This can be found on the **Credentials** tab of the Keycloak Client.
-* **Issuer**: Your **Issuer** URL is defined by the following pattern `https://<keycloak_server_address>/realms/<realm_name>`
+* **Issuer**: Your **Issuer** URL is defined by the following pattern `https://[[KEYCLOAK_HOST]]/realms/[[REALM_NAME]]`
 
 If you belong to more than one Chainguard organization, you also need the ID of the one under which you want to install the identity provider. Your selection won’t affect how your users authenticate but it does affect who has permission to modify the SSO configuration.
 
@@ -91657,13 +91659,13 @@ chainctl iam organizations ls -o table
 
 Note down the `ID` value for your chosen organization.
 
-With this information in hand, create a new identity provider with the following commands. Replace `<client_id>` and `<client_secret>` with the values from your Keycloak client, and `<keycloak_server_address>` and `<realm_name>` with your Keycloak server address and realm.
+With this information in hand, create a new identity provider with the following commands. Replace `[[KEYCLOAK_CLIENT_ID]]` and `[[KEYCLOAK_CLIENT_SECRET]]` with the values from your Keycloak client, and `[[KEYCLOAK_HOST]]` and `[[REALM_NAME]]` with your Keycloak server address and realm.
 
 ```sh
 export NAME=keycloak-idp
-export CLIENT_ID=<client_id>
-export CLIENT_SECRET=<client_secret>
-export ISSUER="https://<keycloak_server_address>/realms/<realm_name>"
+export CLIENT_ID=[[KEYCLOAK_CLIENT_ID]]
+export CLIENT_SECRET=[[KEYCLOAK_CLIENT_SECRET]]
+export ISSUER="https://[[KEYCLOAK_HOST]]/realms/[[REALM_NAME]]"
 chainctl iam identity-provider create \
   --configuration-type=OIDC \
   --oidc-client-id=${CLIENT_ID} \
@@ -91675,7 +91677,7 @@ chainctl iam identity-provider create \
   --name=${NAME}
 ```
 
-`chainctl` installs the provider in your organization automatically when you belong to only one. If you have access to more than one, add `--parent=<organization_id>` to choose where it is installed.
+`chainctl` installs the provider in your organization automatically when you belong to only one. If you have access to more than one, add `--parent=[[ORGANIZATION_ID]]` to choose where it is installed.
 
 Note the `--default-role` option. This defines the default role granted to users registering with this identity provider. This example specifies the `viewer` role, but depending on your needs you might choose `editor` or `owner`. If you don't include this option, you'll be prompted to specify the role interactively. For more information, refer to the [IAM and security section](/platform/administration/custom-idps/custom-idps/#iam-and-security) of our Introduction to Custom Identity Providers in Chainguard tutorial.
 
@@ -91683,10 +91685,10 @@ You can refer to our [Generic integration guide](/platform/administration/custom
 
 To log in to the Chainguard Console with the new identity provider you just created, navigate to [console.chainguard.dev/auth/login](https://console.chainguard.dev/auth/login), enter your Chainguard organization's name into the **Email or organization** box, and click **Continue**. This opens a new window with the Keycloak login flow, where you can complete the login process.
 
-You can also use the custom identity provider to log in through `chainctl`. To do this, run the `chainctl auth login` command and add the `--identity-provider` option followed by the identity provider's ID value:
+You can also use the custom identity provider to log in through `chainctl`. To do this, run the `chainctl auth login` command and add the `--identity-provider` option followed by the identity provider's ID value in place of `[[IDENTITY_PROVIDER_ID]]`:
 
 ```sh
-chainctl auth login --identity-provider <idp_id>
+chainctl auth login --identity-provider [[IDENTITY_PROVIDER_ID]]
 ```
 
 The ID value appears in the `ID` column of the table returned by the `chainctl iam identity-provider create` command you ran previously. You can also retrieve this table at any time by running `chainctl iam identity-provider ls -o table` when logged in.
@@ -91789,13 +91791,13 @@ chainctl iam organizations ls -o table
 
 Note down the `ID` value for your chosen organization.
 
-With this information in hand, create a new identity provider with the following commands. Replace `<client_id>`, `<client_secret>`, and `<issuer_url>` with the values from your Ping Identity application.
+With this information in hand, create a new identity provider with the following commands. Replace `[[PING_CLIENT_ID]]`, `[[PING_CLIENT_SECRET]]`, and `[[ISSUER_URL]]` with the values from your Ping Identity application.
 
 ```sh
 export NAME=ping-id
-export CLIENT_ID=<client_id>
-export CLIENT_SECRET=<client_secret>
-export ISSUER=<issuer_url>
+export CLIENT_ID=[[PING_CLIENT_ID]]
+export CLIENT_SECRET=[[PING_CLIENT_SECRET]]
+export ISSUER=[[ISSUER_URL]]
 chainctl iam identity-provider create \
   --configuration-type=OIDC \
   --oidc-client-id=${CLIENT_ID} \
@@ -91807,7 +91809,7 @@ chainctl iam identity-provider create \
   --name=${NAME}
 ```
 
-`chainctl` installs the provider in your organization automatically when you belong to only one. If you have access to more than one, add `--parent=<organization_id>` to choose where it is installed.
+`chainctl` installs the provider in your organization automatically when you belong to only one. If you have access to more than one, add `--parent=[[ORGANIZATION_ID]]` to choose where it is installed.
 
 Note the `--default-role` option. This defines the default role granted to users registering with this identity provider. This example specifies the `viewer` role, but depending on your needs you might choose `editor` or `owner`. If you don't include this option, you'll be prompted to specify the role interactively. For more information, refer to the [IAM and security section](/platform/administration/custom-idps/custom-idps/#iam-and-security) of our Introduction to Custom Identity Providers in Chainguard tutorial.
 
@@ -91815,10 +91817,10 @@ You can refer to our [Generic integration guide](/platform/administration/custom
 
 To log in to the Chainguard Console with the new identity provider you just created, navigate to [console.chainguard.dev/auth/login](https://console.chainguard.dev/auth/login), enter your Chainguard organization's name into the **Email or organization** box, and click **Continue**. This opens a new window with the Ping Identity login flow, where you can complete the login process.
 
-You can also use the custom identity provider to log in through `chainctl`. To do this, run the `chainctl auth login` command and add the `--identity-provider` option followed by the identity provider's ID value:
+You can also use the custom identity provider to log in through `chainctl`. To do this, run the `chainctl auth login` command and add the `--identity-provider` option followed by the identity provider's ID value in place of `[[IDENTITY_PROVIDER_ID]]`:
 
 ```sh
-chainctl auth login --identity-provider <idp_id>
+chainctl auth login --identity-provider [[IDENTITY_PROVIDER_ID]]
 ```
 
 The ID value appears in the `ID` column of the table returned by the `chainctl iam identity-provider create` command you ran previously. You can also retrieve this table at any time by running `chainctl iam identity-provider ls -o table` when logged in.
@@ -91843,11 +91845,11 @@ Once an administrator has [configured an identity provider](#setup-and-administr
 [`chainctl`, the Chainguard command line interface (CLI)](/platform/chainctl/), supports SSO authentication by supplying the identity provider organization name as a flag or by setting it as a default in configuration. To use a flag to authenticate using SSO, pass the `--identity-provider` flag to `chainctl auth login`.
 
 ```sh
-export IDP_ID=<idp_id>
+export IDP_ID=[[IDENTITY_PROVIDER_ID]]
 chainctl auth login --identity-provider=$IDP_ID
 ```
 
-You can retrieve all your identity provider's unique IDs by running `chainctl iam identity-providers list`.
+Replace `[[IDENTITY_PROVIDER_ID]]` with your identity provider's unique ID. You can retrieve all your identity provider's unique IDs by running `chainctl iam identity-providers list`.
 
 Note that you can also use the [`--headless` option](/platform/chainctl-usage/authentication-options/#headless-device-code-login) to log in with a custom IdP in an environment that doesn't have a browser installed, such as a container or a remote server. With this option, `chainctl` outputs a special URL. You can then navigate to the URL in another device's browser to log in with your custom IdP.
 
@@ -91871,7 +91873,7 @@ This command opens your system's default text editor, where you can edit the loc
 
 ```yaml
 default:
-  identity-provider: <idp_id>
+  identity-provider: [[IDENTITY_PROVIDER_ID]]
 ```
 
 Then save and close the file. If your system's default editor is `nano`, for example, you can do so by pressing `CTRL + X`, `Y`, and then `ENTER`.
@@ -91879,7 +91881,7 @@ Then save and close the file. If your system's default editor is `nano`, for exa
 You can also set this with a single command using the `chainctl config set` subcommand, as in this example.
 
 ```sh
-chainctl config set default.identity-provider <idp_id>
+chainctl config set default.identity-provider [[IDENTITY_PROVIDER_ID]]
 ```
 
 After you set it, `chainctl auth login` uses the configured identity provider automatically.
@@ -91993,13 +91995,13 @@ chainctl auth login
 
 The bootstrap account can use any supported IdP -- for example you may choose to temporarily use a personal Google account. You can leave this account active as a [backup account](/platform/administration/custom-idps/custom-idps/#backup-accounts) or, if you prefer, you can delete the account by removing the role-binding after configuring the custom IdP.
 
-Create a new identity provider using the details you noted from your OIDC application. Replace `<application_client_id>`, `<client_secret>`, and `<issuer_url>` with the values from your own application.
+Create a new identity provider using the details you noted from your OIDC application. Replace `[[APPLICATION_CLIENT_ID]]`, `[[APPLICATION_CLIENT_SECRET]]`, and `[[ISSUER_URL]]` with the values from your own application.
 
 ```sh
 export NAME=my-sso-identity-provider
-export CLIENT_ID=<application_client_id>
-export CLIENT_SECRET=<client_secret>
-export ISSUER=<issuer_url>
+export CLIENT_ID=[[APPLICATION_CLIENT_ID]]
+export CLIENT_SECRET=[[APPLICATION_CLIENT_SECRET]]
+export ISSUER=[[ISSUER_URL]]
 chainctl iam identity-provider create \
   --configuration-type=OIDC \
   --oidc-client-id=${CLIENT_ID} \
@@ -92011,7 +92013,7 @@ chainctl iam identity-provider create \
   --name=${NAME}
 ```
 
-`chainctl` installs the provider in your organization automatically when you belong to only one. If you have access to more than one, add `--parent=<organization_id>` to choose where it is installed.
+`chainctl` installs the provider in your organization automatically when you belong to only one. If you have access to more than one, add `--parent=[[ORGANIZATION_ID]]` to choose where it is installed.
 
 The `oidc-issuer`, `oidc-client-id`, and `oidc-client-secret` values are required when setting up an OIDC configuration with `chainctl`. You must also include a unique name for each custom IdP account.
 
@@ -92370,13 +92372,13 @@ If you belong to more than one organization, retrieve the ID of the one where yo
 chainctl iam organizations ls -o table
 ```
 
-Then create the identity provider. Replace `<application_client_id>`, `<client_secret>`, and `<directory_tenant_id>` with the three values from the previous step.
+Then create the identity provider. Replace `[[APPLICATION_CLIENT_ID]]`, `[[APPLICATION_CLIENT_SECRET]]`, and `[[DIRECTORY_TENANT_ID]]` with the three values from the previous step.
 
 ```sh
 export NAME=entra-id
-export CLIENT_ID=<application_client_id>
-export CLIENT_SECRET=<client_secret>
-export TENANT_ID=<directory_tenant_id>
+export CLIENT_ID=[[APPLICATION_CLIENT_ID]]
+export CLIENT_SECRET=[[APPLICATION_CLIENT_SECRET]]
+export TENANT_ID=[[DIRECTORY_TENANT_ID]]
 export ISSUER="https://login.microsoftonline.com/${TENANT_ID}/v2.0"
 chainctl iam identity-providers create \
   --configuration-type=OIDC \
@@ -92390,17 +92392,17 @@ chainctl iam identity-providers create \
   -o json
 ```
 
-`chainctl` installs the provider in your organization automatically when you belong to only one. If you have access to more than one, add `--parent=<organization_id>` to choose where to install it.
+`chainctl` installs the provider in your organization automatically when you belong to only one. If you have access to more than one, add `--parent=[[ORGANIZATION_ID]]` to choose where to install it.
 
 This `create` command includes two options specific to SCIM linking with Entra ID:
 
 * `--oidc-correlation-rule=oid_equals_external_id` links each login to its provisioned user by the Entra ID `oid` claim. `chainctl iam identity-providers update` can't change it. If you created the identity provider without it, change the rule in place as described in [Change the correlation rule](/platform/administration/custom-idps/scim-provisioning/scim-overview/#change-the-correlation-rule); you don't need to delete and recreate the identity provider. Confirm that the rule appears in the command's JSON output, and keep that output as your record of the setting.
 * `--oidc-additional-scopes=profile` is required: Entra ID includes the `oid` claim only when you request `profile`. Pass `--oidc-additional-scopes` once per scope.
 
-Set an environment variable to the identity provider's `id` from the previous command's output:
+Set an environment variable, replacing `[[IDENTITY_PROVIDER_ID]]` with the identity provider's `id` from the previous command's output:
 
 ```sh
-export IDP=<idp_id>
+export IDP=[[IDENTITY_PROVIDER_ID]]
 ```
 
 Then generate a provisioning token:
@@ -92434,7 +92436,7 @@ Open the enterprise application's **Overview** page, navigate to the **Provision
     * To illustrate, the URL should have the following structure:
 
         ```url
-        https://scim.enforce.dev/scim/v2/<organization_id>/<idp_id>?aadOptscim062020
+        https://scim.enforce.dev/scim/v2/[[ORGANIZATION_ID]]/[[IDENTITY_PROVIDER_ID]]?aadOptscim062020
         ```
 
 * **Secret token**: The bare `cgscim_...` token. Don't add a `Bearer` prefix — Entra ID adds the scheme itself.
@@ -92463,10 +92465,10 @@ Entra ID runs its provisioning cycle about every 40 minutes. While testing, use 
 
 ## Verify the integration
 
-Provision a user, then query the SCIM API to confirm the user's `externalId` is their `objectId` — a lowercase GUID, not a mail nickname. Replace `<scim_token>` and `<scim_base_url>` with the bearer token and SCIM base URL from the `token generate` command.
+Provision a user, then query the SCIM API to confirm the user's `externalId` is their `objectId` — a lowercase GUID, not a mail nickname. Replace `[[SCIM_TOKEN]]` and `[[SCIM_BASE_URL]]` with the bearer token and SCIM base URL from the `token generate` command.
 
 ```sh
-curl -s -H "Authorization: Bearer <scim_token>" "<scim_base_url>/Users?count=5"
+curl -s -H "Authorization: Bearer [[SCIM_TOKEN]]" "[[SCIM_BASE_URL]]/Users?count=5"
 ```
 
 Then have that user log in at [console.chainguard.dev](https://console.chainguard.dev). They enter your organization name in the **Email or organization** box and click **Continue**, and the Console detects your organization's identity provider and sends them to Entra ID to sign in. The first login must go through this browser flow for linking to complete.
@@ -92502,12 +92504,12 @@ export ORGANIZATION=$(chainctl iam organizations list -o json | jq -r '.items[0]
 
 This command stores the first organization in the list. If you belong to more than one organization, run `echo $ORGANIZATION` and confirm that it's the organization you're configuring.
 
-Then map the Entra ID group to a Chainguard role. Replace `<group_object_id>` with the group's **Object ID**, which you can find in the Entra admin center under **Entra ID** > **Groups**, and `<role_name>` with the role to grant, such as `viewer` or `editor`:
+Then map the Entra ID group to a Chainguard role. Replace `[[GROUP_OBJECT_ID]]` with the group's **Object ID**, which you can find in the Entra admin center under **Entra ID** > **Groups**, and `[[ROLE_NAME]]` with the role to grant, such as `viewer` or `editor`:
 
 ```sh
 chainctl iam external-group-role-mappings create \
-  --external-group-id "<group_object_id>" \
-  --role <role_name> \
+  --external-group-id "[[GROUP_OBJECT_ID]]" \
+  --role [[ROLE_NAME]] \
   --scope $ORGANIZATION \
   --idp $IDP
 ```
@@ -92540,11 +92542,11 @@ Have a member of the group log in to Chainguard through Entra ID, then list the 
 chainctl iam role-bindings list --parent $ORGANIZATION -o table
 ```
 
-The output includes a binding with the mapped role and `SCIM` in the **MANAGED BY** column. The binding's **NAME / EMAIL** column is empty, so identify the member by their identity ID instead. To look up that ID, replace `<user_principal_name>` with the member's user principal name:
+The output includes a binding with the mapped role and `SCIM` in the **MANAGED BY** column. The binding's **NAME / EMAIL** column is empty, so identify the member by their identity ID instead. To look up that ID, replace `[[USER_PRINCIPAL_NAME]]` with the member's user principal name:
 
 ```sh
 chainctl iam identity-providers scim users list $IDP -o json \
-  | jq -r '.[] | select(.user_name == "<user_principal_name>") | .identity_id'
+  | jq -r '.[] | select(.user_name == "[[USER_PRINCIPAL_NAME]]") | .identity_id'
 ```
 
 The binding's **IDENTITY** column matches this value. If the command prints `null`, the member hasn't logged in to Chainguard yet.
@@ -92678,19 +92680,19 @@ Use **Test API Credentials** to confirm the URL and token, then save.
 
 Okta's connection test reads the SCIM endpoint and expects to find a user it recognizes there. A newly enabled Chainguard endpoint has no users yet, so on a first-time setup the test fails with this message. Despite the wording, authentication succeeded; the missing user is what blocks the save.
 
-A workaround is to create the first user directly, then run the test again. Replace `<scim_token>` and `<scim_endpoint_url>` with the bearer token and endpoint URL for your identity provider, and `<okta_username>` and `<okta_user_id>` with the details of a real user you intend to provision.
+A workaround is to create the first user directly, then run the test again. Replace `[[SCIM_TOKEN]]` and `[[SCIM_ENDPOINT_URL]]` with the bearer token and endpoint URL for your identity provider, and `[[OKTA_USERNAME]]` and `[[OKTA_USER_ID]]` with the details of a real user you intend to provision.
 
 ```sh
 curl -X POST \
-  -H "Authorization: Bearer <scim_token>" \
+  -H "Authorization: Bearer [[SCIM_TOKEN]]" \
   -H "Content-Type: application/scim+json" \
   -d '{
     "schemas": ["urn:ietf:params:scim:schemas:core:2.0:User"],
-    "userName": "<okta_username>",
-    "externalId": "<okta_user_id>",
+    "userName": "[[OKTA_USERNAME]]",
+    "externalId": "[[OKTA_USER_ID]]",
     "active": true
   }' \
-  "<scim_endpoint_url>/Users"
+  "[[SCIM_ENDPOINT_URL]]/Users"
 ```
 
 Set `externalId` to the user's Okta ID — the `00u...` value in the page URL when you open that user under **Directory** > **People**. Okta's test rejects an arbitrary value even though the endpoint returns the user, so this is not a field you can fill with a placeholder. `externalId` is also what Chainguard matches against at login, and a wrong value leaves the user unlinked with no error, so seed a real user you intend to provision.
@@ -92723,12 +92725,12 @@ export ORGANIZATION=$(chainctl iam organizations list -o json | jq -r '.items[0]
 
 This command stores the first organization in the list. If you belong to more than one organization, run `echo $ORGANIZATION` and confirm that it's the organization you're configuring.
 
-Then map the Okta group to a Chainguard role. Replace `<okta_group_name>` with the group's name exactly as it appears in Okta, and `<role_name>` with the role to grant, such as `viewer` or `editor`:
+Then map the Okta group to a Chainguard role. Replace `[[OKTA_GROUP_NAME]]` with the group's name exactly as it appears in Okta, and `[[ROLE_NAME]]` with the role to grant, such as `viewer` or `editor`:
 
 ```sh
 chainctl iam external-group-role-mappings create \
-  --external-group-id "<okta_group_name>" \
-  --role <role_name> \
+  --external-group-id "[[OKTA_GROUP_NAME]]" \
+  --role [[ROLE_NAME]] \
   --scope $ORGANIZATION \
   --idp $IDENTITY_PROVIDER
 ```
@@ -92772,11 +92774,11 @@ Have a member of the group log in to Chainguard through Okta, then list the role
 chainctl iam role-bindings list --parent $ORGANIZATION -o table
 ```
 
-The output includes a binding with the mapped role and `SCIM` in the **MANAGED BY** column. The binding's **NAME / EMAIL** column is empty, so identify the member by their identity ID instead. To look up that ID, replace `<okta_username>` with the member's Okta username:
+The output includes a binding with the mapped role and `SCIM` in the **MANAGED BY** column. The binding's **NAME / EMAIL** column is empty, so identify the member by their identity ID instead. To look up that ID, replace `[[OKTA_USERNAME]]` with the member's Okta username:
 
 ```sh
 chainctl iam identity-providers scim users list $IDENTITY_PROVIDER -o json \
-  | jq -r '.[] | select(.user_name == "<okta_username>") | .identity_id'
+  | jq -r '.[] | select(.user_name == "[[OKTA_USERNAME]]") | .identity_id'
 ```
 
 The binding's **IDENTITY** column matches this value. If the command prints `null`, the member hasn't logged in to Chainguard yet.
@@ -92876,12 +92878,12 @@ Now that you have a better understanding of what assumable identities are, let's
 
 ## Terraform
 
-To set up an assumable identity with Terraform, you will need to add a few specific blocks to your Terraform configuration. The following example `resource` block is the most important of these, as it is what creates the assumable identity.
+To set up an assumable identity with Terraform, you will need to add a few specific blocks to your Terraform configuration. The following example `resource` block is the most important of these, as it is what creates the assumable identity. Replace `[[ID_REF]]` with a name for the Terraform resource, `[[ORGANIZATION_ID]]` with your organization's ID, and `[[IDENTITY_NAME]]` with a name for the identity.
 
 ```hcl
-resource "chainguard_identity" "<id-ref>" {
-  parent_id   = <chainguard organization ID>
-  name     = "<identity name>"
+resource "chainguard_identity" "[[ID_REF]]" {
+  parent_id   = [[ORGANIZATION_ID]]
+  name     = "[[IDENTITY_NAME]]"
   description = <<EOF
     This is an example description for an identity.
   EOF
@@ -92912,8 +92914,8 @@ This gives you some more flexibility with defining who has access to the identit
 Another block to include in your Terraform configuration is an `output` block that outputs the UIDP of the identity you're trying to assume. This is a unique value that you can use to let Chainguard know that you want to assume the role.
 
 ```hcl
-output "<id-ref>-identity" {
-  value = chainguard_identity.<id-ref>.id
+output "[[ID_REF]]-identity" {
+  value = chainguard_identity.[[ID_REF]].id
 }
 ```
 
@@ -92929,7 +92931,7 @@ Then you need to include another `resource` block to create the role-binding usi
 
 ```hcl
 resource "chainguard_rolebinding" "view-stuff" {
-  identity = chainguard_identity.<id-ref>.id
+  identity = chainguard_identity.[[ID_REF]].id
   group    = chainguard_group.user-group.id
   role     = data.chainguard_role.viewer.items[0].id
 }
@@ -92944,12 +92946,12 @@ Applying this configuration will create the assumable identity. You can follow a
 You can also set up an assumed identity using the `chainctl` command-line tool. Specifically, you can run the `chainctl iam identities create` subcommand, which uses the following syntax:
 
 ```sh
-chainctl iam identities create <identity-name> \
-    --identity-issuer=<issuer of the identity> \
-    --issuer-keys=<keys for the issuer> \
-    --subject=<subject of the identity> \
-    --group=<organization name> \
-    --role=<role>
+chainctl iam identities create [[IDENTITY_NAME]] \
+    --identity-issuer=[[ISSUER]] \
+    --issuer-keys=[[ISSUER_KEYS]] \
+    --subject=[[SUBJECT]] \
+    --group=[[ORGANIZATION]] \
+    --role=[[ROLE]]
 ```
 
 As with Terraform, you must provide `chainctl` with certain information about the identity you want to create, including the issuer and subject of the identity, the role-bindings associated with the identity (if any), and the organization under which the identity should be created.
@@ -92957,7 +92959,7 @@ As with Terraform, you must provide `chainctl` with certain information about th
 Be aware that you can use regular expressions to create an identity that matches claims using a pattern. The following example passes pattern expressions to the `--identity-issuer-pattern` and `--subject-pattern` flags:
 
 ```shell
-chainctl iam identities create <identity-name> \
+chainctl iam identities create [[IDENTITY_NAME]] \
     --identity-issuer-pattern="https://*.mycompany\.com" \
     --subject-pattern="^\d{4}$"
 ```
@@ -92972,13 +92974,13 @@ You can use the following `chainctl` flags to match claims to patterns:
 You can change an existing identity with the `update` command. The following example would update the identity's issuer.
 
 ```sh
-chainctl iam identities update <identity-name> --identity-issuer=https://new-issuer.mycompany.com
+chainctl iam identities update [[IDENTITY_NAME]] --identity-issuer=https://new-issuer.mycompany.com
 ```
 
 To delete an identity, use the `delete` subcommand.
 
 ```sh
-chainctl iam identities delete <identity-name>
+chainctl iam identities delete [[IDENTITY_NAME]]
 ```
 
 For more detailed information on managing identities with `chainctl`, we encourage you to check out the [`chainctl` reference documentation](/platform/chainctl/chainctl-docs/chainctl_iam_identities/).
@@ -93006,17 +93008,17 @@ There are a few different ways to do this.
 On some platforms, such as
 [GitHub](/platform/administration/assumable-ids/identity-examples/github-identity/)
 or Google Cloud Platform, `chainctl` is able to detect your credentials
-transparently. This means you only need to provide the identity's UIDP to log in, as in this example:
+transparently. This means you only need to provide the identity's UIDP to log in, as in this example, where `[[IDENTITY_ID]]` is the identity's UIDP:
 
 ```sh
-chainctl auth login --identity <identity-id>
+chainctl auth login --identity [[IDENTITY_ID]]
 ```
 
 Otherwise, you will need to provide the OIDC token explicitly. This can
-either be the raw token value or a path to the token on disk:
+either be the raw token value or a path to the token on disk. Replace `[[IDENTITY_TOKEN]]` with either one:
 
 ```sh
-chainctl auth login --identity <identity-id> --identity-token <identity-token>
+chainctl auth login --identity [[IDENTITY_ID]] --identity-token [[IDENTITY_TOKEN]]
 ```
 
 Once you're logged in, you will be able to perform the operations that the
@@ -93040,22 +93042,22 @@ curl -sSf \
 
 If you want to interact with the API directly without using `chainctl`,
 you can exchange your platform's OIDC token for a Chainguard API token
-like in the following example. Be sure to substitute `<identity-id>` and `<identity-token>` with the
+like in the following example. Be sure to substitute `[[IDENTITY_ID]]` and `[[IDENTITY_TOKEN]]` with the
 identity's UIDP and the OIDC token, respectively:
 
 ```sh
 curl -sSf \
-    -H "Authorization: Bearer <identity-token>" \
-    "https://issuer.enforce.dev/sts/exchange?aud=https://console-api.enforce.dev&identity=<identity-id>" \
+    -H "Authorization: Bearer [[IDENTITY_TOKEN]]" \
+    "https://issuer.enforce.dev/sts/exchange?aud=https://console-api.enforce.dev&identity=[[IDENTITY_ID]]" \
     | jq -r .token
 ```
 
 This will return a token for the Chainguard API that you can use for subsequent
-requests to the API. For instance, listing repositories:
+requests to the API. For instance, listing repositories, replacing `[[API_TOKEN]]` with the token that the previous command returned:
 
 ```sh
 curl -sSf \
-    -H "Authorization: Bearer <api-token>" \
+    -H "Authorization: Bearer [[API_TOKEN]]" \
     https://console-api.enforce.dev/registry/v1/repos \
     | jq -r .items[].name
 ```
@@ -93149,7 +93151,7 @@ Now you can move on to creating the last of our Terraform configuration files, `
 
 The `keycloak.tf` file is what will actually create the identity for your CLI to assume. The file will consist of four sections, which we'll go over one by one.
 
-The first section creates the identity itself.
+The first section creates the identity itself. Replace `[[KEYCLOAK_ISSUER]]`, `[[KEYCLOAK_USER_ID]]`, and `[[KEYCLOAK_AUDIENCE]]` with the issuer, subject, and audience from your Keycloak token, which the following steps show how to find.
 
 ```hcl
 resource "chainguard_identity" "keycloak" {
@@ -93161,9 +93163,9 @@ resource "chainguard_identity" "keycloak" {
   EOF
 
   claim_match {
-    issuer   = "https://<keycloak issuer>"
-    subject  = "<keycloak user ID>"
-    audience = "<keycloak audience>"
+    issuer   = "https://[[KEYCLOAK_ISSUER]]"
+    subject  = "[[KEYCLOAK_USER_ID]]"
+    audience = "[[KEYCLOAK_AUDIENCE]]"
   }
 }
 ```
@@ -93174,10 +93176,10 @@ The most important part of this section is the `claim_match`. When the the user 
 
 In this case, the `issuer` field points to the realm you are using on your Keycloak server, the issuer of JWT tokens. The `audience` field will likely be `account` depending on your Keycloak setup.
 
-To discover the issuer, audience, and subject you will need to authenticate with the Keycloak server from the CLI and decode the JWT token returned. There are many ways to authenticate, but here is one example with password authentication:
+To discover the issuer, audience, and subject you will need to authenticate with the Keycloak server from the CLI and decode the JWT token returned. There are many ways to authenticate, but here is one example with password authentication. Replace `[[CLIENT_ID]]` and `[[CLIENT_SECRET]]` with your Keycloak client's ID and secret, `[[USERNAME]]` and `[[PASSWORD]]` with a Keycloak user's credentials, `[[KEYCLOAK_HOST]]` with your Keycloak server's hostname, and `[[REALM]]` with the realm's name:
 
 ```sh
-curl --data "grant_type=password&client_id=<client name>&client_secret=<client secret>&username=<user>&password=<password>" https://<DNS NAME>/realms/<realm>/protocol/openid-connect/token | jq -r .access_token | cut -d\. -f2 | sed 's/$/==/' | base64 -d | jq | jq .iss,.aud,.sub
+curl --data "grant_type=password&client_id=[[CLIENT_ID]]&client_secret=[[CLIENT_SECRET]]&username=[[USERNAME]]&password=[[PASSWORD]]" https://[[KEYCLOAK_HOST]]/realms/[[REALM]]/protocol/openid-connect/token | jq -r .access_token | cut -d\. -f2 | sed 's/$/==/' | base64 -d | jq | jq .iss,.aud,.sub
 ```
 
 The next section of the `keycloak.tf` file will output the new identity's `id` value. This is a unique value that represents the identity itself.
@@ -93254,7 +93256,7 @@ Apply complete! Resources: 4 added, 0 changed, 0 destroyed.
 
 Outputs:
 
-keycloak-identity = "<your actions identity>"
+keycloak-identity = "[[KEYCLOAK_IDENTITY]]"
 ```
 
 This is the identity's [UIDP (unique identity path)](/platform/administration/cloudevents/events-reference/#uidp-identifiers), which you configured the `keycloak.tf` file to emit in the previous section. Note this value down, as you'll need it to authenticate with `chainctl`. If you need to retrieve this UIDP later on, though, you can always run the following `chainctl` command to obtain a list of the UIDPs of all your existing identities.
@@ -93273,14 +93275,14 @@ First, create a pair of environment variables for when you log into Chainguard u
 
 ```sh
 export ID_TOKEN=$(curl \
-  --data "grant_type=password&client_id=<client>&client_secret=<client secret>&username=<user>&password=<password>" \
-  https://<keycloak URL>/realms/<realm>/protocol/openid-connect/token | jq -r .access_token)
+  --data "grant_type=password&client_id=[[CLIENT_ID]]&client_secret=[[CLIENT_SECRET]]&username=[[USERNAME]]&password=[[PASSWORD]]" \
+  https://[[KEYCLOAK_HOST]]/realms/[[REALM]]/protocol/openid-connect/token | jq -r .access_token)
 ```
 
-Next set a variable named `ID` to your identity's UIDP value with the following command. Be sure to replace `<identity UIDP>` with the identity's UIDP value, which you noted down in the previous section.
+Next set a variable named `ID` to your identity's UIDP value with the following command. Be sure to replace `[[IDENTITY_ID]]` with the identity's UIDP value, which you noted down in the previous section.
 
 ```sh
-export ID=<identity UIDP>
+export ID=[[IDENTITY_ID]]
 ```
 
 After creating these variables, run the following commands to log in to Chainguard under the assumed identity.
@@ -93420,7 +93422,7 @@ Now you can move on to creating the last of our Terraform configuration files, `
 
 The `buildkite.tf` file is what actually creates the identity for your Buildkite workflow to assume. The file consists of four sections, which we'll go over one by one.
 
-The first section creates the identity itself:
+The first section creates the identity itself. Replace `[[BUILDKITE_ORG]]` and `[[PIPELINE]]` with your Buildkite organization and pipeline slugs:
 
 ```hcl
 resource "chainguard_identity" "buildkite" {
@@ -93433,7 +93435,7 @@ resource "chainguard_identity" "buildkite" {
 
   claim_match {
     issuer          = "https://agent.buildkite.com"
-    subject_pattern = "organization:<buildkite-organization>:pipeline:<pipeline>:ref:refs/heads/main:commit:[0-9a-f]+:step:.*"
+    subject_pattern = "organization:[[BUILDKITE_ORG]]:pipeline:[[PIPELINE]]:ref:refs/heads/main:commit:[0-9a-f]+:step:.*"
   }
 }
 ```
@@ -93446,7 +93448,7 @@ In this case, the `issuer` field points to `https://agent.buildkite.com`, the is
 
 Instead of pointing to a literal value with a `subject` field, though, this file points to a regular expression using the `subject_pattern` field. When you run a Buildkite pipeline, it generates a unique commit for each build. Passing the regular expression `[0-9a-f]+` allows you to generate an identity that works for every build from this pipeline.
 
-You may refer to [the official Buildkite documentation](https://buildkite.com/docs/agent/v3/cli-oidc#claims) for more details on how Buildkite `issuer` and `subject` claims can be formatted to suit your specific needs. For the purposes of this guide, though, you must replace `<buildkite-organization>` and `<pipeline>` with the name of your Buildkite organization and the name of your Buildkite pipeline.
+You may refer to [the official Buildkite documentation](https://buildkite.com/docs/agent/v3/cli-oidc#claims) for more details on how Buildkite `issuer` and `subject` claims can be formatted to suit your specific needs. For the purposes of this guide, though, you must replace `[[BUILDKITE_ORG]]` and `[[PIPELINE]]` with the name of your Buildkite organization and the name of your Buildkite pipeline.
 
 The next section outputs the new identity's `id` value. This is a unique value that represents the identity itself:
 
@@ -93527,7 +93529,7 @@ Apply complete! Resources: 2 added, 0 changed, 0 destroyed.
 
 Outputs:
 
-buildkite-identity = "<your-buildkite-identity>"
+buildkite-identity = "[[BUILDKITE_IDENTITY]]"
 ```
 
 This is the identity's [UIDP (unique identity path)](/platform/administration/cloudevents/events-reference/#uidp-identifiers), which you configured the `buildkite.tf` file to emit in the previous section. Note this value down, as you'll need it when you test this identity using a Buildkite workflow. If you need to retrieve this UIDP later on, though, you can always run the following `chainctl` command to obtain a list of the UIDPs of all your existing identities:
@@ -93542,7 +93544,7 @@ You're now ready to edit a Buildkite pipeline in order to test out this identity
 
 To test the identity you created with Terraform in the previous section, navigate to your Buildkite pipeline. From the Buildkite Dashboard, click **Pipelines** in the top navigation bar and then click on the pipeline you specified in the `buildkite.tf` file.
 
-From there, click the **Edit Steps** button to add the following commands to a step in your pipeline. Be sure to replace `<your-buildkite-identity>` with the identity UIDP you noted down in the previous section.
+From there, click the **Edit Steps** button to add the following commands to a step in your pipeline. Be sure to replace `[[BUILDKITE_IDENTITY]]` with the identity UIDP you noted down in the previous section.
 
 If you followed the [**Getting Started** guide linked in the prerequisites](https://buildkite.com/docs/tutorials/getting-started), your pipeline will have a structure like this.
 
@@ -93552,7 +93554,7 @@ steps:
     command: buildkite-agent pipeline upload
 ```
 
-You could add the commands for testing the identity like this:
+You could add the commands for testing the identity like this, replacing `[[ORGANIZATION]]`, `[[IMAGE]]`, and `[[TAG]]` with your organization's name and the container image and tag to pull:
 
 ```Pipeline
 - command: |
@@ -93560,11 +93562,11 @@ You could add the commands for testing the identity like this:
     chmod +x chainctl
     mv chainctl /usr/bin
     buildkite-agent oidc request-token --audience issuer.enforce.dev > .token.txt
-    chainctl auth login --identity-token $(cat .token.txt) --identity <your-buildkite-identity>
-    chainctl auth configure-docker --identity-token $(cat .token.txt) --identity <your-buildkite-identity>
+    chainctl auth login --identity-token $(cat .token.txt) --identity [[BUILDKITE_IDENTITY]]
+    chainctl auth configure-docker --identity-token $(cat .token.txt) --identity [[BUILDKITE_IDENTITY]]
     rm .token.txt
     chainctl images repos list
-    docker pull cgr.dev/<organization>/<repo>:<tag>
+    docker pull cgr.dev/[[ORGANIZATION]]/[[IMAGE]]:[[TAG]]
 ```
 
 These commands instruct your Buildkite pipeline to download `chainctl` and make it executable.
@@ -93593,7 +93595,7 @@ Create a `plugin.yml` file within the `cgrauth` directory. This is a special fil
 cat > .buildkite/plugins/cgrauth/plugin.yml <<EOF
 name: Auth
 description: Authenticate to pull images
-author: https://github.com/<github-id>
+author: https://github.com/[[GITHUB_USERNAME]]
 requirements: [bash]
 configuration:
   properties:
@@ -93603,7 +93605,7 @@ configuration:
 EOF
 ```
 
-Be sure to replace `<github-id>` with your GitHub username.
+Be sure to replace `[[GITHUB_USERNAME]]` with your GitHub username.
 
 Plugins can implement a number of [plugin hooks](https://buildkite.com/docs/agent/v3/hooks). Run the following command to create a pre-command hook within the `hooks/` subdirectory:
 
@@ -93617,12 +93619,12 @@ curl -o chainctl "https://dl.enforce.dev/chainctl/latest/chainctl_$(uname -s | t
 chmod +x chainctl
 mv chainctl /usr/bin
 token=$(buildkite-agent oidc request-token --audience issuer.enforce.dev)
-chainctl auth login --identity-token $token --identity <your-buildkite-identity>
-chainctl auth configure-docker --identity-token $token --identity <your-buildkite-identity>
+chainctl auth login --identity-token $token --identity [[BUILDKITE_IDENTITY]]
+chainctl auth configure-docker --identity-token $token --identity [[BUILDKITE_IDENTITY]]
 EOF
 ```
 
-Be sure to replace `<your-buildkite-identity>` with the UIDP of the assumable identity you created earlier.
+Be sure to replace `[[BUILDKITE_IDENTITY]]` with the UIDP of the assumable identity you created earlier.
 
 After merging these new files into your code repository, update your pipeline to use the plugin. The following example is useful for testing that the pipeline can read the identity from the plugin and use it to retrieve a list of your organization's image repositories:
 
@@ -93631,7 +93633,7 @@ steps:
   - label: "Buildkite test"
     plugins:
       - "./.buildkite/plugins/cgrauth":
-          identity: "<your-buildkite-identity>"
+          identity: "[[BUILDKITE_IDENTITY]]"
     command:
       - 'chainctl images repos list'
 ```
@@ -93714,17 +93716,17 @@ Additionally, the Terraform method requires you to have `terraform` installed on
 
 You can create a new Chainguard identity that a GitLab CI/CD pipeline can assume by running the following command.
 
-Be sure to replace `<group_name>` and `<project_name>` with your actual GitLab group and project names. If you have access to more than one Chainguard organization, add `--parent=<organization>` to choose where the identity is created.
+Be sure to replace `[[GROUP_NAME]]` and `[[PROJECT_NAME]]` with your actual GitLab group and project names. If you have access to more than one Chainguard organization, add `--parent=[[ORGANIZATION]]` to choose where the identity is created.
 
 For example, if your GitLab project URL is `https://gitlab.com/mycompany/myproject`, then:
 
-* `<group_name>` should be `mycompany`
-* `<project_name>` should be `myproject`
+* `[[GROUP_NAME]]` should be `mycompany`
+* `[[PROJECT_NAME]]` should be `myproject`
 
 ```shell
 chainctl iam identities create cg-gitlab-id \
   --identity-issuer="https://gitlab.com" \
-  --subject="project_path:<group_name>/<project_name>:ref_type:branch:ref:main" \
+  --subject="project_path:[[GROUP_NAME]]/[[PROJECT_NAME]]:ref_type:branch:ref:main" \
   --audience="https://gitlab.com" \
   --role=viewer
 ```
@@ -93753,16 +93755,16 @@ This will return `cg-gitlab-id` listed among all your Chainguard identities.
 
 ### Self-managed GitLab instances
 
-The previous example works for GitLab SaaS (`gitlab.com`) and for self-managed instances whose OIDC issuer is reachable from the public internet. To validate a pipeline's token, Chainguard's Security Token Service (STS) fetches the signing keys from the issuer's JWKS endpoint (`https://<your-gitlab-instance>/oauth/discovery/keys`). If your instance isn't reachable from the public internet, this fetch fails and the pipeline can't assume the identity.
+The previous example works for GitLab SaaS (`gitlab.com`) and for self-managed instances whose OIDC issuer is reachable from the public internet. To validate a pipeline's token, Chainguard's Security Token Service (STS) fetches the signing keys from the issuer's JWKS endpoint (`https://[[GITLAB_HOST]]/oauth/discovery/keys`). If your instance isn't reachable from the public internet, this fetch fails and the pipeline can't assume the identity.
 
-For a private instance, pin the signing keys when you create the identity by passing them to `--issuer-keys`. Export the JWKS from a host that can reach your instance and provide it inline:
+For a private instance, pin the signing keys when you create the identity by passing them to `--issuer-keys`. Export the JWKS from a host that can reach your instance and provide it inline, replacing `[[GITLAB_HOST]]` with your instance's hostname:
 
 ```shell
 chainctl iam identities create cg-gitlab-id \
-  --identity-issuer="https://<your-gitlab-instance>" \
-  --issuer-keys="$(curl -s https://<your-gitlab-instance>/oauth/discovery/keys)" \
-  --subject="project_path:<group_name>/<project_name>:ref_type:branch:ref:main" \
-  --audience="https://<your-gitlab-instance>" \
+  --identity-issuer="https://[[GITLAB_HOST]]" \
+  --issuer-keys="$(curl -s https://[[GITLAB_HOST]]/oauth/discovery/keys)" \
+  --subject="project_path:[[GROUP_NAME]]/[[PROJECT_NAME]]:ref_type:branch:ref:main" \
+  --audience="https://[[GITLAB_HOST]]" \
   --role=viewer
 ```
 
@@ -93770,12 +93772,12 @@ Set `--identity-issuer` and `--audience` to your instance's URL instead of `http
 
 Because the keys are pinned rather than fetched on demand, the identity doesn't pick up key rotations automatically. GitLab rotates its signing keys, so `chainctl` creates a static identity that expires after a set period: 365 days by default, which is also the maximum. To set a shorter period, pass `--expiration=yyyy-mm-dd`.
 
-Whenever the keys rotate, or before the identity expires, update the identity in place with the current JWKS and a new expiration date. Updating the identity keeps its ID and role bindings, so you don't need to recreate it:
+Whenever the keys rotate, or before the identity expires, update the identity in place with the current JWKS and a new expiration date. Updating the identity keeps its ID and role bindings, so you don't need to recreate it. Replace `[[IDENTITY_ID]]` with the identity's UIDP and `[[EXPIRATION_DATE]]` with the new expiration date, in `YYYY-MM-DD` format:
 
 ```shell
-chainctl iam identities update <identity-id> \
-  --issuer-keys="$(curl -s https://<your-gitlab-instance>/oauth/discovery/keys)" \
-  --expiration=<yyyy-mm-dd>
+chainctl iam identities update [[IDENTITY_ID]] \
+  --issuer-keys="$(curl -s https://[[GITLAB_HOST]]/oauth/discovery/keys)" \
+  --expiration=[[EXPIRATION_DATE]]
 ```
 
 Updating only `--issuer-keys` leaves the existing expiration unchanged, so pass `--expiration` as well to extend it.
@@ -93839,7 +93841,7 @@ resource "chainguard_identity" "gitlab" {
 
   claim_match {
     issuer   = "https://gitlab.com"
-    subject  = "project_path:<group_name>/<project_name>:ref_type:branch:ref:main"
+    subject  = "project_path:[[GROUP_NAME]]/[[PROJECT_NAME]]:ref_type:branch:ref:main"
     audience = "https://gitlab.com"
   }
 }
@@ -93851,7 +93853,7 @@ The most important part of this section is the `claim_match`. When the GitLab pi
 
 In this case, the `issuer` field points to `https://gitlab.com`, the issuer of JWT tokens for GitLab pipelines. Likewise, the `audience` field also points to `https://gitlab.com`. This will work for demonstration purposes, but if you're taking advantage of GitLab's support for custom audiences then be sure to change this to the appropriate audience. These values are string literals; you can use `identity-issuer-pattern`, `subject-pattern`, and `audience-pattern` to use regular expressions instead.
 
-The GitLab documentation provides [several examples of `subject` claims](https://docs.gitlab.com/ee/ci/cloud_services/#configure-a-conditional-role-with-oidc-claims) which you can refer to if you want to construct a `subject` claim specific to your needs. For the purposes of this guide, though, you will need to replace `<group_name>` and `<project_name>` with the name of your GitLab group and project names, respectively.
+The GitLab documentation provides [several examples of `subject` claims](https://docs.gitlab.com/ee/ci/cloud_services/#configure-a-conditional-role-with-oidc-claims) which you can refer to if you want to construct a `subject` claim specific to your needs. For the purposes of this guide, though, you will need to replace `[[GROUP_NAME]]` and `[[PROJECT_NAME]]` with the name of your GitLab group and project names, respectively.
 
 The next section will output the new identity's `id` value. This is a unique value that represents the identity itself.
 
@@ -93927,7 +93929,7 @@ Apply complete! Resources: 4 added, 0 changed, 0 destroyed.
 
 Outputs:
 
-gitlab-identity = "<your actions identity>"
+gitlab-identity = "[[GITLAB_IDENTITY]]"
 ```
 
 This is the identity's [UIDP (unique identity path)](/platform/administration/cloudevents/events-reference/#uidp-identifiers), which you configured the `gitlab.tf` file to emit in the previous section. Note this value down, as you'll need it to set up the GitLab CI pipeline you'll use to test the identity. If you need to retrieve this UIDP later on, though, you can always run the following `chainctl` command to obtain a list of the UIDPs of all your existing identities.
@@ -93974,10 +93976,10 @@ assume-and-explore:
     # Assume the identity.
     chainctl auth login \
       --identity-token $ID_TOKEN_1 \
-      --identity <your gitlab identity>
+      --identity [[GITLAB_IDENTITY]]
     chainctl auth configure-docker \
       --identity-token $ID_TOKEN_1 \
-      --identity <your gitlab identity>
+      --identity [[GITLAB_IDENTITY]]
 
     # Explore available images.
     chainctl images repos list
@@ -93991,7 +93993,7 @@ Next, this configuration creates a JSON Web Token (JWT) with an [`id_tokens`](ht
 
 Following that, the job runs a few commands to download and install `chainctl`. It then uses `chainctl`, the JWT, and the Chainguard identity's `id` value to assume the Chainguard identity and log in.
 
-> **Note**: Be sure to replace `<your gitlab identity>` with the identity UIDP you noted down in the previous section.
+> **Note**: Be sure to replace `[[GITLAB_IDENTITY]]` with the identity UIDP you noted down in the previous section.
 
 After logging in, the pipeline is able to run any `chainctl` command under the assumed identity. To test out this ability, this configuration runs the `chainctl images repos list` command to list all available image repos associated with the organization.
 
@@ -94002,7 +94004,7 @@ Click **Build** and then **Pipelines** to view the pipeline, and then click the 
 ```Output
 . . .
 Successfully exchanged token.
-Valid! Id: $ORGANIZATION/$IDENTITY
+Valid! Id: [[IDENTITY_ID]]
 Updated auth config for cgr.dev
 [cgr.dev/example.edu]
 ├ [buildkit]
@@ -94138,7 +94140,7 @@ Now you can move on to creating the rest of our Terraform configuration files, `
 
 The `bitbucket.tf` file is what will actually create the identity for your Bitbucket workflow to assume. The file will consist of four sections, which we'll go over one by one.
 
-The first section creates the identity itself.
+The first section creates the identity itself. Replace `[[WORKSPACE_UUID]]` and `[[WORKSPACE_NAME]]` with your Bitbucket workspace's UUID and name, and `[[REPOSITORY_UUID]]` with your repository's UUID.
 
 ```hcl
 resource "chainguard_identity" "bitbucket" {
@@ -94150,9 +94152,9 @@ resource "chainguard_identity" "bitbucket" {
   EOF
 
     claim_match {
-    audience        = "ari:cloud:bitbucket::workspace/%workspace-uuid%"
-    issuer          = "https://api.bitbucket.org/2.0/workspaces/%workspace-name%/pipelines-config/identity/oidc"
-    subject_pattern = "{%repository-uuid%}:.+"
+    audience        = "ari:cloud:bitbucket::workspace/[[WORKSPACE_UUID]]"
+    issuer          = "https://api.bitbucket.org/2.0/workspaces/[[WORKSPACE_NAME]]/pipelines-config/identity/oidc"
+    subject_pattern = "{[[REPOSITORY_UUID]]}:.+"
   }
 }
 ```
@@ -94161,13 +94163,13 @@ First, this section creates a Chainguard Identity tied to the `chainguard_group`
 
 The most important part of this section is the `claim_match`. When the Bitbucket pipeline tries to assume this identity later on, it must present a token matching the `audience`, `issuer` and `subject` specified here in order to do so. The `audience` is the intended recipient of the issued token, while the `issuer` is the entity that creates the token.
 
-Finally, the `subject_pattern` is the entity (here, the Bitbucket pipeline build) that the token represents. Note that the curly braces around the `%repository-uuid%` variable are part of the generated OIDC token from Bitbucket, so be sure to include both opening `{` and closing `}` characters around your repository UUID.
+Finally, the `subject_pattern` is the entity (here, the Bitbucket pipeline build) that the token represents. Note that the curly braces around the `[[REPOSITORY_UUID]]` variable are part of the generated OIDC token from Bitbucket, so be sure to include both opening `{` and closing `}` characters around your repository UUID.
 
-In this case, the `issuer` field points to `https://api.bitbucket.org/2.0/workspaces/%workspace-name%/pipelines-config/identity/oidc`, the issuer of JWT tokens for Bitbucket pipelines.
+In this case, the `issuer` field points to `https://api.bitbucket.org/2.0/workspaces/[[WORKSPACE_NAME]]/pipelines-config/identity/oidc`, the issuer of JWT tokens for Bitbucket pipelines.
 
 Instead of pointing to a literal value with a `subject` field, though, this file points to a regular expression using the `subject_pattern` field. When you run a Bitbucket pipeline, it generates a unique identifier for each pipeline `- step` and appends that to the `subject_pattern` field. Since the identifier is not known ahead of time, passing the regular expression `.+` allows you to specify a subject regex that will work for every build from this pipeline.
 
-Refer to your Bitbucket repository OIDC settings page for reference values. To find the page, browse to your **Repository settings** page, and then find the **OpenID Connect** section in the left menu. For the purposes of this guide, you will need to replace `%workspace-name%`, `%workspace-uuid%`, and `%repository-uuid%` with the values from your Bitbucket OIDC settings page.
+Refer to your Bitbucket repository OIDC settings page for reference values. To find the page, browse to your **Repository settings** page, and then find the **OpenID Connect** section in the left menu. For the purposes of this guide, you will need to replace `[[WORKSPACE_NAME]]`, `[[WORKSPACE_UUID]]`, and `[[REPOSITORY_UUID]]` with the values from your Bitbucket OIDC settings page.
 
 The next section will output the new identity's `id` value. This is a unique value that represents the identity itself.
 
@@ -94245,7 +94247,7 @@ Apply complete! Resources: 3 added, 0 changed, 0 destroyed.
 
 Outputs:
 
-bitbucket-identity = "%bitbucket-identity%"
+bitbucket-identity = "[[BITBUCKET_IDENTITY]]"
 ```
 
 This is the identity's [UIDP (unique identity path)](/platform/administration/cloudevents/events-reference/#uidp-identifiers), which you configured the `bitbucket.tf` file to emit in the previous section. Note this value down, as you'll need it when you test this identity using a Bitbucket workflow. If you need to retrieve this UIDP later on, though, you can always run the following `chainctl` command to obtain a list of the UIDPs of all your existing identities.
@@ -94260,7 +94262,7 @@ You're now ready to edit a Bitbucket pipeline in order to test out this identity
 
 To test the identity you created with Terraform in the previous section, ensure you have Pipelines enabled for your repository and then create a `bitbucket-pipelines.yml` file in the root of your repository. Note that if you already have a pipeline with steps defined then you only need to add the `oidc: true` field to your pipeline to enable OIDC for the step in question.
 
-Copy the following pipeline definition into your `bitbucket-pipelines.yml` file and commit it to the repository.
+Copy the following pipeline definition into your `bitbucket-pipelines.yml` file and commit it to the repository. Replace `[[BITBUCKET_IDENTITY]]` with the identity UIDP that Terraform printed.
 
 ```bitbucket-pipelines.yml
 image: atlassian/default-image:3
@@ -94275,20 +94277,20 @@ pipelines:
           - chmod +x chainctl
 
           # Assume the bitbucket pipeline identity
-          - ./chainctl auth login --identity-token $BITBUCKET_STEP_OIDC_TOKEN --identity %bitbucket-identity%
-          - ./chainctl auth configure-docker --identity-token $BITBUCKET_STEP_OIDC_TOKEN --identity %bitbucket-identity%
+          - ./chainctl auth login --identity-token $BITBUCKET_STEP_OIDC_TOKEN --identity [[BITBUCKET_IDENTITY]]
+          - ./chainctl auth configure-docker --identity-token $BITBUCKET_STEP_OIDC_TOKEN --identity [[BITBUCKET_IDENTITY]]
 ```
 
 The important line is the `oidc: true` option, which enables OIDC for the individual step in the pipeline. This configuration is why the `subject_pattern` with a regular expression is used in the Terraform configuration, since each step gets its own UUID identifier, which is added to the `sub` field in the generated OIDC token. Since the step UUID is known known before the build, the subject match needs to use a regular expression.
 
-Now you can add the commands for testing the identity like `chainctl images repos list` in the following example:
+Now you can add the commands for testing the identity like `chainctl images repos list` in the following example, replacing `[[ORGANIZATION]]`, `[[IMAGE]]`, and `[[TAG]]` with your organization's name and the container image and tag to pull:
 
 ```bitbucket-pipelines.yml
 ...
           # Assume the bitbucket pipeline identity
-          - ./chainctl auth login --identity-token $BITBUCKET_STEP_OIDC_TOKEN --identity %bitbucket-identity%
+          - ./chainctl auth login --identity-token $BITBUCKET_STEP_OIDC_TOKEN --identity [[BITBUCKET_IDENTITY]]
           - ./chainctl images repos list
-          - docker pull cgr.dev/<organization>/<repo>:<tag>
+          - docker pull cgr.dev/[[ORGANIZATION]]/[[IMAGE]]:[[TAG]]
 ```
 
 Once you commit the `bitbucket-pipelines.yml` file the pipeline will run.
@@ -94385,7 +94387,7 @@ Each Entra ID tenant has its own OIDC issuer URL, which has the following
 format:
 
 ```
-https://login.microsoftonline.com/<tenant-id>/v2.0
+https://login.microsoftonline.com/[[TENANT_ID]]/v2.0
 ```
 
 Retrieve the tenant ID of your current Azure session with:
@@ -94408,17 +94410,17 @@ az ad app create \
 ```
 
 Note down the `appId` from the output — this is the client ID we'll use as the
-token audience. Substitute it for `<client-id>` in the following commands.
+token audience. Substitute it for `[[CLIENT_ID]]` in the following commands.
 
 Configure the application to issue v2.0 access tokens and to register
-`api://<client-id>` as an identifier URI, so that Entra ID will resolve it as
+`api://[[CLIENT_ID]]` as an identifier URI, so that Entra ID will resolve it as
 a valid scope when requesting tokens.
 
 ```shell
 az ad app update \
-  --id <client-id> \
+  --id [[CLIENT_ID]] \
   --requested-access-token-version 2 \
-  --identifier-uris "api://<client-id>"
+  --identifier-uris "api://[[CLIENT_ID]]"
 ```
 
 Then create a service principal for the application. Entra ID requires this
@@ -94426,7 +94428,7 @@ in order to recognise the application as a valid token resource when a
 managed identity requests a token for it.
 
 ```shell
-az ad sp create --id <client-id>
+az ad sp create --id [[CLIENT_ID]]
 ```
 
 ## Create the managed identity
@@ -94434,13 +94436,13 @@ az ad sp create --id <client-id>
 If you don't already have a
 [user-assigned managed identity](https://learn.microsoft.com/en-us/entra/identity/managed-identities-azure-resources/how-manage-user-assigned-managed-identities)
 to bind the Chainguard identity to, create one now. Substitute
-`<resource-group>` and `<location>` (e.g. `eastus`) for your own values.
+`[[RESOURCE_GROUP]]` and `[[LOCATION]]` (e.g. `eastus`) for your own values.
 
 ```shell
 az identity create \
   --name chainguard-identity \
-  --resource-group <resource-group> \
-  --location <location>
+  --resource-group [[RESOURCE_GROUP]] \
+  --location [[LOCATION]]
 ```
 
 Note down the `principalId` from the output — we'll use this as the subject of
@@ -94455,17 +94457,17 @@ using `chainctl` over a command-line interface, and another using Terraform.
 ### CLI
 
 Run this `chainctl` command to create the identity and bind it to the
-`registry.pull` role. Substitute `<tenant-id>` with the tenant ID you
-retrieved earlier, `<principal-id>` with the managed identity's principal ID,
-and `<client-id>` with the application's client ID.
+`registry.pull` role. Substitute `[[TENANT_ID]]` with the tenant ID you
+retrieved earlier, `[[PRINCIPAL_ID]]` with the managed identity's principal ID,
+and `[[CLIENT_ID]]` with the application's client ID.
 
 To pull from Chainguard Libraries instead of, or as well as, container images, bind the matching role listed in [Choosing a role](/platform/administration/assumable-ids/assumable-ids/#choosing-a-role).
 
 ```shell
 chainctl iam id create azure-identity \
-  --identity-issuer="https://login.microsoftonline.com/<tenant-id>/v2.0" \
-  --subject="<principal-id>" \
-  --audience="<client-id>" \
+  --identity-issuer="https://login.microsoftonline.com/[[TENANT_ID]]/v2.0" \
+  --subject="[[PRINCIPAL_ID]]" \
+  --audience="[[CLIENT_ID]]" \
   --role=registry.pull
 ```
 
@@ -94489,8 +94491,8 @@ and
 [AzureAD](https://registry.terraform.io/providers/hashicorp/azuread/latest)
 providers.
 
-Substitute `<org-name>` with your Chainguard organization name,
-`<resource-group>` with your Azure resource group, and `<location>` with the
+Substitute `[[ORGANIZATION]]` with your Chainguard organization name,
+`[[RESOURCE_GROUP]]` with your Azure resource group, and `[[LOCATION]]` with the
 Azure region you want to deploy into.
 
 ```hcl
@@ -94531,7 +94533,7 @@ resource "azuread_service_principal" "chainguard_audience" {
   owners    = [data.azuread_client_config.current.object_id]
 }
 
-# Register api://<client-id> as the identifier URI so Entra ID resolves
+# Register api://[[CLIENT_ID]] as the identifier URI so Entra ID resolves
 # it as a valid resource for token requests.
 resource "azuread_application_identifier_uri" "chainguard_audience" {
   application_id = azuread_application.chainguard_audience.id
@@ -94543,12 +94545,12 @@ resource "azuread_application_identifier_uri" "chainguard_audience" {
 # (VMs, Container Apps, Functions, etc).
 resource "azurerm_user_assigned_identity" "chainguard" {
   name                = "chainguard-identity"
-  resource_group_name = "<resource-group>"
-  location            = "<location>"
+  resource_group_name = "[[RESOURCE_GROUP]]"
+  location            = "[[LOCATION]]"
 }
 
 data "chainguard_group" "org" {
-  name = "<org-name>"
+  name = "[[ORGANIZATION]]"
 }
 
 resource "chainguard_identity" "azure" {
@@ -94599,25 +94601,25 @@ in Chainguard's public `platform-examples` repository.
 ## Assume the identity
 
 Attach the managed identity to the Azure workload you want to authenticate
-from. For example, to attach it to an existing VM:
+from. For example, to attach it to an existing VM, replace `[[VM_NAME]]` with the VM's name and `[[MANAGED_IDENTITY_RESOURCE_ID]]` with the managed identity's resource ID:
 
 ```shell
 az vm identity assign \
-  --name <vm-name> \
-  --resource-group <resource-group> \
-  --identities <managed-identity-resource-id>
+  --name [[VM_NAME]] \
+  --resource-group [[RESOURCE_GROUP]] \
+  --identities [[MANAGED_IDENTITY_RESOURCE_ID]]
 ```
 
 From inside the workload, request a token from the
 [Azure Instance Metadata Service (IMDS)](https://learn.microsoft.com/en-us/entra/identity/managed-identities-azure-resources/how-to-use-vm-token)
-for the audience you configured on the application. Substitute `<client-id>`
-with the application's client ID, and `<managed-identity-client-id>` with the
+for the audience you configured on the application. Substitute `[[CLIENT_ID]]`
+with the application's client ID, and `[[MANAGED_IDENTITY_CLIENT_ID]]` with the
 `clientId` of the managed identity.
 
 ```shell
 AZURE_TOKEN=$(curl -sSf \
   -H "Metadata: true" \
-  "http://169.254.169.254/metadata/identity/oauth2/token?api-version=2018-02-01&resource=api://<client-id>&client_id=<managed-identity-client-id>" \
+  "http://169.254.169.254/metadata/identity/oauth2/token?api-version=2018-02-01&resource=api://[[CLIENT_ID]]&client_id=[[MANAGED_IDENTITY_CLIENT_ID]]" \
   | jq -r .access_token)
 ```
 
@@ -94627,12 +94629,12 @@ the token directly with the Chainguard STS over the API.
 
 ### CLI
 
-Use the Azure token to log in with `chainctl`. Substitute `<identity-id>`
+Use the Azure token to log in with `chainctl`. Substitute `[[IDENTITY_ID]]`
 with the UIDP of the Chainguard identity created earlier.
 
 ```shell
 chainctl auth login \
-  --identity <identity-id> \
+  --identity [[IDENTITY_ID]] \
   --identity-token "${AZURE_TOKEN}"
 ```
 
@@ -94649,28 +94651,28 @@ credential helper with `chainctl`. Provide the same identity and token:
 
 ```shell
 chainctl auth configure-docker \
-  --identity <identity-id> \
+  --identity [[IDENTITY_ID]] \
   --identity-token "${AZURE_TOKEN}"
 ```
 
-You can now pull images with `docker`. Substitute `<org-name>` with your
-Chainguard organization name and `<image>` with an image available to your
+You can now pull images with `docker`. Substitute `[[ORGANIZATION]]` with your
+Chainguard organization name and `[[IMAGE]]` with an image available to your
 organization.
 
 ```shell
-docker pull cgr.dev/<org-name>/<image>:latest
+docker pull cgr.dev/[[ORGANIZATION]]/[[IMAGE]]:latest
 ```
 
 ### API
 
 If `chainctl` isn't installed in the workload, you can exchange the Azure
-token for a Chainguard API token directly. Substitute `<identity-id>` with
+token for a Chainguard API token directly. Substitute `[[IDENTITY_ID]]` with
 the UIDP of the Chainguard identity created earlier.
 
 ```shell
 API_TOKEN=$(curl -sSf \
   -H "Authorization: Bearer ${AZURE_TOKEN}" \
-  "https://issuer.enforce.dev/sts/exchange?aud=https://console-api.enforce.dev&identity=<identity-id>" \
+  "https://issuer.enforce.dev/sts/exchange?aud=https://console-api.enforce.dev&identity=[[IDENTITY_ID]]" \
   | jq -r .token)
 ```
 
@@ -94694,7 +94696,7 @@ demonstrates this pattern.
 Delete the Chainguard identity.
 
 ```shell
-chainctl iam id delete <identity-id>
+chainctl iam id delete [[IDENTITY_ID]]
 ```
 
 Delete the managed identity.
@@ -94702,14 +94704,14 @@ Delete the managed identity.
 ```shell
 az identity delete \
   --name chainguard-identity \
-  --resource-group <resource-group>
+  --resource-group [[RESOURCE_GROUP]]
 ```
 
 Delete the Entra ID application registration. This will also remove the
 associated service principal.
 
 ```shell
-az ad app delete --id <client-id>
+az ad app delete --id [[CLIENT_ID]]
 ```
 
 ## Learn more
@@ -94748,22 +94750,22 @@ This guide outlines two methods for creating an identity that can be assumed by 
 
 ### CLI
 
-This example creates an identity for an IAM role and binds it to the `registry.pull` role. To pull from Chainguard Libraries instead of, or as well as, container images, bind the matching role listed in [Choosing a role](/platform/administration/assumable-ids/assumable-ids/#choosing-a-role). Replace `<identity-name>` with the name you'd like to give the identity, `<account-id>` with your AWS account ID, and `<role-name>` with the name of your IAM role.
+This example creates an identity for an IAM role and binds it to the `registry.pull` role. To pull from Chainguard Libraries instead of, or as well as, container images, bind the matching role listed in [Choosing a role](/platform/administration/assumable-ids/assumable-ids/#choosing-a-role). Replace `[[IDENTITY_NAME]]` with the name you'd like to give the identity, `[[ACCOUNT_ID]]` with your AWS account ID, and `[[ROLE_NAME]]` with the name of your IAM role.
 
 ```shell
-chainctl iam id create aws role <identity-name> --aws-account-id=<account-id> --aws-role-name=<role-name> --role=registry.pull
+chainctl iam id create aws role [[IDENTITY_NAME]] --aws-account-id=[[ACCOUNT_ID]] --aws-role-name=[[ROLE_NAME]] --role=registry.pull
 ```
 
-For an IAM user, use this command. Replace `<identity-name>` with the name you'd like to give the identity, `<account-id>` with your AWS account ID and `<user-name>` with the name of your IAM user.
+For an IAM user, use this command. Replace `[[IDENTITY_NAME]]` with the name you'd like to give the identity, `[[ACCOUNT_ID]]` with your AWS account ID and `[[USER_NAME]]` with the name of your IAM user.
 
 ```shell
-chainctl iam id create aws user <identity-name> --aws-account-id=<account-id> --aws-user-name=<user-name> --role=registry.pull
+chainctl iam id create aws user [[IDENTITY_NAME]] --aws-account-id=[[ACCOUNT_ID]] --aws-user-name=[[USER_NAME]] --role=registry.pull
 ```
 
 If your IAM resources are in the `aws-cn` or `aws-us-gov` [partitions](https://docs.aws.amazon.com/whitepapers/latest/aws-fault-isolation-boundaries/partitions.html), you must specify that with the `--aws-partition` flag. For instance, for a role:
 
 ```shell
-chainctl iam id create aws role <identity-name> --aws-partition=aws-us-gov --aws-account-id=<account-id> --aws-role-name=<role-name> --role=registry.pull
+chainctl iam id create aws role [[IDENTITY_NAME]] --aws-partition=aws-us-gov --aws-account-id=[[ACCOUNT_ID]] --aws-role-name=[[ROLE_NAME]] --role=registry.pull
 ```
 
 These commands will return the identity's [UIDP (unique identity path)](/platform/administration/cloudevents/events-reference/#uidp-identifiers). Note this value down, as you'll need it to assume the identity later.
@@ -94771,7 +94773,7 @@ These commands will return the identity's [UIDP (unique identity path)](/platfor
 If you need to retrieve the UIDP later on, you can always run the following `chainctl` command to list the identity.
 
 ```sh
-chainctl iam identities list --name=<identity-name>
+chainctl iam identities list --name=[[IDENTITY_NAME]]
 ```
 
 If you're unsure which IAM identity your AWS resource is using, you can run `aws sts get-caller-identity` to get the details of the current AWS session. You must run this from the AWS environment you are trying to assume the identity from. For example, if you run this command from an EC2 instance with an assumed role, you might see output like this:
@@ -94796,7 +94798,7 @@ You can also create an assumable identity with the [Chainguard Terraform provide
 
 The following example demonstrates creating an identity that can be assumed by an IAM role. It binds the `registry.pull` role to the identity.
 
-Substitute your Chainguard organization name for `<org-name>`.
+Substitute your Chainguard organization name for `[[ORGANIZATION]]`.
 
 ```hcl
 data "aws_caller_identity" "current" {}
@@ -94806,7 +94808,7 @@ resource "aws_iam_role" "example" {
 }
 
 data "chainguard_group" "org" {
-  name = "<org-name>"
+  name = "[[ORGANIZATION]]"
 }
 
 resource "chainguard_identity" "my_identity_name" {
@@ -94857,14 +94859,14 @@ First, use the AWS CLI to retrieve credentials and export them as the `AWS_ACCES
 eval "$(aws configure export-credentials --format env)"
 ```
 
-Next, use `curl` to sign a HTTP request with the credentials and base64 encode it. Store the result in the variable `${TOK}`. Substitute `<identity-id>` with the UIDP of your Chainguard identity which you created previously:
+Next, use `curl` to sign a HTTP request with the credentials and base64 encode it. Store the result in the variable `${TOK}`. Substitute `[[IDENTITY_ID]]` with the UIDP of your Chainguard identity which you created previously:
 
 ```shell
 TOK=$(curl -X POST "https://sts.amazonaws.com/?Action=GetCallerIdentity&Version=2011-06-15" \
   --aws-sigv4 "aws:amz:us-east-1:sts" \
   --user "${AWS_ACCESS_KEY_ID}:${AWS_SECRET_ACCESS_KEY}" \
   -H "x-amz-security-token: ${AWS_SESSION_TOKEN}" \
-  -H "Chainguard-Identity: <identity-id>" \
+  -H "Chainguard-Identity: [[IDENTITY_ID]]" \
   -H "Chainguard-Audience: https://issuer.enforce.dev" \
   -H "Accept: application/json" \
   -v 2>&1 > /dev/null \
@@ -94873,11 +94875,11 @@ TOK=$(curl -X POST "https://sts.amazonaws.com/?Action=GetCallerIdentity&Version=
   | base64 -w0)
 ```
 
-Finally, use the token to login with `chainctl`. Provide the UIDP of the identity as `<identity-id>`:
+Finally, use the token to login with `chainctl`. Provide the UIDP of the identity as `[[IDENTITY_ID]]`:
 
 ```shell
 chainctl auth login \
-  --identity <identity-id> \
+  --identity [[IDENTITY_ID]] \
   --identity-token "${TOK}"
 ```
 
@@ -94931,7 +94933,7 @@ Each AWS account has a different issuer URL for outbound identity federation. Yo
 The token issuer URL will align with the following format:
 
 ```
-https://<uuid>.tokens.sts.global.api.aws
+https://[[UUID]].tokens.sts.global.api.aws
 ```
 
 ## Create the identity
@@ -94963,10 +94965,10 @@ Firstly, attach a policy to your AWS role or user that allows it to call `sts:Ge
 }
 ```
 
-Then, run this command which uses `chainctl` to create a Chainguard identity and assign it the `registry.pull` role. To pull from Chainguard Libraries instead of, or as well as, container images, bind the matching role listed in [Choosing a role](/platform/administration/assumable-ids/assumable-ids/#choosing-a-role). Substitute `<identity-name>`, `<issuer-url>` and `<aws-arn>` with the name you want to give the identity, the issuer URL you just retrieved and the ARN of the AWS user or role you want to assume the identity with, respectively.
+Then, run this command which uses `chainctl` to create a Chainguard identity and assign it the `registry.pull` role. To pull from Chainguard Libraries instead of, or as well as, container images, bind the matching role listed in [Choosing a role](/platform/administration/assumable-ids/assumable-ids/#choosing-a-role). Substitute `[[IDENTITY_NAME]]`, `[[ISSUER_URL]]` and `[[AWS_ARN]]` with the name you want to give the identity, the issuer URL you just retrieved and the ARN of the AWS user or role you want to assume the identity with, respectively.
 
 ```shell
-chainctl iam id create <identity-name> --identity-issuer=<issuer-url> --subject=<aws-arn> --role=registry.pull
+chainctl iam id create [[IDENTITY_NAME]] --identity-issuer=[[ISSUER_URL]] --subject=[[AWS_ARN]] --role=registry.pull
 ```
 
 This command should return the identity's [UIDP (unique identity path)](/platform/administration/cloudevents/events-reference/#uidp-identifiers). Note this value down, as you'll need it to assume the identity later.
@@ -94974,7 +94976,7 @@ This command should return the identity's [UIDP (unique identity path)](/platfor
 If you need to retrieve the UIDP later on, you can always run the following `chainctl` command to list the identity.
 
 ```sh
-chainctl iam identities list --name=<identity-name>
+chainctl iam identities list --name=[[IDENTITY_NAME]]
 ```
 
 If you're unsure which ARN or issuer URL to provide to `chainctl iam id create`, you can issue a token with `aws sts get-web-identity-token` and inspect the claims with `jwt`. To complete this command, you must install `jwt` as described on [this page](https://github.com/mike-engel/jwt-cli#installation).
@@ -95024,7 +95026,7 @@ The `sub` and `iss` claims are the values you should provide to `--subject` and 
 
 You can also create an assumable identity with the [Chainguard Terraform provider](https://registry.terraform.io/providers/chainguard-dev/chainguard/latest). The following example demonstrates creating an identity that can be assumed by an IAM role. It binds the `registry.pull` role to the identity.
 
-Substitute your Chainguard organization name for `<org-name>` and the issuer URL for `<issuer-url>`.
+Substitute your Chainguard organization name for `[[ORGANIZATION]]` and the issuer URL for `[[ISSUER_URL]]`.
 
 ```hcl
 terraform {
@@ -95067,14 +95069,14 @@ resource "aws_iam_role_policy" "example_policy" {
 }
 
 data "chainguard_group" "org" {
-  name = "<org-name>"
+  name = "[[ORGANIZATION]]"
 }
 
 resource "chainguard_identity" "my_identity_name" {
   parent_id = data.chainguard_group.org.id
   name      = "my-identity-name"
   claim_match {
-    issuer  = "<issuer-url>"
+    issuer  = "[[ISSUER_URL]]"
     subject = aws_iam_role.example.arn
   }
 }
@@ -95104,11 +95106,11 @@ After creating an identity with either method outlined previously, generate a to
 TOK=$(aws sts get-web-identity-token --audience=https://issuer.enforce.dev --signing-algorithm=ES384 --query WebIdentityToken --output text)
 ```
 
-Then use the token to log in with `chainctl`. Provide the UIDP of the identity as `<identity-id>`:
+Then use the token to log in with `chainctl`. Provide the UIDP of the identity as `[[IDENTITY_ID]]`:
 
 ```shell
 chainctl auth login \
-  --identity <identity-id> \
+  --identity [[IDENTITY_ID]] \
   --identity-token "${TOK}"
 ```
 
@@ -95151,17 +95153,17 @@ To complete this guide, you will need the following.
 {{< note >}}
 GitHub issues OIDC tokens whose `sub` claim embeds immutable numeric IDs for the repository owner and the repository. For example, the subject `repo:my-org@123456/repo-name@654321:ref:refs/heads/main` replaces the older name-only form `repo:my-org/repo-name:ref:refs/heads/main`. This format is the default for repositories created after July 15, 2026, and is available as an opt-in for older repositories through GitHub's OIDC settings.
 
-An identity that matches the older name-only subject will not match a token that carries the immutable subject, so the workflow fails to authenticate. The examples that follow use the immutable format. If your repository still sends the name-only subject, leave out the `@<owner-id>` and `@<repo-id>` portions.
+An identity that matches the older name-only subject will not match a token that carries the immutable subject, so the workflow fails to authenticate. The examples that follow use the immutable format. If your repository still sends the name-only subject, leave out the `@[[GITHUB_OWNER_ID]]` and `@[[GITHUB_REPO_ID]]` portions.
 {{< /note >}}
 
 ### Finding your repository's numeric identifiers
 
 The immutable subject claim uses the numeric ID of the repository owner and the numeric ID of the repository.
 
-To retrieve the subject claim in the GitHub UI, modify and browse to this URL:
+To retrieve the subject claim in the GitHub UI, browse to this URL, replacing `[[GITHUB_ORG]]` and `[[GITHUB_REPO]]` with the repository's owner and name:
 
 ```http
-https://github.com/<org-name>/<repo-name>/settings/actions/oidc-configuration
+https://github.com/[[GITHUB_ORG]]/[[GITHUB_REPO]]/settings/actions/oidc-configuration
 ```
 
 To retrieve the subject claim with the [GitHub CLI](https://cli.github.com/):
@@ -95193,13 +95195,13 @@ its capabilities, refer to the
 
 ### Chainctl
 
-This command creates an identity that can be assumed by workflows in the
-`my-org/repo-name` repository. Substitute the owner and repository IDs you
-retrieved earlier. The identity is bound to the `registry.pull` role.
+This command creates an identity that can be assumed by workflows in one
+repository. Replace `[[GITHUB_ORG]]` and `[[GITHUB_REPO]]` with the repository's owner and name, and
+`[[GITHUB_OWNER_ID]]` and `[[GITHUB_REPO_ID]]` with the IDs you retrieved earlier. The identity is bound to the `registry.pull` role.
 
 ```sh
 chainctl iam identities create github my-identity-name \
-    --github-repo=my-org@<owner-id>/repo-name@<repo-id> \
+    --github-repo=[[GITHUB_ORG]]@[[GITHUB_OWNER_ID]]/[[GITHUB_REPO]]@[[GITHUB_REPO_ID]] \
     --role registry.pull
 ```
 
@@ -95208,7 +95210,7 @@ run from a specific branch. For instance, the `main` branch.
 
 ```sh
 chainctl iam identities create github my-identity-name \
-    --github-repo=my-org@<owner-id>/repo-name@<repo-id> \
+    --github-repo=[[GITHUB_ORG]]@[[GITHUB_OWNER_ID]]/[[GITHUB_REPO]]@[[GITHUB_REPO_ID]] \
     --github-ref=refs/heads/main \
     --role registry.pull
 ```
@@ -95217,7 +95219,7 @@ Regex is also available. For example, you can create an identity that can be ass
 
 ```sh
 chainctl iam identities create github my-identity-name \
-    --github-repo='my-org@<owner-id>/.*' \
+    --github-repo='[[GITHUB_ORG]]@[[GITHUB_OWNER_ID]]/.*' \
     --github-ref='refs/heads/main|master' \
     --role registry.pull
 ```
@@ -95239,14 +95241,14 @@ Alternatively, you could create the identity with the [Chainguard Terraform
 provider](https://registry.terraform.io/providers/chainguard-dev/chainguard/latest).
 
 Substitute your Chainguard organization name, GitHub organization, and GitHub
-repository for `<org-name>`, `<github-org>`, and `<github-repo>`, respectively.
-Substitute the numeric owner and repository IDs for `<owner-id>` and
-`<repo-id>`, following the steps in
+repository for `[[ORGANIZATION]]`, `[[GITHUB_ORG]]`, and `[[GITHUB_REPO]]`, respectively.
+Substitute the numeric owner and repository IDs for `[[GITHUB_OWNER_ID]]` and
+`[[GITHUB_REPO_ID]]`, following the steps in
 [Finding your repository's numeric identifiers](#finding-your-repositorys-numeric-identifiers).
 
 ```hcl
 data "chainguard_group" "org" {
-  name = "<org-name>"
+  name = "[[ORGANIZATION]]"
 }
 
 resource "chainguard_identity" "my_identity_name" {
@@ -95255,7 +95257,7 @@ resource "chainguard_identity" "my_identity_name" {
 
   claim_match {
     issuer  = "https://token.actions.githubusercontent.com"
-    subject = "repo:<github-org>@<owner-id>/<github-repo>@<repo-id>:ref:refs/heads/main"
+    subject = "repo:[[GITHUB_ORG]]@[[GITHUB_OWNER_ID]]/[[GITHUB_REPO]]@[[GITHUB_REPO_ID]]:ref:refs/heads/main"
   }
 }
 
@@ -95292,9 +95294,9 @@ GitHub Action, lists repositories with `chainctl` and pulls an
 image from `cgr.dev`.
 
 Commit this workflow to the `main` branch of your repository as
-`.github/workflows/assume-and-explore.yaml`, substituting `<identity-id>` with
+`.github/workflows/assume-and-explore.yaml`, substituting `[[IDENTITY_ID]]` with
 the UIDP of the assumable identity you created in the previous step and
-`<org-name>` with the name of your Chainguard organization.
+`[[ORGANIZATION]]` with the name of your Chainguard organization.
 
 ```yaml
 name: Assume and Explore
@@ -95314,13 +95316,13 @@ jobs:
 
     - uses: chainguard-dev/setup-chainctl@main
       with:
-        identity: <identity-id>
+        identity: [[IDENTITY_ID]]
 
     - run: |
-        chainctl image repo list --parent=<org-name>
+        chainctl image repo list --parent=[[ORGANIZATION]]
 
     - run: |
-        docker pull cgr.dev/<org-name>/example-image:latest
+        docker pull cgr.dev/[[ORGANIZATION]]/example-image:latest
 ```
 
 Once it's committed, you can trigger the workflow by navigating to
@@ -95379,11 +95381,11 @@ To get started, create an OIDC token with Jenkins:
 
 ## Create a matching Chainguard identity
 
-Create a Chainguard identity that uses your Jenkins OIDC URL. This is typically `https://YOUR_JENKINS/oidc`:
+Create a Chainguard identity that uses your Jenkins OIDC URL. This is typically `https://[[JENKINS_HOST]]/oidc`, where `[[JENKINS_HOST]]` is your Jenkins server's hostname:
 
 ```shell
 chainctl iam identities create jenkins-ci \
-  --identity-issuer https://YOUR_JENKINS/oidc \
+  --identity-issuer https://[[JENKINS_HOST]]/oidc \
   --subject jenkins \
   --description "Identity for Jenkins builds" \
   --output json
@@ -95558,9 +95560,9 @@ resource "chainguard_identity" "jenkins" {
   EOF
 
   claim_match {
-    audience = "%your-audience%"
-    issuer   = "https://%your-domain%/oidc"
-    subject  = "%your-subject%"
+    audience = "[[AUDIENCE]]"
+    issuer   = "https://[[JENKINS_HOST]]/oidc"
+    subject  = "[[SUBJECT]]"
   }
 }
 ```
@@ -95581,7 +95583,7 @@ For the subject, refer to your Jenkins repository OIDC settings page. To find it
 2. Scroll to the `OpenID Connect` section, click the **Claim templates** button, and locate the `sub` field.
 3. Use the value in the **Value format** field under the first `sub` template as your `subject`. For example, this value might be `jenkins-oidc-test`.
 
-For the purposes of this guide, you will need to replace `%your-audience%`, `%your-domain%`, and `%your-subject%` with the values from your Jenkins OIDC credential page, and the `OpenID Connect` administrative settings page.
+For the purposes of this guide, you will need to replace `[[AUDIENCE]]`, `[[JENKINS_HOST]]`, and `[[SUBJECT]]` with the values from your Jenkins OIDC credential page, and the `OpenID Connect` administrative settings page.
 
 The next section will output the new identity's `id` value. This is a unique value that represents the identity itself.
 
@@ -95655,7 +95657,7 @@ Apply complete! Resources: 3 added, 0 changed, 0 destroyed.
 
 Outputs:
 
-jenkins-identity = "<your jenkins identity>"
+jenkins-identity = "[[JENKINS_IDENTITY]]"
 ```
 
 This is the identity's [UIDP (unique identity path)](/platform/administration/cloudevents/events-reference/#uidp-identifiers), which you configured the `jenkins.tf` file to emit in the previous section. Note this value down, as you'll need it when you test this identity using a Jenkins workflow. If you need to retrieve this UIDP later on, though, you can always run the following `chainctl` command to obtain a list of the UIDPs of all your existing identities.
@@ -95691,8 +95693,8 @@ pipeline {
                     sh '''
                         wget -O chainctl "https://dl.enforce.dev/chainctl/latest/chainctl_linux_\$(uname -m | sed 's/aarch64/arm64/')"
                         chmod +x chainctl
-                        ./chainctl auth login --identity-token $token --identity <your jenkins identity>
-                        ./chainctl auth configure-docker --identity-token $token --identity <your jenkins identity>
+                        ./chainctl auth login --identity-token $token --identity [[JENKINS_IDENTITY]]
+                        ./chainctl auth configure-docker --identity-token $token --identity [[JENKINS_IDENTITY]]
                     '''
                 }
             }
@@ -95709,10 +95711,10 @@ Now you can add the commands for testing the identity using `chainctl images rep
 sh '''
     wget -O chainctl "https://dl.enforce.dev/chainctl/latest/chainctl_linux_\$(uname -m | sed 's/aarch64/arm64/')"
     chmod +x chainctl
-    ./chainctl auth login --identity-token $token --identity <your jenkins identity>
-    ./chainctl auth configure-docker --identity-token $token --identity <your jenkins identity>
+    ./chainctl auth login --identity-token $token --identity [[JENKINS_IDENTITY]]
+    ./chainctl auth configure-docker --identity-token $token --identity [[JENKINS_IDENTITY]]
     ./chainctl images repos list
-    docker pull cgr.dev/<organization>/<repo>:<tag>
+    docker pull cgr.dev/[[ORGANIZATION]]/[[IMAGE]]:[[TAG]]
 '''
 ```
 
@@ -95803,24 +95805,28 @@ issuer depends on where the cluster is running.
 The issuer URL for a GKE cluster will follow this format.
 
 ```
-https://container.googleapis.com/v1/projects/<project>/locations/<location>/clusters/<cluster-name>
+https://container.googleapis.com/v1/projects/[[PROJECT]]/locations/[[LOCATION]]/clusters/[[CLUSTER_NAME]]
 ```
 
 ### EKS (Amazon Elastic Kubernetes Service)
 
+Replace `[[CLUSTER_NAME]]` with your cluster's name:
+
 ```shell
 aws eks describe-cluster \
-  --name <cluster-name> \
+  --name [[CLUSTER_NAME]] \
   --query "cluster.identity.oidc.issuer" \
   --output text
 ```
 
 ### AKS (Azure Kubernetes Service)
 
+Replace `[[CLUSTER_NAME]]` and `[[RESOURCE_GROUP]]` with your cluster's name and resource group:
+
 ```shell
 az aks show \
-  --name <cluster-name> \
-  --resource-group <resource-group> \
+  --name [[CLUSTER_NAME]] \
+  --resource-group [[RESOURCE_GROUP]] \
   --query "oidcIssuerProfile.issuerUrl" \
   --output tsv
 ```
@@ -95841,11 +95847,11 @@ account in the `default` namespace and assign it the `registry.pull` role.
 
 To pull from Chainguard Libraries instead of, or as well as, container images, bind the matching role listed in [Choosing a role](/platform/administration/assumable-ids/assumable-ids/#choosing-a-role).
 
-Provide the issuer URL you identified in the previous step.
+Replace `[[ISSUER_URL]]` with the issuer URL you identified in the previous step.
 
 ```shell
 chainctl iam id create example-identity \
-    --identity-issuer="<issuer-url>" \
+    --identity-issuer="[[ISSUER_URL]]" \
     --subject-pattern="system:serviceaccount:default:default" \
     --role=registry.pull
 ```
@@ -95859,7 +95865,7 @@ with `kubectl` and provide it with the `--issuer-keys` flag.
 ```shell
 chainctl iam identities create example-identity \
   --issuer-keys="$(kubectl get --raw /openid/v1/jwks)" \
-  --identity-issuer=<issuer-url> \
+  --identity-issuer=[[ISSUER_URL]] \
   --subject=system:serviceaccount:default:default \
   --role=registry.pull
 ```
@@ -95871,12 +95877,12 @@ duration is 365 days, which is also the maximum. To set a shorter duration, pass
 
 When the cluster rotates its keys, or before the identity expires, update the
 identity in place with the latest JWKS and a new expiration date. Updating the
-identity keeps its ID and role bindings, so you don't need to recreate it:
+identity keeps its ID and role bindings, so you don't need to recreate it. Replace `[[EXPIRATION_DATE]]` with the new expiration date, in `YYYY-MM-DD` format:
 
 ```shell
-chainctl iam identities update <identity-id> \
+chainctl iam identities update [[IDENTITY_ID]] \
   --issuer-keys="$(kubectl get --raw /openid/v1/jwks)" \
-  --expiration=<yyyy-mm-dd>
+  --expiration=[[EXPIRATION_DATE]]
 ```
 
 Updating only `--issuer-keys` leaves the existing expiration unchanged, so pass
@@ -95884,7 +95890,7 @@ Updating only `--issuer-keys` leaves the existing expiration unchanged, so pass
 
 ## Assume the identity in a pod
 
-Create `pod.yaml` with this content. Replace `<identity-id>` in the
+Create `pod.yaml` with this content. Replace `[[IDENTITY_ID]]` in the
 list of environment variables with the ID of the identity you created in the
 previous step.
 
@@ -95918,7 +95924,7 @@ spec:
           curl -sSf -H "Authorization: Bearer $API_TOKEN" https://console-api.enforce.dev/registry/v1/repos | jq -r .items[].name
       env:
         - name: IDENTITY
-          value: "<identity-id>"
+          value: "[[IDENTITY_ID]]"
       volumeMounts:
         - name: oidc-token
           mountPath: /var/run/chainguard/oidc
@@ -95957,7 +95963,7 @@ kubectl -n default delete pod assumable-id-demo
 Delete the identity.
 
 ```shell
-chainctl iam id delete <identity-id>
+chainctl iam id delete [[IDENTITY_ID]]
 ```
 
 ## Learn more
@@ -96006,7 +96012,7 @@ provider "chainguard" {
 }
 ```
 
-You can also configure the provider to use an OIDC token, either by supplying it directly or pulling it from a file, with the automatic browser flow disabled. This is useful when setting up CI workflows:
+You can also configure the provider to use an OIDC token, either by supplying it directly or pulling it from a file, with the automatic browser flow disabled. This is useful when setting up CI workflows. Replace `[[TOKEN_PATH]]` with the path to the token file:
 
 ```hcl
 provider "chainguard" {
@@ -96016,7 +96022,7 @@ provider "chainguard" {
     # identity_id is the exact ID of an assumable identity.
     # Get this ID with chainctl iam identities list
     identity_id    = "1f127a7c0609329f04b43d845cf80eea4247a07c/d6305475446bbef6"
-    identity_token = "/path/to/oidc/token"
+    identity_token = "[[TOKEN_PATH]]"
   }
 }
 ```
@@ -97283,7 +97289,12 @@ Following the [XDG standard](https://specifications.freedesktop.org/basedir/late
 * **On MacOS**, this is `~/Library/Caches/`
 * **On Windows**, this is `%LocalAppData%` (typically `C:\Users\[[USERNAME]]\AppData\Local`)
 
-The token's path is the local cache directory appended with `/chainguard/[[AUDIENCE]]/oidc-token` or `/chainguard/[[AUDIENCE]]/refresh-token`. The `oidc-token` is a short-lived access token used for authentication, while the `refresh-token` is a longer-lived credential that allows chainctl to obtain new access tokens without requiring you to log in again.
+chainctl stores two kinds of token in the `chainguard` directory there:
+
+* **Access tokens** are short-lived tokens that chainctl uses to authenticate. chainctl stores each one at `chainguard/[[AUDIENCE]]/oidc-token` in the cache directory. When you log in, chainctl saves an access token only for the audience it requested. It gets an access token for any other audience the first time a command needs one.
+* **Refresh tokens** are longer-lived credentials that let chainctl get new access tokens without requiring you to log in again. chainctl stores one refresh token for each login in the `chainguard/.refresh-families/` directory, and uses it for every audience that login covers. Earlier releases of chainctl stored a copy of the refresh token in each audience directory, in a file named `refresh-token`.
+
+The layout of these files can change between chainctl releases, so use `chainctl auth token` to retrieve a token rather than reading the files directly.
 
 For example, on Linux you can find the `oidc-token` for the `https://console-api.enforce.dev` audience in the following location:
 

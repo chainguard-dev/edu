@@ -124,11 +124,11 @@ Each command creates one mapping. To map many groups at once, see [Automate mapp
 ## Step 4: Verify the mapping
 
 1. Have a user who belongs to the mapped group log in to Chainguard through your IdP. Use a real login; a token from your IdP's test tools doesn't confirm what Chainguard receives. If the user is already logged in, have them log out first. Chainguard applies group-derived roles at login, so refreshing an existing session doesn't pick up a new mapping.
-2. Confirm that the user received the granted role. This access doesn't appear in `chainctl iam role-bindings list`, because it's session-scoped. Instead, have the user log in with `chainctl` and inspect their session:
+2. Confirm that the user received the granted role. This access doesn't appear in `chainctl iam role-bindings list`, because it's session-scoped. Instead, have the user log in with `chainctl` and inspect their session, replacing `[[ORGANIZATION]]` with your organization's name:
 
     ```sh
     chainctl auth logout
-    chainctl auth login --org-name <organization-name>
+    chainctl auth login --org-name [[ORGANIZATION]]
     chainctl auth status
     ```
 
@@ -146,10 +146,10 @@ Once mappings are in place, you can adjust access by changing group membership w
 - **Remove a role from everyone in a group.** Delete the mapping. This revokes the mapped role for all users in that group and leaves their other access intact:
 
     ```sh
-    chainctl iam external-group-role-mappings delete $MAPPING_ID
+    chainctl iam external-group-role-mappings delete [[MAPPING_ID]]
     ```
 
-    Be sure to replace `$MAPPING_ID` with the mapping's UIDP, which you can find by running the `chainctl iam external-group-role-mappings list` command shown in Step 3.
+    Be sure to replace `[[MAPPING_ID]]` with the mapping's UIDP, which you can find by running the `chainctl iam external-group-role-mappings list` command shown in Step 3.
 
 - **Remove every mapping for an identity provider.** When offboarding a provider, delete all of its mappings in one command. `chainctl` asks you to confirm first; include the `--yes` flag to skip the prompt:
 
@@ -262,18 +262,18 @@ Delete a single mapping by its UIDP:
 
 ```sh
 curl -s -X DELETE -H "Authorization: Bearer $TOKEN" \
-  "$API/iam/v2/externalGroupRoleMappings/$MAPPING_UID"
+  "$API/iam/v2/externalGroupRoleMappings/[[MAPPING_ID]]"
 ```
 
 A successful delete returns an empty JSON object, and a mapping that's already gone returns HTTP 404.
 
-To remove several mappings in one call, pass their UIDPs to the `:batchDelete` endpoint along with the identity provider they belong to:
+To remove several mappings in one call, pass their UIDPs to the `:batchDelete` endpoint along with the identity provider they belong to, replacing `[[MAPPING_ID_1]]` and `[[MAPPING_ID_2]]` with the mappings' UIDPs:
 
 ```sh
 curl -s -X POST -H "Authorization: Bearer $TOKEN" \
   -H "Content-Type: application/json" \
   "$API/iam/v2/externalGroupRoleMappings:batchDelete" \
-  -d "{\"parent\": \"$IDENTITY_PROVIDER\", \"names\": [\"$MAPPING_UID_1\", \"$MAPPING_UID_2\"]}" | jq .
+  -d "{\"parent\": \"$IDENTITY_PROVIDER\", \"names\": [\"[[MAPPING_ID_1]]\", \"[[MAPPING_ID_2]]\"]}" | jq .
 ```
 
 The response lists the mappings it deleted. Names that no longer exist are skipped without error, so repeating a teardown is safe. Every name must belong to the identity provider named in `parent`; one that doesn't fails the whole call with `INVALID_ARGUMENT` and deletes nothing.

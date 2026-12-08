@@ -221,7 +221,7 @@ An organization Owner does this once per organization, signed in at a workstatio
     The API returns the UIDP of your organization's `skills` folder:
 
     ```json
-    {"id": "<org UIDP>/<16 hex characters>"}
+    {"id": "[[ORGANIZATION_ID]]/<16 hex characters>"}
     ```
 
     The entitlement creates the `uploads`, `skills`, and `skills/users` folders under your organization. Creating it again returns the same ID. The path must name your organization, not a folder in it.
@@ -247,7 +247,7 @@ Uploads fail until an Owner accepts the [Agent Skills Terms of Service](https://
     ```
 
     ```json
-    {"group": "<org UIDP>", "documentIds": ["agent-skills-tos.v1", "sfdpa.v1"]}
+    {"group": "[[ORGANIZATION_ID]]", "documentIds": ["agent-skills-tos.v1", "sfdpa.v1"]}
     ```
 
 2. Check the acceptance:
@@ -288,10 +288,10 @@ Owners can already do everything on this page. Anyone else, including a CI ident
 | Role | Bound on | Lets the identity |
 | --- | --- | --- |
 | `skills.hardener` | The organization | Submit, read, list, and cancel hardening jobs, and read reports. |
-| `registry.push` | `<org>/uploads` | Upload skills, and delete uploads. |
-| `registry.pull` | `<org>/skills` | Download and list hardened skills. |
+| `registry.push` | `[[ORGANIZATION_ID]]/uploads` | Upload skills, and delete uploads. |
+| `registry.pull` | `[[ORGANIZATION_ID]]/skills` | Download and list hardened skills. |
 
-Two tasks need more. [Verifying a signature](#verify-the-signature) needs the `viewer` role on the organization, to read the organization's signing identity. [Deleting a result](#delete-skills) needs delete permission on `<org>/skills`.
+Two tasks need more. [Verifying a signature](#verify-the-signature) needs the `viewer` role on the organization, to read the organization's signing identity. [Deleting a result](#delete-skills) needs delete permission on `[[ORGANIZATION_ID]]/skills`.
 
 Built-in role IDs differ between Chainguard environments, so look them up rather than copying them.
 
@@ -378,7 +378,7 @@ The skill must follow these rules:
 - `description` is required: 1 to 1,024 characters.
 - An upload can be at most 10 MB, with at most 8 MiB per file and 4,096 files, nested at most 32 folders deep.
 - Only regular files are kept. Hardening drops symbolic links. It keeps binary files as they are, but it can't change them, so a scanner finding in a binary file fails the job.
-- Upload the skill directly under your organization, as `uploads.cgr.dev/<org>/<skill>`. Hardening can't reach a skill uploaded to a folder within the organization.
+- Upload the skill directly under your organization, as `uploads.cgr.dev/[[ORGANIZATION_ID]]/[[SKILL]]`. Hardening can't reach a skill uploaded to a folder within the organization.
 
 ## Upload the skill
 
@@ -436,11 +436,11 @@ The API returns a long-running operation:
 
 ```json
 {
-  "name": "harden/<org UIDP>/<job ID>",
+  "name": "harden/[[ORGANIZATION_ID]]/[[JOB_ID]]",
   "metadata": {
     "@type": "type.googleapis.com/chainguard.platform.skills.v1alpha1.HardenOperationMetadata",
-    "jobId": "<job ID>",
-    "group": "<org UIDP>",
+    "jobId": "[[JOB_ID]]",
+    "group": "[[ORGANIZATION_ID]]",
     "skillName": "summarize-text",
     "contentDigest": "sha256:<64 hex characters>",
     "phase": "HARDEN_PHASE_QUEUED"
@@ -449,7 +449,7 @@ The API returns a long-running operation:
 }
 ```
 
-- The API accepts the request before it reads the upload. A digest that isn't in `uploads.cgr.dev/<org>/<skill>` is accepted, and the job then fails at its first stage.
+- The API accepts the request before it reads the upload. A digest that isn't in `uploads.cgr.dev/[[ORGANIZATION_ID]]/[[SKILL]]` is accepted, and the job then fails at its first stage.
 - Submitting the same skill and digest again returns the same operation. It doesn't start a second job.
 
 ### Track the job
@@ -486,7 +486,7 @@ While the job runs, `metadata.phase` moves from `HARDEN_PHASE_QUEUED` to `HARDEN
 | Not hardened | `error`, and `error.details` holding a response with `hardened: false`. The post-hardening scan rejected the rewrite, so Chainguard published your skill unmodified, with a `HARDENING.md` report. | Download `hardenedRef` from `error.details`, and read `HARDENING.md`. |
 | Failed | `error` only. `metadata.stage` names the stage that failed, and `metadata.failure` names the scanner and rule when a finding stopped the job. | Fix the skill and upload a new version, or [retry the job](#retry-a-failed-job). |
 
-`hardenedRef` looks like `skills.cgr.dev/<org UIDP>/users/<user folder>/summarize-text@sha256:<64 hex characters>`. Chainguard publishes each result under the user who submitted it, so two people who harden the same skill each get their own result. `response.tagId` identifies the result's tag, and the loop prints it as `TAG_ID`. You use it to [review the report](#review-the-report) and to [delete the result](#delete-skills). In CI, keep the printed `TAG_ID` in the job log: an Owner needs one to [let the identity delete its results](#delete-a-hardened-result).
+`hardenedRef` looks like `skills.cgr.dev/[[ORGANIZATION_ID]]/users/[[USER_FOLDER]]/summarize-text@sha256:<64 hex characters>`. Chainguard publishes each result under the user who submitted it, so two people who harden the same skill each get their own result. `response.tagId` identifies the result's tag, and the loop prints it as `TAG_ID`. You use it to [review the report](#review-the-report) and to [delete the result](#delete-skills). In CI, keep the printed `TAG_ID` in the job log: an Owner needs one to [let the identity delete its results](#delete-a-hardened-result).
 
 ### Resume after closing the terminal
 
@@ -628,7 +628,7 @@ curl --fail-with-body -sS --get "$API/registry/v1/tags" \
   jq -r '.items[]? | [.id, .name, .digest] | @tsv'
 ```
 
-Results live at `<org>/skills/users/<user folder>/<skill>`. Each result gets one tag, named after the hexadecimal part of the upload's manifest digest. Results never get a `latest` tag.
+Results live at `[[ORGANIZATION_ID]]/skills/users/[[USER_FOLDER]]/[[SKILL]]`. Each result gets one tag, named after the hexadecimal part of the upload's manifest digest. Results never get a `latest` tag.
 
 ## Verify the signature
 
@@ -644,7 +644,7 @@ Chainguard signs each result as your organization's SKILLS identity and attaches
     ```
 
     ```output
-    <org UIDP>/<16 hex characters>
+    [[ORGANIZATION_ID]]/<16 hex characters>
     ```
 
 2. Log Cosign in to skills.cgr.dev:
@@ -670,7 +670,7 @@ Match the identity exactly. Don't use `--certificate-identity-regexp`. Cosign v3
 
 Delete results through the API. The registry refuses an OCI `DELETE` on skills.cgr.dev.
 
-Deleting a result needs `tag.delete` and `repo.delete` on `<org>/skills`. Owners have them. `skills.hardener` and `registry.pull` don't, so an Owner binds a role that has them. Binding `registry.push` on `SKILLS_GROUP` works, but that role also lets the identity create, update, and delete tags for every user's results in `<org>/skills`.
+Deleting a result needs `tag.delete` and `repo.delete` on `[[ORGANIZATION_ID]]/skills`. Owners have them. `skills.hardener` and `registry.pull` don't, so an Owner binds a role that has them. Binding `registry.push` on `SKILLS_GROUP` works, but that role also lets the identity create, update, and delete tags for every user's results in `[[ORGANIZATION_ID]]/skills`.
 
 For a CI identity, a narrower binding is safer: bind `registry.push` on the identity's own user folder only, which reaches only that identity's results. The folder exists once the identity's first result is published, and its UIDP is the tag ID without its last two `/` segments. Run this as an Owner. Set `IDENTITY_ID` to the CI identity. Set `CI_TAG_ID` to a `TAG_ID` that the CI identity's job printed in [Track the job](#track-the-job). Don't use a tag ID from your own jobs: that would grant the identity your user folder.
 
@@ -695,7 +695,7 @@ bind_role "${CI_TAG_ID%/*/*}" "$(role_id registry.push)"
 
 ### Delete an upload
 
-Delete the upload you hardened from uploads.cgr.dev with ORAS, by its digest. Deleting by the `latest` tag would delete whatever you pushed last. `registry.push` on `<org>/uploads` allows this:
+Delete the upload you hardened from uploads.cgr.dev with ORAS, by its digest. Deleting by the `latest` tag would delete whatever you pushed last. `registry.push` on `[[ORGANIZATION_ID]]/uploads` allows this:
 
 ```shell
 oras manifest delete --force --registry-config "$STATE/registry.json" \
@@ -711,7 +711,7 @@ oras manifest delete --force --registry-config "$STATE/registry.json" \
 | `400` | Unknown terms document ID. | Send exactly `agent-skills-tos.v1` and `sfdpa.v1`. |
 | `400` | `FAILED_PRECONDITION`: `retryOf` names a job that didn't fail, or one that a newer attempt replaced. | Poll the existing job, or retry the newest failed attempt. |
 | `401` | The token is missing, malformed, or expired, or it has the wrong audience. | Sign in again for that service. |
-| `401` from the STS | The OIDC token isn't sent as `Authorization: Bearer <token>`. | Send the OIDC token in the `Authorization` header. It has no body field. |
+| `401` from the STS | The OIDC token isn't sent as `Authorization: Bearer [[TOKEN]]`. | Send the OIDC token in the `Authorization` header. It has no body field. |
 | `403` on upload | "org is not entitled to use uploads.cgr.dev": the organization has no Skills entitlement. | An Owner [enables Agent Skills](#enable-agent-skills). |
 | `403` on upload | "registry terms of service not accepted". | An Owner [accepts the terms](#accept-the-terms). |
 | `403` on upload | The configuration's `name` doesn't match the repository name, or its media type is wrong. | Use the skill name in both places, and the media types from [Upload the skill](#upload-the-skill). |
@@ -727,7 +727,7 @@ A job that fails after the API accepts it reports the failure in the operation, 
 
 The Python client signs in, uploads a skill, submits and polls a hardening job, and downloads its result. It needs Python 3.10 or later, PyYAML, and ORAS. It doesn't check signatures; use Cosign as described in [Verify the signature](#verify-the-signature).
 
-The script stores the tokens and the state of one job in `~/.cache/skills-api-example`. To keep another job's state separate, pass `--state <folder>` before the subcommand. Keep each state folder private.
+The script stores the tokens and the state of one job in `~/.cache/skills-api-example`. To keep another job's state separate, pass `--state [[FOLDER]]` before the subcommand. Keep each state folder private.
 
 1. Save the script as `skills_api.py`, and install PyYAML in a virtual environment:
 
@@ -755,7 +755,7 @@ The script stores the tokens and the state of one job in `~/.cache/skills-api-ex
     python skills_api.py push ./summarize-text --org '[[ORGANIZATION]]'
     ```
 
-4. Harden the skill. The script submits the upload and prints the phase and stage every 10 seconds. It stops waiting after 20 minutes, and `--timeout <seconds>` changes that limit. The job keeps running, and `harden --resume` resumes polling it without submitting another job. When the job finishes, the script prints the result's reference and tag ID, and saves both in `result.json`:
+4. Harden the skill. The script submits the upload and prints the phase and stage every 10 seconds. It stops waiting after 20 minutes, and `--timeout [[SECONDS]]` changes that limit. The job keeps running, and `harden --resume` resumes polling it without submitting another job. When the job finishes, the script prints the result's reference and tag ID, and saves both in `result.json`:
 
     ```shell
     python skills_api.py harden

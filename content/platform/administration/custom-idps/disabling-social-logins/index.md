@@ -28,14 +28,14 @@ Chainguard manages MFA for email and password accounts, so replacing a lost auth
 
 We recommend confirming both of the following before proceeding:
 
-* Your custom identity provider is configured and working. You can verify this by listing your identity providers and authenticating with one:
+* Your custom identity provider is configured and working. You can verify this by listing your identity providers and authenticating with one, replacing `[[IDENTITY_PROVIDER_ID]]` with its ID:
 
     ```sh
     chainctl iam identity-providers list
     ```
 
     ```sh
-    chainctl auth login --identity-provider <IDP_ID>
+    chainctl auth login --identity-provider [[IDENTITY_PROVIDER_ID]]
     ```
 
 * You have a [backup account](/platform/administration/custom-idps/custom-idps/#backup-accounts) that does not rely on Google login (for example, an [assumable identity](/platform/administration/assumable-ids/assumable-ids/)), so you retain a recovery path.
@@ -79,7 +79,7 @@ chainctl auth login --org-name example.com
 Otherwise, users authenticate by passing the identity provider's ID:
 
 ```sh
-chainctl auth login --identity-provider <IDP_ID>
+chainctl auth login --identity-provider [[IDENTITY_PROVIDER_ID]]
 ```
 
 To avoid specifying this on every login, users can set a default identity provider or organization name in their `chainctl` configuration, as described in the [custom identity providers guide](/platform/administration/custom-idps/custom-idps/#set-a-default-identity-provider). In the Chainguard Console, users in a verified organization can enter their organization name or email address to be routed to your identity provider.

@@ -223,11 +223,11 @@ Which capabilities you need depends on your organization's plan:
 * **Per-image plans:** The entitlement holds each image individually, and the `registry.entitlements.images` capabilities control which images it holds.
 * **Catalog Pricing:** The entitlement already covers every image in your catalog, so you don't change it. Adding an image to your organization creates a repository instead, which needs the `repo` capabilities described in [Self-serve catalog experience](/chainguard/containers/reference/pricing/#self-serve-catalog-experience).
 
-On a per-image plan, the following command creates a role that can manage the entitlement with the [`chainctl images entitlements`](/platform/chainctl/chainctl-docs/chainctl_images_entitlements/) commands. Replace `$ORGANIZATION` with the name of your organization. Creating a custom role requires the `owner` role:
+On a per-image plan, the following command creates a role that can manage the entitlement with the [`chainctl images entitlements`](/platform/chainctl/chainctl-docs/chainctl_images_entitlements/) commands. Replace `[[ORGANIZATION]]` with the name of your organization. Creating a custom role requires the `owner` role:
 
 ```shell
 chainctl iam roles create entitlement-manager \
-  --parent=$ORGANIZATION \
+  --parent=[[ORGANIZATION]] \
   --capabilities=groups.list,registry.entitlements.list,registry.entitlements.images.add,registry.entitlements.images.remove,registry.entitlements.images.swap
 ```
 

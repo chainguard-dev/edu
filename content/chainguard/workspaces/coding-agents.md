@@ -109,7 +109,7 @@ The session writes none of these files to `/work`, so they don't show up in `git
 
 ### Tell Claude Code how to work in a session {#tell-claude-code-how-to-work-in-a-session}
 
-The session's guide for agents explains `run-ci`, but rules you commit to your repository's `CLAUDE.md` apply in every session. To add rules for sessions, copy the following section into `CLAUDE.md`, or into `AGENTS.md` for other coding agents. Replace `$ORGANIZATION` with the name of your Chainguard organization. Claude Code also reads `CLAUDE.md` on your laptop, so the section starts by saying when its rules apply.
+The session's guide for agents explains `run-ci`, but rules you commit to your repository's `CLAUDE.md` apply in every session. To add rules for sessions, copy the following section into `CLAUDE.md`, or into `AGENTS.md` for other coding agents. Replace `[[ORGANIZATION]]` with the name of your Chainguard organization. Claude Code also reads `CLAUDE.md` on your laptop, so the section starts by saying when its rules apply.
 
 ```markdown {title="CLAUDE.md"}
 ## Chainguard Workspaces sessions
@@ -120,8 +120,8 @@ Follow these rules when the `run-ci` command exists, which means you're working 
 - Put large files, such as build output or virtual environments, under `/var/tmp` or `/work`. The `/tmp` directory is held in memory.
 - Don't run `chainctl auth login`. `chainctl` already acts as the user in the session.
 - Don't ask for credentials that the session doesn't supply, such as a private registry token. Tell the user what you need, so they can do that work on their laptop.
-- After you push, wait for the pull request's checks with `chainctl checks status OWNER/REPO#NUMBER --watch --parent $ORGANIZATION`.
-- If a check fails, run `chainctl checks failures OWNER/REPO#NUMBER --parent $ORGANIZATION` to see why. For more of a check's log, run `chainctl checks logs OWNER/REPO#NUMBER --check CHECK --errors --parent $ORGANIZATION`. Fix the change and push again.
+- After you push, wait for the pull request's checks with `chainctl checks status OWNER/REPO#NUMBER --watch --parent [[ORGANIZATION]]`.
+- If a check fails, run `chainctl checks failures OWNER/REPO#NUMBER --parent [[ORGANIZATION]]` to see why. For more of a check's log, run `chainctl checks logs OWNER/REPO#NUMBER --check CHECK --errors --parent [[ORGANIZATION]]`. Fix the change and push again.
 ```
 
 ### Choose a model

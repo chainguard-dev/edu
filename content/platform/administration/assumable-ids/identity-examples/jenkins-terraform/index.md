@@ -110,9 +110,9 @@ resource "chainguard_identity" "jenkins" {
   EOF
 
   claim_match {
-    audience = "%your-audience%"
-    issuer   = "https://%your-domain%/oidc"
-    subject  = "%your-subject%"
+    audience = "[[AUDIENCE]]"
+    issuer   = "https://[[JENKINS_HOST]]/oidc"
+    subject  = "[[SUBJECT]]"
   }
 }
 ```
@@ -133,7 +133,7 @@ For the subject, refer to your Jenkins repository OIDC settings page. To find it
 2. Scroll to the `OpenID Connect` section, click the **Claim templates** button, and locate the `sub` field.
 3. Use the value in the **Value format** field under the first `sub` template as your `subject`. For example, this value might be `jenkins-oidc-test`.
 
-For the purposes of this guide, you will need to replace `%your-audience%`, `%your-domain%`, and `%your-subject%` with the values from your Jenkins OIDC credential page, and the `OpenID Connect` administrative settings page.
+For the purposes of this guide, you will need to replace `[[AUDIENCE]]`, `[[JENKINS_HOST]]`, and `[[SUBJECT]]` with the values from your Jenkins OIDC credential page, and the `OpenID Connect` administrative settings page.
 
 The next section will output the new identity's `id` value. This is a unique value that represents the identity itself.
 
@@ -207,7 +207,7 @@ Apply complete! Resources: 3 added, 0 changed, 0 destroyed.
 
 Outputs:
 
-jenkins-identity = "<your jenkins identity>"
+jenkins-identity = "[[JENKINS_IDENTITY]]"
 ```
 
 This is the identity's [UIDP (unique identity path)](/platform/administration/cloudevents/events-reference/#uidp-identifiers), which you configured the `jenkins.tf` file to emit in the previous section. Note this value down, as you'll need it when you test this identity using a Jenkins workflow. If you need to retrieve this UIDP later on, though, you can always run the following `chainctl` command to obtain a list of the UIDPs of all your existing identities.
@@ -243,8 +243,8 @@ pipeline {
                     sh '''
                         wget -O chainctl "https://dl.enforce.dev/chainctl/latest/chainctl_linux_\$(uname -m | sed 's/aarch64/arm64/')"
                         chmod +x chainctl
-                        ./chainctl auth login --identity-token $token --identity <your jenkins identity>
-                        ./chainctl auth configure-docker --identity-token $token --identity <your jenkins identity>
+                        ./chainctl auth login --identity-token $token --identity [[JENKINS_IDENTITY]]
+                        ./chainctl auth configure-docker --identity-token $token --identity [[JENKINS_IDENTITY]]
                     '''
                 }
             }
@@ -261,10 +261,10 @@ Now you can add the commands for testing the identity using `chainctl images rep
 sh '''
     wget -O chainctl "https://dl.enforce.dev/chainctl/latest/chainctl_linux_\$(uname -m | sed 's/aarch64/arm64/')"
     chmod +x chainctl
-    ./chainctl auth login --identity-token $token --identity <your jenkins identity>
-    ./chainctl auth configure-docker --identity-token $token --identity <your jenkins identity>
+    ./chainctl auth login --identity-token $token --identity [[JENKINS_IDENTITY]]
+    ./chainctl auth configure-docker --identity-token $token --identity [[JENKINS_IDENTITY]]
     ./chainctl images repos list
-    docker pull cgr.dev/<organization>/<repo>:<tag>
+    docker pull cgr.dev/[[ORGANIZATION]]/[[IMAGE]]:[[TAG]]
 '''
 ```
 

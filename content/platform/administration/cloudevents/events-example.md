@@ -23,10 +23,10 @@ This article includes an example of how to use `chainctl` to create an event sub
 
 ## Subscribing to events
 
-To subscribe to Chainguard events for your account, use the following `chainctl` command:
+To subscribe to Chainguard events for your account, use the following `chainctl` command, replacing `[[WEBHOOK_URL]]` with your webhook's URL:
 
 ```shell
-chainctl events subscriptions create https://<Your webhook URL>
+chainctl events subscriptions create [[WEBHOOK_URL]]
 ```
 
 The webhook URL should connect to a service that you use to process the requests. This can use whatever infrastructure works for your team, but a common choice is to use a serverless service such as [AWS Lambda](https://aws.amazon.com/lambda/) or [Google Cloud Run](https://cloud.google.com/run/docs/overview/what-is-cloud-run).
@@ -105,11 +105,11 @@ This sample request has the following headers:
 | content-type | `application/json` |
 | ce-type | `dev.chainguard.registry.pull.v1` |
 | ce-time | `2025-04-23T00:37:47Z` |
-| ce-subject | `<identity-uid>` |
+| ce-subject | `[[IDENTITY_UID]]` |
 | ce-specversion | `1.0` |
 | ce-source | `cgr.dev` |
 | ce-id | `188888b6-27d2-4a80-8ad5-c7450ab89c0c` |
-| ce-group | `<group-uid>` |
+| ce-group | `[[GROUP_UID]]` |
 | ce-audience | `customer` |
 | ce-actor | `enforce-prod-registry-jzjewxe4@prod-enforce-fabc.iam.gserviceaccount.com` |
 | authorization | `Bearer …` |

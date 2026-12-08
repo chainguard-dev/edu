@@ -93,13 +93,13 @@ chainctl iam organizations ls -o table
 
 Note the `ID` value for your chosen organization.
 
-With this information in hand, create a new identity provider with the following commands. Replace `<application_client_id>`, `<client_secret>`, and `<directory_tenant_id>` with the values from your Entra ID application.
+With this information in hand, create a new identity provider with the following commands. Replace `[[APPLICATION_CLIENT_ID]]`, `[[APPLICATION_CLIENT_SECRET]]`, and `[[DIRECTORY_TENANT_ID]]` with the values from your Entra ID application.
 
 ```sh
 export NAME=entra-id
-export CLIENT_ID=<application_client_id>
-export CLIENT_SECRET=<client_secret>
-export TENANT_ID=<directory_tenant_id>
+export CLIENT_ID=[[APPLICATION_CLIENT_ID]]
+export CLIENT_SECRET=[[APPLICATION_CLIENT_SECRET]]
+export TENANT_ID=[[DIRECTORY_TENANT_ID]]
 export ISSUER="https://login.microsoftonline.com/${TENANT_ID}/v2.0"
 chainctl iam identity-providers create \
   --configuration-type=OIDC \
@@ -112,7 +112,7 @@ chainctl iam identity-providers create \
   --default-role=viewer
 ```
 
-`chainctl` installs the provider in your organization automatically when you belong to only one. If you have access to more than one, add `--parent=<organization_id>` to choose where it is installed.
+`chainctl` installs the provider in your organization automatically when you belong to only one. If you have access to more than one, add `--parent=[[ORGANIZATION_ID]]` to choose where it is installed.
 
 {{< note >}}
 Customers using Azure Government Cloud should set `ISSUER="https://login.microsoftonline.us/${TENANT_ID}/v2.0"` instead.
@@ -132,10 +132,10 @@ Chainguard reads the standard `email` claim from the token Entra ID issues. Entr
 
 To log in to the Chainguard Console with the new identity provider you just created, navigate to [console.chainguard.dev/auth/login](https://console.chainguard.dev/auth/login), enter your Chainguard organization's name into the **Email or organization** box, and click **Continue**. This opens a new window with the Microsoft Entra ID login flow, where you can complete the login process.
 
-You can also use the custom identity provider to log in through `chainctl`. To do this, run the `chainctl auth login` command and add the `--identity-provider` option followed by the identity provider's ID value:
+You can also use the custom identity provider to log in through `chainctl`. To do this, run the `chainctl auth login` command and add the `--identity-provider` option followed by the identity provider's ID value in place of `[[IDENTITY_PROVIDER_ID]]`:
 
 ```sh
-chainctl auth login --identity-provider <idp_id>
+chainctl auth login --identity-provider [[IDENTITY_PROVIDER_ID]]
 ```
 
 The ID value appears in the `ID` column of the table returned by the `chainctl iam identity-providers create` command you ran previously. You can also retrieve this table at any time by running `chainctl iam identity-providers ls -o table` when logged in.

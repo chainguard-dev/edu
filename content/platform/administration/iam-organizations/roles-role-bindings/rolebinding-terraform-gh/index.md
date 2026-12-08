@@ -44,10 +44,10 @@ This will help make it easier to clean up your system at the end of this guide.
 
 Next, you'll need to set up a few environment variables that the Terraform configuration in this guide assumes you will have in place.
 
-Start by creating an environment variable named `GITHUB_ORG` that points to the name of your GitHub organization. Run the following command to create this variable, but be sure to replace `<your GitHub organization>` with actual name of your organization as it appears in URLs. For example, if your organization owns a repository at the URL `htttps://github.com/orgName-example/repository-name`, then the value you would pass here would be `orgName-example`.
+Start by creating an environment variable named `GITHUB_ORG` that points to the name of your GitHub organization. Run the following command to create this variable, but be sure to replace `[[GITHUB_ORG_NAME]]` with actual name of your organization as it appears in URLs. For example, if your organization owns a repository at the URL `htttps://github.com/orgName-example/repository-name`, then the value you would pass here would be `orgName-example`.
 
 ```sh
-export GITHUB_ORG=<your GitHub organization>
+export GITHUB_ORG=[[GITHUB_ORG_NAME]]
 ```
 
 Next, create a variable named `GITHUB_TEAM` set to the slug of the GitHub team for which you want to create a set of role-bindings. The Terraform configuration will use this detail to find and retrieve information about your GitHub team.
@@ -75,22 +75,22 @@ Scroll through this command's output to find the `slug` value for the team in qu
 ]
 ```
 
-With the team's slug in hand, run the following command to create the `GITHUB_TEAM` environment variable.
+With the team's slug in hand, run the following command to create the `GITHUB_TEAM` environment variable, replacing `[[GITHUB_TEAM_SLUG]]` with the slug.
 
 ```sh
-export GITHUB_TEAM=<your GitHub team slug>
+export GITHUB_TEAM=[[GITHUB_TEAM_SLUG]]
 ```
 
-Following that, you will need to provide Terraform with your GitHub personal access token so it can access information related to your GitHub organization. Rather than hard coding your token into the Terraform configuration or having Terraform prompt you to enter it manually, you can create an environment variable named `GITHUB_TOKEN` which Terraform will automatically use. Create this variable with the following command.
+Following that, you will need to provide Terraform with your GitHub personal access token so it can access information related to your GitHub organization. Rather than hard coding your token into the Terraform configuration or having Terraform prompt you to enter it manually, you can create an environment variable named `GITHUB_TOKEN` which Terraform will automatically use. Create this variable with the following command, replacing `[[GITHUB_ACCESS_TOKEN]]` with your token.
 
 ```sh
-export GITHUB_TOKEN=<your GitHub token>
+export GITHUB_TOKEN=[[GITHUB_ACCESS_TOKEN]]
 ```
 
-Lastly, the Chainguard role-bindings that this guide's Terraform configuration will create must all be tied to an organization. Create another variable named `CHAINGUARD_ORG` with the following command, replacing `<UIDP of target Chainguard IAM organization>` with the UIDP of the Chainguard IAM organization you want to tie the role-bindings to. You can find the UIDP for your Chainguard IAM organization by running `chainctl iam organizations ls -o table`.
+Lastly, the Chainguard role-bindings that this guide's Terraform configuration will create must all be tied to an organization. Create another variable named `CHAINGUARD_ORG` with the following command, replacing `[[ORGANIZATION_ID]]` with the UIDP of the Chainguard IAM organization you want to tie the role-bindings to. You can find the UIDP for your Chainguard IAM organization by running `chainctl iam organizations ls -o table`.
 
 ```sh
-export CHAINGUARD_ORG="<UIDP of target Chainguard IAM organization>"
+export CHAINGUARD_ORG="[[ORGANIZATION_ID]]"
 ```
 
 Following that, you will have everything you need in place to set up the Terraform configuration.
@@ -334,7 +334,7 @@ The Terraform configuration language is quite flexible. You can update your Terr
 
 ```
 data "github_user" "user" {
-  username = "$USERNAME"
+  username = "[[GITHUB_USERNAME]]"
 }
 ```
 
@@ -343,7 +343,7 @@ Likewise, you can retrieve a GitHub user's Chainguard identity without having to
 ```
 data "chainguard_identity" "gh-user-chainguard-rb" {
   issuer  = "https://auth.chainguard.dev/"
-  subject = "github|${data.github_user.$USERNAME.id}"
+  subject = "github|${data.github_user.user.id}"
 }
 ```
 

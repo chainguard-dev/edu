@@ -61,16 +61,16 @@ The next five lines configure a few variables that you will need to update to re
 * The next line specifies the location of the Artifact Registry repository and the Cloud Run subscriber.
 * The final line defines `dst_repo` value, which is used to create a name for the repository in the Artifact Registry where container images will be mirrored.
 
-As an example, if the `name` value you specify is `chainguard-dev` and the `dst_repo` value is `mirrored` (as shown in the following example) any pushes to `cgr.dev/<organization>/foo` will be mirrored to `<location>-docker.pkg.dev/<project_id>/chainguard-dev-mirrored`
+As an example, if the `name` value you specify is `chainguard-dev` and the `dst_repo` value is `mirrored` (as shown in the following example) any pushes to `cgr.dev/[[ORGANIZATION]]/foo` will be mirrored to `[[LOCATION]]-docker.pkg.dev/[[PROJECT_ID]]/chainguard-dev-mirrored`
 
-Be sure to include a closing curly bracket after the final line.
+Be sure to include a closing curly bracket after the final line. Replace `[[PROJECT_ID]]` with your Google Cloud project ID and `[[ORGANIZATION]]` with your Chainguard organization's name.
 
 ```hcl
   name = "chainguard-dev"
 
-  project_id = "<project-id>"
+  project_id = "[[PROJECT_ID]]"
 
-  group_name = "<organization-name>"
+  group_name = "[[ORGANIZATION]]"
 
   location = "us-central1"
 
@@ -87,9 +87,9 @@ module "image-copy" {
 
   name = "chainguard-dev"
 
-  project_id = "<project-id>"
+  project_id = "[[PROJECT_ID]]"
 
-  group_name = "<organization-name>"
+  group_name = "[[ORGANIZATION]]"
 
   location = "us-central1"
 
@@ -161,7 +161,7 @@ Assuming all the resources were created as expected, you can observe the applica
 
 If the `terraform apply` command you ran in the previous section was successful, the Terraform configuration will have set up a Cloud Run service to host the example application.
 
-As mentioned previously, this application listens for `registry.push` events that occur on your organization's repository; any time a new Container gets added to your organization's Registry the application will mirror it to your GCP project's Artifact Registry and into a repository named with the `name` and `dst_repo` values you set in your `main.tf` file. For example, if these values were `chainguard-dev` and `mirrored`, respectively, (as shown in the previous example) the mirror repository would be found at `<location>-docker.pkg.dev/<project_id>/chainguard-dev-mirrored`.
+As mentioned previously, this application listens for `registry.push` events that occur on your organization's repository; any time a new Container gets added to your organization's Registry the application will mirror it to your GCP project's Artifact Registry and into a repository named with the `name` and `dst_repo` values you set in your `main.tf` file. For example, if these values were `chainguard-dev` and `mirrored`, respectively, (as shown in the previous example) the mirror repository would be found at `[[LOCATION]]-docker.pkg.dev/[[PROJECT_ID]]/chainguard-dev-mirrored`.
 
 You can find the results of the application in your GCP Project's dashboard. Navigate to your GCP Project's **Artifact Registry**, then click on the mirror repository you set up with Terraform. There, you will find any container images that have been added to your organization's Registry since you deployed the application. This example shows a repository named `chainguard-dev-mirrored` with two images (`node` and `python`) mirrored into it.
 
