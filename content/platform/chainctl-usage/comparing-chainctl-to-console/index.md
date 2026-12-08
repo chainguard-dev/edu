@@ -67,13 +67,13 @@ To list every image Chainguard publishes, along with the upstream images each on
 chainctl images catalog
 ```
 
-In a terminal, `chainctl images catalog` shows the catalog one page at a time. When you pipe or redirect its output, it returns only the first 50 images, so `grep` can miss the image you want. To search the catalog, use the `--name` flag instead. For example, the following command lists every image whose name contains `python`:
+To search the catalog for a specific container image, use the `--name` flag. For example, the following command lists every image whose name contains `python`:
 
 ```sh
 chainctl images catalog --name python
 ```
 
-The repository list can be long too, so consider piping the output of `chainctl images repos list` into `grep` or redirecting it into a file.
+The repository list can be long, so consider piping the output of `chainctl images repos list` into `grep` or redirecting it into a file.
 
 ## Add an image to your organization
 
