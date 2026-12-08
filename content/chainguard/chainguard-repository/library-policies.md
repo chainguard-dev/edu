@@ -6,7 +6,7 @@ aliases:
 description: "Configure and enforce policies that control which Chainguard Libraries package versions your organization can pull, in the Chainguard Console or with chainctl"
 type: "article"
 date: 2026-07-31T00:00:00+00:00
-lastmod: 2026-12-07T14:53:58+00:00
+lastmod: 2026-12-08T17:13:01+00:00
 draft: false
 tags: ["Chainguard Libraries"]
 menu:
@@ -59,7 +59,7 @@ The **Repositories** page covers container image policies as well as library pol
 
 This page uses the following terms:
 
-* **Policy**: A reusable set of rules that determines whether a package or version is allowed.
+* **Policy**: A reusable set of rules that defines how a package or version is allowed or blocked.
 * **Ecosystem**: The package ecosystem to which a policy applies: Java, JavaScript, or Python.
 * **Preview mode**: Records what a policy would block without preventing package installs. In the Console, this mode is called **Dry run**.
 * **Enforce mode**: Blocks packages that violate the policy.
@@ -69,7 +69,7 @@ Chainguard Libraries supports the following types of policy rules:
 
 * **Cooldown**: Delays newly published package versions for a set number of days after the upstream registry publish date. The cooldown only applies when upstream fallback is enabled, and then to Chainguard-built and upstream packages alike. Cooldowns end at 00:00 UTC, as described in [When a version becomes available](#when-a-version-becomes-available).
 * **Block**: Deny a package or version outright. Use a block rule when your organization never wants to allow a package or version.
-* **Allow**: Permit a package or version that would otherwise be denied by a cooldown policy or malware and greyware blocking. An allow rule is an entry in the policy's allow list.
+* **Allow**: Permit a package or version that would otherwise be denied by a malware policy. An allow rule is an entry in the policy's allow list.
     * An allow rule takes precedence over a block rule.
 
 To let a package through without changing your policy, create an [override](#exceptions-to-a-policy) instead.
@@ -280,6 +280,8 @@ To list all available policies, including policies that are not active, run the 
 ```bash
 chainctl libraries policy list
 ```
+
+The list includes the Chainguard-managed cooldown policy, which sets the [default cooldown period](#cooldown-policies), and every custom policy you've created.
 
 Prior to `chainctl` version 0.2.291, cooldown policies were enabled via the `chainctl entitlements command`. Cooldown policies configured prior to this version of `chainctl` are migrated under the new `chainctl libraries policies` system.
 
@@ -520,6 +522,8 @@ You can let a package or version through a policy that would otherwise deny it i
 | Managed in | The Console **Overrides** tab, or `chainctl policy override` | A custom policy's expression in the Console, or `chainctl libraries policy` |
 
 Both identify the package with a purl. A purl with a version targets that version, and a purl without a version targets all versions of the package.
+
+Because an allow rule is part of a policy, `chainctl policy override list` doesn't list it. To see a policy's allow rules, [describe the policy](#describe-a-policy).
 
 <!-- TODO(console): what happens when you create a second override for the same policy and purl? The container page says a policy and artifact can carry at most one override. -->
 
