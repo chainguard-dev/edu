@@ -9,7 +9,7 @@ aliases:
 type: "article"
 description: "An overview of how to use incert — a Go program from Chainguard — to create container images with custom certificates built-in to them."
 date: 2023-07-03T11:07:52+02:00
-lastmod: 2026-11-30T23:07:34+00:00
+lastmod: 2026-12-08T17:00:00+00:00
 draft: false
 tags: ["Chainguard Containers"]
 images: []
@@ -153,7 +153,7 @@ cgr.dev/chainguard/nginx
 
 ## Test connections to the nginx service with `curl`
 
-At this point, if you use `curl` to access the running nginx container, the command fails. `curl` checks the server's certificate by default, and this certificate is self-signed and issued for `www.example.com`, not `localhost`:
+At this point, if you use `curl` to access the running nginx container, the command fails. `curl` checks the server's certificate by default, and this certificate is self-signed and issued for `example.com` and `www.example.com`, not `localhost`:
 
 ```sh
 curl https://localhost:8443
@@ -233,10 +233,10 @@ This command uses the `-ca-certs-file` option to specify that `incert` should us
 
 For this final option, this example specifies [Chainguard Temporary Registry](/chainguard/containers/registry/temporary-registry/) (`tmp.cgruser.dev`), a free, anonymous registry whose images expire automatically. The first line of the command stores a destination with a random repository name in the `IMAGE` variable, and the `1h` tag means the tag stops working after one hour. The registry doesn't require a login, which makes it useful for testing. However, it's experimental and not meant for production, so don't push production images to it. It's also public, so be sure that you **do not** upload any important private certificates there.
 
-This command will take a few moments to complete, but once it finishes you will receive output showing the image that was created and uploaded to the destination repo.
+This command will take a few moments to complete, but once it finishes you will receive output showing the image that was created and uploaded to the destination repo. In this output, `[[UUID]]` is the random repository name that `uuidgen` generated:
 
 ```output
-tmp.cgruser.dev/7586706b-686c-4c28-97da-7c6bcb4d8486/curl-with-cert:1h@sha256:cc52dbbbc43333713ed95140b1cab12ca68e8170f2a75a7d1e9ea238b4fd2f0f
+tmp.cgruser.dev/[[UUID]]/curl-with-cert:1h@sha256:cc52dbbbc43333713ed95140b1cab12ca68e8170f2a75a7d1e9ea238b4fd2f0f
 ```
 
 Following that, you can re-execute the `docker run` command from the previous section, but replace the standard Chainguard `curl` image with the image you just built. Replace `[[IP_ADDRESS]]` with your nginx container's IP address:
