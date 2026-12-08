@@ -1,6 +1,8 @@
 // Site footer (layouts/partials/footer/footer.html): theme colors come from the --footer-*
 // variables in common/_theming.scss, and !important appears only where a link color has to
 // beat the `a[href][href][href] { color: inherit }` reset in common/_resets.scss.
+$footer-six-columns: 1345px;
+
 .footer-new {
   background: var(--footer-background);
   padding: 4rem 0 2rem;
@@ -23,12 +25,12 @@
     display: flex;
     justify-content: space-between;
     align-items: flex-start;
+    gap: 48px;
     padding-bottom: 96px;
     border-bottom: 1px solid var(--footer-divider-color);
 
     @media (max-width: 968px) {
       flex-direction: column;
-      gap: 48px;
     }
   }
 
@@ -47,6 +49,7 @@
     letter-spacing: -1.92px;
     margin: 0;
     color: var(--footer-title-color);
+    text-wrap: balance;
 
     @media (max-width: 768px) {
       font-size: 32px;
@@ -81,29 +84,39 @@
   }
 
   .footer-nav-columns {
-    display: flex;
-    width: 957px;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, max-content));
     justify-content: space-between;
-    align-items: flex-start;
-    flex-shrink: 0;
-
-    @media (max-width: 1200px) {
-      width: 100%;
-      max-width: 957px;
-    }
+    gap: 40px 24px;
+    flex: 1 0 auto;
 
     @media (max-width: 968px) {
-      gap: 32px;
-      flex-wrap: wrap;
       width: 100%;
     }
+  }
+
+  .footer-nav-group {
+    display: flex;
+    flex-direction: column;
+    gap: 40px;
+  }
+
+  @media (min-width: $footer-six-columns) {
+    .footer-top-section { flex-wrap: wrap; }
+    .footer-brand-area { flex: 1; }
+    .footer-nav-columns { grid-template-columns: repeat(6, max-content); flex: none; }
+    .footer-nav-group { display: contents; }
+  }
+
+  @include media-breakpoint-down(sm) {
+    .footer-nav-columns { grid-template-columns: repeat(2, 1fr); }
+    .footer-nav-group { display: contents; }
   }
 
   .footer-nav-column {
     display: flex;
     flex-direction: column;
-    gap: 16px;
-    min-width: 140px;
+    gap: 8px;
   }
 
   .footer-column-title {
@@ -120,7 +133,7 @@
 
   .footer-nav-link {
     font-family: $titleFont;
-    font-size: 16px;
+    font-size: 14px;
     font-style: normal;
     font-weight: 500;
     line-height: 20px;
