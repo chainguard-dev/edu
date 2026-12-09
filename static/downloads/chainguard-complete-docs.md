@@ -1,6 +1,6 @@
 # Chainguard Documentation Bundle
 
-_Compiled on: 2026-12-08 02:14:31_
+_Compiled on: 2026-12-09 02:14:32_
 
 This document contains Chainguard documentation compiled from multiple sources.
 
@@ -247,6 +247,99 @@ _Path: chainguard/changelog.md_
 This page logs Chainguard product updates week by week, newest first: product announcements, breaking changes, container images that reached end-of-life or the end of their grace period, and images newly added to the catalog. Each event is listed once, in the week it first appeared.
 
 Breaking changes and product announcements cover the entire Chainguard portfolio, while end-of-life, availability, and new-image entries relate specifically to Chainguard Containers. This page summarizes the changes most likely to affect your work rather than every change Chainguard ships. Routine updates, such as new tags for existing images, are not listed individually. For the current tags and versions of any container image, refer to its entry in the [Chainguard Directory](https://images.chainguard.dev/directory).
+
+## Week of 2026-12-07
+
+{{< changelog-label "Product Announcements" >}}
+
+### Premium Chainguard Containers in Amazon ECR Public
+
+_Launched November 30, 2026._
+
+Amazon ECR Public now supports premium repositories, and Chainguard is a launch partner. Chainguard offers 76 premium container images in the [Amazon ECR Public Gallery](https://gallery.ecr.aws/), next to the free Chainguard images already there. Of the 76, 75 have a FIPS variant and 66 have a Helm chart.
+
+You buy the images through the gallery or AWS Marketplace and can pull them right away, with billing through your AWS account. Amazon ECR Public checks for an active subscription on every pull, IAM policies control who can pull, and Amazon ECR pull through cache keeps the images in sync in a private registry. For details, read [Chainguard is a launch partner for premium repositories in Amazon ECR Public](https://www.chainguard.dev/unchained/chainguard-is-a-launch-partner-for-premium-repositories-in-amazon-ecr-public) and the AWS [repository types](https://docs.aws.amazon.com/AmazonECR/latest/public/public-repository-types.html) documentation.
+
+{{< changelog-label "EOL" >}}
+
+Chainguard offers [a grace period](/chainguard/containers/concepts/lifecycle-and-eol/eol-grace-period/) for eligible end-of-life images: up to six months of continued rebuilds and security updates while you complete your upgrade.
+
+### Images that have reached end-of-life
+
+The following container images reached end-of-life and entered their grace period:
+
+| Image | End-of-life | Grace period ends |
+| --- | --- | --- |
+| `eks-distro:1.34` | 2026-12-02 | 2027-12-02 |
+
+### Images whose grace period has ended
+
+The following container images reached the end of their grace period and no longer receive updates or CVE remediations. Your organization keeps access to each image's last successful build:
+
+| Image | End-of-life | Grace period ended |
+| --- | --- | --- |
+| `nodejs:25` | 2026-06-01 | 2026-12-01 |
+
+{{< changelog-label "New Images" >}}
+
+Chainguard built 63 new container images this week, including both standard and FIPS variants.
+
+<table class="cl-images">
+<thead><tr><th>Image</th><th>Tier</th><th>Added</th></tr></thead>
+<tbody>
+<tr><td colspan="3">
+<details>
+<summary><strong><code>terrakube-*</code></strong> — 4 images</summary>
+<table>
+<thead><tr><th>Image</th><th>Tier</th><th>Added</th></tr></thead>
+<tbody>
+<tr><td><a href="https://images.chainguard.dev/directory/image/terrakube-api-server/versions"><code>terrakube-api-server</code></a></td><td>application</td><td>2026-11-30</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/terrakube-executor/versions"><code>terrakube-executor</code></a></td><td>application</td><td>2026-11-30</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/terrakube-open-registry/versions"><code>terrakube-open-registry</code></a></td><td>application</td><td>2026-11-30</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/terrakube-ui/versions"><code>terrakube-ui</code></a></td><td>application</td><td>2026-11-30</td></tr>
+</tbody>
+</table>
+</details>
+</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/activemq-artemis-operator/versions"><code>activemq-artemis-operator</code></a></td><td>application +fips</td><td>2026-11-30</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/ascender-operator/versions"><code>ascender-operator</code></a></td><td>application +fips</td><td>2026-11-30</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/envoy-openssl/versions"><code>envoy-openssl</code></a></td><td>application +fips</td><td>2026-11-30</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/escalator/versions"><code>escalator</code></a></td><td>application +fips</td><td>2026-11-30</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/md2conf/versions"><code>md2conf</code></a></td><td>application</td><td>2026-11-30</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/modelexpress/versions"><code>modelexpress</code></a></td><td>application</td><td>2026-11-30</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/newrelic-dotnet-agent/versions"><code>newrelic-dotnet-agent</code></a></td><td>application</td><td>2026-11-30</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/nvidia-container-toolkit-fips/versions"><code>nvidia-container-toolkit-fips</code></a></td><td>fips</td><td>2026-11-30</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/pyptp/versions"><code>pyptp</code></a></td><td>application</td><td>2026-11-30</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/strimzi-maven-builder/versions"><code>strimzi-maven-builder</code></a></td><td>application +fips</td><td>2026-11-30</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/tippecanoe/versions"><code>tippecanoe</code></a></td><td>application +fips</td><td>2026-11-30</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/trivy-ui/versions"><code>trivy-ui</code></a></td><td>application +fips</td><td>2026-11-30</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/trust-pkg-debian-trixie/versions"><code>trust-pkg-debian-trixie</code></a></td><td>application</td><td>2026-11-30</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/wait4x-fips/versions"><code>wait4x-fips</code></a></td><td>fips</td><td>2026-11-30</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/crossplane-function-aws-query/versions"><code>crossplane-function-aws-query</code></a></td><td>application +fips</td><td>2026-12-01</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/openstack-ironic-oshelm-fips/versions"><code>openstack-ironic-oshelm-fips</code></a></td><td>fips</td><td>2026-12-01</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/redis-theseus/versions"><code>redis-theseus</code></a></td><td>application</td><td>2026-12-01</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/sveltos-addon-controller/versions"><code>sveltos-addon-controller</code></a></td><td>application</td><td>2026-12-01</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/valkey-theseus/versions"><code>valkey-theseus</code></a></td><td>application</td><td>2026-12-01</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/adb/versions"><code>adb</code></a></td><td>application</td><td>2026-12-02</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/klipper-lb/versions"><code>klipper-lb</code></a></td><td>application +fips</td><td>2026-12-02</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/strimzi-buildah/versions"><code>strimzi-buildah</code></a></td><td>application +fips</td><td>2026-12-02</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/sveltos-event-manager/versions"><code>sveltos-event-manager</code></a></td><td>application +fips</td><td>2026-12-02</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/valkey-operator/versions"><code>valkey-operator</code></a></td><td>application +fips</td><td>2026-12-02</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/datahub-mce-consumer/versions"><code>datahub-mce-consumer</code></a></td><td>application +fips</td><td>2026-12-03</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/datahub-upgrade/versions"><code>datahub-upgrade</code></a></td><td>application +fips</td><td>2026-12-03</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/fluent-plugin-kafka/versions"><code>fluent-plugin-kafka</code></a></td><td>application</td><td>2026-12-03</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/hadoop/versions"><code>hadoop</code></a></td><td>application +fips</td><td>2026-12-03</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/openbao-snapshot-agent/versions"><code>openbao-snapshot-agent</code></a></td><td>application +fips</td><td>2026-12-03</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/openmetadata-server/versions"><code>openmetadata-server</code></a></td><td>application +fips</td><td>2026-12-03</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/openmpi/versions"><code>openmpi</code></a></td><td>application +fips</td><td>2026-12-03</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/openstack-cinder-csi-plugin/versions"><code>openstack-cinder-csi-plugin</code></a></td><td>application +fips</td><td>2026-12-03</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/openstack-ovn-oshelm/versions"><code>openstack-ovn-oshelm</code></a></td><td>application +fips</td><td>2026-12-03</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/angie/versions"><code>angie</code></a></td><td>application +fips</td><td>2026-12-04</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/cyberchef/versions"><code>cyberchef</code></a></td><td>application</td><td>2026-12-04</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/harvester-csi-driver/versions"><code>harvester-csi-driver</code></a></td><td>application</td><td>2026-12-04</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/openbao-csi-provider/versions"><code>openbao-csi-provider</code></a></td><td>application +fips</td><td>2026-12-04</td></tr>
+</tbody>
+</table>
 
 ## Week of 2026-11-30
 
@@ -21548,10 +21641,10 @@ Many of the endpoints for Chainguard products require support for the encrypted 
 
 ---
 
-### Chainguard Lockers (lockers.cgruser.dev)
+### Chainguard Temporary Registry (tmp.cgruser.dev)
 _Path: chainguard/containers/registry/temporary-registry.md_
 
-Chainguard Lockers (`lockers.cgruser.dev`) is a free, anonymous, ephemeral OCI registry run by Chainguard. Push an image with no account, no login, and no configuration, hand the reference to a teammate or a test cluster, and it works until it expires. It is handy for sharing a quick build, testing CI pipelines, or pulling into a Kubernetes cluster without configuring pull secrets.
+Chainguard Temporary Registry (`tmp.cgruser.dev`) is a free, anonymous, ephemeral OCI registry run by Chainguard. Push an image with no account, no login, and no configuration, hand the reference to a teammate or a test cluster, and it works until it expires. It is handy for sharing a quick build, testing CI pipelines, or pulling into a Kubernetes cluster without configuring pull secrets.
 
 > **This service is experimental.** It has no SLA, its hostname may change, and anything on it can disappear at any time. Never use it for production images, and never push anything secret: everything on this registry is publicly readable and writable by anyone.
 
@@ -21563,11 +21656,11 @@ Standard OCI clients just work, because there is no auth to configure:
 # Something to push
 cat > Dockerfile <<'DOCKERFILE'
 FROM cgr.dev/chainguard/busybox:latest
-CMD ["echo", "hello from Lockers"]
+CMD ["echo", "hello from the temporary registry"]
 DOCKERFILE
 
 # Pick a random name once so build, push, and pull all agree
-IMAGE="lockers.cgruser.dev/$(uuidgen | tr 'A-F' 'a-f')/demo:1h"
+IMAGE="tmp.cgruser.dev/$(uuidgen | tr 'A-F' 'a-f')/demo:1h"
 
 docker build -t "$IMAGE" .
 docker push "$IMAGE"
@@ -21580,7 +21673,7 @@ Or skip the build entirely and copy an existing image with [crane](https://githu
 
 ```sh
 crane copy cgr.dev/chainguard/busybox:latest \
-  "lockers.cgruser.dev/$(uuidgen | tr 'A-F' 'a-f')/busybox:30m"
+  "tmp.cgruser.dev/$(uuidgen | tr 'A-F' 'a-f')/busybox:30m"
 ```
 
 ## The tag is the time-to-live
@@ -21609,33 +21702,37 @@ Because pulls are anonymous, a cluster needs no `imagePullSecrets` and no regist
 
 ```sh
 # Push something to a random repository name
-IMAGE="lockers.cgruser.dev/$(uuidgen | tr 'A-F' 'a-f')/hello:1h"
+IMAGE="tmp.cgruser.dev/$(uuidgen | tr 'A-F' 'a-f')/hello:1h"
 crane copy cgr.dev/chainguard/busybox:latest "$IMAGE"
 
 # A fresh local cluster, no registry configuration anywhere
-kind create cluster --name lockers-demo
+kind create cluster --name tmp-registry-demo
+
+# Wait until the new cluster is ready to accept pods
+kubectl wait --for=create serviceaccount/default --timeout=60s
 
 # A pod that pulls it; note: no imagePullSecrets
 kubectl apply -f - <<EOF
 apiVersion: v1
 kind: Pod
 metadata:
-  name: lockers-demo
+  name: tmp-registry-demo
 spec:
   restartPolicy: Never
   containers:
     - name: hello
       image: ${IMAGE}
+      command: ["echo", "hello from the temporary registry"]
 EOF
 ```
 
 The kubelet pulls the image anonymously and the pod runs:
 
 ```
-$ kubectl describe pod lockers-demo | grep Pulled
-  Normal  Pulled  1s  kubelet  Successfully pulled image "lockers.cgruser.dev/.../hello:1h" in 1.722s
+$ kubectl describe pod tmp-registry-demo | grep Pulled
+  Normal  Pulled  1s  kubelet  Successfully pulled image "tmp.cgruser.dev/.../hello:1h" in 1.722s
 
-$ kubectl delete pod lockers-demo && kind delete cluster --name lockers-demo
+$ kubectl delete pod tmp-registry-demo && kind delete cluster --name tmp-registry-demo
 ```
 
 The same applies to any cluster that can reach the internet: hand it the image reference and it pulls, no secrets required.
@@ -21645,7 +21742,7 @@ The same applies to any cluster that can reach the internet: hand it the image r
 - **Everything is public and anonymous.** Anyone can pull or overwrite any tag. Nobody can delete a tag or an image, including the person who pushed it; content is removed when it expires. Use a long random repository name (the `uuidgen` trick above) and pull by digest when integrity matters, replacing `[[NAME]]` with your repository's random name and `[[DIGEST]]` with the digest that `docker push` printed:
 
   ```sh
-  docker pull lockers.cgruser.dev/[[NAME]]/demo@sha256:[[DIGEST]]
+  docker pull tmp.cgruser.dev/[[NAME]]/demo@sha256:[[DIGEST]]
   ```
 
 - **Repositories cannot be listed.** There is no catalog endpoint, so content is only reachable by someone who knows the name. Tag listing works within a repository you already know.
@@ -21653,9 +21750,9 @@ The same applies to any cluster that can reach the internet: hand it the image r
 - **Every response carries a warning.** The registry sends an [OCI `Warning` header](https://github.com/opencontainers/distribution-spec/blob/main/spec.md#warnings) reminding you that content is anonymous and unreviewed; clients like crane display it on every push and pull.
 - **Content is not scanned or endorsed by Chainguard.** Treat anything you pull from this registry exactly as you would a file from an unknown stranger, because that is what it is.
 
-## What Lockers is not
+## What Chainguard Temporary Registry is not
 
-Lockers is entirely separate from [Chainguard's main registry](/chainguard/containers/registry/overview/) at `cgr.dev`, and has no connection to Chainguard accounts or images. If you need secure, minimal, signed images with real support, that is what [Chainguard Containers](/chainguard/containers/overview/) are for.
+Chainguard Temporary Registry is entirely separate from [Chainguard's main registry](/chainguard/containers/registry/overview/) at `cgr.dev`, and has no connection to Chainguard accounts or images. If you need secure, minimal, signed images with real support, that is what [Chainguard Containers](/chainguard/containers/overview/) are for.
 
 ---
 
@@ -32565,6 +32662,107 @@ This is worth knowing if you also use Dependabot, which [leaves an open pull req
 ### Commit signing
 
 Digestabot signs its commits with [gitsign](https://github.com/sigstore/gitsign) by default, which is why the job needs the `id-token: write` permission. GitHub labels these commits as unverified. Refer to [Digestabot's commits show as unverified](#digestabots-commits-show-as-unverified) if a branch protection rule in your repository requires signed commits.
+
+## Share Digestabot across an organization
+
+An identity per repository is manageable for a few repositories, but across an organization it means each team creates an identity before Digestabot can read a private image. Instead, a platform team can run Digestabot from a [reusable workflow](https://docs.github.com/en/actions/how-tos/reuse-automations/reuse-workflows) in a repository it owns, authenticated as one identity that only that workflow can assume. Other repositories call the workflow with a few lines of YAML and need no identity of their own.
+
+This works because the OIDC token for a job in a reusable workflow carries two different claims. The `sub` claim names the calling repository, while the `job_workflow_ref` claim names the reusable workflow file and the ref it ran from, such as `my-org/shared-workflows/.github/workflows/digestabot.yaml@refs/heads/main`. An identity that matches `job_workflow_ref` can be assumed by any repository that calls the workflow, and by no other workflow — including one in a calling repository that passes the same identity ID to `setup-chainctl` directly.
+
+### Create an identity for the shared workflow
+
+Replace `[[GITHUB_ORG]]` with your GitHub organization, `[[GITHUB_OWNER_ID]]` with its numeric ID, and `[[SHARED_REPO]]` with the repository that holds the shared workflow. Run `gh api orgs/[[GITHUB_ORG]] --jq .id` to retrieve the numeric ID.
+
+```shell
+chainctl iam identities create digestabot-shared \
+  --identity-issuer=https://token.actions.githubusercontent.com \
+  --subject-pattern='.+' \
+  --claim-pattern='repository_owner_id:^[[GITHUB_OWNER_ID]]$' \
+  --claim-pattern='job_workflow_ref:^[[GITHUB_ORG]]/[[SHARED_REPO]]/\.github/workflows/digestabot\.yaml@refs/heads/main$' \
+  --role=registry.pull
+```
+
+The `job_workflow_ref` pattern limits the identity to the shared workflow on `main`, and the `repository_owner_id` pattern limits callers to repositories in your organization. Don't drop the second pattern: any repository on GitHub can call a reusable workflow in a public repository, and its token carries the same `job_workflow_ref`. Pass each claim in its own `--claim-pattern` flag; `chainctl` reads a comma-separated value as a single pattern.
+
+The subject pattern accepts any calling repository. To limit which repositories or branches can use the identity, replace `.+` with a pattern for the `sub` claim, which carries the calling repository and its ref in the form described in [Finding your repository's numeric identifiers](/platform/administration/assumable-ids/identity-examples/github-identity/#finding-your-repositorys-numeric-identifiers).
+
+### Create the shared workflow
+
+In `[[SHARED_REPO]]`, create `.github/workflows/digestabot.yaml` with the following content, replacing `[[SHARED_IDENTITY_ID]]` with the ID of the identity you created for the shared workflow:
+
+```yaml
+name: Digestabot
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  digestabot:
+    name: Digestabot
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: write      # Push the branch holding the digest updates
+      pull-requests: write # Open the pull request
+      id-token: write      # Assume the Chainguard identity and sign commits
+
+    steps:
+    - uses: step-security/harden-runner@e14015d583714f6e62063499dc959a02595150a1 # v2.21.1
+      with:
+        egress-policy: audit
+
+    - uses: chainguard-dev/setup-chainctl@2cddd35a2f120d9973e58094dc6878c93cf58c28 # v0.5.1
+      with:
+        identity: "[[SHARED_IDENTITY_ID]]"
+
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+    - uses: chainguard-dev/digestabot@33d0b78e580aa0c83fe188eb3dfad6611b662479 # v1.3.2
+      with:
+        token: ${{ secrets.GITHUB_TOKEN }}
+        labels-for-pr: ''
+```
+
+Commit this file to the `main` branch of `[[SHARED_REPO]]`. To let callers set Digestabot options such as `include-files`, declare them as `inputs` under `workflow_call` and pass them through.
+
+The workflow runs in the context of the calling repository: `actions/checkout` checks out the caller's code, and Digestabot opens the pull request there with the caller's `GITHUB_TOKEN`. Every step in the job can use the identity, so don't add a step that runs code from the checkout, such as a build or test script. That would let anyone who can push to a calling repository act as the identity.
+
+If `[[SHARED_REPO]]` is private or internal, go to **Settings > Actions > General** in that repository and, under **Access**, select **Accessible from repositories in the '[[GITHUB_ORG]]' organization**. Otherwise other repositories can't call the workflow.
+
+### Call the shared workflow
+
+In each repository that uses Digestabot, create `.github/workflows/digestabot.yaml` with the following content:
+
+```yaml
+name: Digestabot
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 1 * * *"
+
+permissions:
+  contents: read
+
+jobs:
+  digestabot:
+    permissions:
+      contents: write
+      pull-requests: write
+      id-token: write
+    uses: [[GITHUB_ORG]]/[[SHARED_REPO]]/.github/workflows/digestabot.yaml@main
+```
+
+The calling job has to grant the permissions the shared workflow uses, because a reusable workflow can't raise them. The calling repository also needs **Allow GitHub Actions to create and approve pull requests** selected, as described in [Prerequisites](#prerequisites).
+
+Reference the shared workflow by branch, not by commit SHA. The `job_workflow_ref` claim carries the ref as the caller writes it, so a caller that pins the workflow to a SHA presents `digestabot.yaml@[[COMMIT_SHA]]`, which doesn't match `refs/heads/main`. Widening the pattern to accept SHAs would accept any commit in `[[SHARED_REPO]]`, including commits on branches nobody has reviewed. If you'd rather callers pin to release tags, match `refs/tags/` in the pattern and protect the tags with a ruleset so they can't be moved.
+
+When `setup-chainctl` can't assume the identity, the job log reports the value the workflow presented, as in `token has invalid "job_workflow_ref": [[JOB_WORKFLOW_REF]]`. Compare that value with the pattern on the identity.
+
+The [`digestabot-examples`](https://github.com/chainguard-demo/digestabot-examples) repository holds a working version of this setup in `.github/workflows/digestabot-shared.yaml` and `.github/workflows/shared-workflow.yaml`.
 
 ## Choose which files to scan
 
@@ -49527,9 +49725,7 @@ The `run-ci` command runs each check in the session's own environment, which can
 
 ## Availability and limits {#availability-and-limits}
 
-{{% blurb/technology-preview product="Chainguard Checks" %}}
-
-If you turn on the [requested checks agent](/chainguard/checks/github/#what-the-agent-reads), Chainguard Checks sends pull request content to a model, so don't turn it on for a repository whose pull requests contain such data.
+Chainguard Checks is offered as a Technology Preview, as described in the [Chainguard Master Service and License Agreement](https://www.chainguard.dev/legal/master-service-and-license-agreement).
 
 During the beta, Chainguard Checks has the following limits:
 
@@ -49805,6 +50001,7 @@ This page describes common problems with Chainguard Checks and how to fix them. 
 If a pull request shows no **Chainguard Checks (presubmit)** check at all, Chainguard Checks didn't start a run for it. Confirm the following:
 
 - The Chainguard App is installed on the GitHub account that owns the repository, with access to the repository, and that account is linked to your Chainguard organization. Running `chainctl develop init` links the account when you sign up. A GitHub account can be linked to only one Chainguard organization at a time.
+- If you uninstalled and reinstalled the Chainguard App, or the account owner did, wait a few minutes and push a new commit to the pull request. A reinstall gives the account a new installation, and Chainguard Checks can take up to five minutes to pick it up. Pull requests updated in that window get no checks, even when their configuration is valid.
 - The installation has accepted the Chainguard App's current permissions. When the App asks for more permissions, GitHub keeps an existing installation on its earlier ones until an owner of the account accepts the request, and Chainguard Checks may not report until then. To review a pending request, open the installation's settings page, which `chainctl guardener github status --parent` with your organization's name lists in its `SETTINGS` column.
 - The repository has a `.chainguard/ci.yaml` file or a `.chainguard/ci/` directory at its root, on the pull request's branch or its base branch. A file named `ci.yml` doesn't count.
 - The configuration has presubmit checks. Checks with only `trigger: postsubmit` run after merging, not on pull requests. A pull request that changes every check to `trigger: postsubmit` still gets a summary check, which fails with **Run creation failed**, as described in [Change checks in a pull request](/chainguard/checks/github/#change-checks-in-a-pull-request). It gets no checks only if each of the base branch's presubmit checks is limited by `when.changed` to files that no longer exist.
@@ -51088,7 +51285,7 @@ The agent is off unless your base branch sets `requested_checks_agent` to `comme
 
 The model can also read a changed file's diff and any file at the pull request's head commit, up to 15 reads each time. Chainguard Checks marks the pull request's title, description, and files as untrusted input for the model, and accepts only picks from the requestable checks. The agent's GitHub access is limited to reading the repository's contents and writing labels and comments on pull requests. It runs on pull requests from forks as well as on pull requests from branches.
 
-Before you turn on the agent, review the terms that Chainguard Checks is offered under, including the [Code Analysis Terms](https://www.chainguard.dev/legal/code-analysis-terms). Don't turn it on for a repository whose pull requests contain personal data, or any data subject to legal or regulatory compliance requirements.
+Before you turn on the agent, review the terms that Chainguard Checks is offered under, including the [Code Analysis Terms](https://www.chainguard.dev/legal/code-analysis-terms).
 
 ## Run checks after merging {#run-checks-after-merging}
 
@@ -97963,7 +98160,13 @@ To list every image Chainguard publishes, along with the upstream images each on
 chainctl images catalog
 ```
 
-Both lists can be long, so consider piping the output into `grep` or redirecting it into a file.
+To search the catalog for a specific container image, use the `--name` flag. For example, the following command lists every image whose name contains `python`:
+
+```sh
+chainctl images catalog --name python
+```
+
+The repository list can be long, so consider piping the output of `chainctl images repos list` into `grep` or redirecting it into a file.
 
 ## Add an image to your organization
 
@@ -98084,7 +98287,7 @@ chainctl image history kubectl:latest
 The output is a reverse-chronological history of each time the tag moved to a new manifest digest. This list can be long. Here's an excerpt:
 
 ```output
--- time: 2026-11-11 03:39:22 UTC
+- time: 2026-11-11 03:39:22 UTC
   digest: sha256:64002e49274e12df6910d2cba06dd4a11c996db8724a772050a514c6515437c5
   architectures:
     amd64: sha256:f3cb2f46f335a845b5f0eefac1f5acf69f1d0d93bafab68b41955005f81944d9 (18.85 MB)
