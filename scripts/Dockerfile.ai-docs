@@ -35,7 +35,6 @@ COPY package-mappings.json /docs/
 # The same file under its earlier name, for CATALOG_PATH settings that use it
 COPY image-catalog.json /docs/
 COPY checksums.txt /docs/
-COPY verification.sh /docs/
 
 # Copy all scripts and make them executable
 COPY extract.sh /usr/local/bin/extract

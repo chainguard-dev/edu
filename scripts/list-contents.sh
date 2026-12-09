@@ -12,7 +12,6 @@ echo "  - package-mappings.json (dfc package and image mappings)"
 echo "  - image-catalog.json (the same file under its earlier name)"
 echo "  - MCP server (Model Context Protocol support)"
 echo "  - checksums.txt (File checksums)"
-echo "  - verification.sh (Verification script)"
 echo
 echo "Usage Modes:"
 echo
@@ -41,8 +40,7 @@ echo "For live container image data, use the cg-oci MCP server at https://cgr.de
 echo
 echo "Security:"
 echo "  - Container is signed with cosign"
-echo "  - Documentation is individually signed"
-echo "  - All files have SHA-256 checksums"
+echo "  - All files have SHA-256 checksums, which the verify command checks"
 echo "  - Built on Chainguard wolfi-base image"
 echo "  - Runs as non-root user"
 echo
