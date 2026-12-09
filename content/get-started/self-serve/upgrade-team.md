@@ -1,7 +1,7 @@
 ---
 title: "Upgrade to Chainguard Team"
 date: 2026-11-03T16:40:38+00:00
-lastmod: 2026-12-02T14:05:51+00:00
+lastmod: 2026-12-09T14:03:31+00:00
 linktitle: "Upgrade to Team"
 description: "Move a Chainguard Starter organization to the paid Chainguard Team plan in the Console or with chainctl, pay by card, and manage or cancel the plan"
 type: "article"
@@ -115,7 +115,7 @@ DENIED: Team plan does not include earlier builds of catalog images outside your
 
 ## How Team is billed
 
-Team is billed monthly, in advance, to the card you saved. The first month starts on the day you upgrade. Applicable tax is added. For the current price, refer to the [Chainguard pricing page](https://www.chainguard.dev/pricing).
+Team is billed monthly, in advance, on the 1st of each month (UTC), to the card you saved. Your first payment covers the rest of the month you upgrade in, prorated by the hour, and the full monthly fee follows on the 1st. Applicable tax is added. For the current price, refer to the [Chainguard pricing page](https://www.chainguard.dev/pricing).
 
 Storage above Team's included 500 GiB is metered, and Chainguard starts charging for it on January 1, 2027. Checks and Workspaces compute past the included amount is metered, up to 2,000 vCPU-hours a month. To check your usage, refer to [Usage, limits, and billing](/get-started/self-serve/usage-and-billing/).
 
