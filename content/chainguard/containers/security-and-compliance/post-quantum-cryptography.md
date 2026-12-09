@@ -24,7 +24,7 @@ NIST standardized three post-quantum algorithms in 2024:
 * ML-DSA ([FIPS 204](https://csrc.nist.gov/pubs/fips/204/final)), for digital signatures
 * SLH-DSA ([FIPS 205](https://csrc.nist.gov/pubs/fips/205/final)), for hash-based digital signatures
 
-Chainguard Containers use ML-KEM for TLS 1.3 key exchange by default. Most connections use a *hybrid* key exchange, which pairs a classical algorithm with ML-KEM. A hybrid connection stays secure as long as either algorithm holds.
+Chainguard Containers use ML-KEM for TLS 1.3 key exchange by default. Most connections use a *hybrid* key exchange, which pairs a classical algorithm with ML-KEM as defined in [RFC 10024](https://www.rfc-editor.org/info/rfc10024/). A hybrid connection stays secure as long as either algorithm holds.
 
 The OpenSSL configuration in Chainguard Containers lists key exchange groups in this order of preference:
 
