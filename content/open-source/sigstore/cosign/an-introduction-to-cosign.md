@@ -2,10 +2,10 @@
 title: "An introduction to Cosign"
 linktitle: "Introduction"
 type: "article"
-lead: "A primer to signing software artifacts with Cosign"
-description: "Understanding Cosign, a project under Sigstore"
+lead: "How Chainguard uses Cosign to sign its container images, and how you can verify them"
+description: "Learn what Cosign is, how Chainguard uses it to sign Chainguard Containers, and how to verify those signatures and sign your own artifacts"
 date: 2022-07-19T08:49:31+00:00
-lastmod: 2026-09-28T14:00:04+00:00
+lastmod: 2026-11-19T22:01:17+00:00
 draft: false
 tags: ["Cosign", "Overview"]
 images: []
@@ -16,43 +16,91 @@ weight: 10
 toc: true
 ---
 
-_An earlier version of this material was published in the [Cosign chapter](https://learning.edx.org/course/course-v1:LinuxFoundationX+LFS182x+2T2022/block-v1:LinuxFoundationX+LFS182x+2T2022+type@sequential+block@204b98f35bca48c194d1868e0356bef1/block-v1:LinuxFoundationX+LFS182x+2T2022+type@vertical+block@2f0ad9cb8f124a39ab555ac8bf1a114c) of the Linux Foundation [Sigstore course](https://learning.edx.org/course/course-v1:LinuxFoundationX+LFS182x+2T2022/home)._
+Cosign is an open source tool from the [Sigstore](https://www.sigstore.dev/) project that signs and verifies software artifacts. It stores signatures in an OCI (Open Container Initiative) registry alongside the artifacts they sign. Cosign was built with container images in mind, but it can also sign SBOMs (software bills of materials), blobs, Helm charts, and other files.
 
-Cosign supports software artifact signing, verification, and storage in an OCI (Open Container Initiative) registry. While Cosign was developed with containers and container-related artifacts in mind, it can also be used for open source software packages and other file types. Cosign can therefore be used to sign blobs (binary large objects), files like READMEs, SBOMs (software bills of materials), Kubernetes Helm Charts, Tekton bundles (an OCI artifact containing Tekton CI/CD resources like tasks), and more.
+Chainguard signs every Chainguard Container, along with its attestations, with Sigstore. Cosign is the tool you use to check those signatures. A valid signature confirms that a container image came from Chainguard and that no one changed it after Chainguard built it.
 
-By signing software, you can authenticate that you are who you say you are, which can in turn enable a trust root so that developers and consumers who leverage your software can verify that you created the software artifact that you have said you’ve created. They can also ensure that the artifact was not tampered with by a third party. As someone who may use software libraries, containers, or other artifacts as part of your development lifecycle, a signed artifact can give you greater assurance that the code or container you are incorporating is from a trusted source.
+This page explains how Chainguard signs its container images, shows you how to verify one with Cosign, and shows you how to sign your own artifacts.
 
-## Code signing with Cosign
+## Why Chainguard signs its container images
 
-Software artifacts are distributed widely, can be incorporated into the software of other individuals and organizations, and are often updated throughout their life spans. End users and developers who build upon existing software are increasingly aware of the possibility of threats and vulnerabilities in packages, containers, and other artifacts. How can users and developers decide whether to use software created by others? One answer that has been increasingly gaining traction is _code signing_.
+A container image passes through many hands before it runs in your cluster: registries, mirrors, CI pipelines, and caches. Attacks such as the [SolarWinds](https://www.businessinsider.com/solarwinds-hack-explained-government-agencies-cyber-security-2020-12) and [Codecov](https://www.reuters.com/technology/codecov-hackers-breached-hundreds-restricted-customer-sites-sources-2021-04-19/) breaches showed how attackers can tamper with software on its way to users.
 
-While code signing is not new technology, the growing prevalence of software in our everyday lives coupled with a rising number of attacks like [SolarWinds](https://www.businessinsider.com/solarwinds-hack-explained-government-agencies-cyber-security-2020-12) and [Codecov](https://www.reuters.com/technology/codecov-hackers-breached-hundreds-restricted-customer-sites-sources-2021-04-19/) has created a more pressing need for solutions that build trust, prevent forgery and tampering, and ultimately lead to a more secure software supply chain.
+A signature answers two questions about a container image:
 
-Similar in concept to a signature on a document that was signed in the presence of a notary or other professional who can certify your identity, a signature on a software artifact attests that you are who you say you are and that the code was not altered after signing. Instead of a recognized notary when you sign software, it is a recognized **certificate authority** (CA) that validates your identity. These checks that go through recognized bodies able to establish a developer’s identity support the root of trust that security relies on so that bad actors cannot compromise software.
+* **Who built it?** The signature ties the container image to a verified identity, such as Chainguard's release workflow.
+* **Has it changed since?** The signature covers the container image's digest, so any change to the image breaks the signature.
 
-Code signing involves a developer, software publisher, or entity (like an automated workload) digitally signing a software artifact to confirm their identity and ensure that the artifact was not tampered with since having been signed. Code signing has several implementations, and Cosign is one such implementation, but all code signing technology follows a similar process as Cosign.
+Chainguard also signs *attestations* for each container image. An attestation is signed metadata about an artifact, such as an SBOM or a record of how the image was built. Because the attestations are signed, you can trust that an SBOM describes the container image it's attached to.
 
-The recommended practice for a developer (or organization) looking to sign their code with Cosign is to use _keyless signing_. This process will first generate an ephemeral key pair which will then be used to create a digital signature for a given software artifact. A _key pair_ is a combination of a signing key to sign data, and a verification key that is used to verify data signed with the corresponding signing key. With the `cosign sign` command, the developer will sign their software artifact, and that signature will be stored in the registry (if applicable). This signature can later be verified by others through searching for an artifact, finding its signature, and then verifying it.
+## How keyless signing works
 
-## Keyless signing
+Chainguard signs its container images with *keyless signing*, the signing method that Sigstore recommends. Despite the name, keyless signing still uses keys. The difference is that the keys are short-lived, so there's no long-lived private key to store, rotate, or leak.
 
-Code signing is a solution for many use cases related to attestation and verification with the goal of a more secure software supply chain. While key pairs are a technology standard that have a long history in technology (SSH keys, for instance), they create their own challenges for developers and engineering teams. The contents of a public key are very opaque; humans cannot readily discern who the owner of a given key is. Traditional public key infrastructure, or PKI, has done the work to create, manage, and distribute public-key encryption and digital certificates. A new form of PKI is keyless signing, which prevents the challenges of long-lived and opaque signing keys.
+Keyless signing works in these steps:
 
-In keyless signing, short-lived certificates are generated and linked into the chain of trust through completing an identity challenge that confirms the identity of the signer. Because these keys persist only long enough for signing to take place, signature verification ensures that the certificate was valid at the time of signing. Policy enforcement is supported through an encoding of the identity information onto the certificate, allowing others to verify the identity of the developer who signed.
+1. The signer, such as a CI workflow, proves its identity with an OpenID Connect (OIDC) token.
+1. Sigstore's certificate authority, [Fulcio](https://www.chainguard.dev/supply-chain-security-101/what-is-sigstore-fulcio), issues a short-lived certificate that binds a new, temporary key pair to that identity.
+1. Cosign signs the artifact with the temporary private key and then discards the key.
+1. Sigstore's transparency log, [Rekor](https://www.chainguard.dev/supply-chain-security-101/what-is-sigstore-rekor), records the signature. The record proves that the signature was made while the certificate was valid.
 
-Through offering short-lived credentials, keyless signing can support the recommended practice of operating your build environment like a production environment. This prevents the opportunity for long-lived keys to be stolen and used to sign malicious artifacts. Even if these short-lived keys used in keyless signing were stolen, they’d be useless!
+When you verify a keyless signature, you don't check it against a public key. Instead, you tell Cosign which identity and OIDC issuer you expect, and Cosign confirms that the certificate matches them.
 
-While keyless signing can be used by individuals in the same manner as long-lived key pairs, it is also well suited for continuous integration and continuous deployment workloads. Keyless signing works by sending an OpenID Connect (OIDC) token to a certificate authority like [Fulcio](/open-source/sigstore/fulcio/) to be signed by a workload’s authenticated OIDC identity. This allows the developer to cryptographically demonstrate that the software artifact was built by the continuous integration pipeline of a given repository, for example.
+Chainguard signs container images with these identities:
 
-Cosign uses ephemeral keys and certificates, gets them signed automatically by the Fulcio root certificate authority, and stores these signatures in the [Rekor](/open-source/sigstore/rekor/) transparency log, which automatically provides an attestation at the time of creation.
+* In the public registry, `cgr.dev/chainguard`, a GitHub Actions release workflow in the `chainguard-images/images` repository signs each Free container image.
+* In your organization's private registry, Chainguard signs each Production container image with one of two Chainguard identities in your organization. The `image-syncer` identity signs container images imported from the Chainguard Containers catalog, and the `custom-image-builder` identity signs container images customized for your organization, such as those built with [Custom Assembly](/chainguard/containers/custom-assembly/overview/).
 
-You can manually create a keyless signature with the following `cosign` command. In our example, we’ll use [Docker Hub](https://hub.docker.com/) to store the signature. If you would like to follow along, ensure you are logged into Docker Hub on your local machine and that you have a Docker repository with an image available. The following example assumes a username of `docker-username` and a repository name of `demo-container`:
+## Verify a Chainguard Container with Cosign
+
+To follow this example, [install Cosign](/open-source/sigstore/cosign/how-to-install-cosign/) and [jq](https://jqlang.org/).
+
+The following command verifies the signature on the Free `go` container image. The `--certificate-oidc-issuer` and `--certificate-identity` flags tell Cosign to accept only signatures made by Chainguard's release workflow:
+
+```shell
+cosign verify \
+  --certificate-oidc-issuer=https://token.actions.githubusercontent.com \
+  --certificate-identity=https://github.com/chainguard-images/images/.github/workflows/release.yaml@refs/heads/main \
+  cgr.dev/chainguard/go | jq
+```
+
+If the signature is valid, Cosign lists the checks it performed, followed by the signature details as JSON:
+
+```output
+Verification for cgr.dev/chainguard/go --
+The following checks were performed on each of these signatures:
+  - The cosign claims were validated
+  - Existence of the claims in the transparency log was verified offline
+  - The code-signing certificate was verified using trusted certificate authority certificates
+```
+
+If the container image wasn't signed by that identity, or if it changed after signing, the command fails with an error.
+
+You can verify a container image's SBOM attestation the same way. The `--type` flag selects the SPDX SBOM attestation:
+
+```shell
+cosign verify-attestation \
+  --type https://spdx.dev/Document \
+  --certificate-oidc-issuer=https://token.actions.githubusercontent.com \
+  --certificate-identity=https://github.com/chainguard-images/images/.github/workflows/release.yaml@refs/heads/main \
+  cgr.dev/chainguard/go | jq
+```
+
+Container images in your organization's private registry use a different issuer and identities. For the commands to verify them, and to download attestations, refer to [Verifying Chainguard Containers and metadata signatures with Cosign](/chainguard/containers/security-and-compliance/verifying-chainguard-images-and-metadata-signatures-with-cosign/).
+
+## Sign your own container images
+
+You can also use Cosign to sign the container images you build, such as images built on top of a Chainguard Container. The examples in this section use [Docker Hub](https://hub.docker.com/) to store the signature. They assume a Docker Hub username of `docker-username` and a repository named `demo-container` that holds a container image. To follow along, log in to Docker Hub on your machine.
+
+### Sign with keyless signing
+
+Run `cosign sign` with the container image's name:
 
 ```sh
 cosign sign docker-username/demo-container
 ```
 
-You'll be taken through a workflow that requests you to grant permission to have your information stored permanently in transparency logs, and moves to a workflow with an OIDC provider:
+Cosign asks you to agree to have your information stored permanently in the public transparency log:
 
 ```output
     The sigstore service, hosted by sigstore a Series of LF Projects, LLC, is provided pursuant to the Hosted Project Tools Terms of Use, available at https://lfprojects.org/policies/hosted-project-tools-terms-of-use/.
@@ -66,11 +114,13 @@ Your browser will now be opened to:
 ...
 ```
 
-At this point, a browser window will open and you will be directed to a page that asks you to log in to Sigstore. You can authenticate with GitHub, Google, or Microsoft. Note that the email address that is tied to these credentials will be permanently visible in the Rekor transparency log. This makes it publicly visible that you are the one who signed the given artifact, and helps others trust the given artifact. That said, it is worth keeping this in mind when choosing your authentication method. Once you log in and are authenticated, you’ll receive feedback of “`Sigstore Authentication Successful!`”, and you may now safely close the window.
+After you type `y`, a browser window opens and asks you to log in to Sigstore with GitHub, Google, or Microsoft. When the browser shows `Sigstore Authentication Successful!`, you can close the window. Cosign then pushes the signature to your repository.
 
-If you followed along with Docker Hub, you can check the user interface of your repository and verify that you pushed a signature.
+{{< note >}}
+The email address tied to the account you log in with becomes permanently and publicly visible in the Rekor transparency log. This tells others that you signed the artifact, so choose your login account with that in mind.
+{{< /note >}}
 
-You can then further verify that the keyless signature was successful by using `cosign verify` to check. You will need to know some information in order to verify the entry. You'll need to use the identity flags `--certificate-identity` which corresponds to the email address of the signer, and `--certificate-oidc-issuer` which corresponds to the OIDC provider that the signer used. For example, a Gmail account using Google as the OIDC issuer, will be able to be verified with the following command:
+To verify the signature, pass the signer's email address to `--certificate-identity` and the OIDC provider they logged in with to `--certificate-oidc-issuer`. For example, this command verifies a signature made with a Google account:
 
 ```sh
 cosign verify \
@@ -89,11 +139,11 @@ The following checks were performed on each of these signatures:
 [{"critical":{"identity":{"docker-reference":"index.docker.io/docker-username/demo-container"},"image":{"docker-manifest-digest":"sha256:e..."},"type":"cosign container image signature"},"optional":{"1.3.6.1.4.1.57264.1.1":"https://accounts.google.com","Bundle":{"SignedEntryTimestamp":"...","Payload":{"body":"eyJhcGlWZX...X19","integratedTime":...,"logIndex":...,"logID":"..."}},"Issuer":"https://accounts.google.com","Subject":"username@gmail.com"}}]
 ```
 
-As part of the JSON output, you should get feedback on the issuer that you used and the email address associated with it. For example, if you used Google as your OIDC provider, you will have `"Issuer":"https://accounts.google.com","Subject":"username@gmail.com"}}]` as the last part of your output.
+The end of the JSON output shows the issuer and the signer's email address, in this case `"Issuer":"https://accounts.google.com","Subject":"username@gmail.com"`.
 
-## Cosign with keys
+### Sign with a key pair
 
-You can also use Cosign with long-lived key pairs. If you would like to follow along, please first [install Cosign](/open-source/sigstore/cosign/how-to-install-cosign/):
+You can also sign with a long-lived key pair. First, generate the key pair:
 
 ```sh
 cosign generate-key-pair
@@ -106,7 +156,7 @@ Private key written to cosign.key
 Public key written to cosign.pub
 ```
 
-You can sign a container and store the signature in the registry with the cosign sign command:
+Sign the container image with the private key. Cosign stores the signature in the registry:
 
 ```sh
 cosign sign --key cosign.key docker-username/demo-container
@@ -117,7 +167,7 @@ Enter password for private key:
 Pushing signature to: index.docker.io/sigstore-course/demo:sha256-87ef60f558bad79beea6425a3b28989f01dd417164150ab3baab98dcbf04def8.sig
 ```
 
-Finally, you can verify a software artifact against a public key with the cosign verify command. This command will return 0 if at least one Cosign formatted signature for the given artifact is found that matches the public key. Any valid formats are printed to standard output in a JSON format:
+Verify the signature with the public key. The command returns `0` if it finds at least one Cosign signature on the artifact that matches the key, and it prints each valid signature as JSON:
 
 ```sh
 cosign verify --key cosign.pub docker-username/demo-container
@@ -130,6 +180,13 @@ The following checks were performed on these signatures:
 {"Critical":{"Identity":{"docker-reference":""},"Image":{"Docker-manifest-digest":"sha256:87ef60f558bad79beea6425a3b28989f01dd417164150ab3baab98dcbf04def8"},"Type":"cosign container image signature"},"Optional":null}
 ```
 
-You should now have some familiarity with the process of signing and verifying code in Cosign. For a more thorough tutorial, please review [How to sign a container with Cosign](/open-source/sigstore/cosign/how-to-sign-a-container-with-cosign/).
+## Next steps
 
-Code signing provides developers and others who release code a way to attest to their identity, and in turn, those who are consumers (whether end users or developers who incorporate existing code) can verify those signatures to ensure that the code is originating from where it is said to have originated, and check that that particular developer (or vendor) is trusted.
+To learn more about verifying Chainguard Containers and signing your own artifacts, read these guides:
+
+* [Verifying Chainguard Containers and metadata signatures with Cosign](/chainguard/containers/security-and-compliance/verifying-chainguard-images-and-metadata-signatures-with-cosign/) covers the private registry, attestations, and scripting.
+* [How to retrieve attestations and SBOMs for Chainguard Containers](/chainguard/containers/security-and-compliance/retrieve-image-sboms/) shows how to download and inspect SBOMs.
+* [Verifying signatures in air-gapped environments](/open-source/sigstore/cosign/verifying-in-air-gapped-environments/) explains how to verify Chainguard Containers without access to the public Sigstore infrastructure.
+* [How to sign a container with Cosign](/open-source/sigstore/cosign/how-to-sign-a-container-with-cosign/) is a longer tutorial on signing container images.
+
+_An earlier version of this material was published in the [Cosign chapter](https://learning.edx.org/course/course-v1:LinuxFoundationX+LFS182x+2T2022/block-v1:LinuxFoundationX+LFS182x+2T2022+type@sequential+block@204b98f35bca48c194d1868e0356bef1/block-v1:LinuxFoundationX+LFS182x+2T2022+type@vertical+block@2f0ad9cb8f124a39ab555ac8bf1a114c) of the Linux Foundation [Sigstore course](https://learning.edx.org/course/course-v1:LinuxFoundationX+LFS182x+2T2022/home)._
