@@ -5,7 +5,7 @@ lead: "Your organization has adopted Chainguard. This guide helps administrators
 description: "Onboard your teams to Chainguard Containers and Chainguard Libraries: what your organization can pull, how subscriptions differ, and how to retrieve SBOMs and provenance."
 type: "article"
 date: 2026-08-26T00:00:00+00:00
-lastmod: 2026-10-13T14:03:29+00:00
+lastmod: 2026-12-09T16:18:42+00:00
 draft: false
 tags: ["Getting Started"]
 images: []
@@ -68,7 +68,7 @@ To pin what you pull so builds stay reproducible, reference images by digest. Re
 
 ## Chainguard Libraries
 
-Chainguard Libraries is a secure catalog of language dependencies for Java, Python, and JavaScript. Each package goes through multiple layers of defense, including malicious behavior scanning, building from source, and configurable policies. A package pulled from Chainguard is a drop-in replacement for the one you'd normally pull from Maven Central, PyPI, or npm. See the [overview](/chainguard/libraries/introduction/overview/) for how they're built and what guarantees they carry.
+Chainguard Libraries is a secure catalog of language dependencies for Java, Python, JavaScript, Go, and .NET. Each package goes through multiple layers of defense, such as malicious behavior scanning and configurable policies, and Chainguard builds Java, Python, and JavaScript packages from source. A package pulled from Chainguard is a drop-in replacement for the one you'd normally pull from Maven Central, PyPI, npm, the Go module proxy, or the NuGet Gallery. See the [overview](/chainguard/libraries/introduction/overview/) for how they're built and what guarantees they carry.
 
 ### What your organization can access
 
