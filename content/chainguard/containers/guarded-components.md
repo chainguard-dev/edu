@@ -4,7 +4,7 @@ linktitle: "Guarded Components"
 type: "article"
 description: "How to turn on experimental -theseus images, which replace core open source components with memory-safe Guarded Components, for one repository or your whole organization."
 date: 2026-12-09T00:00:00+00:00
-lastmod: 2026-12-09T19:51:38+00:00
+lastmod: 2026-12-09T19:58:39+00:00
 draft: false
 tags: ["Chainguard Containers", "Procedural", "Custom Assembly", "chainctl"]
 images: []
@@ -38,6 +38,8 @@ For the full list of components, refer to the [Chainguard Project Theseus reposi
 ## How the opt-in works
 
 You turn on `-theseus` images with a Custom Assembly overlay that sets `guarded_components`. When you attach the overlay to a repository, Chainguard syncs that repository's `-theseus` sibling into your organization. For example, attaching the overlay to `nginx` adds `nginx-theseus`. The sibling's name is always the repository's name with `-theseus` appended, such as `redis-theseus` or `mariadb-operator-theseus`.
+
+A `-theseus` image doesn't always carry every tag or variant of the standard image. For example, a sibling may have only recent versions, or only some variants. Check the sibling's tags in the [Chainguard Containers Directory](https://images.chainguard.dev/) before you switch a workload to it.
 
 Only some images have a `-theseus` sibling so far. If you turn on the setting for a repository that doesn't have one, nothing happens. When Chainguard starts building a sibling for that image, it syncs into your organization automatically.
 
@@ -158,7 +160,7 @@ docker pull cgr.dev/$ORGANIZATION/nginx-theseus:latest
 
 ## Check which Guarded Components an image uses
 
-Each image's SBOM lists its packages. Guarded Components replace packages in the standard image, and their package names always start with `cg-`. The following command downloads the SBOM for one platform and lists the Guarded Components packages:
+Each image's SBOM lists its packages, and a Guarded Component replaces a package in the standard image. Drop-in rewrites such as cg-pcre2 use a `cg-` prefix, and new designs such as challoc keep their own names. The following command downloads the SBOM for one platform and lists the cg-pcre2 packages:
 
 ```shell
 cosign download attestation \
@@ -166,20 +168,20 @@ cosign download attestation \
   --predicate-type=https://spdx.dev/Document \
   cgr.dev/$ORGANIZATION/nginx-theseus:latest \
   | jq -r '.payload // .dsseEnvelope.payload' | base64 -d \
-  | jq -r '.predicate.packages[] | "\(.name) \(.versionInfo)"' | grep '^cg-' | sort -u
+  | jq -r '.predicate.packages[] | "\(.name) \(.versionInfo)"' | grep '^cg-pcre2' | sort -u
 ```
 
-In `nginx-theseus`, the output includes `cg-pcre2-libpcre2-8-0`, which replaces the `libpcre2-8-0` package in the standard `nginx` image:
+In `nginx-theseus`, the output shows the cg-pcre2 source, its build file, and the `cg-pcre2-libpcre2-8-0` package, which replaces `libpcre2-8-0` from the standard `nginx` image. The version and commit values change as new builds land:
 
 ```output
+cg-pcre2 6b766be1972c778117d1bad033313f81fd4adfc0
 cg-pcre2-libpcre2-8-0 0.1.0-r0
+cg-pcre2.yaml cb59427a036d27044c499935fa2c67c376a52ab8
 ```
 
-The `--platform` flag matters because `latest` points to a multi-platform image index, and the index's own SBOM lists only the per-platform images.
+The `--platform` flag matters because `latest` points to a multi-platform image index, and the index's own SBOM lists only the per-platform images. For an image that uses challoc, such as `redis-theseus`, replace `grep '^cg-pcre2'` with `grep '^challoc'`.
 
 To find how a `-theseus` image differs from the standard image, read the **Compatibility Notes** section of the image's page in the [Chainguard Containers Directory](https://images.chainguard.dev/).
-
-<!-- TODO(ask): confirm the Compatibility Notes section exists at launch. -->
 
 ## Turn off -theseus images
 
