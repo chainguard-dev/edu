@@ -4,7 +4,7 @@ linktitle: "Manage overlays with chainctl"
 type: "article"
 description: "How to use chainctl to create overlays and bind them to specific tags of a repository, or to every repository in an organization or folder."
 date: 2026-09-28T16:33:22+00:00
-lastmod: 2026-10-19T00:00:00+00:00
+lastmod: 2026-12-09T19:40:59+00:00
 draft: false
 tags: ["Chainguard Containers", "Procedural", "Custom Assembly", "chainctl"]
 images: []
@@ -177,6 +177,17 @@ To attach several overlays in one command, separate their names with commas. Eac
 ```shell
 chainctl images overlays attach --overlay internal-ca,cryptography --repo $REPO --parent $ORGANIZATION --all-tags
 ```
+
+## Turn on Guarded Components
+
+An overlay can also turn on experimental `-theseus` images, which replace core open source components with memory-safe Guarded Components. Set `guarded_components` in the overlay file:
+
+```yaml
+guarded_components:
+  enabled: true
+```
+
+Attach an overlay that sets `guarded_components` with `--all-tags`, because the setting applies to a whole repository. For the prerequisites and the full procedure, refer to [Test Guarded Components with experimental -theseus images](/chainguard/containers/guarded-components/).
 
 ## Apply an overlay to every repository
 

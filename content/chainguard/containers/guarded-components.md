@@ -1,0 +1,197 @@
+---
+title: "Test Guarded Components with experimental -theseus images"
+linktitle: "Guarded Components"
+type: "article"
+description: "How to turn on experimental -theseus images, which replace core open source components with memory-safe Guarded Components, for one repository or your whole organization."
+date: 2026-12-09T00:00:00+00:00
+lastmod: 2026-12-09T00:00:00+00:00
+draft: false
+tags: ["Chainguard Containers", "Procedural", "Custom Assembly", "chainctl"]
+images: []
+weight: 75
+toc: true
+---
+
+{{< beta feature="Custom Assembly Overlays" >}}
+
+A *Guarded Component* is a replacement for a core open source component, built so that a whole class of bugs, such as memory-safety bugs, can't occur in it. Guarded Components come from Chainguard Project Theseus, an effort to rebuild core open source components one at a time, in the open.
+
+Chainguard ships Guarded Components in experimental `-theseus` images. Each `-theseus` image is the standard image with every applicable Guarded Component swapped in. For example, `nginx-theseus` uses cg-pcre2 in place of PCRE2, and `redis-theseus` uses challoc in place of jemalloc.
+
+{{< note >}}
+`-theseus` images are experimental. Run them in test or staging environments, not production.
+{{< /note >}}
+
+`-theseus` images are free, but your organization needs an entitlement for the matching standard image: to get `nginx-theseus`, you need `nginx`. You get `-theseus` images only by opting in with Custom Assembly, as this page describes.
+
+The following Guarded Components are available in `-theseus` images:
+
+| Guarded Component | Replaces | Source |
+| --- | --- | --- |
+| challoc | glibc malloc, jemalloc, tcmalloc, mimalloc | [challoc](https://github.com/chainguard-project-theseus/challoc) |
+| cg-pcre2 | PCRE2 | [cg-pcre2](https://github.com/chainguard-project-theseus/cg-pcre2) |
+
+<!-- TODO(ask): confirm the cg-pcre2 repository is public at launch. -->
+
+For the full list of components, refer to the [Chainguard Project Theseus repositories](https://github.com/chainguard-project-theseus).
+
+## How the opt-in works
+
+You turn on `-theseus` images with a Custom Assembly overlay that sets `guarded_components`. When you attach the overlay to a repository, Chainguard syncs that repository's `-theseus` sibling into your organization. For example, attaching the overlay to `nginx` adds `nginx-theseus`.
+
+<!-- TODO(test): confirm the sibling's name and how long the sync takes. -->
+
+The setting applies to a whole repository, not to individual tags, so you attach the overlay with `--all-tags`. When several bindings set `guarded_components`, the most specific one wins: the repository's own binding, then the deepest folder, then the organization.
+
+## Prerequisites
+
+Before you start, you need the following:
+
+* Custom Assembly turned on for your organization. `guarded_components` doesn't work without it. To turn it on, contact your Chainguard account team.
+* An entitlement for each standard image whose `-theseus` sibling you want, such as `nginx` for `nginx-theseus`.
+* [`chainctl`](/platform/chainctl-usage/how-to-install-chainctl/) version 0.2.424 or later. Run `chainctl update` to update it.
+* A role with the `registry.overlays.edit` capability, such as the built-in `editor` or `owner` role.
+
+<!-- TODO(ask): confirm the first chainctl version with guarded_components. -->
+<!-- TODO(test): find out whether a repository that uses standard Custom Assembly can opt in. -->
+
+The examples on this page use the following environment variable. Set it to your organization's name:
+
+```shell
+export ORGANIZATION=example.com
+```
+
+## Create the overlay
+
+1. Create a file named `guarded.yaml` with the following contents:
+
+   ```yaml
+   guarded_components:
+     enabled: true
+   ```
+
+2. Create an overlay from the file:
+
+   ```shell
+   chainctl images overlays create guarded \
+     --parent $ORGANIZATION \
+     --file guarded.yaml
+   ```
+
+Creating the overlay doesn't change any image. The overlay takes effect when you attach it.
+
+If `guarded_components` isn't available for your organization yet, the `create` command fails with the following error:
+
+```output
+Error: creating overlay: rpc error: code = PermissionDenied desc = config.guarded_components is not available for your org yet
+```
+
+<!-- TODO(ask): say what a customer should do when they see this error. -->
+
+## Turn on -theseus images for one repository
+
+To add the `-theseus` sibling of one repository, attach the overlay to that repository. Repeat the command for each repository you want:
+
+```shell
+chainctl images overlays attach \
+  --overlay guarded \
+  --repo nginx \
+  --parent $ORGANIZATION \
+  --all-tags
+```
+
+## Turn on -theseus images for every repository
+
+To add the `-theseus` sibling of every repository that has one, attach the overlay with `--all-repos`:
+
+```shell
+chainctl images overlays attach \
+  --overlay guarded \
+  --all-repos \
+  --parent $ORGANIZATION \
+  --all-tags
+```
+
+The binding also covers repositories you add later. To cover one folder instead of the whole organization, name the folder in `--parent`.
+
+<!-- TODO(test): confirm what happens for repositories that have no -theseus sibling. -->
+
+## Exclude a repository
+
+To keep a repository's `-theseus` sibling out while the organization turns them on, attach an overlay that sets `enabled: false` to that repository.
+
+1. Create a file named `guarded-off.yaml`:
+
+   ```yaml
+   guarded_components:
+     enabled: false
+   ```
+
+2. Create the overlay and attach it to the repository:
+
+   ```shell
+   chainctl images overlays create guarded-off \
+     --parent $ORGANIZATION \
+     --file guarded-off.yaml
+
+   chainctl images overlays attach \
+     --overlay guarded-off \
+     --repo redis \
+     --parent $ORGANIZATION \
+     --all-tags
+   ```
+
+## Pull a -theseus image
+
+After the sync finishes, the `-theseus` repository appears in your organization:
+
+```shell
+chainctl images repos list --parent $ORGANIZATION | grep theseus
+```
+
+Pull it from the Chainguard Registry as you would any other image:
+
+```shell
+docker pull cgr.dev/$ORGANIZATION/nginx-theseus:latest
+```
+
+<!-- TODO(test): confirm the pull path and tag. -->
+
+## Check which Guarded Components an image uses
+
+Each image's SBOM lists its packages, including any Guarded Components. The following command downloads the SBOM and lists the matching package names:
+
+```shell
+cosign download attestation \
+  --predicate-type=https://spdx.dev/Document \
+  cgr.dev/$ORGANIZATION/nginx-theseus:latest \
+  | jq -r .payload | base64 -d \
+  | jq -r '.predicate.packages[].name' | grep -i pcre
+```
+
+<!-- TODO(test): run this and confirm the package name cg-pcre2 shows up as. -->
+
+To find how a `-theseus` image differs from the standard image, read the **Compatibility Notes** section of the image's page in the [Chainguard Containers Directory](https://images.chainguard.dev/).
+
+<!-- TODO(ask): confirm the Compatibility Notes section exists at launch. -->
+
+## Turn off -theseus images
+
+To stop syncing, detach the overlay:
+
+```shell
+chainctl images overlays detach --overlay guarded --repo nginx --parent $ORGANIZATION
+```
+
+<!-- TODO(test): confirm the detach command form and whether the -theseus repository stays in the organization. -->
+
+## Report a problem
+
+If a `-theseus` image breaks or behaves differently from the standard image, open an issue in [chainguard-project-theseus/feedback](https://github.com/chainguard-project-theseus/feedback/issues).
+
+## Learn more
+
+* [Overview of Custom Assembly Overlays](/chainguard/containers/custom-assembly/overlays/overview/)
+* [Manage Custom Assembly Overlays with chainctl](/chainguard/containers/custom-assembly/overlays/chainctl/)
+
+<!-- TODO(ask): add the cg-pcre2 launch blog link once it's published. -->
