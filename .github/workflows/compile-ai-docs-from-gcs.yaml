@@ -8,19 +8,18 @@ on:
   schedule:
     - cron: '0 2 * * *'
 
-  repository_dispatch:
-    types: [ai-docs-source-updated]
-
-  # The server's own source. Content changes reach this workflow indirectly,
-  # via the dispatch that export-edu-docs-to-gcs.yaml sends, but nothing
-  # watched scripts/ — so merging a fix to the MCP server did not deploy it and
-  # the change waited for the nightly run (DOCS-183). Match on the whole
-  # directory rather than listing the files baked into the image, which is the
-  # same drift this trigger exists to prevent; mcp-image-smoke-test.yaml
-  # already scopes its PR gate the same way.
+  # content/, data/, and Markdown files change the bundle. scripts/ is the
+  # server's own source, so a fix to the MCP server deploys without waiting
+  # for the nightly run (DOCS-183). Match on the whole directory rather than
+  # listing the files baked into the image, which is the same drift this
+  # trigger exists to prevent; mcp-image-smoke-test.yaml already scopes its
+  # PR gate the same way.
   push:
     branches: [ main ]
     paths:
+      - 'content/**'
+      - 'data/**'
+      - '**.md'
       - scripts/**
       - .github/workflows/compile-ai-docs-from-gcs.yaml
 
@@ -292,52 +291,6 @@ jobs:
           --yes \
           --bundle=chainguard-ai-docs.md.bundle
         echo "Bundle files signed"
-
-    - name: Upload bundle back to GCS for distribution
-      env:
-        COMMIT_SHA: ${{ github.sha }}
-        EVENT_NAME: ${{ github.event_name }}
-      run: |
-        echo "Uploading compiled bundle to GCS..."
-
-        # Upload the compiled bundle for easy distribution
-        gcloud storage cp static/downloads/chainguard-ai-docs.tar.gz \
-          gs://academy-all-docs/compiled/chainguard-ai-docs.tar.gz \
-          --project=chainguard-academy
-
-        # Upload checksums
-        gcloud storage cp static/downloads/checksums.txt \
-          gs://academy-all-docs/compiled/checksums.txt \
-          --project=chainguard-academy
-
-        # Upload cosign bundle files for artifact verification (only present on main branch builds)
-        if [ -f "static/downloads/chainguard-ai-docs.tar.gz.bundle" ]; then
-          gcloud storage cp static/downloads/chainguard-ai-docs.tar.gz.bundle \
-            gs://academy-all-docs/compiled/chainguard-ai-docs.tar.gz.bundle \
-            --project=chainguard-academy
-          gcloud storage cp static/downloads/chainguard-ai-docs.md.bundle \
-            gs://academy-all-docs/compiled/chainguard-ai-docs.md.bundle \
-            --project=chainguard-academy
-        fi
-
-        # Create and upload compilation metadata
-        python3 -c "
-        import json, datetime, os
-        meta = {
-            'compiled_at': datetime.datetime.utcnow().strftime('%Y-%m-%dT%H:%M:%SZ'),
-            'commit': os.environ['COMMIT_SHA'],
-            'triggered_by': os.environ['EVENT_NAME'],
-            'file_size': str(os.path.getsize('static/downloads/chainguard-ai-docs.md'))
-        }
-        with open('/tmp/compilation-metadata.json', 'w') as f:
-            json.dump(meta, f, indent=2)
-        "
-
-        gcloud storage cp /tmp/compilation-metadata.json \
-          gs://academy-all-docs/compiled/metadata.json \
-          --project=chainguard-academy
-
-        echo "✓ Bundle uploaded to GCS"
 
     # Hand the bundle to the publish job rather than opening the pull request
     # here. That job needs a git-write token, and this job builds and signs
