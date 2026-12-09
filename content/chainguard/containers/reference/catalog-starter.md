@@ -4,7 +4,7 @@ linktitle: "Containers on Starter"
 type: "article"
 description: "Learn about the five free Chainguard container images in Chainguard Starter, and how to choose and pull them."
 date: 2026-03-09T07:52:00+02:00
-lastmod: 2026-12-02T14:05:51+00:00
+lastmod: 2026-12-09T14:03:31+00:00
 draft: false
 tags: ["Chainguard Containers"]
 images: []
@@ -168,7 +168,7 @@ Starter allows users to try out Chainguard Containers, but it comes with certain
     * Starter users will still have access to Chainguard resources like our [documentation](/), [courses](https://courses.chainguard.dev/), the [Community Slack channel](https://www.chainguard.dev/unchained/the-chainguard-slack-community-is-here), and the [public support knowledge base](https://support.chainguard.dev/hc/en-us).
 * [Chainguard's CVE SLA](https://www.chainguard.dev/legal/cve-policy) does not apply to container images obtained through Starter.
 * If your organization uses [Chainguard Libraries](/chainguard/libraries/introduction/overview/), its [cooldown period](/chainguard/chainguard-repository/library-policies/#cooldown-limits-by-plan) is fixed at 7 days. You can't change it, and you can't add an override that lets a package version skip the cooldown.
-* User management is limited. An organization created with a personal email address can't invite anyone yet. Otherwise, you can invite colleagues and remove members, but you can't create role-bindings, so you can't grant custom roles. An invite can give only a role whose permissions you also have. Everyone in your organization uses the same five images.
+* User management is limited. You can invite colleagues and remove members, but you can't create role-bindings, so you can't grant custom roles. An invite can give only a role whose permissions you also have. An organization created with a personal email address can have up to 5 members, including you. Everyone in your organization uses the same five images.
 * The user who creates a Starter organization gets the `limited_owner` role, which lets them browse the Console, pull images, create pull tokens, invite colleagues whose email address is in your organization's domain or one of its subdomains, and remove members. It doesn't include access to features like [Custom Assembly](/chainguard/containers/custom-assembly/).
 * You can create pull tokens, but not [assumable identities](/platform/administration/assumable-ids/assumable-ids/). A pull token is the only credential a Starter organization can issue for automation. If you try to create any other identity, the request fails with `starter organizations are not allowed to create identities`.
 * The [`setup-chainctl`](https://github.com/chainguard-dev/setup-chainctl) GitHub Action doesn't work with Starter. It authenticates by assuming a Chainguard identity with the OIDC token GitHub issues to the workflow, and it has no pull token mode. The same applies to the OIDC federation examples for GitLab, CircleCI, Buildkite, Jenkins, and Kubernetes. Authenticate your pipelines with a pull token instead, as described in [Authenticate CI pipelines with a pull token](#authenticate-ci-pipelines-with-a-pull-token).
@@ -198,7 +198,7 @@ No. The [`setup-chainctl`](https://github.com/chainguard-dev/setup-chainctl) act
 
 Yes. Everyone in a Starter organization uses the same five images, and no one can swap them.
 
-Anyone with the `limited_owner` role can invite a colleague whose email address is in the organization's domain or one of its subdomains. The `viewer` role is enough to pull images. Replace `[[ORGANIZATION]]` with your organization's name and `[[EMAIL]]` with your colleague's email address:
+Anyone with the `limited_owner` role can invite a colleague whose email address is in the organization's domain or one of its subdomains. An organization created with a personal email address has no domain, so you can invite people at most email addresses instead, up to 5 members in all, and each invite works once. The `viewer` role is enough to pull images. Replace `[[ORGANIZATION]]` with your organization's name and `[[EMAIL]]` with your colleague's email address:
 
 ```shell
 chainctl iam invite create [[ORGANIZATION]] --role viewer --email [[EMAIL]]

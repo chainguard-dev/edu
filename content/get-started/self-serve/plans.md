@@ -1,7 +1,7 @@
 ---
 title: "Chainguard plans"
 date: 2026-11-03T16:30:40+00:00
-lastmod: 2026-12-03T13:06:57+00:00
+lastmod: 2026-12-09T14:03:31+00:00
 linktitle: "Plans"
 description: "Compare the Chainguard Starter and Chainguard Team self-serve plans, including the limits that apply to each"
 type: "article"
@@ -63,7 +63,7 @@ On Team, the 5 images you pick come with every build. Every other application, b
 
 On Starter, a newly published package version stays unavailable for 7 days, and you can't override the cooldown for a package. For how the Libraries cooldown limits work, refer to [Cooldown limits by plan](/chainguard/chainguard-repository/library-policies/#cooldown-limits-by-plan).
 
-A Starter organization created with a personal email address can't invite anyone until it upgrades to Team.
+A Starter organization created with a personal email address can have up to 5 members, including you. You can invite people at most email addresses, but not at some refused domains, such as disposable email services. Each invite works once, and a pending invite takes one of the 5 places until someone accepts it or it expires.
 
 Once Chainguard enforces Team's pull-token limit, Team pull tokens last at most 7 days. To authenticate CI pipelines on Team without replacing a secret every week, use a CI identity, which Team doesn't cap. Refer to [Overview of assumable identities in Chainguard](/platform/administration/assumable-ids/assumable-ids/).
 
