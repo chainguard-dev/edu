@@ -8,14 +8,14 @@ lead: "The Chainguard Repository is a single, policy-aware endpoint for all arti
 description: "Chainguard Repository overview"
 type: "article"
 date: 2026-03-16T08:48:23+00:00
-lastmod: 2026-11-12T09:00:00+00:00
+lastmod: 2026-12-07T19:30:29+00:00
 draft: false
 weight: 10
 ---
 
 The Chainguard Repository is a single, policy-managed experience for pulling artifacts that Chainguard either builds or distributes. It gives your organization one place to pull open source artifacts, configure security policies that govern how they are consumed, and monitor coverage and policy enforcement across your environment.
 
-All artifacts served through the Chainguard Repository are either rebuilt by Chainguard from verifiable source in a SLSA L3-compliant build environment, or sourced from upstream public registries with configurable policy controls. As Chainguard builds more artifacts from source, your organization's risk shrinks automatically without any changes to your configuration or developer workflows.
+All artifacts served through the Chainguard Repository are either rebuilt by Chainguard from verifiable source in a SLSA L3-compliant build environment, or served from upstream registries after they pass malware and greyware scanning and your organization's policies. As Chainguard builds more artifacts from source, your organization's risk shrinks automatically without any changes to your configuration or developer workflows.
 
 ## Artifact types
 
@@ -26,6 +26,8 @@ As of this writing, the Chainguard Repository contains the following artifact ty
 | [Chainguard Libraries for JavaScript](/chainguard/libraries/javascript/overview/) | Open source language dependencies rebuilt from source for JavaScript (npm). |
 | [Chainguard Libraries for Java](/chainguard/libraries/java/overview/) | Open source language dependencies rebuilt from source for Java (Maven). |
 | [Chainguard Libraries for Python](/chainguard/libraries/python/overview/) | Open source language dependencies rebuilt from source for Python (PyPI). |
+| [Chainguard Libraries for Go](/chainguard/libraries/go/overview/) | Open source language dependencies rebuilt from source for Go (Go modules). |
+| [Chainguard Libraries for .NET](/chainguard/libraries/dotnet/overview/) | Open source language dependencies rebuilt from source for .NET (NuGet). |
 
 ## Endpoints
 
@@ -36,10 +38,12 @@ Each artifact type is accessible via its own endpoint:
 | Libraries for [JavaScript](/chainguard/libraries/javascript/overview/) | `https://libraries.cgr.dev/javascript/` |
 | Libraries for [Java](/chainguard/libraries/java/overview/) | `https://libraries.cgr.dev/java/` |
 | Libraries for [Python](/chainguard/libraries/python/overview/) | `https://libraries.cgr.dev/python/` |
+| Libraries for [Go](/chainguard/libraries/go/overview/) | `https://libraries.cgr.dev/go/` |
+| Libraries for [.NET](/chainguard/libraries/dotnet/overview/) | `https://libraries.cgr.dev/dotnet/` |
 
-These endpoints are your organization's default repository. For JavaScript,
-you can also create named repositories, each with its own URL and upstream
-fallback setting. Repositories are in beta; refer to
+These endpoints are your organization's default repository. You can also
+create named repositories, each with its own URL and upstream fallback
+setting. Repositories are in beta; refer to
 [Repositories](/chainguard/libraries/repositories/overview/).
 
 See each artifact type's documentation for authentication and configuration details.
@@ -48,14 +52,14 @@ See each artifact type's documentation for authentication and configuration deta
 
 The Chainguard Repository includes a policy engine that lets you define rules governing which artifacts can be consumed and under what conditions. Policies can be configured in the Chainguard Console or with `chainctl`, and are enforced automatically across your environment.
 
-For language dependencies, policies apply to both Chainguard-built packages and upstream packages served via the policy-governed fallback to public registries. Available policies include:
+For language dependencies, policies apply to both Chainguard-built packages and upstream packages served through upstream fallback, which is governed by malware scanning and policies. Available policies include:
 
-* **Upstream fallback**: Control whether packages not yet built by Chainguard can be sourced from the upstream public registry. New Libraries entitlements have upstream fallback on by default.
+* **Upstream fallback**: Control whether packages not yet built by Chainguard can be served from the upstream registry. New Libraries entitlements have upstream fallback on by default.
 * **Cooldown**: Block newly published package versions for a defined period before they can be pulled, giving the security community time to detect threats. The cooldown only applies when upstream fallback is enabled. It then applies to Chainguard-built and upstream packages alike, to prevent dependency resolution errors. The cooldown defaults to 7 days, and your plan sets the range you can configure, as described in [Cooldown limits by plan](/chainguard/chainguard-repository/library-policies/#cooldown-limits-by-plan).
 
-All upstream packages are checked against public malware identifier feeds, and any package with a known malware idenitifier is blocked before being served.
+Chainguard scans every package for [malware and greyware](/chainguard/libraries/introduction/overview/#malware-and-greyware-detection) before building it from source or serving it through upstream fallback. Chainguard blocks packages with a known public malware identifier and packages its own source code scanning finds unsafe.
 
-> **Note**: With fallback enabled, Chainguard's malware and greyware scanning covers upstream packages, which addresses the primary risk a cooldown period is meant to mitigate. A cooldown period can still add a small buffer against issues the broader community surfaces after publication and applies to Chainguard-built and upstream packages alike, but it also adds operational complexity and can introduce breakage. Choose a cooldown policy based on your own risk tolerance and priorities.
+> **Note**: Malware and greyware scanning applies to every package, Chainguard-built and upstream, which addresses the primary risk a cooldown period is meant to mitigate. A cooldown period can still add a small buffer against issues the broader community surfaces after publication and applies to Chainguard-built and upstream packages alike, but it also adds operational complexity and can introduce breakage. Choose a cooldown policy based on your own risk tolerance and priorities.
 
 Refer to [Libraries policies](/chainguard/chainguard-repository/library-policies/) for more information.
 
@@ -86,3 +90,5 @@ Access the Console at [console.chainguard.dev](https://console.chainguard.dev).
 * [Chainguard Libraries for JavaScript](/chainguard/libraries/javascript/overview/)
 * [Chainguard Libraries for Java](/chainguard/libraries/java/overview/)
 * [Chainguard Libraries for Python](/chainguard/libraries/python/overview/)
+* [Chainguard Libraries for Go](/chainguard/libraries/go/overview/)
+* [Chainguard Libraries for .NET](/chainguard/libraries/dotnet/overview/)
