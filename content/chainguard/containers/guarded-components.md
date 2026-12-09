@@ -4,7 +4,7 @@ linktitle: "Guarded Components"
 type: "article"
 description: "How to turn on experimental -theseus images, which replace core open source components with memory-safe Guarded Components, for one repository or your whole organization."
 date: 2026-12-09T00:00:00+00:00
-lastmod: 2026-12-09T00:00:00+00:00
+lastmod: 2026-12-09T19:49:22+00:00
 draft: false
 tags: ["Chainguard Containers", "Procedural", "Custom Assembly", "chainctl"]
 images: []
@@ -177,13 +177,19 @@ To find how a `-theseus` image differs from the standard image, read the **Compa
 
 ## Turn off -theseus images
 
-To stop syncing, detach the overlay:
+To stop syncing, detach the overlay by deleting its binding. The `attach` command prints the binding's UID, and the following command lists the bindings under each overlay:
 
 ```shell
-chainctl images overlays detach --overlay guarded --repo nginx --parent $ORGANIZATION
+chainctl images overlays list --parent $ORGANIZATION
 ```
 
-<!-- TODO(test): confirm the detach command form and whether the -theseus repository stays in the organization. -->
+Then detach the binding. Detaching keeps the overlay, so you can attach it again later:
+
+```shell
+chainctl images overlays detach <binding-uid>
+```
+
+<!-- TODO(test): confirm whether the -theseus repository stays in the organization after detaching. -->
 
 ## Report a problem
 
