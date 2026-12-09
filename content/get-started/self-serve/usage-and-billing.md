@@ -1,9 +1,9 @@
 ---
 title: "Usage, limits, and billing"
 date: 2026-11-03T16:40:38+00:00
-lastmod: 2026-12-09T15:49:28+00:00
+lastmod: 2026-12-09T17:37:00+00:00
 linktitle: "Usage and billing"
-description: "Check your Chainguard Starter or Chainguard Team organization's usage against its plan limits, and respond to a refused request"
+description: "Check your Chainguard Starter or Chainguard Team organization's usage against its plan limits, respond to a refused request, and buy Chainguard Credits"
 type: "article"
 draft: false
 weight: 18
@@ -11,7 +11,7 @@ toc: true
 tags: ["Procedural"]
 ---
 
-Every Chainguard Starter and Chainguard Team organization has [plan limits](/get-started/self-serve/plans/#plan-limits). This page covers checking your usage against them, what to do when a request is refused, and what Chainguard charges you for.
+Every Chainguard Starter and Chainguard Team organization has [plan limits](/get-started/self-serve/plans/#plan-limits). This page covers checking your usage against them, what to do when a request is refused, buying Chainguard Credits, and what Chainguard charges you for.
 
 ## Check your usage
 
@@ -59,11 +59,43 @@ To respond to a refusal, do one of the following:
 * **Wait for the monthly reset.** Monthly limits, such as image egress and package pulls, reset at the start of each calendar month, in UTC.
 * **Upgrade.** On Starter, [upgrade to Chainguard Team](/get-started/self-serve/upgrade-team/). Team doesn't raise every limit, so check [Plan limits](/get-started/self-serve/plans/#plan-limits) first. For example, Team has the same Workspaces session limits as Starter. On Team, [contact Chainguard](https://www.chainguard.dev/contact) about an Enterprise plan.
 * **Ask Chainguard.** On either plan, to have more Workspaces sessions at a time, [contact Chainguard](https://www.chainguard.dev/contact).
+* **Buy Chainguard Credits.** For Checks or Workspaces compute, [buy Chainguard Credits](#buy-chainguard-credits).
 
 A refusal stops only the next request. Work that's already running, such as an image pull, finishes.
 
+## Buy Chainguard Credits
+
+Chainguard Credits are a prepaid balance for Chainguard Checks and Chainguard Workspaces compute. Buying Credits, called a top-up, lifts your organization's Checks compute and Workspaces compute limits.
+
+Credits don't lift any other limit, such as image egress, storage, package pulls, Workspaces sessions, or Guardener tokens.
+
+To buy Credits, run `chainctl plans top-up` with `--amount` set to the number of US dollars to spend:
+
+```shell
+chainctl plans top-up --amount 100
+```
+
+`--amount` takes whole US dollars from 25 to 5,000, and defaults to 100. Applicable tax is added. The following options also apply:
+
+* `--parent` names the organization to buy Credits for, if you belong to more than one.
+* `--no-browser` prints the checkout page's URL instead of opening it in a browser.
+* `--yes` skips the confirmation prompt on later purchases.
+
+What happens next depends on whether your organization has bought Credits before:
+
+* **First purchase.** `chainctl` opens a checkout page where an owner of the organization enters a card. The page states the terms you agree to, and the card is charged once for the balance. It isn't charged again to refill the balance.
+* **Later purchases.** `chainctl` states what it will charge the card on file and asks you to confirm. Your balance grows once the payment succeeds. Usage that ran past an earlier balance is deducted from the new balance first.
+
+Unused Credits expire a year after purchase.
+
+If the connection drops or the outcome of a charge is otherwise unclear, `chainctl` prints a request ID. Rerun the command with the same `--amount` and that request ID so you're charged at most once, replacing `REQUEST_ID` with the ID `chainctl` printed:
+
+```shell
+chainctl plans top-up --amount 100 --request-id REQUEST_ID
+```
+
 ## What Chainguard charges for
 
-Chainguard charges the Team plan fee to the card you save, monthly in advance. Refer to [How Team is billed](/get-started/self-serve/upgrade-team/#how-team-is-billed).
+Chainguard charges the Team plan fee to the card you save, monthly in advance. Refer to [How Team is billed](/get-started/self-serve/upgrade-team/#how-team-is-billed). Each purchase of [Chainguard Credits](#buy-chainguard-credits) is charged once to the card on file.
 
 Starter is free. Applicable tax is added to every charge. For prices, refer to the [Chainguard pricing page](https://www.chainguard.dev/pricing).
