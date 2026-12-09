@@ -6,7 +6,7 @@ lead: ""
 description: "What a verified organization is, how Enterprise, Starter, and Team organizations get verified, and what verification changes"
 type: "article"
 date: 2023-08-15T14:22:23-07:00
-lastmod: 2026-11-19T15:28:23+00:00
+lastmod: 2026-12-09T15:49:28+00:00
 draft: false
 tags: ["Chainguard Console", "Conceptual"]
 images: []
@@ -46,7 +46,7 @@ Chainguard decides this once, when the organization is created. [Upgrading to Ch
 An unverified Starter or Team organization keeps its plan's images, libraries, and other products. It differs from a verified organization in these ways:
 
 - Its registry path uses the organization's ID, such as `cgr.dev/[[ORGANIZATION_ID]]/python`, instead of a name.
-- It isn't tied to an email domain, which changes who you can invite and how compute is metered. For details, refer to [Plan limits](/get-started/self-serve/plans/#plan-limits).
+- It isn't tied to an email domain, which changes who you can invite and, on Team until January 1, 2027, how much compute it can use. For details, refer to [Plan limits](/get-started/self-serve/plans/#plan-limits).
 
 Chainguard doesn't yet offer a way to verify an existing Starter or Team organization. If you plan to invite colleagues or want to pull images by name, [sign up for Chainguard Starter](/get-started/self-serve/sign-up-starter/) with a business email address. That creates a new organization, separate from any organization you created with a personal address.
 
