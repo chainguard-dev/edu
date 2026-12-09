@@ -1,4 +1,4 @@
-@import "theming";
+@use "breakpoints" as *;
 
 .header-background {
   background-color: inherit !important;
@@ -154,10 +154,6 @@
         transform: translateY(-50%) !important;
       }
     }
-  }
-
-  .suggestions {
-    top: 82px !important;
   }
 
   .docs-content {
