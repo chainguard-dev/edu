@@ -4,7 +4,7 @@ lead: "Security and transparency for AI-ready documentation"
 description: "Learn about the security measures and compilation process for Chainguard's AI documentation bundles"
 type: "article"
 date: 2025-07-30T10:00:00+00:00
-lastmod: 2026-09-30T13:19:11+00:00
+lastmod: 2026-12-09T14:33:09+00:00
 draft: false
 images: []
 weight: 20
@@ -26,30 +26,26 @@ Chainguard's AI documentation bundles are compiled with multiple security measur
 
 ### 1. Automated Security Scanning
 
-Every compilation runs through multiple security checks:
+Every build checks the bundle before it publishes anything:
 
-- **Secret Detection**: We scan for API keys, tokens, and other sensitive data
-- **Pattern Matching**: Common secret patterns are automatically redacted
-- **Bundle Size Limit**: The build fails if the compiled bundle exceeds 50 MB
-- **Extension Filtering**: Only `.md`, `.html`, `.json`, and `.yaml` files are processed
+- **Credential scan**: The build fails if the bundle contains a pattern that looks like an AWS access key, a GitHub token (`ghp_` or `ghs_`), or an `sk-` API key. The build log reports only line numbers, so a suspected key never appears in a public log.
+- **Example key replacement**: The compiler replaces Tailscale `tskey-client-` example keys with a placeholder.
+- **Bundle size limit**: The build fails if the compiled bundle exceeds 50 MB.
+- **Source filtering**: The compiler reads only the Markdown files under `content/` and the dfc mappings file.
 
 ### 2. Cryptographic Signatures
 
-All documentation bundles are signed using Sigstore/Cosign:
+The container image, `ghcr.io/chainguard-dev/ai-docs`, is signed with Sigstore Cosign:
 
-- **Keyless Signing**: Using OIDC identity verification
-- **Transparency Log**: All signatures recorded in Rekor
-- **Certificate Chain**: Full certificate provided for verification
-- **Multiple Signatures**: Both individual files and bundles are signed
+- **Keyless signing**: The build signs with a short-lived certificate issued to the edu repository's GitHub Actions workflow, so no long-lived signing key exists.
+- **Transparency log**: Each signature is recorded in Rekor.
+- **Signed by digest**: The signature covers the image's immutable digest, not a tag.
+
+The bundle you download directly isn't signed. To get a copy you can verify, extract the bundle from the signed container image.
 
 ### 3. Content Integrity
 
-We ensure content hasn't been tampered with:
-
-- **SHA-256 Checksums**: For all files in the bundle
-- **Signed Checksums**: The checksum file itself is signed
-- **Build Provenance**: GitHub Actions workflow attestations
-- **Container Signing**: Images signed by immutable digest with Cosign
+The container image carries a `checksums.txt` file with SHA-256 checksums for the bundle and the package catalog. The image's `verify` command checks them, and its `extract` command runs `verify` before it copies any file.
 
 ## Compilation Process
 
@@ -63,26 +59,12 @@ Documentation is compiled from the **chainguard-dev/edu** repository:
 ### Build Environment
 
 - **GitHub Actions**: Secure, ephemeral build environment
-- **Resource Limits**: CPU and memory constraints enforced
 - **Restricted Egress**: Network access limited to required endpoints via [StepSecurity Harden Runner](https://github.com/step-security/harden-runner)
 - **Minimal Permissions**: Only required repository access
 
 ### What Gets Filtered
 
-During compilation, we automatically remove:
-
-- Environment variables and secrets
-- Internal URLs and endpoints
-- Base64 encoded data blocks
-- Private key materials
-- Authentication tokens
-
-Example patterns we redact:
-
-- `api_key=...`
-- `password=...`
-- `-----BEGIN PRIVATE KEY-----`
-- GitHub tokens (`ghp_`, `ghs_`)
+During compilation, the compiler removes HTML comments and replaces Tailscale `tskey-client-` example keys with `tskey-client-EXAMPLE_KEY_REPLACED`. It redacts nothing else. When the credential scan finds a key pattern, the build fails instead, and the source page has to be fixed before the bundle can publish.
 
 ## Verification Guide
 
@@ -94,6 +76,21 @@ Verify the container image signature before pulling documentation:
 cosign verify ghcr.io/chainguard-dev/ai-docs:latest \
   --certificate-identity-regexp ".*github.com/chainguard-dev/edu.*" \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com
+```
+
+### Bundle integrity
+
+Check the bundle against the image's checksums:
+
+```bash
+docker run --rm ghcr.io/chainguard-dev/ai-docs:latest verify
+```
+
+After you extract the bundle, you can check the extracted files the same way:
+
+```bash
+cd chainguard-ai-docs
+sha256sum -c checksums.txt
 ```
 
 ## Build Frequency
@@ -115,9 +112,9 @@ If you discover a security issue:
 
 ## FAQ
 
-### Why are some sections marked [REDACTED]?
+### Why does an example key read EXAMPLE_KEY_REPLACED?
 
-This indicates our security scanner detected potentially sensitive information and removed it to protect our systems and users.
+The compiler replaces Tailscale `tskey-client-` example keys with this placeholder, so the published bundle doesn't trigger secret-scanning alerts.
 
 ### Can I build the bundle myself?
 
@@ -141,7 +138,7 @@ Build logs are public on GitHub Actions:
 
 1. Ensure you have the latest version of cosign
 2. Check your internet connection (for transparency log verification)
-3. Try downloading the files again
+3. Pull the image again with `docker pull ghcr.io/chainguard-dev/ai-docs:latest`
 4. Report persistent issues to support@chainguard.dev
 
 ## Additional Resources

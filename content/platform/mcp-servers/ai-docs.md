@@ -5,7 +5,7 @@ lead: "Chainguard documentation for AI tools, through an MCP server or a downloa
 description: "Search Chainguard documentation from an AI tool or other MCP client, or download the compiled documentation bundle"
 type: "article"
 date: 2026-01-02T21:00:00+00:00
-lastmod: 2026-10-16T13:40:15+00:00
+lastmod: 2026-12-09T14:33:09+00:00
 draft: false
 images: []
 menu:
@@ -281,7 +281,7 @@ curl -LO https://raw.githubusercontent.com/chainguard-dev/edu/main/scripts/mcp-r
 docker run --rm --user "$(id -u):$(id -g)" \
   -v $(pwd):/output ghcr.io/chainguard-dev/ai-docs:latest extract /output
 # Writes chainguard-ai-docs.md, package-mappings.json, image-catalog.json,
-# checksums.txt, and verification.sh into a chainguard-ai-docs/ subdirectory
+# and checksums.txt into a chainguard-ai-docs/ subdirectory
 
 # Install dependencies into a virtual environment
 python3 -m venv .venv
@@ -360,7 +360,7 @@ curl -LO https://www.chainguard.dev/docs/downloads/chainguard-complete-docs.md
 
 ### Extract the bundle from the container image
 
-The container image carries the same bundle, with checksums and a verification script, and rebuilds whenever the documentation changes. Run the image with no command to print its available commands. To verify the bundle and extract it:
+The container image carries the same bundle, with checksums, and rebuilds whenever the documentation changes. Run the image with no command to print its available commands. To verify the bundle and extract it:
 
 ```bash
 docker pull ghcr.io/chainguard-dev/ai-docs:latest
