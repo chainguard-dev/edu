@@ -1,7 +1,7 @@
 ---
 title: "Chainguard plans"
 date: 2026-11-03T16:30:40+00:00
-lastmod: 2026-12-09T14:03:31+00:00
+lastmod: 2026-12-09T15:49:28+00:00
 linktitle: "Plans"
 description: "Compare the Chainguard Starter and Chainguard Team self-serve plans, including the limits that apply to each"
 type: "article"
@@ -29,15 +29,15 @@ The following table lists what each self-serve plan includes:
 | Image swaps | None | 1 per rolling 30 days |
 | Helm charts | Charts for your images | Charts for your images |
 | Image egress | 100 GiB a month | 1 TiB a month |
-| Storage | 100 GiB | 500 GiB included, then metered |
+| Storage | 100 GiB | 500 GiB |
 | **Chainguard Libraries** | | |
 | Ecosystems | Java, Python, JavaScript, .NET, and Go | Java, Python, JavaScript, .NET, and Go |
 | CVE-remediated versions | Not included | Included |
 | Package pulls | 50,000 a month | 1,000,000 a month |
 | Cooldown period | Fixed at 7 days, no per-package override | 0 to 7 days |
 | **Chainguard Checks and Chainguard Workspaces** | | |
-| Checks compute | 500 vCPU-hours a month | 1,000 vCPU-hours a month included, then metered up to 2,000 |
-| Workspaces compute | 500 vCPU-hours a month | 1,000 vCPU-hours a month included, then metered up to 2,000 |
+| Checks compute | 500 vCPU-hours a month | 1,000 vCPU-hours a month |
+| Workspaces compute | 500 vCPU-hours a month | 1,000 vCPU-hours a month |
 | Workspaces sessions | 3 per organization, 1 per member | 3 per organization, 1 per member |
 | **Guardener** | | |
 | Model tokens | 1,000,000 a month | 5,000,000 a month |
@@ -53,7 +53,7 @@ Monthly limits reset at the start of each calendar month, in UTC. GiB and TiB ar
 
 Chainguard counts Starter usage against the limits for image egress and package pulls now, and starts refusing requests past them on January 1, 2027. The storage limit already applies: a push that would take your organization past 100 GiB is refused. The CI-identity and pull-token limits also start on January 1, 2027. Until then, a Starter organization can't create CI identities, and its pull tokens follow the lifetimes in [Authenticate CI pipelines with a pull token](/chainguard/containers/reference/catalog-starter/#authenticate-ci-pipelines-with-a-pull-token). To find which limits you're approaching, run `chainctl plans quotas list --near`.
 
-Chainguard doesn't yet refuse Team requests past the image egress, package pull, and pull-token limits.
+Chainguard starts refusing Team requests past the limits on January 1, 2027. Until then, it doesn't refuse Team requests past the image egress, package pull, and pull-token limits, and Team storage and compute keep running past their included amounts, as [What happens at a limit](#what-happens-at-a-limit) describes.
 
 Chainguard doesn't yet count Guardener tokens against either plan's allowance.
 
@@ -65,7 +65,7 @@ On Starter, a newly published package version stays unavailable for 7 days, and 
 
 A Starter organization created with a personal email address can have up to 5 members, including you. You can invite people at most email addresses, but not at some refused domains, such as disposable email services. Each invite works once, and a pending invite takes one of the 5 places until someone accepts it or it expires.
 
-Once Chainguard enforces Team's pull-token limit, Team pull tokens last at most 7 days. To authenticate CI pipelines on Team without replacing a secret every week, use a CI identity, which Team doesn't cap. Refer to [Overview of assumable identities in Chainguard](/platform/administration/assumable-ids/assumable-ids/).
+From January 1, 2027, Team pull tokens last at most 7 days. To authenticate CI pipelines on Team without replacing a secret every week, use a CI identity, which Team doesn't cap. Refer to [Overview of assumable identities in Chainguard](/platform/administration/assumable-ids/assumable-ids/).
 
 ### What the limits count
 
@@ -79,10 +79,12 @@ Once Chainguard enforces Team's pull-token limit, Team pull tokens last at most 
 A plan limit is a cap, an included amount, or a feature the plan doesn't include:
 
 * **A cap** refuses the next request that would go past it. Work that's already running, such as an image pull, finishes.
-* **An included amount** keeps serving you past the limit and meters the extra usage. On Team, storage and Checks and Workspaces compute are included amounts. On Team, compute past 2,000 vCPU-hours a month is refused.
+* **An included amount** keeps serving you past the limit. Until January 1, 2027, Team storage and Checks and Workspaces compute are included amounts, and Team compute past 2,000 vCPU-hours a month is refused. From January 1, they're caps.
 * **A feature the plan doesn't include**, such as SSO, is refused whenever you try to use it.
 
-A Team organization created with a personal email address, rather than a business email domain, can't go past its included compute.
+Until January 1, 2027, a Team organization created with a personal email address, rather than a business email domain, can't go past its included compute.
+
+From January 1, 2027, when a Starter or Team organization reaches its limit for image egress, storage, package pulls, or Checks or Workspaces compute, you can buy Chainguard Credits to go past it.
 
 A refused request returns an error that names your plan and the limit, and what you've used or what you asked for, followed by a link to the pricing page and a `chainctl plans update` command for the next plan. For example:
 
