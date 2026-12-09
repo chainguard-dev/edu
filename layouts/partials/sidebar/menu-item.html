@@ -23,7 +23,7 @@
 {{ $active := in $currentPage.RelPermalink $page.RelPermalink }}
 {{ $selected := eq $currentPage.RelPermalink $page.RelPermalink }}
 
-{{ if $page.IsNode }}
+{{ if $page.IsBranch }}
 {{/* "Videos" nodes are hidden, but only at the top level (matches prior behavior). */}}
 {{ if or (not $top) (ne $page.Title "Videos") }}
 {{ $children := where (where $page.Pages ".Params.unlisted" "!=" "true") ".Params.preview" "!=" true }}
