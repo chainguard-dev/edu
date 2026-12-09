@@ -4,7 +4,7 @@ linktitle: "Manage overlays with chainctl"
 type: "article"
 description: "How to use chainctl to create overlays and bind them to specific tags of a repository, or to every repository in an organization or folder."
 date: 2026-09-28T16:33:22+00:00
-lastmod: 2026-12-09T19:40:59+00:00
+lastmod: 2026-12-09T20:11:05+00:00
 draft: false
 tags: ["Chainguard Containers", "Procedural", "Custom Assembly", "chainctl"]
 images: []
@@ -187,7 +187,7 @@ guarded_components:
   enabled: true
 ```
 
-Attach an overlay that sets `guarded_components` with `--all-tags`, because the setting applies to a whole repository. For the prerequisites and the full procedure, refer to [Test Guarded Components with experimental -theseus images](/chainguard/containers/guarded-components/).
+Attach an overlay that sets `guarded_components` with `--all-tags`, because the setting applies to a whole repository. Unlike build customizations, an all-repos binding that sets `guarded_components` also covers repositories that use standard Custom Assembly. For the prerequisites and the full procedure, refer to [Test Guarded Components with experimental -theseus images](/chainguard/containers/guarded-components/).
 
 ## Apply an overlay to every repository
 

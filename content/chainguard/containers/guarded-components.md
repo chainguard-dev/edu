@@ -4,7 +4,7 @@ linktitle: "Guarded Components"
 type: "article"
 description: "How to turn on experimental -theseus images, which replace core open source components with memory-safe Guarded Components, for one repository or your whole organization."
 date: 2026-12-09T00:00:00+00:00
-lastmod: 2026-12-09T19:58:39+00:00
+lastmod: 2026-12-09T20:11:05+00:00
 draft: false
 tags: ["Chainguard Containers", "Procedural", "Custom Assembly", "chainctl"]
 images: []
@@ -55,8 +55,6 @@ Before you start, you need the following:
 * An entitlement for each standard image whose `-theseus` sibling you want, such as `nginx` for `nginx-theseus`.
 * [`chainctl`](/platform/chainctl-usage/how-to-install-chainctl/) version 0.2.424 or later. Run `chainctl update` to update it.
 * A role with the `registry.overlays.edit` capability, such as the built-in `editor` or `owner` role.
-
-<!-- TODO(test): find out whether a repository that uses standard Custom Assembly can opt in. -->
 
 The examples on this page use the following environment variable. Set it to your organization's name:
 
@@ -141,6 +139,28 @@ To keep a repository's `-theseus` sibling out while the organization turns them 
      --parent $ORGANIZATION \
      --all-tags
    ```
+
+## Repositories that use standard Custom Assembly
+
+A repository that uses standard Custom Assembly can have a `-theseus` sibling too, but the overlay rules differ for it:
+
+* You can't attach an overlay to that repository on its own. As with any overlay, `attach --repo` is refused for a repository with standard Custom Assembly.
+* An `--all-repos` binding that sets `guarded_components` does cover it. The [overlays docs](/chainguard/containers/custom-assembly/overlays/chainctl/#apply-an-overlay-to-every-repository) say all-repos bindings skip these repositories, but that applies to build customizations such as packages, not to `guarded_components`.
+* To set it for that repository alone, add `guarded_components` to the repository's standard Custom Assembly configuration, next to its packages. That setting takes precedence over any overlay, so `enabled: false` there also keeps the repository out of an org-wide binding.
+
+For example, a configuration file for `chainctl images repos build apply` might look like the following:
+
+```yaml
+contents:
+  packages:
+    - curl
+guarded_components:
+  enabled: true
+```
+
+For how to edit and apply that configuration, refer to [Using chainctl to manage Custom Assembly resources](/chainguard/containers/custom-assembly/custom-assembly-chainctl/).
+
+<!-- TODO(test): confirm guarded_components is accepted in a standard Custom Assembly build.yaml with this layout. -->
 
 ## Pull a -theseus image
 
