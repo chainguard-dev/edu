@@ -4,7 +4,7 @@ linktitle: "Guarded Components"
 type: "article"
 description: "How to turn on experimental -theseus images, which replace core open source components with memory-safe Guarded Components, for one repository or your whole organization."
 date: 2026-12-09T00:00:00+00:00
-lastmod: 2026-12-09T19:49:22+00:00
+lastmod: 2026-12-09T19:51:38+00:00
 draft: false
 tags: ["Chainguard Containers", "Procedural", "Custom Assembly", "chainctl"]
 images: []
@@ -37,9 +37,11 @@ For the full list of components, refer to the [Chainguard Project Theseus reposi
 
 ## How the opt-in works
 
-You turn on `-theseus` images with a Custom Assembly overlay that sets `guarded_components`. When you attach the overlay to a repository, Chainguard syncs that repository's `-theseus` sibling into your organization. For example, attaching the overlay to `nginx` adds `nginx-theseus`.
+You turn on `-theseus` images with a Custom Assembly overlay that sets `guarded_components`. When you attach the overlay to a repository, Chainguard syncs that repository's `-theseus` sibling into your organization. For example, attaching the overlay to `nginx` adds `nginx-theseus`. The sibling's name is always the repository's name with `-theseus` appended, such as `redis-theseus` or `mariadb-operator-theseus`.
 
-<!-- TODO(test): confirm the sibling's name and how long the sync takes. -->
+Only some images have a `-theseus` sibling so far. If you turn on the setting for a repository that doesn't have one, nothing happens. When Chainguard starts building a sibling for that image, it syncs into your organization automatically.
+
+<!-- TODO(test): confirm how long the sync takes. -->
 
 The setting applies to a whole repository, not to individual tags, so you attach the overlay with `--all-tags`. When several bindings set `guarded_components`, the most specific one wins: the repository's own binding, then the deepest folder, then the organization.
 
@@ -52,7 +54,6 @@ Before you start, you need the following:
 * [`chainctl`](/platform/chainctl-usage/how-to-install-chainctl/) version 0.2.424 or later. Run `chainctl update` to update it.
 * A role with the `registry.overlays.edit` capability, such as the built-in `editor` or `owner` role.
 
-<!-- TODO(ask): confirm the first chainctl version with guarded_components. -->
 <!-- TODO(test): find out whether a repository that uses standard Custom Assembly can opt in. -->
 
 The examples on this page use the following environment variable. Set it to your organization's name:
@@ -112,9 +113,7 @@ chainctl images overlays attach \
   --all-tags
 ```
 
-The binding also covers repositories you add later. To cover one folder instead of the whole organization, name the folder in `--parent`.
-
-<!-- TODO(test): confirm what happens for repositories that have no -theseus sibling. -->
+The binding also covers repositories you add later. Repositories without a `-theseus` sibling are skipped until Chainguard builds one. To cover one folder instead of the whole organization, name the folder in `--parent`.
 
 ## Exclude a repository
 
@@ -155,21 +154,28 @@ Pull it from the Chainguard Registry as you would any other image:
 docker pull cgr.dev/$ORGANIZATION/nginx-theseus:latest
 ```
 
-<!-- TODO(test): confirm the pull path and tag. -->
+<!-- TODO(test): confirm the pull path in a customer organization; chainguard-private serves nginx-theseus at this path. -->
 
 ## Check which Guarded Components an image uses
 
-Each image's SBOM lists its packages, including any Guarded Components. The following command downloads the SBOM and lists the matching package names:
+Each image's SBOM lists its packages. Guarded Components replace packages in the standard image, and their package names always start with `cg-`. The following command downloads the SBOM for one platform and lists the Guarded Components packages:
 
 ```shell
 cosign download attestation \
+  --platform linux/amd64 \
   --predicate-type=https://spdx.dev/Document \
   cgr.dev/$ORGANIZATION/nginx-theseus:latest \
-  | jq -r .payload | base64 -d \
-  | jq -r '.predicate.packages[].name' | grep -i pcre
+  | jq -r '.payload // .dsseEnvelope.payload' | base64 -d \
+  | jq -r '.predicate.packages[] | "\(.name) \(.versionInfo)"' | grep '^cg-' | sort -u
 ```
 
-<!-- TODO(test): run this and confirm the package name cg-pcre2 shows up as. -->
+In `nginx-theseus`, the output includes `cg-pcre2-libpcre2-8-0`, which replaces the `libpcre2-8-0` package in the standard `nginx` image:
+
+```output
+cg-pcre2-libpcre2-8-0 0.1.0-r0
+```
+
+The `--platform` flag matters because `latest` points to a multi-platform image index, and the index's own SBOM lists only the per-platform images.
 
 To find how a `-theseus` image differs from the standard image, read the **Compatibility Notes** section of the image's page in the [Chainguard Containers Directory](https://images.chainguard.dev/).
 
