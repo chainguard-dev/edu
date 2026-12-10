@@ -1,6 +1,5 @@
-@import "common/fontfamilies";
-@import "common/breakpoints";
-@import "common/theming";
+@use "common/fontfamilies" as *;
+@use "common/breakpoints" as *;
 
 .righthand-title {
   font-family: $titleFont;

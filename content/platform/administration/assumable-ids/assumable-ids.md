@@ -74,7 +74,7 @@ Now that you have a better understanding of what assumable identities are, let's
 
 ## Terraform
 
-To set up an assumable identity with Terraform, you will need to add a few specific blocks to your Terraform configuration. The following example `resource` block is the most important of these, as it is what creates the assumable identity.
+To set up an assumable identity with Terraform, you will need to add a few specific blocks to your Terraform configuration. The following example `resource` block is the most important of these, as it is what creates the assumable identity. Replace `[[ID_REF]]` with a name for the Terraform resource, `[[ORGANIZATION_ID]]` with your organization's ID, and `[[IDENTITY_NAME]]` with a name for the identity.
 
 ```hcl
 resource "chainguard_identity" "[[ID_REF]]" {
@@ -204,14 +204,14 @@ There are a few different ways to do this.
 On some platforms, such as
 [GitHub](/platform/administration/assumable-ids/identity-examples/github-identity/)
 or Google Cloud Platform, `chainctl` is able to detect your credentials
-transparently. This means you only need to provide the identity's UIDP to log in, as in this example:
+transparently. This means you only need to provide the identity's UIDP to log in, as in this example, where `[[IDENTITY_ID]]` is the identity's UIDP:
 
 ```sh
 chainctl auth login --identity [[IDENTITY_ID]]
 ```
 
 Otherwise, you will need to provide the OIDC token explicitly. This can
-either be the raw token value or a path to the token on disk:
+either be the raw token value or a path to the token on disk. Replace `[[IDENTITY_TOKEN]]` with either one:
 
 ```sh
 chainctl auth login --identity [[IDENTITY_ID]] --identity-token [[IDENTITY_TOKEN]]
@@ -249,7 +249,7 @@ curl -sSf \
 ```
 
 This will return a token for the Chainguard API that you can use for subsequent
-requests to the API. For instance, listing repositories:
+requests to the API. For instance, listing repositories, replacing `[[API_TOKEN]]` with the token that the previous command returned:
 
 ```sh
 curl -sSf \

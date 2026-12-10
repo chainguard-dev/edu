@@ -32,8 +32,7 @@ everywhere:
 | -- | -- |
 | `ghcr.io/chainguard-dev/ai-docs` on GHCR, signed with cosign | Every run |
 | Artifact Registry, then the `mcp-server` Cloud Run service | Every run |
-| `gs://academy-all-docs/compiled/` | Every run |
-| `static/downloads/chainguard-complete-docs.md`, served at edu.chainguard.dev | Nightly, by pull request |
+| `static/downloads/chainguard-complete-docs.md`, served at www.chainguard.dev/docs | Nightly, by pull request |
 
 The served download is the exception. Hugo publishes `static/downloads/`
 straight from git, so that copy only changes when a commit lands. The nightly
@@ -50,11 +49,9 @@ nobody merged.
 
 The workflow runs on:
 
-- An `ai-docs-source-updated` repository dispatch event, which
-  `export-edu-docs-to-gcs.yaml` sends after a push to `main` that changes
-  content
-- A push to `main` that changes `scripts/` or the workflow itself, so a server
-  fix deploys without waiting for the nightly run
+- A push to `main` that changes `content/`, `data/`, any Markdown file,
+  `scripts/`, or the workflow itself, so a content change or a server fix
+  deploys without waiting for the nightly run
 - The nightly schedule, at 02:00 UTC
 - A manual run from the **Actions** tab
 
@@ -62,9 +59,9 @@ Only the scheduled and manual runs open a pull request.
 
 ## Authentication
 
-The compile job federates a GCP token through workload identity to write to
-the bucket and to deploy. The publish job federates a separate GitHub token
-through octo-sts, using the trust policy in
+The compile job federates a GCP token through workload identity to push to
+Artifact Registry and deploy to Cloud Run. The publish job federates a
+separate GitHub token through octo-sts, using the trust policy in
 `.github/chainguard/ai-docs.sts.yaml`, which grants only `contents: write` and
 `pull_requests: write`.
 

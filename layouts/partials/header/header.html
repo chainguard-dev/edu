@@ -4,13 +4,6 @@
 
 <header class="navbar header-background">
   <nav class="container-xxl flex-wrap flex-lg-nowrap" aria-label="Main navigation">
-    {{- $showFlexSearch := .Site.Params.options.flexSearch }}
-    {{- if $showFlexSearch }}
-    {{- if and (isset .Site.Params.options "searchsectionsshow") (not (eq .Site.Params.options.searchSectionsShow "ALL")) }}
-    {{- $showFlexSearch = or (eq (len .Site.Params.options.searchSectionsShow) 0) (in .Site.Params.options.searchSectionsShow .Section) (and .IsHome (in .Site.Params.options.searchSectionsShow "HomePage")) }}
-    {{- end }}
-    {{- end }}
-
 <div class="search-container order-1 me-auto">
 
   <!-- Desktop trigger -->
@@ -39,14 +32,6 @@
   Ask AI
 </button>
 
-    {{ if $showFlexSearch -}}
-    <div class="search-container">
-      <form class="doks-search position-relative">
-        <input class="search form-control is-search search-box" type="search" placeholder="Search" aria-label="Search" autocomplete="off">
-      </form>
-    </div>
-    {{ end -}}
-
     <button class="btn btn-menu order-2 d-block" type="button" data-bs-toggle="offcanvas" data-bs-target="#offcanvasDoks" aria-controls="offcanvasDoks" aria-label="Open main menu">
       <svg width="20" height="20" viewBox="0 2 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
         <path d="M3.208 13.104V14.188H16.792V13.104H3.208Z" fill="currentColor"/>
@@ -68,6 +53,3 @@
     </div>
   </nav>
 </header>
-{{- if site.Params.options.flexSearch -}}
-<div class="suggestions shadow bg-white rounded d-none position-absolute search-content"></div>
-{{- end -}}

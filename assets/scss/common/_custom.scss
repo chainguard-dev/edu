@@ -1,10 +1,9 @@
 // $basePath is the site's base path ("/" or "/docs/"), from layouts/partials/head/stylesheet.html.
 @use "hugo:vars" as hugo;
-@import "resets";
-@import "fontfamilies";
-@import "breakpoints";
-@import "theming";
-@import "../components/academy-rebrand";
+@use "resets";
+@use "breakpoints" as *;
+@use "theming";
+@use "../components/academy-rebrand";
 
 @font-face {
     font-display: swap;
@@ -507,24 +506,6 @@ h2[id^="chainctl"] {
     text-align: left;
 }
 
-.search-content {
-    position: absolute !important;
-    display: flex;
-    padding: 4px 8px;
-    font-family: $TextFont;
-    font-style: normal;
-    font-weight: 500;
-    font-size: 14px;
-    line-height: 20px;
-    top: 160px !important;
-    height: auto;
-    left: 24px !important;
-    width: auto;
-    flex-direction: column;
-    text-align: left;
-    align-items: stretch;
-}
-
 .sidebar-bottom {
     width: 100%;
     border-top: 1px solid var(--leftnav-border);
@@ -925,62 +906,6 @@ header .search-container {
     font-size: 17px; // Increased for better readability
     line-height: 26px;
     margin-bottom: 32px;
-}
-
-.suggestions {
-    width: 564px;
-    border-radius: 8px !important;
-    padding: 0;
-    display: flex;
-    flex-direction: column;
-    border-style: solid;
-    border-width: 1px;
-    border-color: var(--suggestions-border);
-    background-color: var(--suggestions-background) !important;
-    z-index: 1002;
-
-    // Account for padding
-    max-width: calc(100dvw - 48px);
-    position: fixed !important;
-    overflow: hidden;
-}
-
-.suggestions:empty {
-    display: none;
-}
-
-.suggestions a {
-    text-decoration: none;
-}
-
-.suggestion__title,
-.suggestion__description {
-    padding: 0;
-    width: auto;
-    border: none;
-}
-
-.suggestions>div {
-    padding: 12px 24px;
-    cursor: pointer;
-}
-
-.suggestions>div:hover {
-    background-color: var(--suggestions-hover-background) !important;
-}
-
-.suggestion__title {
-    margin-bottom: 4px;
-    color: var(--suggestion-title-color);
-}
-
-.suggestion__description,
-.suggestion__no-results {
-    color: var(--suggestion-description-color);
-}
-
-.suggestion__no-results {
-    margin: 0;
 }
 
 .docs-navigation {

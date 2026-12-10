@@ -17,7 +17,7 @@
 {{ end -}}
 
 {{ $scss := resources.Get "scss/righthand.scss" }}
-{{ $righthand_style := $scss | css.Sass (dict "transpiler" "dartsass" "vars" (dict "basePath" site.Home.RelPermalink)) }}
+{{ $righthand_style := $scss | css.Sass (dict "transpiler" "dartsass") }}
 {{ $righthand_style := $righthand_style | minify }}
 
 {{/* Add righthand.css styling */}}

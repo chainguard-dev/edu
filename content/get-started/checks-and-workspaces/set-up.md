@@ -4,7 +4,7 @@ linktitle: "Set up Checks and Workspaces"
 description: "How Chainguard Checks and Chainguard Workspaces work together, and how to sign up for both with chainctl develop init and give teammates access."
 type: "article"
 date: 2026-10-13T00:00:00+00:00
-lastmod: 2026-12-01T15:50:41+00:00
+lastmod: 2026-12-09T14:03:31+00:00
 draft: false
 tags: ["Chainguard Checks", "Chainguard Workspaces", "Getting Started", "Procedural"]
 images: []
@@ -42,7 +42,7 @@ Before you begin, make sure you have the following:
 
 - A GitHub account that can install GitHub Apps on the personal account or organization that owns your repository. To install the app on an organization and link it, you need the owner role on that organization.
 - A local clone of a repository on github.com that you can push to.
-- An email address to sign in with. To invite teammates later, use a work email address. A personal email address, such as a Gmail address, creates an organization that can't invite anyone, as described in [Sign up with chainctl develop init](#sign-up-with-chainctl-develop-init).
+- An email address to sign in with. A work email address creates an organization named after your email domain. A personal email address, such as a Gmail address, creates an organization of up to 5 members, as described in [Sign up with chainctl develop init](#sign-up-with-chainctl-develop-init).
 - If you already belong to a Chainguard organization, the `owner` or `limited_owner` role in the organization where you turn on Chainguard Checks and Chainguard Workspaces.
 
 ## Install or update chainctl {#install-or-update-chainctl}
@@ -77,7 +77,7 @@ The `chainctl develop init` command signs you in, creates a free [Starter organi
 To create an organization, sign in with a Google account, a GitHub account, a GitLab account, or an email address and password. The email address you sign in with decides how the organization is named and whether you can invite teammates to it. If you sign in with GitHub or GitLab, that's the account's verified primary email address, and other addresses on the account don't count.
 
 - With a work email address, the organization is named after your email domain, and you can invite teammates whose addresses are in that domain.
-- With a personal email address, such as a Gmail address, you name the organization yourself, at a prompt or with `--name`, and the name can't contain a dot. The organization's registry and package paths use its ID instead of its name, and it can't invite anyone.
+- With a personal email address, such as a Gmail address, you name the organization yourself, at a prompt or with `--name`, and the name can't contain a dot. The organization's registry and package paths use its ID instead of its name, and it can have up to 5 members, including you.
 
 The browser page that `chainctl develop init` opens offers Google, GitHub, and GitLab, but not a password. To sign in with a password, first set `chainctl` to open Chainguard's email sign-in page instead, where you can create an account or log in to one you have. The setting also applies to later `chainctl auth login` sign-ins:
 

@@ -4,7 +4,7 @@ linktitle: "Overview"
 description: "Learn how Chainguard Checks runs your repository's CI checks in isolated microVMs on every GitHub pull request, with no network access unless a check asks for it."
 type: "article"
 date: 2026-10-08T00:00:00+00:00
-lastmod: 2026-11-04T17:00:59+00:00
+lastmod: 2026-12-09T15:49:28+00:00
 draft: false
 tags: ["Chainguard Checks", "Overview", "GitHub"]
 images: []
@@ -87,9 +87,7 @@ The `run-ci` command runs each check in the session's own environment, which can
 
 ## Availability and limits {#availability-and-limits}
 
-{{% blurb/technology-preview product="Chainguard Checks" %}}
-
-If you turn on the [requested checks agent](/chainguard/checks/github/#what-the-agent-reads), Chainguard Checks sends pull request content to a model, so don't turn it on for a repository whose pull requests contain such data.
+Chainguard Checks is offered as a Technology Preview, as described in the [Chainguard Master Service and License Agreement](https://www.chainguard.dev/legal/master-service-and-license-agreement).
 
 During the beta, Chainguard Checks has the following limits:
 
@@ -106,7 +104,7 @@ During the beta, Chainguard Checks has the following limits:
 
 Chainguard counts each check's vCPUs for as long as its VM runs. A check with the [default resources](/chainguard/checks/configuration/#resources) uses 2 vCPU-hours for each hour it runs, and a `medium` check uses 4. Chainguard doesn't show your usage during the beta. When the allowance is used up, Chainguard Checks doesn't start new runs until it resets, and runs already in progress finish. Refer to [Troubleshoot Chainguard Checks](/chainguard/checks/troubleshooting/#the-summary-check-says-the-run-couldnt-be-created-or-failed) for what a pull request shows then.
 
-On the Chainguard Team plan, the allowance is 1,000 vCPU-hours of Checks each month, and Checks keeps running past it, metered, up to 2,000. For both plans' limits, refer to [Chainguard plans](/get-started/self-serve/plans/#plan-limits).
+On the Chainguard Team plan, the allowance is 1,000 vCPU-hours of Checks each month. Until January 1, 2027, Checks keeps running past it, up to 2,000. For both plans' limits, refer to [Chainguard plans](/get-started/self-serve/plans/#plan-limits).
 
 If your organization arranged access with its Chainguard account team, its allowance and limits can differ.
 

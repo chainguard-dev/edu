@@ -53,8 +53,12 @@ rules:
   # (at the new path) to the chainctl landing page.
   - regex: '^/platform/chainctl/chainctl-docs/?(index\.html|index\.xml)?$'
     to: '/platform/chainctl/'
+  # Old paths of two Policy Controller pages removed in DOCS-331. They stay
+  # above the "^/chainguard/chainguard-enforce/(.+)?$" catch-all below.
   - regex: '^/chainguard/chainguard-enforce/chainguard-enforce-kubernetes/chainguard-enforce-policy-examples(.+)?$'
-    to: '/open-source/sigstore/policy-controller/policies$1'
+    to: 'https://docs.sigstore.dev/policy-controller/sample-policies/'
+  - regex: '^/chainguard/chainguard-enforce/chainguard-enforce-kubernetes/chainguard-enforce-rego-policies(.+)?$'
+    to: 'https://docs.sigstore.dev/policy-controller/overview/'
   - regex: '^/open-source/melange/getting-started-with-melange(.+)?$'
     to: '/open-source/build-tools/melange/getting-started-with-melange/'
   - regex: '^/open-source/melange/tutorials/getting-started-with-melange/(.+)?$'
@@ -306,6 +310,36 @@ rules:
     to: 'https://www.chainguard.dev/supply-chain-security-101/what-is-sigstore-fulcio'
   - regex: '^/open-source/sigstore/rekor/an-introduction-to-rekor(\.md|/.*)?$'
     to: 'https://www.chainguard.dev/supply-chain-security-101/what-is-sigstore-rekor'
+  # The Fulcio and Rekor sections, most Policy Controller pages, and the
+  # manual Cosign walkthrough were removed in DOCS-331, since the Sigstore
+  # docs cover the same material.
+  # Each page goes to its closest Sigstore page. The section rules come after
+  # the page rules, because the first matching regex wins. The alias on the
+  # Cosign file-signatures page still outranks the Rekor section rule.
+  - regex: '^/open-source/sigstore/cosign/cosign-manual-way(\.md|/.*)?$'
+    to: 'https://docs.sigstore.dev/cosign/signing/signing_with_blobs/'
+  - regex: '^/open-source/sigstore/fulcio/how-to-generate-a-fulcio-certificate(\.md|/.*)?$'
+    to: 'https://docs.sigstore.dev/certificate_authority/certificate-issuing-overview/'
+  - regex: '^/open-source/sigstore/fulcio/how-to-inspect-and-verify-fulcio-certificates(\.md|/.*)?$'
+    to: 'https://docs.sigstore.dev/certificate_authority/cert_specification/'
+  - regex: '^/open-source/sigstore/fulcio(\.md|/.*)?$'
+    to: 'https://docs.sigstore.dev/certificate_authority/overview/'
+  - regex: '^/open-source/sigstore/rekor/(how-to-install-rekor|install-a-rekor-instance)(\.md|/.*)?$'
+    to: 'https://docs.sigstore.dev/logging/installation/'
+  - regex: '^/open-source/sigstore/rekor/how-to-query-rekor(\.md|/.*)?$'
+    to: 'https://docs.sigstore.dev/logging/cli/'
+  - regex: '^/open-source/sigstore/rekor/how-to-sign-and-upload-metadata-to-rekor(\.md|/.*)?$'
+    to: 'https://docs.sigstore.dev/logging/sign-upload/'
+  - regex: '^/open-source/sigstore/rekor(\.md|/.*)?$'
+    to: 'https://docs.sigstore.dev/logging/overview/'
+  - regex: '^/open-source/sigstore/policy-controller/how-to-install-policy-controller(\.md|/.*)?$'
+    to: 'https://docs.sigstore.dev/policy-controller/installation/'
+  # Current and old paths of the removed policy pages. Old paths lack the
+  # policies/ segment.
+  - regex: '^/open-source/sigstore/policy-controller/(policies/)?(disallowing-[a-z-]+-with-policy-controller|enforce-sbom-attestation-with-policy-controller|chainguard-enforce-policy-examples)(\.md|/.*)?$'
+    to: 'https://docs.sigstore.dev/policy-controller/sample-policies/'
+  - regex: '^/open-source/sigstore/policy-controller/policies/chainguard-enforce-rego-policies(\.md|/.*)?$'
+    to: 'https://docs.sigstore.dev/policy-controller/overview/'
   - regex: '^/platform/fips/understanding-fips(\.md|/.*)?$'
     to: 'https://www.chainguard.dev/supply-chain-security-101/what-is-fips'
   # The page's old path. Without these, the /chainguard/fips section alias

@@ -4,7 +4,7 @@ linktitle: "Repositories overview"
 description: "Create named repositories in Chainguard Libraries, each with its own URL and upstream fallback setting"
 type: "article"
 date: 2026-11-12T09:00:00+00:00
-lastmod: 2026-12-02T09:00:00+00:00
+lastmod: 2026-12-04T16:25:40+00:00
 draft: false
 tags: ["Chainguard Libraries", "Overview"]
 weight: 10
@@ -567,8 +567,8 @@ nuget.org:
   </disabledPackageSources>
   <packageSourceCredentials>
     <chainguard>
-      <add key="Username" value="<identity-id>" />
-      <add key="ClearTextPassword" value="<pull-token>" />
+      <add key="Username" value="[[IDENTITY_ID]]" />
+      <add key="ClearTextPassword" value="[[PULL_TOKEN]]" />
     </chainguard>
   </packageSourceCredentials>
 </configuration>
@@ -623,10 +623,10 @@ Every file URL in `uv.lock` then points at the repository.
 ### Poetry
 
 To store the pull token for Poetry and add the repository as the project's
-primary source, run the following commands:
+primary source, run the following commands, replacing `[[IDENTITY_ID]]` and `[[PULL_TOKEN]]` with your pull token's username and password:
 
 ```shell
-poetry config http-basic.chainguard-prod <identity-id> <pull-token>
+poetry config http-basic.chainguard-prod [[IDENTITY_ID]] [[PULL_TOKEN]]
 poetry source add --priority=primary chainguard-prod https://libraries.cgr.dev/python/~/example.com/prod/simple/
 ```
 
@@ -754,4 +754,6 @@ The following features aren't available in this beta:
 
 * CUDA Python registries on repository URLs.
 * Upstream registries that you add, or that need their own credentials.
-* Repositories in the Chainguard Console.
+* Creating, viewing, or deleting repositories in the Chainguard Console. The
+  Console's **Repositories** page manages policies, overrides, and policy
+  activity. It doesn't list repositories.

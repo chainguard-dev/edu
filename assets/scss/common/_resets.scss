@@ -1,4 +1,4 @@
-@import "fontfamilies";
+@use "fontfamilies" as *;
 
 // Body reset, beats _dark.scss selectors
 body[class][class][class] {
