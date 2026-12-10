@@ -115,7 +115,7 @@ it. In the following table, replace `[[ECOSYSTEM]]` with `java`, `javascript`,
 | Create, update, delete, and bind library policies | `owner`, or a [custom role](#custom-policy-role) |
 
 The `editor` and `viewer` roles can't download libraries. A user who needs to
-download packages also needs the pull role for each ecosystem they use.
+download packages also the pull role for each ecosystem they use.
 
 <a id="custom-policy-role"></a>
 
