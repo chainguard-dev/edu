@@ -100,7 +100,7 @@ Valid! Id: 8a4141a........7d9904d98c
 
 ## Roles for Chainguard Libraries
 
-Each Chainguard Libraries ecosystem has its own pull, push, and pull token
+Each Chainguard Libraries ecosystem has its own pull token and push
 creator roles. Bind the role a task needs to the user, group, or [assumable
 identity](/platform/administration/assumable-ids/assumable-ids/) that performs
 it. In the following table, replace `[[ECOSYSTEM]]` with `java`, `javascript`,
