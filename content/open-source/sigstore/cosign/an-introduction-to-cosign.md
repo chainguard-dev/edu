@@ -5,7 +5,7 @@ type: "article"
 lead: "How Chainguard uses Cosign to sign its container images, and how you can verify them"
 description: "Learn what Cosign is, how Chainguard uses it to sign Chainguard Containers, and how to verify those signatures and sign your own artifacts"
 date: 2022-07-19T08:49:31+00:00
-lastmod: 2026-11-19T22:01:17+00:00
+lastmod: 2026-12-10T00:00:00+00:00
 draft: false
 tags: ["Cosign", "Overview"]
 images: []
@@ -16,7 +16,7 @@ weight: 10
 toc: true
 ---
 
-Cosign is an open source tool from the [Sigstore](https://www.sigstore.dev/) project that signs and verifies software artifacts. It stores signatures in an OCI (Open Container Initiative) registry alongside the artifacts they sign. Cosign was built with container images in mind, but it can also sign SBOMs (software bills of materials), blobs, Helm charts, and other files.
+[Cosign](https://docs.sigstore.dev/cosign/) is an open source tool from the [Sigstore](https://www.sigstore.dev/) project that signs and verifies software artifacts. It stores signatures in an OCI (Open Container Initiative) registry alongside the artifacts they sign. Cosign was built with container images in mind, but it can also sign SBOMs (software bills of materials), blobs, Helm charts, and other files.
 
 Chainguard signs every Chainguard Container, along with its attestations, with Sigstore. Cosign is the tool you use to check those signatures. A valid signature confirms that a container image came from Chainguard and that no one changed it after Chainguard built it.
 
@@ -90,14 +90,24 @@ Container images in your organization's private registry use a different issuer 
 
 ## Sign your own container images
 
-You can also use Cosign to sign the container images you build, such as images built on top of a Chainguard Container. The examples in this section use [Docker Hub](https://hub.docker.com/) to store the signature. They assume a Docker Hub username of `docker-username` and a repository named `demo-container` that holds a container image. To follow along, log in to Docker Hub on your machine.
+You can also use Cosign to sign the container images you build, such as images built on top of a Chainguard Container. The examples in this section use [Docker Hub](https://hub.docker.com/) to store the signature. They use a repository named `demo-container` that holds a container image. To follow along, log in to Docker Hub on your machine, then set a variable to your Docker Hub username. Replace `[[DOCKER_HUB_USERNAME]]` with your username:
+
+```sh
+DH_USERNAME=[[DOCKER_HUB_USERNAME]]
+```
 
 ### Sign with keyless signing
 
-Run `cosign sign` with the container image's name:
+Sign the container image by its digest rather than its tag. A tag can later point to a different container image, but a digest always identifies the same one, and Cosign warns that signing by tag will be removed in a future release. The following command saves the digest of a container image you've pushed to a registry:
 
 ```sh
-cosign sign docker-username/demo-container
+DIGEST=$(docker inspect --format='{{index .RepoDigests 0}}' $DH_USERNAME/demo-container)
+```
+
+Pass the digest to `cosign sign`:
+
+```sh
+cosign sign $DIGEST
 ```
 
 Cosign asks you to agree to have your information stored permanently in the public transparency log:
@@ -126,17 +136,17 @@ To verify the signature, pass the signer's email address to `--certificate-ident
 cosign verify \
     --certificate-identity username@gmail.com \
     --certificate-oidc-issuer https://accounts.google.com \
-    docker-username/demo-container
+    $DH_USERNAME/demo-container
 ```
 
 ```output
-Verification for index.docker.io/docker-username/demo-container:latest --
+Verification for index.docker.io/[[DOCKER_HUB_USERNAME]]/demo-container:latest --
 The following checks were performed on each of these signatures:
   - The cosign claims were validated
   - Existence of the claims in the transparency log was verified offline
   - The code-signing certificate was verified using trusted certificate authority certificates
 
-[{"critical":{"identity":{"docker-reference":"index.docker.io/docker-username/demo-container"},"image":{"docker-manifest-digest":"sha256:e..."},"type":"cosign container image signature"},"optional":{"1.3.6.1.4.1.57264.1.1":"https://accounts.google.com","Bundle":{"SignedEntryTimestamp":"...","Payload":{"body":"eyJhcGlWZX...X19","integratedTime":...,"logIndex":...,"logID":"..."}},"Issuer":"https://accounts.google.com","Subject":"username@gmail.com"}}]
+[{"critical":{"identity":{"docker-reference":"index.docker.io/[[DOCKER_HUB_USERNAME]]/demo-container"},"image":{"docker-manifest-digest":"sha256:e..."},"type":"cosign container image signature"},"optional":{"1.3.6.1.4.1.57264.1.1":"https://accounts.google.com","Bundle":{"SignedEntryTimestamp":"...","Payload":{"body":"eyJhcGlWZX...X19","integratedTime":...,"logIndex":...,"logID":"..."}},"Issuer":"https://accounts.google.com","Subject":"username@gmail.com"}}]
 ```
 
 The end of the JSON output shows the issuer and the signer's email address, in this case `"Issuer":"https://accounts.google.com","Subject":"username@gmail.com"`.
@@ -156,28 +166,32 @@ Private key written to cosign.key
 Public key written to cosign.pub
 ```
 
-Sign the container image with the private key. Cosign stores the signature in the registry:
+Sign the container image with the private key. This command uses the `DIGEST` variable from [Sign with keyless signing](#sign-with-keyless-signing), so set it first if you skipped that section. Cosign stores the signature in the registry:
 
 ```sh
-cosign sign --key cosign.key docker-username/demo-container
+cosign sign --key cosign.key $DIGEST
 ```
 
 ```output
 Enter password for private key:
-Pushing signature to: index.docker.io/sigstore-course/demo:sha256-87ef60f558bad79beea6425a3b28989f01dd417164150ab3baab98dcbf04def8.sig
+Signing artifact...
+Pushing signature to: index.docker.io/[[DOCKER_HUB_USERNAME]]/demo-container
 ```
 
 Verify the signature with the public key. The command returns `0` if it finds at least one Cosign signature on the artifact that matches the key, and it prints each valid signature as JSON:
 
 ```sh
-cosign verify --key cosign.pub docker-username/demo-container
+cosign verify --key cosign.pub $DH_USERNAME/demo-container
 ```
 
 ```output
-The following checks were performed on these signatures:
+Verification for index.docker.io/[[DOCKER_HUB_USERNAME]]/demo-container:latest --
+The following checks were performed on each of these signatures:
   - The cosign claims were validated
+  - Existence of the claims in the transparency log was verified offline
   - The signatures were verified against the specified public key
-{"Critical":{"Identity":{"docker-reference":""},"Image":{"Docker-manifest-digest":"sha256:87ef60f558bad79beea6425a3b28989f01dd417164150ab3baab98dcbf04def8"},"Type":"cosign container image signature"},"Optional":null}
+
+[{"critical":{"identity":{"docker-reference":"index.docker.io/[[DOCKER_HUB_USERNAME]]/demo-container:latest"},"image":{"docker-manifest-digest":"sha256:..."},"type":"https://sigstore.dev/cosign/sign/v1"},"optional":{}}]
 ```
 
 ## Next steps
@@ -187,6 +201,6 @@ To learn more about verifying Chainguard Containers and signing your own artifac
 * [Verifying Chainguard Containers and metadata signatures with Cosign](/chainguard/containers/security-and-compliance/verifying-chainguard-images-and-metadata-signatures-with-cosign/) covers the private registry, attestations, and scripting.
 * [How to retrieve attestations and SBOMs for Chainguard Containers](/chainguard/containers/security-and-compliance/retrieve-image-sboms/) shows how to download and inspect SBOMs.
 * [Verifying signatures in air-gapped environments](/open-source/sigstore/cosign/verifying-in-air-gapped-environments/) explains how to verify Chainguard Containers without access to the public Sigstore infrastructure.
-* [How to sign a container with Cosign](/open-source/sigstore/cosign/how-to-sign-a-container-with-cosign/) is a longer tutorial on signing container images.
+* [How to sign a container image with Cosign](/open-source/sigstore/cosign/how-to-sign-a-container-with-cosign/) is a longer tutorial on signing container images.
 
 *An earlier version of this material was published in the [Cosign chapter](https://learning.edx.org/course/course-v1:LinuxFoundationX+LFS182x+2T2022/block-v1:LinuxFoundationX+LFS182x+2T2022+type@sequential+block@204b98f35bca48c194d1868e0356bef1/block-v1:LinuxFoundationX+LFS182x+2T2022+type@vertical+block@2f0ad9cb8f124a39ab555ac8bf1a114c) of the Linux Foundation [Sigstore course](https://learning.edx.org/course/course-v1:LinuxFoundationX+LFS182x+2T2022/home).*
