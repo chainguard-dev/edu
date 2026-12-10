@@ -4,7 +4,7 @@ linktitle: "Guarded Components"
 type: "article"
 description: "How to turn on experimental -theseus images, which replace core open source components with memory-safe Guarded Components, for one repository or your whole organization."
 date: 2026-12-09T00:00:00+00:00
-lastmod: 2026-12-10T15:15:28+00:00
+lastmod: 2026-12-10T15:17:42+00:00
 draft: false
 tags: ["Chainguard Containers", "Procedural", "Custom Assembly", "chainctl"]
 images: []
@@ -137,7 +137,7 @@ To keep a repository's `-theseus` sibling out while the organization turns them 
 A repository that uses standard Custom Assembly can have a `-theseus` sibling too, but the overlay rules differ for it:
 
 * You can't attach an overlay to that repository on its own. As with any overlay, `attach --repo` is refused for a repository with standard Custom Assembly.
-* An `--all-repos` binding that sets `guarded_components` does cover it. The [overlays docs](/chainguard/containers/custom-assembly/overlays/chainctl/#apply-an-overlay-to-every-repository) say all-repos bindings skip these repositories, but that applies to build customizations such as packages, not to `guarded_components`.
+* An `--all-repos` binding that sets `guarded_components` does cover it, unlike all-repos bindings for build customizations such as packages.
 * To set it for that repository alone, add `guarded_components` to the repository's standard Custom Assembly configuration, next to its packages. That setting takes precedence over any overlay, so `enabled: false` there also keeps the repository out of an org-wide binding.
 
 For example, a configuration file for `chainctl images repos build apply` might look like the following:
