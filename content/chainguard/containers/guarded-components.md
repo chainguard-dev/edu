@@ -4,7 +4,7 @@ linktitle: "Guarded Components"
 type: "article"
 description: "How to turn on experimental -theseus images, which replace core open source components with memory-safe Guarded Components, for one repository or your whole organization."
 date: 2026-12-09T00:00:00+00:00
-lastmod: 2026-12-10T14:43:53+00:00
+lastmod: 2026-12-10T15:15:28+00:00
 draft: false
 tags: ["Chainguard Containers", "Procedural", "Custom Assembly", "chainctl"]
 images: []
@@ -41,7 +41,7 @@ You turn on `-theseus` images with a Custom Assembly overlay that sets `guarded_
 
 A `-theseus` image doesn't always carry every tag or variant of the standard image. For example, a sibling may have only recent versions, or only some variants. Check the sibling's tags in the [Chainguard Containers Directory](https://images.chainguard.dev/) before you switch a workload to it.
 
-The sync usually takes a few minutes. The `-theseus` repository appears in your organization first, and its tags follow shortly after.
+The sync can take 5 to 10 minutes. The `-theseus` repository appears in your organization first, and its tags follow.
 
 Only some images have a `-theseus` sibling so far. If you turn on the setting for a repository that doesn't have one, nothing happens. When Chainguard starts building a sibling for that image, it syncs into your organization automatically.
 
