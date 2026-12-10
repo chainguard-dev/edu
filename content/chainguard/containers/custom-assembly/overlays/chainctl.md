@@ -4,7 +4,7 @@ linktitle: "Manage overlays with chainctl"
 type: "article"
 description: "How to use chainctl to create overlays and bind them to specific tags of a repository, or to every repository in an organization or folder."
 date: 2026-09-28T16:33:22+00:00
-lastmod: 2026-12-10T15:17:42+00:00
+lastmod: 2026-12-10T21:32:02+00:00
 draft: false
 tags: ["Chainguard Containers", "Procedural", "Custom Assembly", "chainctl"]
 images: []
@@ -278,7 +278,7 @@ chainctl images overlays update debug-tools --name dev-debug-tools
 
 Bindings refer to overlays by ID, so renaming an overlay doesn't affect its bindings.
 
-Chainguard rebuilds the matching tags in every repository the overlay is bound to.
+Chainguard rebuilds the matching tags in every repository the overlay is bound to. Each change is kept as a new revision, which you can review or roll back. For more information, refer to [See an overlay's history](#see-an-overlays-history).
 
 ## Change which tags a binding applies to
 
@@ -301,6 +301,132 @@ updated overlay binding 45a0c3X4MPL3977f03X4MPL3ac06a63X4MPL3595/7c3e5a1b2d4f6e8
 Chainguard rebuilds the affected tags. Newly matched tags receive the overlay, and tags that no longer match are rebuilt without it. Any other matching overlays still apply.
 
 The selector is the only part of a binding you can change. To bind a different overlay, or to move a binding to another repository, remove the binding and create a new one.
+
+## See an overlay's history
+
+Every change to an overlay's name or configuration is kept as a numbered revision, with who made it and when. Revisions are never edited or deleted. To list an overlay's revisions, newest first, run `history` with the overlay's name or ID:
+
+```shell
+chainctl images overlays history typer
+```
+
+```output
+overlay: typer (id: 45a0c3X4MPL3977f03X4MPL3ac06a63X4MPL3595/1f4fcff90a5f0a02)
+  3 (current)  2026-12-09T14:00:00Z  jane@example.com  +packages: py3.13-rich; -packages: py3.13-click
+  2  2026-12-08T10:00:00Z  sam@example.com  +packages: py3.13-click
+  1  2026-12-07T09:00:00Z  sam@example.com  created
+```
+
+Each line summarizes what changed from the revision before it. `(current)` marks the revision your images are built from. To get every revision with its full configuration, add `-o json`.
+
+To see a change in full, run `diff` with a revision number. With one revision, `diff` compares it with the current revision. The output is a unified diff of the YAML that `update -f` accepts:
+
+```shell
+chainctl images overlays diff typer 1
+```
+
+```output
+changes: +packages: py3.13-rich
+--- revision 1
++++ revision 3
+@@ -1,4 +1,5 @@
+ contents:
+   packages:
+   - py3.13-typer
++  - py3.13-rich
+```
+
+To compare two earlier revisions, pass both numbers, for example `chainctl images overlays diff typer 2 3`.
+
+## Roll back an overlay
+
+To restore an earlier configuration, run `rollback` with the overlay's name or ID and the revision to restore. The command shows the change and the repositories it rebuilds, then asks for confirmation. To skip the prompt, add `--yes`:
+
+```shell
+chainctl images overlays rollback typer 2
+```
+
+```output
+changes: +packages: py3.13-click; -packages: py3.13-rich
+--- revision 3
++++ revision 2
+@@ -1,5 +1,5 @@
+ contents:
+   packages:
+   - py3.13-typer
+-  - py3.13-rich
++  - py3.13-click
+rebuilds: 1 repo
+Overlay typer will get revision 2's configuration as revision 4. If the organization requires approvals, it is proposed instead.
+Do you want to continue? [y,N]: y
+overlay typer is now at revision 4, with revision 2's configuration; rebuilding 1 repo
+```
+
+A rollback doesn't rewrite history. It adds a new revision with the earlier configuration, and the overlay keeps its current name. Chainguard rebuilds the matching tags in every repository the overlay is bound to.
+
+If someone changes the overlay after `rollback` reads it, the rollback fails instead of overwriting their change. Run the command again to see the new difference.
+
+## Approve overlay changes
+
+An organization can require a second person to approve every change to an overlay's name or configuration. With approvals on, `update` and `rollback` don't change the overlay. Instead, they propose a new revision, and your images keep building from the current one until someone else approves it. To turn approvals on for your organization, contact your Chainguard account team.
+
+When a change is proposed, `update` and `rollback` say so:
+
+```output
+proposed revision 4 of overlay typer; it is waiting for approval: chainctl images overlays approve typer 4
+```
+
+To list the changes that are waiting for approval in your organization, run `pending`:
+
+```shell
+chainctl images overlays pending --parent $ORGANIZATION
+```
+
+```output
+typer  revision 4  2026-12-10T11:00:00Z  sam@example.com  +packages: py3.13-shellingham
+```
+
+`history` also shows a proposal, marked `[proposed]`, above the current revision.
+
+To approve a proposal, run `approve` with the overlay and the revision number. The command shows the change and the repositories it rebuilds, then asks for confirmation. Add `--reason` to record a note with the approval, and `--yes` to skip the prompt:
+
+```shell
+chainctl images overlays approve typer 4
+```
+
+```output
+changes: +packages: py3.13-shellingham
+--- revision 3
++++ revision 4
+@@ -2,4 +2,5 @@
+   packages:
+   - py3.13-typer
+   - py3.13-rich
++  - py3.13-shellingham
+rebuilds: 1 repo
+Revision 4 of overlay typer, proposed by sam@example.com, will go live.
+Do you want to continue? [y,N]: y
+revision 4 of overlay typer is approved and live
+```
+
+Chainguard then rebuilds the matching tags with the approved configuration.
+
+To reject a proposal, run `reject`. The reason is recorded in the overlay's history:
+
+```shell
+chainctl images overlays reject typer 4 --reason "wrong package"
+```
+
+```output
+revision 4 of overlay typer is rejected
+```
+
+Keep the following in mind when you work with approvals:
+
+* You can't approve or reject your own proposal. Someone else has to.
+* An overlay has at most one open proposal. A new proposal replaces the open one, which `history` then marks `[superseded]`. To fix a mistake in your own proposal, propose again.
+* Approvals cover changes to an existing overlay's name and configuration. Creating an overlay, and attaching, detaching, or changing bindings, don't need approval.
+* Approving needs the `registry.overlays.approve` capability. Among the built-in roles, only `owner` has it, so editors can propose changes but can't approve them.
 
 ## Remove a customization
 
