@@ -41,22 +41,22 @@ This guide outlines two methods for creating an identity that can be assumed by 
 
 ### CLI
 
-This example creates an identity for an IAM role and binds it to the `registry.pull` role. To pull from Chainguard Libraries instead of, or as well as, container images, bind the matching role listed in [Choosing a role](/platform/administration/assumable-ids/assumable-ids/#choosing-a-role). Replace `<identity-name>` with the name you'd like to give the identity, `<account-id>` with your AWS account ID, and `<role-name>` with the name of your IAM role.
+This example creates an identity for an IAM role and binds it to the `registry.pull` role. To pull from Chainguard Libraries instead of, or as well as, container images, bind the matching role listed in [Choosing a role](/platform/administration/assumable-ids/assumable-ids/#choosing-a-role). Replace `[[IDENTITY_NAME]]` with the name you'd like to give the identity, `[[ACCOUNT_ID]]` with your AWS account ID, and `[[ROLE_NAME]]` with the name of your IAM role.
 
 ```shell
-chainctl iam id create aws role <identity-name> --aws-account-id=<account-id> --aws-role-name=<role-name> --role=registry.pull
+chainctl iam id create aws role [[IDENTITY_NAME]] --aws-account-id=[[ACCOUNT_ID]] --aws-role-name=[[ROLE_NAME]] --role=registry.pull
 ```
 
-For an IAM user, use this command. Replace `<identity-name>` with the name you'd like to give the identity, `<account-id>` with your AWS account ID and `<user-name>` with the name of your IAM user.
+For an IAM user, use this command. Replace `[[IDENTITY_NAME]]` with the name you'd like to give the identity, `[[ACCOUNT_ID]]` with your AWS account ID and `[[USER_NAME]]` with the name of your IAM user.
 
 ```shell
-chainctl iam id create aws user <identity-name> --aws-account-id=<account-id> --aws-user-name=<user-name> --role=registry.pull
+chainctl iam id create aws user [[IDENTITY_NAME]] --aws-account-id=[[ACCOUNT_ID]] --aws-user-name=[[USER_NAME]] --role=registry.pull
 ```
 
 If your IAM resources are in the `aws-cn` or `aws-us-gov` [partitions](https://docs.aws.amazon.com/whitepapers/latest/aws-fault-isolation-boundaries/partitions.html), you must specify that with the `--aws-partition` flag. For instance, for a role:
 
 ```shell
-chainctl iam id create aws role <identity-name> --aws-partition=aws-us-gov --aws-account-id=<account-id> --aws-role-name=<role-name> --role=registry.pull
+chainctl iam id create aws role [[IDENTITY_NAME]] --aws-partition=aws-us-gov --aws-account-id=[[ACCOUNT_ID]] --aws-role-name=[[ROLE_NAME]] --role=registry.pull
 ```
 
 These commands will return the identity's [UIDP (unique identity path)](/platform/administration/cloudevents/events-reference/#uidp-identifiers). Note this value down, as you'll need it to assume the identity later.
@@ -64,7 +64,7 @@ These commands will return the identity's [UIDP (unique identity path)](/platfor
 If you need to retrieve the UIDP later on, you can always run the following `chainctl` command to list the identity.
 
 ```sh
-chainctl iam identities list --name=<identity-name>
+chainctl iam identities list --name=[[IDENTITY_NAME]]
 ```
 
 If you're unsure which IAM identity your AWS resource is using, you can run `aws sts get-caller-identity` to get the details of the current AWS session. You must run this from the AWS environment you are trying to assume the identity from. For example, if you run this command from an EC2 instance with an assumed role, you might see output like this:
@@ -89,7 +89,7 @@ You can also create an assumable identity with the [Chainguard Terraform provide
 
 The following example demonstrates creating an identity that can be assumed by an IAM role. It binds the `registry.pull` role to the identity.
 
-Substitute your Chainguard organization name for `<org-name>`.
+Substitute your Chainguard organization name for `[[ORGANIZATION]]`.
 
 ```hcl
 data "aws_caller_identity" "current" {}
@@ -99,7 +99,7 @@ resource "aws_iam_role" "example" {
 }
 
 data "chainguard_group" "org" {
-  name = "<org-name>"
+  name = "[[ORGANIZATION]]"
 }
 
 resource "chainguard_identity" "my_identity_name" {
@@ -150,14 +150,14 @@ First, use the AWS CLI to retrieve credentials and export them as the `AWS_ACCES
 eval "$(aws configure export-credentials --format env)"
 ```
 
-Next, use `curl` to sign a HTTP request with the credentials and base64 encode it. Store the result in the variable `${TOK}`. Substitute `<identity-id>` with the UIDP of your Chainguard identity which you created previously:
+Next, use `curl` to sign a HTTP request with the credentials and base64 encode it. Store the result in the variable `${TOK}`. Substitute `[[IDENTITY_ID]]` with the UIDP of your Chainguard identity which you created previously:
 
 ```shell
 TOK=$(curl -X POST "https://sts.amazonaws.com/?Action=GetCallerIdentity&Version=2011-06-15" \
   --aws-sigv4 "aws:amz:us-east-1:sts" \
   --user "${AWS_ACCESS_KEY_ID}:${AWS_SECRET_ACCESS_KEY}" \
   -H "x-amz-security-token: ${AWS_SESSION_TOKEN}" \
-  -H "Chainguard-Identity: <identity-id>" \
+  -H "Chainguard-Identity: [[IDENTITY_ID]]" \
   -H "Chainguard-Audience: https://issuer.enforce.dev" \
   -H "Accept: application/json" \
   -v 2>&1 > /dev/null \
@@ -166,11 +166,11 @@ TOK=$(curl -X POST "https://sts.amazonaws.com/?Action=GetCallerIdentity&Version=
   | base64 -w0)
 ```
 
-Finally, use the token to login with `chainctl`. Provide the UIDP of the identity as `<identity-id>`:
+Finally, use the token to login with `chainctl`. Provide the UIDP of the identity as `[[IDENTITY_ID]]`:
 
 ```shell
 chainctl auth login \
-  --identity <identity-id> \
+  --identity [[IDENTITY_ID]] \
   --identity-token "${TOK}"
 ```
 

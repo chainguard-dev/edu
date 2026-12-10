@@ -79,7 +79,7 @@
     .bi {
         margin-right: 4px;
         font-size: 18px;
-        color: #3443f4;
+        color: var(--sidebar-action-icon-color);
     }
 
     &:hover {
@@ -94,10 +94,6 @@
         &:hover {
             border-color: var(--primary-2);
             color: var(--primary-2);
-        }
-
-        .bi {
-            color: #fff;
         }
     }
 }
@@ -184,6 +180,56 @@
 
 .DocSearch-Container {
     z-index: 1500;
+}
+
+.DocSearch-Container {
+    --docsearch-primary-color: #6226fb;
+    --docsearch-soft-primary-color: #f1ecfe;
+    --docsearch-highlight-color: #6226fb;
+    --docsearch-focus-color: #6226fb;
+    --docsearch-text-color: #0d161c;
+    --docsearch-secondary-text-color: #565c60;
+    --docsearch-icon-color: #565c60;
+    --docsearch-muted-color: #565c60;
+    --docsearch-subtle-color: #e7e8e8;
+    --docsearch-background-color: #f3f3f4;
+    --docsearch-hit-focus-background: #f1ecfe;
+    --docsearch-dropdown-menu-item-hover-background: #f3f3f4;
+    --docsearch-chip-background: #f1ecfe;
+    --docsearch-chip-text-color: #3200af;
+    --docsearch-menu-trigger-active-background: #f1ecfe;
+    --docsearch-menu-trigger-active-text-color: #3200af;
+    --docsearch-popover-arrow-color: #e7e8e8;
+    --docsearch-container-background: rgba(13, 22, 28, 0.6);
+    --docsearch-modal-shadow: 0 12px 32px rgba(13, 22, 28, 0.18);
+}
+
+:root[data-dark-mode] .DocSearch-Container {
+    --docsearch-primary-color: #c0a8fd;
+    --docsearch-soft-primary-color: #14003d;
+    --docsearch-highlight-color: #c0a8fd;
+    --docsearch-focus-color: #c0a8fd;
+    --docsearch-text-color: #e7e8e8;
+    --docsearch-secondary-text-color: #9ea2a4;
+    --docsearch-icon-color: #9ea2a4;
+    --docsearch-muted-color: #9ea2a4;
+    --docsearch-subtle-color: #252d33;
+    --docsearch-background-color: #252d33;
+    --docsearch-hit-focus-background: #252d33;
+    --docsearch-dropdown-menu-item-hover-background: #252d33;
+    --docsearch-chip-background: #252d33;
+    --docsearch-chip-text-color: #e7e8e8;
+    --docsearch-menu-trigger-active-background: #252d33;
+    --docsearch-menu-trigger-active-text-color: #e7e8e8;
+    --docsearch-popover-arrow-color: #252d33;
+    --docsearch-container-background: rgba(13, 22, 28, 0.8);
+    --docsearch-modal-shadow: 0 0 0 1px #252d33;
+    --docsearch-modal-background: #131c22;
+    --docsearch-hit-background: #131c22;
+    --docsearch-footer-background: #131c22;
+    --docsearch-dropdown-menu-background: #131c22;
+    --docsearch-popover-background: #252d33;
+    --docsearch-searchbox-focus-background: #0d161c;
 }
 
 #kapa-widget-container {

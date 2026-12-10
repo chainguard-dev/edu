@@ -1,7 +1,7 @@
 ---
 title: "Upgrade to Chainguard Team"
 date: 2026-11-03T16:40:38+00:00
-lastmod: 2026-12-02T14:05:51+00:00
+lastmod: 2026-12-09T15:49:28+00:00
 linktitle: "Upgrade to Team"
 description: "Move a Chainguard Starter organization to the paid Chainguard Team plan in the Console or with chainctl, pay by card, and manage or cancel the plan"
 type: "article"
@@ -81,9 +81,7 @@ Your organization keeps its name, members, and images, and gets the following:
 
 After the upgrade, `chainctl starter status` and `chainctl starter add-images` work as they did on Starter.
 
-Team pull tokens are limited to 7 days, a limit Chainguard doesn't enforce yet. For CI pipelines, use a CI identity instead; refer to [Chainguard plans](/get-started/self-serve/plans/#plan-limits).
-
-If you created your organization with a personal email address, its Checks and Workspaces compute stops at the included amount rather than being metered past it.
+Chainguard starts enforcing Team limits on January 1, 2027. Until then, Team storage and Checks and Workspaces compute keep running past their included amounts. Compute stops at 2,000 vCPU-hours a month, or at the included amount if you created your organization with a personal email address. From January 1, Team pull tokens last at most 7 days, so use a CI identity for CI pipelines. Refer to [Chainguard plans](/get-started/self-serve/plans/#plan-limits).
 
 ## Add a catalog image outside your picks
 
@@ -115,9 +113,9 @@ DENIED: Team plan does not include earlier builds of catalog images outside your
 
 ## How Team is billed
 
-Team is billed monthly, in advance, to the card you saved. The first month starts on the day you upgrade. Applicable tax is added. For the current price, refer to the [Chainguard pricing page](https://www.chainguard.dev/pricing).
+Team is billed monthly, in advance, on the 1st of each month (UTC), to the card you saved. Your first payment covers the rest of the month you upgrade in, prorated by the hour, and the full monthly fee follows on the 1st. Applicable tax is added. For the current price, refer to the [Chainguard pricing page](https://www.chainguard.dev/pricing).
 
-Storage above Team's included 500 GiB is metered, and Chainguard starts charging for it on January 1, 2027. Checks and Workspaces compute past the included amount is metered, up to 2,000 vCPU-hours a month. To check your usage, refer to [Usage, limits, and billing](/get-started/self-serve/usage-and-billing/).
+Chainguard doesn't charge for usage past Team's included amounts. From January 1, 2027, Team stops at each limit instead, and you can buy Chainguard Credits to go past one. To check your usage, refer to [Usage, limits, and billing](/get-started/self-serve/usage-and-billing/).
 
 ## Change your card
 

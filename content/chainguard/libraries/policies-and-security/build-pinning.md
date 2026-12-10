@@ -152,10 +152,10 @@ pip install --no-cache-dir --force-reinstall [[PACKAGE]]==[[VERSION]]
 
 .NET (NuGet):
 
-Remove the cached package version from the NuGet global packages folder, then restore and regenerate `packages.lock.json`. The global packages folder is `~/.nuget/packages` unless `NUGET_PACKAGES` or `globalPackagesFolder` in `nuget.config` points somewhere else. Use the lowercase package ID in the path.
+Remove the cached package version from the NuGet global packages folder, then restore and regenerate `packages.lock.json`. Replace `[[PACKAGE_ID]]` with the package ID in lowercase and `[[VERSION]]` with the version. The global packages folder is `~/.nuget/packages` unless `NUGET_PACKAGES` or `globalPackagesFolder` in `nuget.config` points somewhere else. Use the lowercase package ID in the path.
 
 ```bash
-rm -rf ~/.nuget/packages/<package-id-lowercase>/<version>
+rm -rf ~/.nuget/packages/[[PACKAGE_ID]]/[[VERSION]]
 dotnet restore --force-evaluate
 ```
 

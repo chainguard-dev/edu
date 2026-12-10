@@ -8,19 +8,18 @@ on:
   schedule:
     - cron: '0 2 * * *'
 
-  repository_dispatch:
-    types: [ai-docs-source-updated]
-
-  # The server's own source. Content changes reach this workflow indirectly,
-  # via the dispatch that export-edu-docs-to-gcs.yaml sends, but nothing
-  # watched scripts/ — so merging a fix to the MCP server did not deploy it and
-  # the change waited for the nightly run (DOCS-183). Match on the whole
-  # directory rather than listing the files baked into the image, which is the
-  # same drift this trigger exists to prevent; mcp-image-smoke-test.yaml
-  # already scopes its PR gate the same way.
+  # content/, data/, and Markdown files change the bundle. scripts/ is the
+  # server's own source, so a fix to the MCP server deploys without waiting
+  # for the nightly run (DOCS-183). Match on the whole directory rather than
+  # listing the files baked into the image, which is the same drift this
+  # trigger exists to prevent; mcp-image-smoke-test.yaml already scopes its
+  # PR gate the same way.
   push:
     branches: [ main ]
     paths:
+      - 'content/**'
+      - 'data/**'
+      - '**.md'
       - scripts/**
       - .github/workflows/compile-ai-docs-from-gcs.yaml
 
@@ -151,30 +150,9 @@ jobs:
         # settings that point at image-catalog.json keep working.
         cp scripts/package-mappings.json scripts/image-catalog.json
 
-    - name: Create AI-specific bundle
-      run: |
-        cd static/downloads
-
-        # Rename for clarity
-        cp chainguard-complete-docs.md chainguard-ai-docs.md
-
-        # Copy the package catalog, under both names, into downloads
-        cp ../../scripts/package-mappings.json ../../scripts/image-catalog.json .
-
-        # Create compressed versions (include catalog in bundles)
-        tar -czf chainguard-ai-docs.tar.gz chainguard-ai-docs.md package-mappings.json image-catalog.json
-        gzip -k chainguard-ai-docs.md
-        zip chainguard-ai-docs.zip chainguard-ai-docs.md package-mappings.json image-catalog.json
-
-        # Generate checksums
-        sha256sum chainguard-ai-docs.md package-mappings.json image-catalog.json > checksums.txt
-
-        echo "AI documentation bundle created:"
-        ls -lh chainguard-ai-docs.*
-
     - name: Install cosign
       if: github.ref == 'refs/heads/main'
-      uses: sigstore/cosign-installer@756fe2d284c7292c4e9b62c8a28f1e5629c59532 # v4.1.3
+      uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
 
     - name: Login to GHCR
       if: github.ref == 'refs/heads/main'
@@ -190,8 +168,8 @@ jobs:
         REPO_OWNER: ${{ github.repository_owner }}
         COMMIT_SHA: ${{ github.sha }}
       run: |
-        # Copy files for container build
-        cp static/downloads/chainguard-ai-docs.md scripts/
+        # Copy the bundle into the build context under the name the image uses
+        cp static/downloads/chainguard-complete-docs.md scripts/chainguard-ai-docs.md
 
         # package-mappings.json and image-catalog.json are already in scripts/
         # from the generate step
@@ -281,64 +259,6 @@ jobs:
           --role "roles/run.invoker" \
           --project "$PROJECT_ID" || true
 
-    - name: Sign bundle files
-      if: github.ref == 'refs/heads/main'
-      run: |
-        cd static/downloads
-        cosign sign-blob chainguard-ai-docs.tar.gz \
-          --yes \
-          --bundle=chainguard-ai-docs.tar.gz.bundle
-        cosign sign-blob chainguard-ai-docs.md \
-          --yes \
-          --bundle=chainguard-ai-docs.md.bundle
-        echo "Bundle files signed"
-
-    - name: Upload bundle back to GCS for distribution
-      env:
-        COMMIT_SHA: ${{ github.sha }}
-        EVENT_NAME: ${{ github.event_name }}
-      run: |
-        echo "Uploading compiled bundle to GCS..."
-
-        # Upload the compiled bundle for easy distribution
-        gcloud storage cp static/downloads/chainguard-ai-docs.tar.gz \
-          gs://academy-all-docs/compiled/chainguard-ai-docs.tar.gz \
-          --project=chainguard-academy
-
-        # Upload checksums
-        gcloud storage cp static/downloads/checksums.txt \
-          gs://academy-all-docs/compiled/checksums.txt \
-          --project=chainguard-academy
-
-        # Upload cosign bundle files for artifact verification (only present on main branch builds)
-        if [ -f "static/downloads/chainguard-ai-docs.tar.gz.bundle" ]; then
-          gcloud storage cp static/downloads/chainguard-ai-docs.tar.gz.bundle \
-            gs://academy-all-docs/compiled/chainguard-ai-docs.tar.gz.bundle \
-            --project=chainguard-academy
-          gcloud storage cp static/downloads/chainguard-ai-docs.md.bundle \
-            gs://academy-all-docs/compiled/chainguard-ai-docs.md.bundle \
-            --project=chainguard-academy
-        fi
-
-        # Create and upload compilation metadata
-        python3 -c "
-        import json, datetime, os
-        meta = {
-            'compiled_at': datetime.datetime.utcnow().strftime('%Y-%m-%dT%H:%M:%SZ'),
-            'commit': os.environ['COMMIT_SHA'],
-            'triggered_by': os.environ['EVENT_NAME'],
-            'file_size': str(os.path.getsize('static/downloads/chainguard-ai-docs.md'))
-        }
-        with open('/tmp/compilation-metadata.json', 'w') as f:
-            json.dump(meta, f, indent=2)
-        "
-
-        gcloud storage cp /tmp/compilation-metadata.json \
-          gs://academy-all-docs/compiled/metadata.json \
-          --project=chainguard-academy
-
-        echo "✓ Bundle uploaded to GCS"
-
     # Hand the bundle to the publish job rather than opening the pull request
     # here. That job needs a git-write token, and this job builds and signs
     # container images -- keep the two credential scopes apart.
@@ -405,7 +325,7 @@ jobs:
     # Sign the pull request's commit so it passes the commit-signing check;
     # .chainguard/source.yaml accepts this workflow's identity on main.
     - name: Set up gitsign
-      uses: chainguard-dev/actions/setup-gitsign@2993c8809dbe6a42dd25a9029084911611d971d2 # v1.8.3
+      uses: chainguard-dev/actions/setup-gitsign@c66754a60e304cf975e46082140547262fbe76f4 # v1.8.4
     - uses: octo-sts/action@f603d3be9d8dd9871a265776e625a27b00effe05 # v1.1.1
       id: octo-sts
       with:
@@ -464,8 +384,8 @@ jobs:
       uses: peter-evans/create-pull-request@3ffccacd46053766916f087ce41d627c0b8cf2d1 # v8.1.3
       with:
         token: ${{ steps.octo-sts.outputs.token }}
-        # Only the served bundle. Everything else the compile job writes to
-        # static/downloads is a build artifact that belongs in GHCR and GCS.
+        # Only the served bundle, so the pull request never picks up any
+        # other file in static/downloads.
         add-paths: static/downloads/chainguard-complete-docs.md
         branch: ${{ env.PR_BRANCH }}
         commit-message: Refresh the compiled AI documentation bundle

@@ -5,7 +5,7 @@ lead: "A map of where each Chainguard product fits in a CI/CD pipeline, in the o
 description: "Where each Chainguard product fits in a CI/CD pipeline: hardening the repository, authenticating without long-lived secrets, pulling trusted inputs, building, verifying, gating deploys, and staying current."
 type: "article"
 date: 2026-09-24T00:00:00+00:00
-lastmod: 2026-11-10T17:44:41+00:00
+lastmod: 2026-12-09T16:18:42+00:00
 draft: false
 tags: ["Getting Started"]
 images: []
@@ -120,7 +120,7 @@ This is where most teams start. Point your builds at Chainguard for the three ki
   chainctl auth configure-docker
   ```
 
-- **Language dependencies.** [Chainguard Libraries](/chainguard/libraries/introduction/overview/) rebuilds Java, Python, and JavaScript packages from source, and they're drop-in replacements for what you'd pull from Maven Central, PyPI, or npm. Configure your package manager with `chainctl auth configure-npm` or the equivalent for your ecosystem, then follow the [quickstart](/chainguard/libraries/introduction/quickstart/).
+- **Language dependencies.** [Chainguard Libraries](/chainguard/libraries/introduction/overview/) provides drop-in replacements for the Java, Python, JavaScript, Go, and .NET packages you'd pull from Maven Central, PyPI, npm, the Go module proxy, or the NuGet Gallery, and rebuilds the Java, Python, and JavaScript packages from source. Configure your package manager with `chainctl auth configure-npm` or the equivalent for your ecosystem, then follow the [quickstart](/chainguard/libraries/introduction/quickstart/).
 
 - **System packages.** [Chainguard OS Packages](/chainguard/chainguard-os/chainguard-os-packages/) are the APK packages the container images are assembled from, available when you need to install something at build time.
 

@@ -24,7 +24,6 @@ cp /docs/chainguard-ai-docs.md "$OUTPUT_DIR/"
 cp /docs/package-mappings.json "$OUTPUT_DIR/"
 cp /docs/image-catalog.json "$OUTPUT_DIR/"
 cp /docs/checksums.txt "$OUTPUT_DIR/"
-cp /docs/verification.sh "$OUTPUT_DIR/"
 
 echo "[PASS] Documentation extracted successfully"
 echo
@@ -33,4 +32,3 @@ echo "  - chainguard-ai-docs.md (main documentation)"
 echo "  - package-mappings.json (dfc package and image mappings)"
 echo "  - image-catalog.json (the same file under its earlier name)"
 echo "  - checksums.txt (file checksums)"
-echo "  - verification.sh (verification script)"

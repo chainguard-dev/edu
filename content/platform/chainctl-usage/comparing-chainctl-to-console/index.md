@@ -6,7 +6,7 @@ linktitle: "chainctl vs Console"
 type: "article"
 description: "Learn when to use chainctl CLI versus Chainguard Console for managing container security, with practical examples and use case recommendations"
 date: 2025-06-02T11:07:52+02:00
-lastmod: 2026-11-12T00:00:00+00:00
+lastmod: 2026-12-07T00:00:00+00:00
 draft: false
 tags: ["chainctl", "Chainguard Console"]
 images: []
@@ -42,6 +42,7 @@ The following table lists the tasks this page covers and where to do each one:
 | [Invite users](#invite-users) | **Settings** > **Users** | `chainctl iam invite create` |
 | [Review container image history](#review-container-image-history) | An image's **Tags** tab | `chainctl image history` |
 | [Review security advisories](#review-security-advisories) | An image's **Advisories** tab | `chainctl images advisories list` |
+| [Manage policies](#manage-policies) | **Repositories** (beta) | `chainctl policies` and `chainctl libraries policy` |
 
 ## Find available images
 
@@ -67,7 +68,13 @@ To list every image Chainguard publishes, along with the upstream images each on
 chainctl images catalog
 ```
 
-Both lists can be long, so consider piping the output into `grep` or redirecting it into a file.
+To search the catalog for a specific container image, use the `--name` flag. For example, the following command lists every image whose name contains `python`:
+
+```sh
+chainctl images catalog --name python
+```
+
+The repository list can be long, so consider piping the output of `chainctl images repos list` into `grep` or redirecting it into a file.
 
 ## Add an image to your organization
 
@@ -188,7 +195,7 @@ chainctl image history kubectl:latest
 The output is a reverse-chronological history of each time the tag moved to a new manifest digest. This list can be long. Here's an excerpt:
 
 ```output
--- time: 2026-11-11 03:39:22 UTC
+- time: 2026-11-11 03:39:22 UTC
   digest: sha256:64002e49274e12df6910d2cba06dd4a11c996db8724a772050a514c6515437c5
   architectures:
     amd64: sha256:f3cb2f46f335a845b5f0eefac1f5acf69f1d0d93bafab68b41955005f81944d9 (18.85 MB)
@@ -236,6 +243,26 @@ chainctl images advisories list cgr.dev/[[ORGANIZATION]]/[[IMAGE]]:latest
 ```
 
 The command reads the image's SBOM to find its packages, and then lists the advisories for each one. To show only advisories with certain statuses, add the `--status` flag, for example `--status=detected`. Refer to [How to use Chainguard Security Advisories](/chainguard/containers/security-and-compliance/security-advisories/how-to-use/) for more about advisories and their statuses.
+
+## Manage policies
+
+Policies control which container images and library packages your organization can pull from Chainguard Repository. You can create and enable policies, grant exceptions for specific artifacts, and review what your policies blocked.
+
+### Manage policies in the Console
+
+{{< beta feature="Managing policies in the Chainguard Console" >}}
+
+In the sidebar, click **Repositories**. The page has three tabs:
+
+* **Policies**: Create, enable, and disable policies, and change their settings.
+* **Overrides**: Create and delete overrides, which let one artifact through one policy.
+* **Activities**: Review the decisions your policies made.
+
+### Manage policies with `chainctl`
+
+Use `chainctl policies` for container image policies, and `chainctl libraries policy` for library policies.
+
+For step-by-step instructions in both tools, refer to [Container pull policies](/chainguard/chainguard-repository/container-policies/) and [Chainguard Libraries policies](/chainguard/chainguard-repository/library-policies/).
 
 ## Features unique to each tool
 
