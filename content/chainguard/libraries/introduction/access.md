@@ -4,7 +4,7 @@ linktitle: "Access"
 description: "Learn how to access Chainguard Libraries for enhanced security in Java and Python dependencies, including authentication and organization setup"
 type: "article"
 date: 2025-03-25T00:08:04+00:00
-lastmod: 2026-12-07T21:36:13+00:00
+lastmod: 2026-12-10T15:35:06+00:00
 draft: false
 tags: ["Chainguard Libraries"]
 menu:
@@ -103,14 +103,14 @@ Valid! Id: 8a4141a........7d9904d98c
 Each Chainguard Libraries ecosystem has its own pull, push, and pull token
 creator roles. Bind the role a task needs to the user, group, or [assumable
 identity](/platform/administration/assumable-ids/assumable-ids/) that performs
-it. In the following table, replace `<ecosystem>` with `java`, `javascript`,
-`python`, or `go`.
+it. In the following table, replace `[[ECOSYSTEM]]` with `java`, `javascript`,
+`python`, `go`, or `dotnet`.
 
 | Task | Role |
 | --- | --- |
-| Download packages | `libraries.<ecosystem>.pull` |
-| Create [pull tokens](#pull-token) | `libraries.<ecosystem>.pull_token_creator` or `owner` |
-| Upload packages | `libraries.<ecosystem>.push`, which includes pull access |
+| Download packages | `libraries.[[ECOSYSTEM]].pull` |
+| Create [pull tokens](#pull-token) | `libraries.[[ECOSYSTEM]].pull_token_creator` or `owner` |
+| Upload packages | `libraries.[[ECOSYSTEM]].push`, which includes pull access |
 | List [library policies](#policy) | `owner`, `editor`, or `viewer` |
 | Create, update, delete, and bind library policies | `owner`, or a [custom role](#custom-policy-role) |
 
@@ -229,7 +229,7 @@ CI/CD platforms, you can generate a pull token, which provides longer-lived
 access to Chainguard Libraries.
 
 To create a pull token you must have the relevant [entitlement](#entitlement)
-for the ecosystem and the `libraries.<ecosystem>.pull_token_creator` or `owner`
+for the ecosystem and the `libraries.[[ECOSYSTEM]].pull_token_creator` or `owner`
 role. For the role for each task, see [Roles for Chainguard Libraries](#roles).
 
 ### Creating pull tokens with chainctl
