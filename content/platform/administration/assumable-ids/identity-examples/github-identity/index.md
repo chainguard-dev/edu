@@ -11,7 +11,7 @@ lead: ""
 description: "Tutorial outlining how to create a Chainguard identity that can be assumed by a GitHub Actions workflow."
 type: "article"
 date: 2023-05-04T08:48:45+00:00
-lastmod: 2026-11-10T17:44:41+00:00
+lastmod: 2026-12-10T15:35:06+00:00
 draft: false
 tags: ["Chainguard Containers", "Chainguard Libraries"]
 images: []
@@ -72,6 +72,7 @@ pulls:
 | Workflow pulls | Role |
 | --- | --- |
 | Chainguard Containers images from `cgr.dev` | `registry.pull` |
+| Chainguard Libraries for Go | `libraries.go.pull` |
 | Chainguard Libraries for Java | `libraries.java.pull` |
 | Chainguard Libraries for JavaScript | `libraries.javascript.pull` |
 | Chainguard Libraries for Python | `libraries.python.pull` |
@@ -137,7 +138,7 @@ Substitute the numeric owner and repository IDs for `[[GITHUB_OWNER_ID]]` and
 
 ```hcl
 data "chainguard_group" "org" {
-  name = "[[ORGANIZATION]]"
+  name = "[[ORG_NAME]]"
 }
 
 resource "chainguard_identity" "my_identity_name" {
@@ -185,7 +186,7 @@ image from `cgr.dev`.
 Commit this workflow to the `main` branch of your repository as
 `.github/workflows/assume-and-explore.yaml`, substituting `[[IDENTITY_ID]]` with
 the UIDP of the assumable identity you created in the previous step and
-`[[ORGANIZATION]]` with the name of your Chainguard organization.
+`[[ORG_NAME]]` with the name of your Chainguard organization.
 
 ```yaml
 name: Assume and Explore
@@ -208,10 +209,10 @@ jobs:
         identity: [[IDENTITY_ID]]
 
     - run: |
-        chainctl image repo list --parent=[[ORGANIZATION]]
+        chainctl image repo list --parent=[[ORG_NAME]]
 
     - run: |
-        docker pull cgr.dev/[[ORGANIZATION]]/example-image:latest
+        docker pull cgr.dev/[[ORG_NAME]]/example-image:latest
 ```
 
 Once it's committed, you can trigger the workflow by navigating to

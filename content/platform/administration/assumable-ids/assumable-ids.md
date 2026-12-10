@@ -11,7 +11,7 @@ lead: ""
 description: "An overview of what assumable identities are and how they can be used with Chainguard assets."
 type: "article"
 date: 2023-05-04T08:48:45+00:00
-lastmod: 2026-11-10T17:44:41+00:00
+lastmod: 2026-12-10T15:35:06+00:00
 draft: false
 tags: ["Chainguard Containers", "Chainguard Libraries"]
 images: []
@@ -60,6 +60,8 @@ Bind the role that matches what the identity needs to pull:
 | Identity pulls | Role |
 | --- | --- |
 | Chainguard Containers images from `cgr.dev` | `registry.pull` |
+| Chainguard Libraries for .NET | `libraries.dotnet.pull` |
+| Chainguard Libraries for Go | `libraries.go.pull` |
 | Chainguard Libraries for Java | `libraries.java.pull` |
 | Chainguard Libraries for JavaScript | `libraries.javascript.pull` |
 | Chainguard Libraries for Python | `libraries.python.pull` |
@@ -144,7 +146,7 @@ chainctl iam identities create [[IDENTITY_NAME]] \
     --identity-issuer=[[ISSUER]] \
     --issuer-keys=[[ISSUER_KEYS]] \
     --subject=[[SUBJECT]] \
-    --group=[[ORGANIZATION]] \
+    --group=[[ORGANIZATION_NAME]] \
     --role=[[ROLE]]
 ```
 
