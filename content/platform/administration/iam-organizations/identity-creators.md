@@ -5,7 +5,7 @@ type: "article"
 description: "Find out who created a pull token or other identity in your Chainguard organization, using the Chainguard Console, chainctl, or the Chainguard API."
 lead: "Chainguard records who created each pull token and identity, so you can trace a token back to the person or workload that made it."
 date: 2026-11-19T00:00:00+00:00
-lastmod: 2026-11-19T00:00:00+00:00
+lastmod: 2026-12-10T00:00:00+00:00
 draft: false
 tags: ["Console", "chainctl", "IAM", "Procedural", "Reference"]
 images: []
@@ -43,16 +43,22 @@ In each case, the **Created by** ID is still available.
 
 Some identities have no creator recorded:
 
-* **Identities created before this feature was released.** Chainguard didn't record creators before then, and can't add a creator to these identities later.
+* **Identities created before November 24, 2026.** Chainguard didn't record creators before then, and can't add a creator to these identities later.
+* **Identities created by Chainguard services.** Some identities are created by Chainguard itself rather than by an identity, so there's no creator to record.
 * **Your own user identity.** The identity Chainguard creates when you first sign in has no creator, because no one else made it.
 
 If you need to know who created an older pull token, check your own records, such as the CI configuration or secret store where the token is used. If no one claims the token, consider [revoking it](/chainguard/containers/registry/authenticating/#revoking-a-pull-token) and creating a new one, which records its creator.
 
 ## View the creator in the Chainguard Console
 
-1. In the [Chainguard Console](https://console.chainguard.dev), go to **Settings** and open **Pull tokens**.
-2. Find the token in the list. The **Created by** column shows the creator's email, or the creator's ID if the email isn't available.
-3. To see more detail, select the token. The details panel shows the creator's email and ID. If there's no email, the Console says that the creator doesn't have a role in this organization (for example, they've left or are Chainguard staff) or hasn't verified an email.
+1. In the [Chainguard Console](https://console.chainguard.dev), go to **Settings** and open **Access Tokens**.
+2. Find the token in the list. The **Created by** column shows one of the following:
+   * The creator's email.
+   * **Email unavailable**, when a creator is recorded but their email can't be shown. Hover over it to see the creator's ID.
+   * A dash (—), when no creator is recorded.
+3. To see more detail, select the token. The details panel shows **Created by** with the creator's email, **Email unavailable**, or **Not recorded**. When a creator is recorded, it also shows a **Creator ID** field that you can copy.
+
+You can sort and filter the list by the **Created by** column. Hover over the column header for a summary of when an email isn't shown.
 
 ## View the creator with chainctl
 
@@ -72,7 +78,7 @@ chainctl iam identities describe IDENTITY_ID
 
 The output includes a `Created by:` line, with the creator's email or ID, when a creator was recorded. It leaves the line out otherwise.
 
-Both commands, and `chainctl iam identities list`, include the creator's ID in JSON output. Add `--output=json` to get `created_by` for each identity. JSON output doesn't include the creator's email.
+Both commands, and `chainctl iam identities list`, include the creator's ID in JSON output. Add `--output=json` to get `createdBy` for each identity. JSON output doesn't include the creator's email.
 
 ## View the creator with the Chainguard API
 
