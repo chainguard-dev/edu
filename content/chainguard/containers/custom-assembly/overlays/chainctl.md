@@ -4,7 +4,7 @@ linktitle: "Manage overlays with chainctl"
 type: "article"
 description: "How to use chainctl to create overlays and bind them to specific tags of a repository, or to every repository in an organization or folder."
 date: 2026-09-28T16:33:22+00:00
-lastmod: 2026-10-19T00:00:00+00:00
+lastmod: 2026-12-10T15:17:42+00:00
 draft: false
 tags: ["Chainguard Containers", "Procedural", "Custom Assembly", "chainctl"]
 images: []
@@ -178,6 +178,17 @@ To attach several overlays in one command, separate their names with commas. Eac
 chainctl images overlays attach --overlay internal-ca,cryptography --repo $REPO --parent $ORGANIZATION --all-tags
 ```
 
+## Turn on Guarded Components
+
+An overlay can also turn on experimental `-theseus` images, which replace core open source components with memory-safe Guarded Components. Set `guarded_components` in the overlay file:
+
+```yaml
+guarded_components:
+  enabled: true
+```
+
+Attach an overlay that sets `guarded_components` with `--all-tags`, because the setting applies to a whole repository. Unlike build customizations, an all-repos binding that sets `guarded_components` also covers repositories that use standard Custom Assembly. For the prerequisites and the full procedure, refer to [Test Guarded Components with experimental -theseus images](/chainguard/containers/guarded-components/).
+
 ## Apply an overlay to every repository
 
 To apply an overlay to every repository in your organization, pass `--all-repos` instead of `--repo`:
@@ -202,7 +213,7 @@ chainctl images overlays attach \
   --all-tags
 ```
 
-An overlay can have one all-repos binding per organization or folder. The binding's scope is fixed: to move it, detach it and attach a new one. Repositories that use standard Custom Assembly keep their standard customization and don't receive all-repos bindings. For how all-repos bindings at several scopes combine with a repository's own bindings, refer to [How overlapping bindings combine](/chainguard/containers/custom-assembly/overlays/overview/#how-overlapping-bindings-combine).
+An overlay can have one all-repos binding per organization or folder. The binding's scope is fixed: to move it, detach it and attach a new one. Repositories that use standard Custom Assembly keep their standard customization and don't receive all-repos bindings, except for [`guarded_components`](#turn-on-guarded-components). For how all-repos bindings at several scopes combine with a repository's own bindings, refer to [How overlapping bindings combine](/chainguard/containers/custom-assembly/overlays/overview/#how-overlapping-bindings-combine).
 
 You can bind several overlays to one repository with the same kind of selector, as long as they don't set the same field to different values. For example, you can bind both `internal-ca` and `cryptography` to the `python` repository with `--all-tags`. If two overlays conflict, `attach` fails. For example, binding a second overlay that sets `REQUESTS_CA_BUNDLE` to a different value returns an error that names the existing binding and the conflicting field:
 
