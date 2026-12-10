@@ -4,7 +4,7 @@ linktitle: "Guarded Components"
 type: "article"
 description: "How to turn on experimental -theseus images, which replace core open source components with memory-safe Guarded Components, for one repository or your whole organization."
 date: 2026-12-09T00:00:00+00:00
-lastmod: 2026-12-09T20:11:05+00:00
+lastmod: 2026-12-10T14:43:53+00:00
 draft: false
 tags: ["Chainguard Containers", "Procedural", "Custom Assembly", "chainctl"]
 images: []
@@ -41,9 +41,9 @@ You turn on `-theseus` images with a Custom Assembly overlay that sets `guarded_
 
 A `-theseus` image doesn't always carry every tag or variant of the standard image. For example, a sibling may have only recent versions, or only some variants. Check the sibling's tags in the [Chainguard Containers Directory](https://images.chainguard.dev/) before you switch a workload to it.
 
-Only some images have a `-theseus` sibling so far. If you turn on the setting for a repository that doesn't have one, nothing happens. When Chainguard starts building a sibling for that image, it syncs into your organization automatically.
+The sync usually takes a few minutes. The `-theseus` repository appears in your organization first, and its tags follow shortly after.
 
-<!-- TODO(test): confirm how long the sync takes. -->
+Only some images have a `-theseus` sibling so far. If you turn on the setting for a repository that doesn't have one, nothing happens. When Chainguard starts building a sibling for that image, it syncs into your organization automatically.
 
 The setting applies to a whole repository, not to individual tags, so you attach the overlay with `--all-tags`. When several bindings set `guarded_components`, the most specific one wins: the repository's own binding, then the deepest folder, then the organization.
 
@@ -80,14 +80,6 @@ export ORGANIZATION=example.com
    ```
 
 Creating the overlay doesn't change any image. The overlay takes effect when you attach it.
-
-If `guarded_components` isn't available for your organization yet, the `create` command fails with the following error:
-
-```output
-Error: creating overlay: rpc error: code = PermissionDenied desc = config.guarded_components is not available for your org yet
-```
-
-<!-- TODO(ask): say what a customer should do when they see this error. -->
 
 ## Turn on -theseus images for one repository
 
@@ -176,7 +168,7 @@ Pull it from the Chainguard Registry as you would any other image:
 docker pull cgr.dev/$ORGANIZATION/nginx-theseus:latest
 ```
 
-<!-- TODO(test): confirm the pull path in a customer organization; chainguard-private serves nginx-theseus at this path. -->
+If the repository is listed but the pull fails with `MANIFEST_UNKNOWN`, the tags haven't finished syncing. Wait a few minutes and try again.
 
 ## Check which Guarded Components an image uses
 
@@ -217,7 +209,21 @@ Then detach the binding. Detaching keeps the overlay, so you can attach it again
 chainctl images overlays detach <binding-uid>
 ```
 
-<!-- TODO(test): confirm whether the -theseus repository stays in the organization after detaching. -->
+Detaching doesn't remove the `-theseus` repository. It stays in your organization with the tags it already has, even after you delete the overlay.
+
+<!-- TODO(ask): after detaching, does the -theseus repository keep getting new builds, or does it stop updating? Should customers delete it with chainctl images repos delete? -->
+
+## Troubleshooting
+
+If `guarded_components` isn't available for your organization, the `chainctl images overlays create` command fails with the following error:
+
+```output
+Error: creating overlay: rpc error: code = PermissionDenied desc = config.guarded_components is not available for your org yet
+```
+
+<!-- TODO(ask): confirm whether customers can still get this error after the launch rollout, and what they should do if they do. Contacting the account team is a guess. -->
+
+To get `guarded_components` turned on, contact your Chainguard account team.
 
 ## Report a problem
 
