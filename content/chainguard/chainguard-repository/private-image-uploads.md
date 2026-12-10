@@ -23,7 +23,7 @@ To share a throwaway image with no account and no login, use [Chainguard Tempora
 You need the following:
 
 * A Chainguard organization that's approved for private image uploads.
-* The `owner` role in that organization, or the `limited_owner` role in a [Chainguard Starter](/chainguard/containers/reference/catalog-starter/) organization. Either role can accept the terms, create and delete repositories, and push, pull, and delete images. The steps in [Pull from Kubernetes](#pull-from-kubernetes) create a custom role, which needs the `owner` role.
+* The `owner` role in that organization. An owner can run every step on this page.
 * `chainctl` version 0.2.420 or later. To check your version, run `chainctl version`. To install or update `chainctl`, refer to [How to install chainctl](/platform/chainctl-usage/how-to-install-chainctl/).
 * Docker, or another client listed in [Supported clients](#supported-clients).
 
@@ -37,13 +37,13 @@ The commands on this page use `[[ORGANIZATION]]` for your organization's name, s
 
 ## Accept the upload terms
 
-Before anyone in your organization can push, someone with the `owner` or `limited_owner` role accepts the [Secured Platform Terms](https://www.chainguard.dev/legal/secure-platform-terms):
+Before anyone in your organization can push, an owner accepts the [Secured Platform Terms](https://www.chainguard.dev/legal/secure-platform-terms):
 
 ```shell
 chainctl repository accept-terms --parent [[ORGANIZATION]]
 ```
 
-You run this command once, and it covers everyone who pushes for the organization. Until the terms are accepted, the registry refuses every push. Pulls and deletions don't need the terms. For the command's options, refer to the [`chainctl repository accept-terms` reference](/platform/chainctl/chainctl-docs/chainctl_repository_accept-terms/).
+An owner runs this command once, and it covers everyone who pushes for the organization. Until an owner accepts, the registry refuses every push. Pulls and deletions don't need the terms. For the command's options, refer to the [`chainctl repository accept-terms` reference](/platform/chainctl/chainctl-docs/chainctl_repository_accept-terms/).
 
 ## Configure Docker
 
@@ -229,7 +229,7 @@ The registry answers every refused request with the same `403 Forbidden`, so a r
 
 * **The repository exists.** Run `chainctl registry repos list --parent [[ORGANIZATION]]`, and [create the repository](#create-a-repository) if it's missing. For a Helm chart, the repository name ends with the chart's name.
 * **The path uses your organization's name.** The path is `cgruser.dev/[[ORGANIZATION]]/[[REPOSITORY]]`, with the name that `chainctl iam organizations list` shows.
-* **Your organization accepted the terms.** Pushes are refused until someone with the `owner` or `limited_owner` role [accepts the upload terms](#accept-the-upload-terms).
+* **An owner accepted the terms.** Pushes are refused until an owner [accepts the upload terms](#accept-the-upload-terms).
 * **Your sign-in is current.** The registry sign-in lasts 20 hours. Sign in again with the command in [Configure Docker](#configure-docker).
 * **The identity holds a role with `registry.use`.** A pull token needs the role described in [Pull from Kubernetes](#pull-from-kubernetes).
 * **Your organization is approved.** During the beta, Chainguard reviews each access request before approving it.
