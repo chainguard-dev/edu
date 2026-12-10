@@ -4,7 +4,7 @@ linktitle: "Private image uploads"
 description: "Push the container images you build to a private registry in Chainguard Repository at cgruser.dev, pull them with your Chainguard login, and manage their repositories with chainctl"
 type: "article"
 date: 2026-12-03T22:12:12+00:00
-lastmod: 2026-12-08T00:10:00+00:00
+lastmod: 2026-12-10T05:00:00+00:00
 draft: false
 tags: ["Chainguard Containers", "Procedural", "OCI"]
 images: []
@@ -14,7 +14,7 @@ weight: 30
 
 Private image uploads let your organization store the container images it builds in Chainguard Repository. Your images live in a private registry at `cgruser.dev/[[ORGANIZATION]]/`, separate from the Chainguard images you pull from `cgr.dev`. Only members and identities that hold a role in your organization can pull them, and an image stays until you delete it.
 
-> **Note**: Private image uploads are in beta, and access is by request. At the moment, Chainguard reviews each request before approving it. Until your organization is approved, every request to `cgruser.dev` returns `403 Forbidden`. To request access, [contact Chainguard](https://www.chainguard.dev/contact).
+> **Note**: Private image uploads are in beta, and access is by request. At the moment, Chainguard reviews each request before approving it. Until your organization is approved, the registry refuses every push and pull with `403 Forbidden`. To request access, [contact Chainguard](https://www.chainguard.dev/contact).
 
 To share a throwaway image with no account and no login, use [Chainguard Temporary Registry](/chainguard/containers/registry/temporary-registry/) instead. Anyone who has the reference can pull an image from it, and its images expire within 24 hours.
 
@@ -217,15 +217,15 @@ Helm appends the chart's name to the path you push to. Before you run `helm push
 
 ## Limits and behavior
 
-* **Storage counts toward your plan.** The images you push count toward your organization's storage limit. Refer to [Chainguard plans](/get-started/self-serve/plans/#plan-limits).
+* **Storage counts toward your plan.** The images you push count toward your organization's storage limit. A push that would take your organization over the limit fails with a `413` response. Refer to [Chainguard plans](/get-started/self-serve/plans/#plan-limits).
 * **Nothing expires.** Chainguard doesn't remove an image until you delete it or its repository.
 * **Every pull needs credentials.** The registry has no anonymous access.
 * **The registry has no catalog endpoint.** To list repositories, use `chainctl registry repos list`.
-* **Chunked uploads aren't supported.** The clients in [Supported clients](#supported-clients) send each layer in one request and need no changes.
+* **A layer uploads in one request.** The registry doesn't accept a layer that a client splits across several upload requests. A client can still stream the layer within that one request. The clients in [Supported clients](#supported-clients) upload this way and need no changes.
 
 ## Troubleshoot a refused request
 
-The registry answers every refused request with the same `403 Forbidden`, so a response never reveals whether a repository exists. When a push or pull returns `403`, check the following:
+When the registry denies access to an authenticated push or pull, it returns the same `403 Forbidden` whatever the cause, so a response never reveals whether a repository exists. When a push or pull returns `403`, check the following:
 
 * **The repository exists.** Run `chainctl registry repos list --parent [[ORGANIZATION]]`, and [create the repository](#create-a-repository) if it's missing. For a Helm chart, the repository name ends with the chart's name.
 * **The path uses your organization's name.** The path is `cgruser.dev/[[ORGANIZATION]]/[[REPOSITORY]]`, with the name that `chainctl iam organizations list` shows.
@@ -233,5 +233,7 @@ The registry answers every refused request with the same `403 Forbidden`, so a r
 * **Your sign-in is current.** The registry sign-in lasts 20 hours. Sign in again with the command in [Configure Docker](#configure-docker).
 * **The identity holds a role with `registry.use`.** A pull token needs the role described in [Pull from Kubernetes](#pull-from-kubernetes).
 * **Your organization is approved.** During the beta, Chainguard reviews each access request before approving it.
+
+A request that carries no credentials returns `401 Unauthorized` instead. That response is the first step of a registry login, and it doesn't indicate a problem.
 
 If `chainctl auth configure-docker --registered` fails with `configure platform.registered-registry as a canonical registry host without a scheme or path`, the registry's address isn't saved. Run the first step in [Configure Docker](#configure-docker), then run the command again.
