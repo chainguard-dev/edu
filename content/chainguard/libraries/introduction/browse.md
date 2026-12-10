@@ -4,7 +4,7 @@ linktitle: "Browsing"
 description: "Searching, browsing, and inspecting Chainguard Libraries in the console"
 type: "article"
 date: 2025-07-03T14:00:00+00:00
-lastmod: 2026-11-19T18:33:27+00:00
+lastmod: 2026-12-09T16:18:42+00:00
 draft: false
 tags: ["Chainguard Libraries"]
 menu:
@@ -16,10 +16,11 @@ aliases:
   - /chainguard/libraries/browse/
 ---
 
-Chainguard Libraries is a malware-free catalog of Java, JavaScript, and Python
-artifacts that have passed through multiple layers of security controls,
-including malware and greyware scanning, building from source, cooldowns, and
-additional policies.
+Chainguard Libraries is a malware-free catalog of Java, JavaScript, Python, Go,
+and .NET artifacts that have passed through multiple layers of security
+controls, including malware and greyware scanning, cooldowns, and additional
+policies. For Java, JavaScript, and Python, Chainguard also builds artifacts
+from verified upstream source.
 
 In the Chainguard Console, you can browse available
 libraries and versions, inspect package details, and evaluate dependencies
@@ -57,7 +58,7 @@ At the bottom of the page, see a total count of available libraries.
 
 #### Upstream fallback details
 
-The upstream fallback is available for JavaScript, Python, and Java Libraries. The upstream fallback can be enabled or disabled using the `chainctl libraries entitlements` commands, per ecosystem. Currently, the Chainguard Console can be used to enable, disable, and view the status of the upstream fallback for JavaScript only. At the top of the JavaScript page in the Console, you can see whether [upstream fallback](/chainguard/libraries/introduction/overview/#upstream-fallback-and-controls) is enabled.
+Upstream fallback is available for every Libraries ecosystem. Go and .NET entitlements have it on by default. For Java, JavaScript, and Python, you can enable or disable it per ecosystem with the `chainctl libraries entitlements` commands. Currently, the Chainguard Console can be used to enable, disable, and view the status of the upstream fallback for JavaScript only. At the top of the JavaScript page in the Console, you can see whether [upstream fallback](/chainguard/libraries/introduction/overview/#upstream-fallback-and-controls) is enabled.
 
 Learn more in the [Libraries overview documentation](/chainguard/libraries/introduction/overview/#upstream-fallback-and-controls).
 
