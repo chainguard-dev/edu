@@ -110,7 +110,7 @@ it. In the following table, replace `[[ECOSYSTEM]]` with `java`, `javascript`,
 | --- | --- |
 | Download packages | `libraries.[[ECOSYSTEM]].pull` |
 | Create [pull tokens](#pull-token) | `libraries.[[ECOSYSTEM]].pull_token_creator` or `owner` |
-| Upload packages | `libraries.[[ECOSYSTEM]].push`, which includes pull access |
+| Upload packages | `libraries.[[ECOSYSTEM]].push`, which inherits the `libraries.[[ECOSYSTEM]].pull` permissions. |
 | List [library policies](#policy) | `owner`, `editor`, or `viewer` |
 | Create, update, delete, and bind library policies | `owner`, or a [custom role](#custom-policy-role) |
 
