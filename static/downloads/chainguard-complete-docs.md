@@ -1,6 +1,6 @@
 # Chainguard Documentation Bundle
 
-_Compiled on: 2026-12-09 02:14:32_
+_Compiled on: 2026-12-10 02:18:33_
 
 This document contains Chainguard documentation compiled from multiple sources.
 
@@ -108,75 +108,57 @@ _Path: ai-docs-security.md_
 
 ## Overview
 
-Chainguard's AI documentation bundles are compiled with multiple security measures to ensure developers can trust the content they're using with AI coding assistants. This page details our security practices and compilation process.
+Chainguard compiles its documentation into a bundle for AI tools, published as a downloadable file and inside the `ghcr.io/chainguard-dev/ai-docs` container image. This page describes the checks each build runs, what the compiler changes, and how you can verify what you received.
 
-## Security Measures
+## Security measures
 
-### 1. Automated Security Scanning
+### Automated scanning
 
-Every compilation runs through multiple security checks:
+Every build checks the bundle before it publishes anything:
 
-- **Secret Detection**: We scan for API keys, tokens, and other sensitive data
-- **Pattern Matching**: Common secret patterns are automatically redacted
-- **Bundle Size Limit**: The build fails if the compiled bundle exceeds 50 MB
-- **Extension Filtering**: Only `.md`, `.html`, `.json`, and `.yaml` files are processed
+- **Credential scan**: The build fails if the bundle contains a pattern that looks like an AWS access key, a GitHub token (`ghp_` or `ghs_`), or an `sk-` API key. The build log reports only line numbers, so a suspected key never appears in a public log.
+- **Example key replacement**: The compiler replaces Tailscale `tskey-client-EXAMPLE_KEY_REPLACED example keys with a placeholder.
+- **Bundle size limit**: The build fails if the compiled bundle exceeds 50 MB.
+- **Source filtering**: The compiler reads only the Markdown files under `content/` and the dfc mappings file.
 
-### 2. Cryptographic Signatures
+### Signatures
 
-All documentation bundles are signed using Sigstore/Cosign:
+The container image is signed with Sigstore Cosign:
 
-- **Keyless Signing**: Using OIDC identity verification
-- **Transparency Log**: All signatures recorded in Rekor
-- **Certificate Chain**: Full certificate provided for verification
-- **Multiple Signatures**: Both individual files and bundles are signed
+- **Keyless signing**: The build signs with a short-lived certificate issued to the edu repository's GitHub Actions workflow, so no long-lived signing key exists.
+- **Transparency log**: Each signature is recorded in Rekor.
+- **Signed by digest**: The signature covers the image's immutable digest, not a tag.
 
-### 3. Content Integrity
+The bundle you download directly isn't signed. To get a copy you can verify, extract the bundle from the signed container image.
 
-We ensure content hasn't been tampered with:
+### Content integrity
 
-- **SHA-256 Checksums**: For all files in the bundle
-- **Signed Checksums**: The checksum file itself is signed
-- **Build Provenance**: GitHub Actions workflow attestations
-- **Container Signing**: Images signed by immutable digest with Cosign
+The container image carries a `checksums.txt` file with SHA-256 checksums for the bundle and the package catalog. The image's `verify` command checks them, and its `extract` command runs `verify` before it copies any file.
 
-## Compilation Process
+## How the bundle is compiled
 
-### Source Repositories
+### Sources
 
-Documentation is compiled from the **chainguard-dev/edu** repository:
+The bundle is compiled from the chainguard-dev/edu repository and has two parts:
 
-1. **Documentation pages**: every page published on this site
-2. **Dockerfile Converter mappings**: the package and image mappings from **chainguard-dev/dfc**, which a nightly job copies into the edu repository
+- **Documentation pages**: Every page published on this site.
+- **Dockerfile Converter mappings**: The package and image mappings from chainguard-dev/dfc, which a nightly job copies into the edu repository.
 
-### Build Environment
+### Build environment
 
-- **GitHub Actions**: Secure, ephemeral build environment
-- **Resource Limits**: CPU and memory constraints enforced
-- **Restricted Egress**: Network access limited to required endpoints via [StepSecurity Harden Runner](https://github.com/step-security/harden-runner)
-- **Minimal Permissions**: Only required repository access
+- **Runner**: Each build runs on a fresh GitHub-hosted runner, which GitHub discards when the job ends.
+- **Restricted egress**: [StepSecurity Harden-Runner](https://github.com/step-security/harden-runner) blocks network access to any endpoint outside each job's allowlist.
+- **Scoped permissions**: The job that compiles the bundle can read the repository, push the container image, and deploy the MCP server, but it can't write to the repository. A separate job opens the pull request that refreshes the downloadable bundle.
 
-### What Gets Filtered
+### What the compiler changes
 
-During compilation, we automatically remove:
+The compiler removes HTML comments and replaces Tailscale `tskey-client-EXAMPLE_KEY_REPLACED example keys with `tskey-client-EXAMPLE_KEY_REPLACED It redacts nothing else. When the credential scan finds a key pattern, the build fails instead, and the source page has to be fixed before the bundle can publish.
 
-- Environment variables and secrets
-- Internal URLs and endpoints
-- Base64 encoded data blocks
-- Private key materials
-- Authentication tokens
+## Verify what you received
 
-Example patterns we redact:
+### Verify the container image
 
-- `api_key=...`
-- `password=...`
-- `-----BEGIN PRIVATE KEY-----`
-- GitHub tokens (`ghp_`, `ghs_`)
-
-## Verification Guide
-
-### Container Image Verification
-
-Verify the container image signature before pulling documentation:
+Verify the container image signature before you use the documentation it carries:
 
 ```bash
 cosign verify ghcr.io/chainguard-dev/ai-docs:latest \
@@ -184,32 +166,44 @@ cosign verify ghcr.io/chainguard-dev/ai-docs:latest \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com
 ```
 
-## Build Frequency
+### Verify the bundle
 
-- **Scheduled Builds**: Nightly at 2 AM UTC
-- **On-Demand**: Triggered by documentation changes and by changes to the compilation scripts
-- **Container Distribution**: Updated container pushed to GHCR on each build
+Check the bundle against the image's checksums:
 
-## Security Reporting
+```bash
+docker run --rm ghcr.io/chainguard-dev/ai-docs:latest verify
+```
 
-If you discover a security issue:
+After you extract the bundle, you can check the extracted files the same way:
 
-1. **Do NOT** open a public issue
-2. Email security@chainguard.dev
-3. Include:
-   - Description of the issue
-   - Steps to reproduce
-   - Potential impact
+```bash
+cd chainguard-ai-docs
+sha256sum -c checksums.txt
+```
+
+## Build schedule
+
+- **Nightly**: A scheduled build runs at 02:00 UTC.
+- **On change**: A merge that changes the documentation or the compilation scripts starts a build.
+- **Every build**: Each build pushes an updated container image to GHCR.
+
+## Report a security issue
+
+If you find a security issue, don't open a public issue. Email security@chainguard.dev with:
+
+- A description of the issue
+- The steps to reproduce it
+- Its potential impact
 
 ## FAQ
 
-### Why are some sections marked [REDACTED]?
+### Why does an example key read EXAMPLE_KEY_REPLACED?
 
-This indicates our security scanner detected potentially sensitive information and removed it to protect our systems and users.
+The compiler replaces Tailscale `tskey-client-EXAMPLE_KEY_REPLACED example keys with this placeholder, so the published bundle doesn't trigger secret-scanning alerts.
 
 ### Can I build the bundle myself?
 
-Yes! The compilation scripts are open source:
+Yes. The compilation scripts are open source:
 
 ```bash
 git clone https://github.com/chainguard-dev/edu
@@ -219,25 +213,23 @@ python3 scripts/compile_docs.py
 
 The compiler reads only the edu repository, so a clone is all it needs. It writes the bundle to `static/downloads/chainguard-complete-docs.md`.
 
-### How do I verify the build logs?
+### How do I check the build logs?
 
-Build logs are public on GitHub Actions:
-
-- [View Build Logs](https://github.com/chainguard-dev/edu/actions/workflows/compile-ai-docs-from-gcs.yaml)
+The build logs are public: see the [compile workflow's runs](https://github.com/chainguard-dev/edu/actions/workflows/compile-ai-docs-from-gcs.yaml) in GitHub Actions.
 
 ### What if verification fails?
 
-1. Ensure you have the latest version of cosign
-2. Check your internet connection (for transparency log verification)
-3. Try downloading the files again
-4. Report persistent issues to support@chainguard.dev
+1. Update Cosign to the latest version.
+2. Check your network connection. Cosign fetches the signature from the registry.
+3. Pull the image again with `docker pull ghcr.io/chainguard-dev/ai-docs:latest`.
+4. If verification still fails, report it to support@chainguard.dev.
 
-## Additional Resources
+## Additional resources
 
-- [Sigstore Documentation](https://docs.sigstore.dev/)
-- [Cosign Installation](https://docs.sigstore.dev/cosign/system_config/installation/)
-- [Supply Chain Security](https://slsa.dev/)
-- [Chainguard Security Practices](https://security.chainguard.dev/)
+- [Sigstore documentation](https://docs.sigstore.dev/)
+- [Cosign installation](https://docs.sigstore.dev/cosign/system_config/installation/)
+- [Supply-chain Levels for Software Artifacts (SLSA)](https://slsa.dev/)
+- [Chainguard security practices](https://security.chainguard.dev/)
 
 ---
 
@@ -7349,7 +7341,9 @@ The following features aren't available in this beta:
 
 * CUDA Python registries on repository URLs.
 * Upstream registries that you add, or that need their own credentials.
-* Repositories in the Chainguard Console.
+* Creating, viewing, or deleting repositories in the Chainguard Console. The
+  Console's **Repositories** page manages policies, overrides, and policy
+  activity. It doesn't list repositories.
 
 ---
 
@@ -20927,7 +20921,7 @@ Starter allows users to try out Chainguard Containers, but it comes with certain
     * Starter users will still have access to Chainguard resources like our [documentation](/), [courses](https://courses.chainguard.dev/), the [Community Slack channel](https://www.chainguard.dev/unchained/the-chainguard-slack-community-is-here), and the [public support knowledge base](https://support.chainguard.dev/hc/en-us).
 * [Chainguard's CVE SLA](https://www.chainguard.dev/legal/cve-policy) does not apply to container images obtained through Starter.
 * If your organization uses [Chainguard Libraries](/chainguard/libraries/introduction/overview/), its [cooldown period](/chainguard/chainguard-repository/library-policies/#cooldown-limits-by-plan) is fixed at 7 days. You can't change it, and you can't add an override that lets a package version skip the cooldown.
-* User management is limited. An organization created with a personal email address can't invite anyone yet. Otherwise, you can invite colleagues and remove members, but you can't create role-bindings, so you can't grant custom roles. An invite can give only a role whose permissions you also have. Everyone in your organization uses the same five images.
+* User management is limited. You can invite colleagues and remove members, but you can't create role-bindings, so you can't grant custom roles. An invite can give only a role whose permissions you also have. An organization created with a personal email address can have up to 5 members, including you. Everyone in your organization uses the same five images.
 * The user who creates a Starter organization gets the `limited_owner` role, which lets them browse the Console, pull images, create pull tokens, invite colleagues whose email address is in your organization's domain or one of its subdomains, and remove members. It doesn't include access to features like [Custom Assembly](/chainguard/containers/custom-assembly/).
 * You can create pull tokens, but not [assumable identities](/platform/administration/assumable-ids/assumable-ids/). A pull token is the only credential a Starter organization can issue for automation. If you try to create any other identity, the request fails with `starter organizations are not allowed to create identities`.
 * The [`setup-chainctl`](https://github.com/chainguard-dev/setup-chainctl) GitHub Action doesn't work with Starter. It authenticates by assuming a Chainguard identity with the OIDC token GitHub issues to the workflow, and it has no pull token mode. The same applies to the OIDC federation examples for GitLab, CircleCI, Buildkite, Jenkins, and Kubernetes. Authenticate your pipelines with a pull token instead, as described in [Authenticate CI pipelines with a pull token](#authenticate-ci-pipelines-with-a-pull-token).
@@ -20957,7 +20951,7 @@ No. The [`setup-chainctl`](https://github.com/chainguard-dev/setup-chainctl) act
 
 Yes. Everyone in a Starter organization uses the same five images, and no one can swap them.
 
-Anyone with the `limited_owner` role can invite a colleague whose email address is in the organization's domain or one of its subdomains. The `viewer` role is enough to pull images. Replace `[[ORGANIZATION]]` with your organization's name and `[[EMAIL]]` with your colleague's email address:
+Anyone with the `limited_owner` role can invite a colleague whose email address is in the organization's domain or one of its subdomains. An organization created with a personal email address has no domain, so you can invite people at most email addresses instead, up to 5 members in all, and each invite works once. The `viewer` role is enough to pull images. Replace `[[ORGANIZATION]]` with your organization's name and `[[EMAIL]]` with your colleague's email address:
 
 ```shell
 chainctl iam invite create [[ORGANIZATION]] --role viewer --email [[EMAIL]]
@@ -23921,7 +23915,7 @@ The following video walks through both routes:
 ### Troubleshoot container and version availability
 _Path: chainguard/containers/troubleshooting/container-version-troubleshooting.md_
 
-You need a container image, or a particular version of one, and you can't pull it. The right next step depends on why it's missing, and there are five distinct reasons. This guide helps you tell them apart and resolve each one.
+You need a container image, or a particular version of one, and you can't pull it. The right next step depends on why it's missing, and there are six distinct reasons. This guide helps you tell them apart and resolve each one.
 
 First, distinguish between the public container registry and your organization's registry:
 
@@ -23941,6 +23935,7 @@ Look up the image in the Directory, then match what you see to the following tab
 | The image is in the Directory, but the Console shows **Unavailable to organization**, **Add to organization for access**, or **Request image for access** | [The container isn't in your organization's catalog](#the-container-isnt-in-your-organizations-catalog) |
 | The image isn't in the Directory at all | [Chainguard doesn't build the container](#chainguard-doesnt-build-the-container) |
 | The version is listed and the Console shows **Available in organization**, but the pull fails | [The version shows as available but won't pull](#the-version-shows-as-available-but-wont-pull) |
+| The Directory shows a newer build or tag than your organization's registry has | [A new build hasn't reached your organization yet](#a-new-build-hasnt-reached-your-organization-yet) |
 | The image is in the Directory, but not the version you need | [The version you need isn't listed](#the-version-you-need-isnt-listed) |
 | The version is listed with a pause icon, an **Expired** status, or an end-of-life date that has passed | [The version has reached end of life](#the-version-has-reached-end-of-life) |
 
@@ -23993,12 +23988,38 @@ So check against the active tags. This command reads your default organization. 
 chainctl images tags list --repo=[[IMAGE]] --active-only
 ```
 
-If the tag you want isn't in that output, treat it as unavailable, whatever the Directory or the Console shows for it. Drop `--active-only` to see everything your organization holds, including tags that are no longer maintained. Some of those will fail to pull.
+If the tag you want isn't in that output, treat it as unavailable, whatever the Directory or the Console shows for it. Drop `--active-only` to see everything your organization holds, including tags that are no longer maintained. Some of those fail to pull.
 
 What you do next depends on which kind of tag it is:
 
 * The tag is actively maintained and missing from your organization. [Open a support request](#open-a-support-request).
 * The tag has been superseded within its stream. Use that stream's current tag, or pin the exact build you need by digest, as described in [The version you need isn't listed](#the-version-you-need-isnt-listed).
+
+## A new build hasn't reached your organization yet
+
+The Directory shows a newer build of an image, or a new version tag, but your organization's registry still serves the previous build.
+
+Chainguard doesn't deliver a new build to every organization at the same moment. Chainguard publishes each build to its own catalog first. A sync service then copies the build separately into the registry of each organization that has the image. Until that copy reaches your organization, the Directory can show a build that your registry doesn't have yet.
+
+When Chainguard rebuilds many images at once, such as when it fixes a vulnerability that affects a whole family of images, the sync queue can back up, and delivery to your organization can take longer than usual.
+
+### Check whether the new build has arrived
+
+To check for a new version tag, list the active tags in your organization. Replace `[[IMAGE]]` with the image's name:
+
+```shell
+chainctl images tags list --repo=[[IMAGE]] --active-only
+```
+
+To check whether a tag you already use points to the new build, compare package versions rather than digests. Chainguard builds images customized with [Custom Assembly](/chainguard/containers/custom-assembly/overview/) for your organization, so their digests differ from the digests in the Directory. To find a package's version, open the image in the Console, select the tag, and then select the **SBOM** tab.
+
+A sync updates only the tags your organization actively receives. Tags from an end-of-life version stream, and superseded tags, keep their old contents after a sync. If you're on one of those tags, move to a supported tag as described in [The tag isn't in your organization's registry](#the-tag-isnt-in-your-organizations-registry) and [The version has reached end of life](#the-version-has-reached-end-of-life).
+
+### Get the new build sooner
+
+If you need a build urgently, for example because it fixes a vulnerability, [open a support request](#open-a-support-request). Support can move your organization's copy of the image ahead in the sync queue. Include the image name, the tag, and the package version or build you expect.
+
+Support can move a build ahead only after Chainguard has published it.
 
 ## The version you need isn't listed
 
@@ -24010,7 +24031,7 @@ Chainguard actively maintains the latest patch release of each supported upstrea
 
 Chainguard's container images also use *floating tags*. A tag points at the most recent build within its version stream rather than at a fixed image, so a tag's contents change as Chainguard rebuilds it. No tag stays pinned to one specific upstream patch release.
 
-That combination explains most missing-version reports. If you need `7.79.2` and the stream has moved on to `7.80.1`, the supported path is the stream tag, which gives you that stream's latest patch with current security fixes applied. Requesting the older patch tag gets you an image that is no longer rebuilt and will accumulate CVEs.
+That combination explains most missing-version reports. If you need `7.79.2` and the stream has moved on to `7.80.1`, the supported path is the stream tag, which gives you that stream's latest patch with current security fixes applied. Requesting the older patch tag gets you an image that's no longer rebuilt and accumulates CVEs over time.
 
 Two related points follow from how tags float:
 
@@ -24084,6 +24105,7 @@ For these cases, the End-of-Life Grace Period gives eligible containers up to si
 Open a support request when:
 
 * An actively maintained tag appears in the Directory but is missing from your organization.
+* You need a new build that the Directory shows but your organization's registry doesn't have yet.
 * A version isn't end of life upstream but doesn't appear in the Directory. Chainguard may not have it in the build matrix yet, or it may be a recent upstream release still moving through the build pipeline. Support can confirm whether a build is planned.
 * A tag that used to be available in your organization has disappeared unexpectedly.
 
@@ -30353,7 +30375,7 @@ docker run --rm cgr.dev/chainguard/jre:latest -version
 
 This will display the Java version information from the image:
 
-```
+```output
 openjdk version "25" 2025-09-16
 OpenJDK Runtime Environment (build 25+-wolfi-r1)
 OpenJDK 64-Bit Server VM (build 25+-wolfi-r1, mixed mode, sharing)
@@ -30420,7 +30442,7 @@ The application is bootstrapped, but still needs build details for Maven. The
 following command will create the pom.xml file with basic build settings for
 Java 21:
 
-```xml
+```shell
 cat > pom.xml <<EOF
 <?xml version="1.0" encoding="UTF-8"?>
 <project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0           http://maven.apache.org/xsd/maven-4.0.0.xsd">
@@ -30433,7 +30455,6 @@ cat > pom.xml <<EOF
     <maven.compiler.release>21</maven.compiler.release>
     <maven.compiler.target>21</maven.compiler.target>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-    <maven.build.timestamp.format>yyyyMMddHHmmss</maven.build.timestamp.format>
   </properties>
   <dependencies>
     <dependency>
@@ -30470,7 +30491,7 @@ mvn clean install
 
 Observe the output indicating that the build was successful:
 
-```
+```output
 ...
 [INFO] ------------------------------------------------------------------------
 [INFO] BUILD SUCCESS
@@ -30495,7 +30516,7 @@ curl localhost:8080
 
 You should get output like the following:
 
-```
+```output
 Hello from Jib and Chainguard!
 ```
 
@@ -30515,7 +30536,7 @@ definition like this:
       <plugin>
         <groupId>com.google.cloud.tools</groupId>
         <artifactId>jib-maven-plugin</artifactId>
-        <version>3.4.6</version>
+        <version>3.5.2</version>
         <executions>
           <execution>
             <phase>package</phase>
@@ -30574,7 +30595,7 @@ mvn clean install
 
 You’ll get output like the following:
 
-```
+```output
 ...
 [WARNING] Detected multi-platform configuration, only building image that matches the local Docker Engine's os and architecture (linux/arm64) or the first platform specified
 [INFO]
@@ -30589,18 +30610,21 @@ You’ll get output like the following:
 This command has compiled the application, built the container, and loaded it
 into the local Docker instance.
 
-To verify that the image was built:
+To verify that Jib built the image, list it:
 
 ```sh
-docker images linky
+docker images linky:latest
 ```
 
-Which will provide details on the new image:
+Docker shows the image's ID and size:
 
+```output
+IMAGE          ID             DISK USAGE   CONTENT SIZE   EXTRA
+linky:latest   23e20a911821        395MB          110MB
 ```
-REPOSITORY   TAG       IMAGE ID       CREATED         SIZE
-linky        latest    43171844f68e   3 minutes ago   466MB
-```
+
+This output comes from Docker 29. Earlier Docker versions show different
+columns, and your image's ID and size differ from this example.
 
 You should also scan the image for CVEs. This example uses
 [grype](https://github.com/anchore/grype), but you can use your preferred
@@ -30612,7 +30636,7 @@ grype linky
 
 This should give you output similar to the following:
 
-```
+```output
  ✔ Vulnerability DB                [updated]
  ✔ Loaded image                                                  linky:latest
  ✔ Parsed image                    sha256:bf2e8781db85416a96815753aa5dce19f9d8
@@ -30646,7 +30670,7 @@ curl http://localhost:8080/
 
 This should return:
 
-```
+```output
 Hello from Jib and Chainguard!
 ```
 
@@ -30658,7 +30682,7 @@ curl http://localhost:8080/health
 
 Expected output:
 
-```
+```output
 Application is healthy
 ```
 
@@ -30670,7 +30694,7 @@ One of the strongest points of jib is that you don't need Docker installed to
 build and distribute container images. In this step we will change `pom.xml` to
 push the image directly to a container registry.
 
-This example uses `ttl.sh`, which is a free-to-use Docker registry for short-lived hosting of images. You can also change the code to use your own registry such as a local one or the Docker Hub.
+This example uses [Chainguard Temporary Registry](/chainguard/containers/registry/temporary-registry/) (`tmp.cgruser.dev`), a free, anonymous registry whose images expire automatically. The registry is experimental and meant only for testing, so don't push production images or anything secret to it. You can also change the code to use your own registry such as a local one or the Docker Hub.
 
 Replace the previous plugin definition with this one (or add this one if you skipped Stage 3):
 
@@ -30678,7 +30702,7 @@ Replace the previous plugin definition with this one (or add this one if you ski
       <plugin>
         <groupId>com.google.cloud.tools</groupId>
         <artifactId>jib-maven-plugin</artifactId>
-        <version>3.4.6</version>
+        <version>3.5.2</version>
         <executions>
           <execution>
             <phase>package</phase>
@@ -30702,7 +30726,7 @@ Replace the previous plugin definition with this one (or add this one if you ski
             </platforms>
           </from>
           <to>
-            <image>ttl.sh/jib-demo-${maven.build.timestamp}:20m</image>
+            <image>${image}</image>
           </to>
           <container>
             <ports>
@@ -30718,44 +30742,45 @@ This contains a couple of changes:
 
 - The execution goal is now `build`. This will push to the registry rather than the
 local Docker instance.
-- The image name now refers to the `ttl.sh` registry and includes a timestamp for uniqueness.
+- The image name comes from the `image` property, which you set when you run
+the build.
 
-Run the build again:
-
-```sh
-mvn clean install
-```
-
-You’ll get output like this:
-
-```
-...
-[INFO] Using base image with digest: sha256:60a6d264537fbad2f5d37a01cf6222f2f172415f686bf59afe3b1043f79323f0
-[INFO]
-[INFO]
-[INFO] Container entrypoint set to [java, -cp, @/app/jib-classpath-file, com.example.demo.DemoApplication]
-[INFO] Container entrypoint set to [java, -cp, @/app/jib-classpath-file, com.example.demo.DemoApplication]
-[INFO]
-[INFO] Built and pushed image as ttl.sh/jib-demo-20250925104449:20m
-...
-```
-
-The image name is parameterised with a timestamp, so yours will look different.
-The image won't be in your local Docker instance, but you can pull it as
-normal (remember to copy your unique image name from the output):
+Anyone can push to this registry, so use a repository name that nobody else can
+guess. The following commands store a random repository name in the `REPO`
+variable and build the image with a `20m` tag, which means the tag stops
+working after 20 minutes:
 
 ```sh
-docker pull ttl.sh/jib-demo-20250925104449:20m
+REPO="tmp.cgruser.dev/$(uuidgen | tr 'A-F' 'a-f')/jib-demo"
+mvn clean install -Dimage="$REPO:20m"
+```
+
+You’ll get output like this, where `[[UUID]]` is the random repository name
+that `uuidgen` generated:
+
+```output
+...
+[INFO] Using base image with digest: sha256:c6c5cfe7b92ead2d5a76ee09483a9c66b15e16283e8868981ccb9670ea2475fa
+[INFO] Container entrypoint set to [java, -cp, @/app/jib-classpath-file, com.example.demo.DemoApplication]
+[INFO] Container entrypoint set to [java, -cp, @/app/jib-classpath-file, com.example.demo.DemoApplication]
+[INFO] Built and pushed image as tmp.cgruser.dev/[[UUID]]/jib-demo:20m
+...
+```
+
+The image won't be in your local Docker instance. Anyone can also overwrite a
+tag on this registry, so pull the image by the digest of your own build rather
+than by its tag. Jib writes that digest to `target/jib-image.digest`:
+
+```sh
+DIGEST=$(cat target/jib-image.digest)
+docker pull "$REPO@$DIGEST"
 ```
 
 And run it as before:
 
 ```sh
-docker run -p 8080:8080 ttl.sh/jib-demo-20250925104449:20m
+docker run -p 8080:8080 "$REPO@$DIGEST"
 ```
-
-The `ttl.sh` registry is only for temporary testing of images and your image
-will be deleted in 20 minutes.
 
 This time the built image is a multi-platform image -- if you pull the image
 from an `amd64` host you will get the `amd64` version and if you pull from an
@@ -30763,7 +30788,7 @@ from an `amd64` host you will get the `amd64` version and if you pull from an
 when pulling:
 
 ```sh
-docker pull --platform amd64 ttl.sh/jib-demo-20250925104449:20m
+docker pull --platform linux/arm64 "$REPO@$DIGEST"
 ```
 
 ## Other features
@@ -30784,7 +30809,7 @@ The following plugin definition will build a tarball for the `amd64` platform:
       <plugin>
         <groupId>com.google.cloud.tools</groupId>
         <artifactId>jib-maven-plugin</artifactId>
-        <version>3.4.6</version>
+        <version>3.5.2</version>
         <executions>
           <execution>
             <phase>package</phase>
@@ -30824,7 +30849,7 @@ mvn clean install
 
 And the output should give you the location of the built tarball:
 
-```
+```output
 ...
 [INFO]
 [INFO] Built image tarball at /Users/amouat/proj/jib-demo/target/jib-image.tar
@@ -30839,7 +30864,7 @@ docker load < target/jib-image.tar
 
 This should respond with the name of the built image:
 
-```
+```output
 Loaded image: linky:latest
 ```
 
@@ -31423,6 +31448,118 @@ If you'd like to provide feedback or need further help troubleshooting, [reach o
 Private APK repositories offer customers a convenient way to make use of the packages their organization has access to. By following this guide, you should have a good understanding of how you can use them in your particular workflows.
 
 Be aware that you can use private APK repositories to install packages within container images customized with Chainguard's Custom Assembly tool. Refer to our [Custom Assembly documentation](/chainguard/containers/custom-assembly/#installing-packages-from-a-chainguard-private-apk-repository) for more information.
+
+---
+
+### Post-quantum cryptography in Chainguard Containers
+_Path: chainguard/containers/security-and-compliance/post-quantum-cryptography.md_
+
+Chainguard Containers use post-quantum key exchange for TLS 1.3 by default. When your application connects to a server that also supports it, post-quantum key exchange protects the connection against "harvest now, decrypt later" attacks, in which an attacker records encrypted traffic today to decrypt it once quantum computers can break classical cryptography.
+
+Post-quantum key exchange is on in Chainguard Containers on every plan, including the [Chainguard Starter and Chainguard Team](/get-started/self-serve/plans/) plans. You don't need a FIPS container image to get post-quantum key exchange. Choose a FIPS container image only when a framework such as FedRAMP requires a validated cryptographic module. For more on FIPS container images and post-quantum cryptography, refer to [Verify that Chainguard FIPS containers are configured to use FIPS modules](/platform/fips/verify-fips/).
+
+## How post-quantum key exchange works in Chainguard Containers
+
+NIST standardized three post-quantum algorithms in 2024:
+
+* ML-KEM ([FIPS 203](https://csrc.nist.gov/pubs/fips/203/final)), for key exchange
+* ML-DSA ([FIPS 204](https://csrc.nist.gov/pubs/fips/204/final)), for digital signatures
+* SLH-DSA ([FIPS 205](https://csrc.nist.gov/pubs/fips/205/final)), for hash-based digital signatures
+
+Chainguard Containers use ML-KEM for TLS 1.3 key exchange by default. Most connections use a *hybrid* key exchange, which pairs a classical algorithm with ML-KEM as defined in [RFC 10024](https://www.rfc-editor.org/info/rfc10024/). A hybrid connection stays secure as long as either algorithm holds.
+
+The OpenSSL configuration in Chainguard Containers lists key exchange groups in this order of preference:
+
+1. Hybrid groups: `X25519MLKEM768` and `SecP256r1MLKEM768`
+1. Pure ML-KEM and the CNSA 2.0 hybrid: `MLKEM1024` and `SecP384r1MLKEM1024`
+1. Classical elliptic curves, such as `x25519` and `secp256r1`
+
+During the TLS handshake, the client and server agree on the most preferred group they both support. If the server supports post-quantum key exchange, the connection uses it. If it doesn't, the connection falls back to a classical elliptic curve, so it keeps working.
+
+Post-quantum key exchange requires TLS 1.3. A connection that negotiates TLS 1.2 uses classical key exchange.
+
+For the full list of groups, cipher suites, and signature schemes, refer to the [OpenSSL 4.0 configuration](/chainguard/chainguard-os/openssl-4.0/) reference.
+
+## Software that uses post-quantum key exchange by default
+
+The following runtimes and TLS libraries in Chainguard Containers use `X25519MLKEM768` for TLS 1.3 key exchange by default:
+
+* OpenSSL 3.5 and later, and software linked against it, such as Python and Node.js
+* Go 1.24 and later
+* Java 27 and later
+* BoringSSL, used by software such as Envoy and Bun
+* rustls, used by software such as Deno
+
+OpenSSH 10 and later uses the hybrid `mlkem768x25519-sha256` key exchange for SSH by default.
+
+OpenSSL also supports ML-DSA and SLH-DSA, but TLS connections use them only if you configure certificates and keys that use those algorithms.
+
+## Check whether a connection uses post-quantum key exchange
+
+To find out which key exchange group a TLS connection negotiates, connect to the server with `openssl s_client`. The following command runs `openssl` in the public `wolfi-base` container image. The `openssl` client in `wolfi-base` supports post-quantum key exchange, so this command shows whether the server you connect to supports it too. Replace `[[HOST]]` with the hostname of the server you want to check:
+
+```shell
+docker run --rm cgr.dev/chainguard/wolfi-base sh -c \
+  'apk add -q openssl && openssl s_client -connect [[HOST]]:443 </dev/null 2>/dev/null | grep -E "Negotiated TLS1.3 group|Peer Temp Key"'
+```
+
+If the connection uses post-quantum key exchange, the output names a group that includes ML-KEM:
+
+```output
+Negotiated TLS1.3 group: X25519MLKEM768
+```
+
+If the connection uses classical key exchange, the output names a classical key type instead:
+
+```output
+Peer Temp Key: X25519, 253 bits
+```
+
+This output means the server doesn't support post-quantum key exchange, or the connection used TLS 1.2.
+
+To check which key exchange OpenSSH in Chainguard Containers tries first, print the client's default configuration with `ssh -G`. This command doesn't connect to anything, so the hostname `localhost` is only a stand-in:
+
+```shell
+docker run --rm cgr.dev/chainguard/wolfi-base sh -c \
+  'apk add -q openssh-client && ssh -G localhost 2>/dev/null | grep -i "^kexalgorithms"'
+```
+
+The output lists key exchange algorithms in order of preference:
+
+```output
+kexalgorithms mlkem768x25519-sha256,sntrup761x25519-sha512,...
+```
+
+The first algorithm, `mlkem768x25519-sha256`, is the post-quantum hybrid. When you connect to an SSH server that also supports it, the connection uses it. Otherwise, the connection uses the first algorithm in the list that the server supports.
+
+## Keep post-quantum key exchange working
+
+Post-quantum key exchange is on by default in Chainguard Containers, so applications that use the TLS defaults of their runtime get it without configuration. A few things can still keep a connection from using it:
+
+* **Application TLS settings.** An application that sets its own list of key exchange groups or curves overrides the container image's defaults. Remove the override, or add the post-quantum groups to it.
+* **Older TLS versions.** An application or server limited to TLS 1.2 can't use post-quantum key exchange, so make sure both sides of the connection allow TLS 1.3. For example, Envoy limits its connections to upstream servers to TLS 1.2 by default. To use post-quantum key exchange on those connections, set `common_tls_context.tls_params.tls_maximum_protocol_version` to `TLSv1_3` in the cluster's `UpstreamTlsContext`.
+* **The other side of the connection.** The server or client you connect to must also support post-quantum key exchange.
+* **Network appliances.** Firewalls, proxies, and other appliances that inspect TLS traffic often support only classical algorithms. Some force the connection to fall back to classical key exchange. Others drop the connection, because the post-quantum key share makes the first handshake message larger than they expect. If connections fail after you start using post-quantum key exchange, check these appliances, and ask your vendor about post-quantum support.
+
+To pick up the latest cryptography updates, pull new builds of your container images regularly.
+
+## What Chainguard Containers don't cover
+
+Post-quantum key exchange protects data in transit. A full post-quantum migration also involves parts of your system that sit outside the container image:
+
+* **Certificates and PKI.** The certificates your services present, and the certificate authorities that issue them, still use classical signatures unless you replace them with ML-DSA certificates.
+* **Code and artifact signing.** Signatures on your own software use whatever algorithm your signing tools use.
+* **Data at rest.** Key exchange for TLS doesn't change how stored data is encrypted.
+
+{{< note >}}
+If your systems must meet the CNSA 2.0 suite, use `MLKEM1024` for key exchange, or `SecP384r1MLKEM1024` if you need a hybrid, and `mldsa87` for signatures. Chainguard Containers support these algorithms, but meeting CNSA 2.0 also depends on how you configure and deploy your full system.
+{{< /note >}}
+
+## Learn more
+
+* [OpenSSL 4.0 configuration](/chainguard/chainguard-os/openssl-4.0/) lists every key exchange group, cipher suite, and signature scheme, and which ones are on by default.
+* [Verify that Chainguard FIPS containers are configured to use FIPS modules](/platform/fips/verify-fips/) covers post-quantum cryptography in FIPS container images.
+* [NIST's post-quantum cryptography project](https://csrc.nist.gov/projects/post-quantum-cryptography) explains the standards and NIST's migration guidance.
 
 ---
 
@@ -36828,7 +36965,7 @@ Here we include the hostname we specified previously (`www.example.com`) as well
 
 This command will return a warning that self-signed certificates are insecure. This is the expected behavior for `cfssl`, and since we are only using these certificates to demonstrate how `incert` works there won't be any security concerns.
 
-```
+```output
 . . .
 
 *** WARNING ***
@@ -36848,7 +36985,7 @@ Following that, if you check the contents of your working directory you will fin
 ls
 ```
 
-```
+```output
 csr.json  selfsigned.csr  selfsigned-key.pem  selfsigned.pem
 ```
 
@@ -36879,6 +37016,14 @@ server {
 EOF
 ```
 
+The Chainguard nginx image runs as a non-root user, but `cfssljson` saves `selfsigned-key.pem` so that only your user can read it. If nginx can't read the key, the container exits as soon as it starts. Make the key readable by all users:
+
+```sh
+chmod 644 selfsigned-key.pem
+```
+
+This key exists only for this tutorial. Don't loosen the permissions on a private key that you use for anything else.
+
 Then run the following command to create the nginx container. This command uses Chainguard's public nginx image and mounts the `cert.pem`, `key.pem`, and `nginx.default.conf` files we've created into the `/etc/nginx/conf.d` directory within the container. It also includes the `-p` option, allowing you to forward requests on your host's port `8443` to the container's port `8443`.
 
 ```sh
@@ -36889,26 +37034,26 @@ docker run -p 8443:8443 -d \
 cgr.dev/chainguard/nginx
 ```
 
-> **Note**: You may encounter permissions errors relating to the `selfsigned.pem` and `selfsigned-key.pem` files after running this command. In these cases, you can update their permissions by running `sudo chmod 644 *.pem`.
-
 ## Test connections to the nginx service with `curl`
 
-At this point, if you tried to use `curl` to access the running nginx container, the command will fail because `curl` disallows insecure connections by default.
+At this point, if you use `curl` to access the running nginx container, the command fails. `curl` checks the server's certificate by default, and this certificate is self-signed and issued for `example.com` and `www.example.com`, not `localhost`:
 
 ```sh
 curl https://localhost:8443
 ```
 
-```
-curl: (60) SSL certificate problem: self-signed certificate
+```output
+curl: (60) SSL: no alternative certificate subject name matches target hostname 'localhost'
 More details here: https://curl.se/docs/sslcerts.html
 
 curl failed to verify the legitimacy of the server and therefore could not
 establish a secure connection to it. To learn more about this situation and
-how to fix it, please visit the web page mentioned above.
+how to fix it, please visit the webpage mentioned above.
 ```
 
-You can force `curl` to ignore the self-signed certificate by passing it the `-k` argument, as in `curl -k https://localhost:8443`. However, our goal is to connect to the service securely using the certificate infrastructure created previously.
+Depending on your version of `curl`, the error might name the self-signed certificate instead of the hostname.
+
+You can force `curl` to skip these certificate checks by passing it the `-k` argument, as in `curl -k https://localhost:8443`. However, our goal is to connect to the service securely using the certificate infrastructure created previously.
 
 In the next section we will use `incert` to create a new container image (using Chainguard's `curl` image as the foundation) with your `selfsigned.pem` certificate built into it. Before doing this, though, let's attempt to reach the nginx service with a `curl` container that does not have the certificate included.
 
@@ -36918,7 +37063,7 @@ To do this you'll need to find the nginx container's IP address. First, find the
 docker ps
 ```
 
-```
+```output
 CONTAINER ID   IMAGE                      COMMAND                  CREATED         STATUS         PORTS                                       NAMES
 9e211033635b   cgr.dev/chainguard/nginx   "/usr/sbin/nginx -c …"   2 minutes ago   Up 2 minutes   0.0.0.0:8443->8443/tcp, :::8443->8443/tcp   agitated_jones
 ```
@@ -36931,7 +37076,7 @@ docker inspect --format '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}
 
 This will return the container's IP address:
 
-```
+```output
 172.17.0.2
 ```
 
@@ -36945,7 +37090,7 @@ docker run -it --add-host example.com:172.17.0.2 cgr.dev/chainguard/curl:latest-
 
 However, the public Chainguard `curl` image doesn't have the certificate inside it, so this command will fail.
 
-```
+```output
 curl: (60) rustls_connection_process_new_packets: invalid peer certificate: UnknownIssuer
 More details here: https://curl.se/docs/sslcerts.html
 
@@ -36963,28 +37108,29 @@ The next step is to create an image that has our self-signed certificate built i
 Run the following command to build a new image using Chainguard's `curl` image as its base and insert the `selfsigned.pem` certificate into it.
 
 ```sh
-incert -ca-certs-file selfsigned.pem -platform linux/arm64 -image-url cgr.dev/chainguard/curl:latest -dest-image-url ttl.sh/curl-with-cert:1h
+IMAGE="tmp.cgruser.dev/$(uuidgen | tr 'A-F' 'a-f')/curl-with-cert:1h"
+incert -ca-certs-file selfsigned.pem -platform linux/arm64 -image-url cgr.dev/chainguard/curl:latest -dest-image-url "$IMAGE"
 ```
 
 This command uses the `-ca-certs-file` option to specify that `incert` should use the `selfisgned.pem` certificate file and the `-platform` option to specify that it wants to build an image for `linux/arm64`. Be aware that you should change the value passed to the `-platform` argument to reflect that of the host platform. It also includes the `-image-url` option to specify the image we want to build on as our base image (here we specify Chainguard's `curl` image) and the `-dest-image-url` to pass the registry where we want the resulting image to be uploaded to.
 
-For this final option, this example specifies [`ttl.sh`](http://ttl.sh/), an ephemeral Docker image registry. `ttl.sh` is free to use and does not require a login, making it useful for testing. However, it's also public, so be sure that you **do not** upload any important private certificates there.
+For this final option, this example specifies [Chainguard Temporary Registry](/chainguard/containers/registry/temporary-registry/) (`tmp.cgruser.dev`), a free, anonymous registry whose images expire automatically. The first line of the command stores a destination with a random repository name in the `IMAGE` variable, and the `1h` tag means the tag stops working after one hour. The registry doesn't require a login, which makes it useful for testing. However, it's experimental and not meant for production, so don't push production images to it. It's also public, so be sure that you **do not** upload any important private certificates there.
 
-This command will take a few moments to complete, but once it finishes you will receive output showing the image that was created and uploaded to the destination repo.
+This command will take a few moments to complete, but once it finishes you will receive output showing the image that was created and uploaded to the destination repo. In this output, `[[UUID]]` is the random repository name that `uuidgen` generated:
 
+```output
+tmp.cgruser.dev/[[UUID]]/curl-with-cert:1h@sha256:cc52dbbbc43333713ed95140b1cab12ca68e8170f2a75a7d1e9ea238b4fd2f0f
 ```
-ttl.sh/curl-with-cert:1h@sha256:877762fdd511a3df8aa24faf6a6209036370b7cfc1638e16b81098143c2a0215
-```
 
-Following that, you can re-execute the `docker run` command from the previous section, but replace the standard Chainguard `curl` image with the image you just built.
+Following that, you can re-execute the `docker run` command from the previous section, but replace the standard Chainguard `curl` image with the image you just built. Replace `[[IP_ADDRESS]]` with your nginx container's IP address:
 
 ```sh
-docker run -it --add-host example.com:[ipaddress] ttl.sh/curl-with-cert:1h https://example.com:8443
+docker run -it --add-host example.com:[[IP_ADDRESS]] "$IMAGE" https://example.com:8443
 ```
 
 This time, the `curl` container is able to reach the running nginx container.
 
-```
+```output
 . . .
 <!DOCTYPE html>
 <html>
@@ -47534,13 +47680,14 @@ apko builds are declarative: the configuration names a list of APK packages and 
 Point apko at the configuration and give it somewhere to push:
 
 ```sh
-apko publish latest.apko.json ttl.sh/nginx-repro
+IMAGE="tmp.cgruser.dev/$(uuidgen | tr 'A-F' 'a-f')/nginx-repro:1h"
+apko publish latest.apko.json "$IMAGE"
 ```
 
-apko builds one image per architecture in the `archs` list, assembles them into an index, pushes the result, and prints the digest of what it pushed as its final line:
+apko builds one image per architecture in the `archs` list, assembles them into an index, pushes the result, and prints the digest of what it pushed as its final line. In this output, `[[UUID]]` is the random repository name that `uuidgen` generated:
 
 ```output
-ttl.sh/nginx-repro@sha256:[[DIGEST]]
+tmp.cgruser.dev/[[UUID]]/nginx-repro@sha256:[[DIGEST]]
 ```
 
 That digest is the same `[[DIGEST]]` the first step recorded, which means the rebuild is byte-for-byte identical to the container Chainguard published. The registry it was pushed to has no bearing on the value: a digest covers the content, not where it lives.
@@ -47548,17 +47695,17 @@ That digest is the same `[[DIGEST]]` the first step recorded, which means the re
 To run apko from its container instead of installing it, mount the directory holding the configuration and pass the same arguments:
 
 ```shell
-docker run --rm -v "$PWD":/work -w /work cgr.dev/chainguard/apko:latest publish latest.apko.json ttl.sh/nginx-repro
+docker run --rm -v "$PWD":/work -w /work cgr.dev/chainguard/apko:latest publish latest.apko.json "$IMAGE"
 ```
 
-`apko publish` needs a registry to push to. These examples use [ttl.sh](https://ttl.sh), a free registry whose images expire after a short time, which suits a throwaway comparison. Any registry you can write to works.
+`apko publish` needs a registry to push to. These examples use [Chainguard Temporary Registry](/chainguard/containers/registry/temporary-registry/) (`tmp.cgruser.dev`), a free, anonymous registry whose images expire automatically, which suits a throwaway comparison. The registry is experimental and meant only for testing, so don't push production images or anything secret to it. The first line stores a destination with a random repository name in the `IMAGE` variable, and the `1h` tag means the tag stops working after one hour. Any registry you can write to works.
 
 ### Compare images that don't match
 
 When two digests differ, [diffoci](https://github.com/reproducible-containers/diffoci) reports the specific differences between the images rather than leaving you to compare two hashes:
 
 ```sh
-diffoci diff cgr.dev/chainguard/nginx:latest ttl.sh/nginx-repro
+diffoci diff cgr.dev/chainguard/nginx:latest "$IMAGE"
 ```
 
 On macOS, add `--platform=linux/arm64` or `--platform=linux/amd64`, because diffoci otherwise looks for an image built for macOS and stops with an error. When the images match, the command exits without reporting anything. When they differ, it lists the differing files and where they differ. Add `--ignore-timestamps` to set aside timestamp differences, or `--semantic` to ignore everything diffoci treats as non-substantive, including file ordering and redundant file mode bits.
@@ -48432,7 +48579,8 @@ As with Libraries, you can also set policies for Chainguard Containers to define
 
 Available policies include:
 
-* **cooldown**: Block newly published container image versions for a defined period before they can be pulled, giving the security community time to detect threats. The cooldown is configurable (0 to 3650 days) with a default of 7 days. It is applied globally across all packages to prevent dependency resolution errors.
+* **cooldown**: Block newly published container image versions for a defined period before they can be pulled, giving the security community time to detect threats. The cooldown is configurable (1 to 365 days on the Enterprise plan) with a default of 7 days. It is applied globally across all packages to prevent dependency resolution errors.
+    * Note that Chainguard Starter accounts cannot change the default cooldown value. Chainguard Team accounts can configure the cooldown between 0 and 7 days.
 * **no-eol**: Prevent end-of-life container images from being used.
 * **support-window**: Requires an image's primary package to have a minimum remaining support period, measured as the span between the package's release date and its EOL date. An image is allowed when that span is greater than or equal to the configured number of months, or when the package has no recorded EOL date.
 
@@ -48444,7 +48592,15 @@ Refer to [Container pull policies](/chainguard/chainguard-repository/container-p
 
 ## Management
 
-The Chainguard Console and `chainctl` can be used for configuring and managing policies across your organization. Learn more in [Using the Chainguard Console](/platform/console/images-directory/) and [Get started with chainctl](/get-started/getting-started-with-chainctl/).
+You can manage policies across your organization in the Chainguard Console or with `chainctl`. In the Console, the **Repositories** page has three tabs:
+
+* **Policies**: Create, enable, and disable policies, and change their settings.
+* **Overrides**: Create and delete overrides, which let one artifact through one policy.
+* **Activities**: Review the decisions your policies made, including what a policy in dry run or preview mode would have blocked.
+
+{{< beta feature="Managing policies in the Chainguard Console" >}}
+
+For steps in both tools, refer to [Container pull policies](/chainguard/chainguard-repository/container-policies/) and [Chainguard Libraries policies](/chainguard/chainguard-repository/library-policies/). To get started with `chainctl`, refer to [Get started with chainctl](/get-started/getting-started-with-chainctl/).
 
 Access the Console at [console.chainguard.dev](https://console.chainguard.dev).
 
@@ -48460,6 +48616,18 @@ Access the Console at [console.chainguard.dev](https://console.chainguard.dev).
 _Path: chainguard/chainguard-repository/container-policies.md_
 
 Policies enable you to filter and restrict Chainguard artifact updates. You do this by defining policies that control and restrict versions that will be pulled from Chainguard.
+
+## Manage policies in the Chainguard Console or with chainctl
+
+{{< beta feature="Managing policies in the Chainguard Console" >}}
+
+You can manage container image policies in the [Chainguard Console](https://console.chainguard.dev) or with `chainctl`. Each task on this page shows both methods, where the Console supports the task. In the Console, policies are on the **Repositories** page. To open it, click **Repositories** in the left sidebar. The page has three tabs:
+
+* **Policies**: View system and custom policies, turn them on or off, switch between dry run and enforce mode, and change parameters such as the cooldown period. Organizations on the Enterprise plan can also create, edit, and delete custom policies.
+* **Overrides**: View, create, and delete [overrides](#granting-an-exception-with-an-override).
+* **Activities**: Review the [decisions](#policy-decisions) your policies made, including the images a policy in dry run mode would have denied.
+
+The Console's **Repositories** page also lists library policies, but this docs page covers only container image policies. For library policies, refer to [Chainguard Libraries policies](/chainguard/chainguard-repository/library-policies/).
 
 ## Definitions
 
@@ -48483,7 +48651,7 @@ Every policy belongs to one of two types.
 
 **System policies** are authored and maintained by Chainguard and are available to every organization. You cannot create, edit, or delete one. You choose whether to activate it and, where the policy declares parameters, what values to give it. The `no-eol`, `cooldown`, and `support-window` policies documented on this page are all system policies.
 
-**Custom policies** are authored by you. A custom policy is a [Rego](https://www.openpolicyagent.org/docs/policy-language) expression paired with a single supported resource type and an optional parameter schema, submitted as a YAML manifest. Custom policies are visible only to the organization that owns them.
+**Custom policies** are authored by you. A custom policy is a [Rego](https://www.openpolicyagent.org/docs/policy-language) expression paired with a single supported resource type and an optional parameter schema, submitted as a YAML manifest. Custom policies are visible only to the organization that owns them. Only organizations on the Enterprise plan can create custom policies.
 
 Both types are the same kind of object. They are evaluated by the same engine, activated through the same bindings, produce the same decisions, and can be waived by the same overrides. The difference is who owns the definition, and therefore what you are allowed to do to it.
 
@@ -48491,12 +48659,12 @@ Reach for a system policy when it already expresses the guardrail you want. Writ
 
 Because policies compose this way, a custom policy cannot loosen a system policy. To let one specific image through, use an [override](#granting-an-exception-with-an-override) instead.
 
-Both types appear together in `chainctl policies list`, distinguished by a type column.
+Both types appear together on the Console's **Policies** tab and in `chainctl policies list`. On the **Policies** tab, a custom policy has a **Custom** label next to its name. In the output of `chainctl policies list`, a `TYPE` column distinguishes the two.
 
 To author and manage your own policies, see:
 
 * [Writing custom policies](#writing-custom-policies) — the `allow` rule convention, the input fields a policy can read, and the Rego subset available to it.
-* [Managing custom policies with chainctl](#managing-custom-policies-with-chainctl) — the manifest format and the `validate`, `create`, `update`, and `delete` subcommands.
+* [Managing custom policies](#managing-custom-policies) — creating, updating, and deleting custom policies in the Console or with `chainctl`.
 * [Custom policies FAQ](#custom-policies-faq) — debugging denials, write-time rejections, and testing a policy before you enforce it.
 
 ## Available policies
@@ -48535,7 +48703,15 @@ chainctl policies enable --policy=support-window --mode=DRY_RUN --param=months=1
 
 ## Usage
 
-Policies are managed using `chainctl`. System policies are shipped with the platform; to author your own, refer to [Managing custom policies with chainctl](#managing-custom-policies-with-chainctl).
+You can manage policies in the Console or with `chainctl`. System policies are shipped with the platform; to author your own, refer to [Managing custom policies](#managing-custom-policies).
+
+### View policies
+
+See which policies are available to your organization, inspect a policy's definition and parameters before you enable it, and see which policies are active.
+
+{{< tabs label="Method for viewing policies" >}}
+
+{{< tab title="chainctl" >}}
 
 See which policies are available to your organization:
 
@@ -48555,7 +48731,36 @@ See which policies are currently active:
 chainctl policies binding list
 ```
 
-Activate a policy in `DRY_RUN` mode. This example activates the "no end-of-life" artifacts policy. Chainguard recommends that you roll out policies using `DRY_RUN` mode first and track for a time to be certain it has the impact you intend before moving to `ENFORCE`.
+{{< /tab >}}
+
+{{< tab title="Chainguard Console" >}}
+
+1. On the **Repositories** page, open the **Policies** tab. The tab lists the system and custom policies available to your organization, and the mode of each active policy. To show only container image policies, filter the list by resource type and select **Container images**.
+1. To see a policy's details, click its row. The details show the policy's mode, its parameters, its resource type, the organization or folder it applies to, and when it was last updated.
+
+You can't change or delete a system policy, but you can change its binding: whether it's enabled, its mode, and its parameters. Use the three-dot menu in its row, as described in [Enable a policy](#enable-a-policy). To change or delete a custom policy, use the same menu, as described in [Updating a policy](#updating-a-policy) and [Deleting a policy](#deleting-a-policy).
+
+{{< /tab >}}
+
+{{< /tabs >}}
+
+### Enable a policy
+
+Chainguard recommends that you roll out policies using `DRY_RUN` mode first and track for a time to be certain it has the impact you intend before moving to `ENFORCE`. The following examples enable the "no end-of-life" artifacts policy.
+
+A policy's binding sets whether the policy is enabled, its mode, and its parameters. You can change the binding of both system and custom policies. The `owner` role includes every capability you need. Otherwise, each task needs these capabilities:
+
+* View policies: `policies.policy.list`
+* View bindings: `policies.binding.list`
+* Enable a policy: `policies.binding.create`
+* Change a policy's mode, such as from dry run to enforce: `policies.binding.update` and `policies.binding.delete`. Changing the mode updates the binding; it doesn't delete the policy.
+* Disable a policy: `policies.binding.delete`
+
+{{< tabs label="Method for enabling a policy" >}}
+
+{{< tab title="chainctl" >}}
+
+Activate a policy in `DRY_RUN` mode:
 
 ```shell
 chainctl policies enable --policy=no-eol --mode=DRY_RUN
@@ -48573,11 +48778,47 @@ Promote a policy to `ENFORCE`:
 chainctl policies enable --policy=no-eol --mode=ENFORCE
 ```
 
-Disable a policy:
+{{< /tab >}}
+
+{{< tab title="Chainguard Console" >}}
+
+1. On the **Repositories** page, open the **Policies** tab.
+1. In the policy's row, click the three-dot menu, then click **Edit**.
+1. Scroll down to the **Mode** drop-down, and select **Dry run**.
+1. If the policy accepts parameters, set their values.
+1. Click **Update binding**.
+
+To promote the policy to enforcement, follow the same steps and select **Enforce**.
+
+{{< /tab >}}
+
+{{< /tabs >}}
+
+### Disable a policy
+
+Disabling a policy removes its binding, so the policy no longer applies to pulls. The policy itself stays available, and you can enable it again later. To disable a policy, you need the `owner` role or the `policies.binding.delete` capability.
+
+{{< tabs label="Method for disabling a policy" >}}
+
+{{< tab title="chainctl" >}}
 
 ```shell
 chainctl policies disable --policy=no-eol
 ```
+
+{{< /tab >}}
+
+{{< tab title="Chainguard Console" >}}
+
+1. On the **Repositories** page, open the **Policies** tab.
+1. In the policy's row, click the three-dot menu, then click **Edit**.
+1. Scroll down to the **Mode** drop-down, and select **Off**.
+1. Click **Update binding**.
+1. To confirm, click **Turn off**.
+
+{{< /tab >}}
+
+{{< /tabs >}}
 
 ## Checking whether an image is allowed
 
@@ -48618,6 +48859,12 @@ Decisions are recorded for all evaluations, regardless of mode or outcome. Toget
 
 This is distinct from `chainctl policies check`, which evaluates one image against your active policies on demand. Decisions are the historical record of evaluations that already happened during real pulls.
 
+Review the decisions recorded for your organization.
+
+{{< tabs label="Method for reviewing decisions" >}}
+
+{{< tab title="chainctl" >}}
+
 List the decisions recorded for your organization:
 
 ```shell
@@ -48633,6 +48880,26 @@ chainctl policies decision list
 ```
 
 The ARTIFACT ID column shows a short form of the image digest, use `-o json` to see the full value or `chainctl policies decision list --show-artifact-ids` to list all artifact ids (see [List the unique artifacts in the current result set](#list-the-unique-artifacts-in-the-current-result-set)). The REASON column shows the first line of the policy's own denial reason, with `+ N more` appended when a decision has additional lines.
+
+To filter decisions and inspect them in more detail with `chainctl`, refer to the following sections.
+
+{{< /tab >}}
+
+{{< tab title="Chainguard Console" >}}
+
+On the **Repositories** page, open the **Activities** tab. The tab lists your organization's decisions, newest first. Each decision shows the artifact, the policy, the result, the reason, and when the decision was made. The result is one of the following:
+
+* **Blocked**: A policy in enforce mode denied the pull.
+* **Would block**: A policy in dry run mode would have denied the pull.
+* **Allowed**: The policy allowed the pull.
+
+To narrow the list, filter it by resource, mode, result, or time period.
+
+To let a denied image through, you can create an override from its row. Each row's **Actions** column shows **+ Create override**. If you don't have permission to create overrides, the button is disabled. Refer to [Granting an exception with an override](#granting-an-exception-with-an-override).
+
+{{< /tab >}}
+
+{{< /tabs >}}
 
 ### Filter decisions
 
@@ -48701,6 +48968,10 @@ JSON output is not affected by `--show-decision-details` or `--show-artifact-ids
 
 `DRY_RUN` decisions let you measure a policy's impact before it can block anything. Because a `DRY_RUN` binding records outcomes without blocking pulls, you can enable a policy, watch what it would have denied against your real traffic, and only promote it to `ENFORCE` once the results match your expectations.
 
+{{< tabs label="Method for staging a policy with dry run" >}}
+
+{{< tab title="chainctl" >}}
+
 First, enable the policy in `DRY_RUN` mode:
 
 ```shell
@@ -48719,7 +48990,23 @@ Each `DENIED` row is a pull that would have been blocked under `ENFORCE`. Inspec
 chainctl policies enable --policy=no-eol --mode=ENFORCE
 ```
 
-After promoting, keep reviewing decisions to confirm enforcement behaves as expected. The same command now returns `ENFORCE`-mode rows for the pulls the policy is actively blocking.
+The same `decision list` command now returns `ENFORCE`-mode rows for the pulls the policy is actively blocking.
+
+{{< /tab >}}
+
+{{< tab title="Chainguard Console" >}}
+
+1. On the **Policies** tab, enable the policy in **Dry run** mode, as described in [Enable a policy](#enable-a-policy).
+1. Let your normal pull traffic flow for a representative period.
+1. On the **Activities** tab, filter the list by the **Dry run** mode and the **Would block** result to see the images your dry run policies would have denied.
+1. Inspect the denied images to confirm the policy is catching what you intend and nothing critical to your workloads. If the results look wrong, adjust the policy's parameters or disable it.
+1. If the results look right, return to the **Policies** tab and set the policy's mode to **Enforce**.
+
+{{< /tab >}}
+
+{{< /tabs >}}
+
+After promoting, keep reviewing decisions to confirm enforcement behaves as expected.
 
 ## Granting an exception with an override
 
@@ -48727,7 +49014,15 @@ Once a policy is enforcing, it blocks every image that violates it. Sometimes yo
 
 An override is deliberate and attributable. It applies to exactly one policy and one image digest, requires a reason, and records who created it and when. The engine applies it after evaluation, so the recorded decision still reflects the policy's verdict while the override is what ultimately allows the pull.
 
-Creating an override requires the `policies.override.create` capability, which is typically held by organization owners.
+Creating an override requires the `policies.override.create` capability, which is typically held by organization owners. Organizations on the Starter plan can't create overrides.
+
+### Create an override
+
+An override targets a manifest digest rather than a tag, so the waiver applies to one exact artifact. When an image is rebuilt, the new build has a new digest, which the override doesn't cover. A given policy and image can carry at most one override; to change an existing one, delete it and create it again.
+
+{{< tabs label="Method for creating an override" >}}
+
+{{< tab title="chainctl" >}}
 
 Waive a policy for a specific image, identified by digest, with a reason:
 
@@ -48738,9 +49033,34 @@ chainctl policies override create \
   --reason="approved exception, ticket OPS-42"
 ```
 
-The `--artifact_id` value must be a manifest digest rather than a tag, so the waiver targets one exact artifact. A given policy and image can carry at most one override; to change an existing one, delete it and create it again. For `chainctl` versions 0.2.337 and earlier, use the `--digest` tag instead of `--artifact_id`.
+The `--artifact_id` flag requires `chainctl` 0.2.338 or later. If you have an earlier version, [update `chainctl`](/get-started/getting-started-with-chainctl/#update-chainctl-to-the-latest-release).
 
-Review the active overrides for an organization to see what has been waived, by whom, and why:
+{{< /tab >}}
+
+{{< tab title="Chainguard Console" >}}
+
+1. On the **Repositories** page, open the **Overrides** tab.
+1. Click **Create override**.
+1. Enter the artifact, which is the image's digest.
+1. Select the policy to waive.
+1. Enter a reason.
+1. Click **Create override**.
+
+You can also create an override for a denied image from the **Activities** tab. In the image's row, under **Actions**, click **+ Create override**.
+
+{{< /tab >}}
+
+{{< /tabs >}}
+
+### List and delete overrides
+
+Review the active overrides for an organization to see what has been waived, by whom, and why. When the exception is no longer needed, delete the override to restore the policy's result for that image.
+
+{{< tabs label="Method for listing and deleting overrides" >}}
+
+{{< tab title="chainctl" >}}
+
+List the overrides:
 
 ```shell
 chainctl policies override list
@@ -48752,11 +49072,23 @@ chainctl policies override list
  [[OVERRIDE_ID]]  | no-eol | image sha256:abc12… | approved exception, OPS-42 | alice@example.com | 2026-06-28 14:30:00 UTC
 ```
 
-When the exception is no longer needed, delete the override to restore the policy's result for that image. Use `chainctl policies override list` to find the ID, and replace `[[OVERRIDE_ID]]` with it:
+To delete an override, find its ID in the list, and replace `[[OVERRIDE_ID]]` with it:
 
 ```shell
 chainctl policies override delete [[OVERRIDE_ID]]
 ```
+
+{{< /tab >}}
+
+{{< tab title="Chainguard Console" >}}
+
+On the **Repositories** page, open the **Overrides** tab. Each row shows the override's ID, the resource, the artifact, the policy it waives, the reason, who created it, and when. The newest overrides appear first. To change the order, sort by the **Created** column.
+
+To delete an override, click the three-dot menu in its row, then click **Delete**.
+
+{{< /tab >}}
+
+{{< /tabs >}}
 
 Once deleted, the image is again subject to whatever the policy decides.
 
@@ -48915,13 +49247,13 @@ Everything else in the OPA standard library is available, including the namespac
 * Versions: `semver.*`, useful for comparing `input.main_package_version.version` against a floor
 * Hashing: the non-parsing parts of `crypto.*`, and `units.*`
 
-## Managing custom policies with chainctl
+## Managing custom policies
 
-Custom policies are managed with the `chainctl policies custom` command group, which provides four subcommands: `validate`, `create`, `update`, and `delete`.
+Only organizations on the Enterprise plan can create custom policies. You can create, update, and delete custom policies in the Console or with `chainctl`. With `chainctl`, custom policies are managed with the `chainctl policies custom` command group, which provides four subcommands: `validate`, `create`, `update`, and `delete`.
 
 ### The policy manifest
 
-A custom policy is defined by a YAML manifest. Because the manifest is a single file, it can be checked into git, reviewed on a pull request, and validated in CI alongside the rest of your infrastructure.
+With `chainctl`, a custom policy is defined by a YAML manifest. Because the manifest is a single file, it can be checked into git, reviewed on a pull request, and validated in CI alongside the rest of your infrastructure.
 
 ```yaml
 name: lts-only
@@ -49012,6 +49344,12 @@ line 12:5: rego_type_error: undefined ref: input.parameters.day
 
 ### Creating a policy
 
+Create a custom policy in your organization. Creating a policy doesn't enable it. A new policy has no effect until you edit it to add a binding, as described in [Enable a policy](#enable-a-policy).
+
+{{< tabs label="Method for creating a custom policy" >}}
+
+{{< tab title="chainctl" >}}
+
 `chainctl policies custom create` creates a policy in your organization. It supports two modes.
 
 **From a manifest.** This is the primary path, and the only one that supports parameters:
@@ -49032,6 +49370,22 @@ chainctl policies custom create \
 
 If a policy declares parameters, it must be created from a manifest — there is no flag equivalent for a parameter schema. In `--file` mode the manifest is authoritative.
 
+{{< /tab >}}
+
+{{< tab title="Chainguard Console" >}}
+
+1. On the **Repositories** page, open the **Policies** tab.
+1. Click **Create custom policy**.
+1. Select the resource the policy applies to.
+1. Enter a name and a description for the policy.
+1. Enter the policy expression, written in Rego.
+1. Optional: Declare the parameters the policy accepts.
+1. Click **Create policy**.
+
+{{< /tab >}}
+
+{{< /tabs >}}
+
 Creation validates the policy before storing it. A rejected policy reports one diagnostic per problem, covering both the name and the expression at once.
 
 #### Policy names
@@ -49045,7 +49399,13 @@ Names are validated on create and update. A name must:
 
 ### Updating a policy
 
-`chainctl policies custom update` modifies an existing policy, identified by `--policy` with either its name or its UIDP. Only custom policies can be updated; system policies are managed by Chainguard and are rejected with an error. It supports two modes.
+Only custom policies can be updated; system policies are managed by Chainguard.
+
+{{< tabs label="Method for updating a custom policy" >}}
+
+{{< tab title="chainctl" >}}
+
+`chainctl policies custom update` modifies an existing policy, identified by `--policy` with either its name or its UIDP. An attempt to update a system policy is rejected with an error. It supports two modes.
 
 **Full replacement from a manifest.** The manifest supplants the entire definition — the resulting policy is exactly what the manifest declares, and any field the manifest omits is cleared:
 
@@ -49068,6 +49428,22 @@ chainctl policies custom update --policy lts-only --expression new-lts-only.rego
 
 Flag mode is restricted to policies that do **not** declare parameter schemas. For a parameterized policy, use `--file`.
 
+{{< /tab >}}
+
+{{< tab title="Chainguard Console" >}}
+
+1. On the **Repositories** page, open the **Policies** tab.
+1. Find the policy. A custom policy has a **Custom** label next to its name.
+1. In the policy's row, click the three-dot menu, then click **Edit**.
+1. Change the fields you want to update. You can change every field except the resource.
+1. Click **Update policy**.
+
+If you change the policy's parameters, the Console warns you that the change can affect existing bindings. Refer to [Parameter changes and existing bindings](#parameter-changes-and-existing-bindings).
+
+{{< /tab >}}
+
+{{< /tabs >}}
+
 #### Constraints on update
 
 The supported resource type is immutable. A `--file` update whose manifest declares a resource type different from the current policy's is rejected.
@@ -49082,7 +49458,7 @@ chainctl policies custom update --policy minimum-version --resource-type Python 
 
 Because a `--file` update is a full replacement, a policy can gain, lose, or change parameters between versions. Existing bindings are **not** re-validated against the new schema — a binding created against the old parameter shape stays as it was.
 
-When an update changes the parameter schema, `chainctl` warns you:
+The Console shows a warning when you edit a policy's parameters. When an update changes the parameter schema, `chainctl` warns you:
 
 ```output
 Note: parameter_schemas changed. Existing bindings were not re-validated against the new schema; run `chainctl policies binding list` to check for stale bindings.
@@ -49090,17 +49466,25 @@ Note: parameter_schemas changed. Existing bindings were not re-validated against
 
 ### Deleting a policy
 
+Only custom policies can be deleted; system policies are managed by Chainguard.
+
+Deletion is permanent — a deleted policy cannot be recovered.
+
+Deletion also cascades. Every binding that referenced the policy is removed, and every override waiving it is removed as well.
+
+{{< tabs label="Method for deleting a custom policy" >}}
+
+{{< tab title="chainctl" >}}
+
 `chainctl policies custom delete` permanently removes a custom policy:
 
 ```shell
 chainctl policies custom delete --policy lts-only
 ```
 
-Only custom policies can be deleted; system policies are managed by Chainguard and are rejected with an error.
+An attempt to delete a system policy is rejected with an error.
 
-Deletion is permanent — a deleted policy cannot be recovered.
-
-Deletion also cascades. Every binding that referenced the policy is removed, and every override waiving it is removed as well. Before deleting, `chainctl` reports how many of each will go and asks you to confirm:
+Before deleting, `chainctl` reports how many bindings and overrides will go and asks you to confirm:
 
 ```output
 Will delete custom policy "lts-only" (720a...c81).
@@ -49119,9 +49503,22 @@ As with `update`, pass `--resource-type` when a name is shared across resource t
 chainctl policies custom delete --policy minimum-version --resource-type Python
 ```
 
-### A full custom policy lifecycle
+{{< /tab >}}
 
-The following walks a policy from authoring to enforcement and back out again.
+{{< tab title="Chainguard Console" >}}
+
+1. On the **Repositories** page, open the **Policies** tab.
+1. Find the policy. A custom policy has a **Custom** label next to its name.
+1. In the policy's row, click the three-dot menu, then click **Delete**.
+1. To confirm, click **Delete policy**.
+
+{{< /tab >}}
+
+{{< /tabs >}}
+
+### A full custom policy lifecycle with chainctl
+
+The following walks a policy from authoring to enforcement and back out again with `chainctl`.
 
 Write the manifest and validate it locally:
 
@@ -49390,7 +49787,17 @@ _Path: chainguard/chainguard-repository/library-policies.md_
 
 Chainguard Libraries policies enable you to filter and restrict package versions pulled through Chainguard Repository.
 
-Policies can delay newly published upstream packages, block specific packages or versions, and allow deliberate exceptions to an otherwise denied package. Policies apply to an ecosystem and are evaluated when packages are pulled. Users with the Owner role can create, enable, disable, and list library policies. Policies only take effect for an ecosystem when [upstream fallback](/chainguard/libraries/introduction/overview/#upstream-fallback-and-controls) is enabled for it. They then apply to all packages pulled through Chainguard Repository, Chainguard-built and upstream alike.
+Policies can delay newly published upstream packages, block specific packages or versions, and allow deliberate exceptions to an otherwise denied package. Policies apply to an ecosystem and are evaluated when packages are pulled. Users with the `owner` role can create, enable, disable, and list library policies. Policies only take effect for an ecosystem when [upstream fallback](/chainguard/libraries/introduction/overview/#upstream-fallback-and-controls) is enabled for it. They then apply to all packages pulled through Chainguard Repository, Chainguard-built and upstream alike.
+
+Enabling a policy, changing its mode, and disabling it each act on the policy's *binding*. The `owner` role includes every capability you need. Otherwise, each task needs these capabilities:
+
+* View policies: `policies.policy.list`
+* Create a policy: `policies.policy.create`
+* Delete a policy: `policies.policy.delete`
+* View bindings: `policies.binding.list`
+* Enable a policy: `policies.binding.create`
+* Change a policy's mode, such as from preview to enforce: `policies.binding.update` and `policies.binding.delete`. Changing the mode updates the binding; it doesn't delete the policy.
+* Disable a policy: `policies.binding.delete`
 
 A policy enabled for your organization applies to its default repository and
 to every named repository that has no policy of its own. A JavaScript or Java
@@ -49398,26 +49805,43 @@ repository can have its own policy, enabled with `--parent` set to the
 repository, such as `example.com/prod`. The organization's block list and
 malware blocking still apply in that repository. Named repositories are in
 beta; refer to [Repositories](/chainguard/libraries/repositories/overview/#policies-and-access).
+In the Console, you can't set a policy on a named repository. Use `chainctl`
+with `--parent` instead.
 
-One custom policy per ecosystem can be enabled at a time. This policy should include all the rules you need, which may include a cooldown period, package block rules, and any overrides.
+One custom policy per ecosystem can be enabled at a time. This policy should include all the rules you need, which may include a cooldown period, package block rules, and any allow rules.
 
 > **Note**: [Upstream fallback](/chainguard/libraries/introduction/overview/#upstream-fallback-and-controls) must be enabled for an ecosystem before you can use library policies. Library policies require `chainctl` v0.2.313 or newer; refer to the [`chainctl` documentation](/get-started/getting-started-with-chainctl/#update-chainctl-to-the-latest-release) for instructions on updating.
+
+## Manage policies in the Chainguard Console or with chainctl
+
+{{< beta feature="Managing policies in the Chainguard Console" >}}
+
+You can manage library policies in the [Chainguard Console](https://console.chainguard.dev) or with `chainctl`. Each task on this page shows both methods, where the Console supports the task. In the Console, policies are on the **Repositories** page. To open it, click **Repositories** in the left sidebar. The page has three tabs:
+
+* **Policies**: Create and view your organization's policies, turn them on or off, switch between preview and enforce mode, and change settings such as the cooldown period.
+* **Overrides**: View, create, and delete [overrides](#exceptions-to-a-policy).
+* **Activities**: Review the decisions your policies made, including the packages a policy in preview mode would have blocked.
+
+The Console's **Repositories** page also lists container image policies, but this docs page covers only library policies. For container image policies, refer to [Container pull policies](/chainguard/chainguard-repository/container-policies/).
 
 ## Policy types and definitions
 
 This page uses the following terms:
 
-* **Policy**: A reusable set of rules that determines whether a package or version is allowed.
+* **Policy**: A reusable set of rules that defines how a package or version is allowed or blocked.
 * **Ecosystem**: The package ecosystem to which a policy applies: Java, JavaScript, or Python.
-* **Preview mode**: Records what a policy would block without preventing package installs.
+* **Preview mode**: Records what a policy would block without preventing package installs. In the Console, this mode is called **Dry run**.
 * **Enforce mode**: Blocks packages that violate the policy.
+* **Override**: A standalone waiver that lets one package, or one package version, through one policy. Creating an override doesn't change the policy.
 
-Chainguard Libraries supports the following types of policies:
+Chainguard Libraries supports the following types of policy rules:
 
 * **Cooldown**: Delays newly published package versions for a set number of days after the upstream registry publish date. The cooldown only applies when upstream fallback is enabled, and then to Chainguard-built and upstream packages alike. Cooldowns end at 00:00 UTC, as described in [When a version becomes available](#when-a-version-becomes-available).
 * **Block**: Deny a package or version outright. Use a block rule when your organization never wants to allow a package or version.
-* **Override**: Permit a package or version that would otherwise be denied by a cooldown policy or malware and greyware blocking. Use an override when you need a specific, deliberate exception.
-    * An override policy takes precedence over a block policy.
+* **Allow**: Permit a package or version that would otherwise be denied by a malware policy. An allow rule is an entry in the policy's allow list.
+    * An allow rule takes precedence over a block rule.
+
+To let a package through without changing your policy, create an [override](#exceptions-to-a-policy) instead.
 
 ## Identify packages with a purl
 
@@ -49440,11 +49864,51 @@ Append `@[[VERSION]]` to target one version. For example:
 
 ## Manage policies
 
+### Create a policy
+
+When you create a policy, you give it a name and set its rules. With `chainctl`, you set a cooldown period, block rules, and allow rules with flags. In the Console, you write the rules as a policy expression. You use the name to enable the policy, to describe it, and to [create overrides](#create-an-override) for it. Creating a policy doesn't enable it. A new policy has no effect until you edit it to add a binding, as described in [Enable a policy](#enable-a-policy).
+
+{{< tabs label="Method for creating a policy" >}}
+
+{{< tab title="chainctl" >}}
+
+Use `chainctl libraries policy create`. Set the policy's name with `--name`, and its rules with `--cooldown-days`, `--block`, and `--allow`. For example, the following command creates a policy named `team-policy` with a 2-day cooldown and a block rule:
+
+```bash
+chainctl libraries policy create --name=team-policy \
+  --cooldown-days=2 \
+  --block=purl=pkg:pypi/colourama
+```
+
+For more examples, refer to [Cooldown policies](#cooldown-policies), [Block policies](#block-policies), and [Add an allow rule to a policy](#add-an-allow-rule-to-a-policy).
+
+{{< /tab >}}
+
+{{< tab title="Chainguard Console" >}}
+
+1. On the **Repositories** page, open the **Policies** tab.
+1. Click **Create custom policy**.
+1. In the resource drop-down, select the ecosystem the policy applies to: **Java**, **JavaScript**, **Python**, or **.NET**.
+1. Enter a name and a description for the policy.
+1. Enter the policy expression, written in Rego.
+1. Optional: Declare the parameters the policy accepts.
+1. Click **Create policy**.
+
+The Console uses the same form for library and container image policies. For the structure of a policy expression, refer to [Writing custom policies](/chainguard/chainguard-repository/container-policies/#writing-custom-policies).
+
+{{< /tab >}}
+
+{{< /tabs >}}
+
 ### Preview a policy
 
-To understand the impact before enforcing a policy, use `--mode=PREVIEW` with the `chainctl libraries policy enable` command. In preview mode, installs continue to succeed, but Chainguard records *what would have been blocked* over the last 30 days if the policy had been enforced.
+To understand the impact of a policy before you enforce it, enable it in preview mode. In preview mode, installs continue to succeed, but Chainguard records *what would have been blocked* over the last 30 days if the policy had been enforced.
 
-In the following example, a policy called `3day-cooldown` has already been created. To preview what would have been blocked if that policy had been enforced, run this command:
+{{< tabs label="Method for previewing a policy" >}}
+
+{{< tab title="chainctl" >}}
+
+Use `--mode=PREVIEW` with the `chainctl libraries policy enable` command. In the following example, a policy called `3day-cooldown` has already been created. To preview what would have been blocked if that policy had been enforced, run this command:
 
 ```bash
 chainctl libraries policy enable 3day-cooldown --ecosystem=JAVASCRIPT --mode=PREVIEW
@@ -49452,26 +49916,117 @@ chainctl libraries policy enable 3day-cooldown --ecosystem=JAVASCRIPT --mode=PRE
 
 This returns a list of successful installs that would have been blocked by this policy over the last 30 days.
 
+{{< /tab >}}
+
+{{< tab title="Chainguard Console" >}}
+
+1. On the **Repositories** page, open the **Policies** tab.
+1. In the policy's row, click the three-dot menu, then click **Edit**.
+1. Scroll down to the **Mode** drop-down, and select **Dry run**. The Console calls preview mode *dry run*.
+1. Click **Update binding**.
+
+To see what the policy would have blocked, refer to [Check blocked packages](#check-blocked-packages).
+
+{{< /tab >}}
+
+{{< /tabs >}}
+
 ### Enable a policy
 
-After creating a policy, use `--mode=ENFORCE` to enable it for the ecosystem where you want to apply it. For example:
+After creating a policy, enable it in enforce mode for the ecosystem where you want to apply it.
+
+{{< tabs label="Method for enabling a policy" >}}
+
+{{< tab title="chainctl" >}}
+
+Use `--mode=ENFORCE` with the `chainctl libraries policy enable` command. For example:
 
 ```bash
 chainctl libraries policy create --name=disable-cooldown --cooldown-days=0
 chainctl libraries policy enable disable-cooldown --ecosystem=JAVASCRIPT --mode=ENFORCE
 ```
 
+{{< /tab >}}
+
+{{< tab title="Chainguard Console" >}}
+
+1. On the **Repositories** page, open the **Policies** tab.
+1. In the policy's row, click the three-dot menu, then click **Edit**.
+1. Scroll down to the **Mode** drop-down, and select **Enforce**.
+1. Click **Update binding**.
+
+To move a policy from preview mode to enforce mode, follow the same steps.
+
+{{< /tab >}}
+
+{{< /tabs >}}
+
+### Disable a policy
+
+Disabling a policy deletes its binding, so the policy no longer applies to package pulls. The policy itself stays available, and you can enable it again later. To disable a policy, you need the `owner` role or the `policies.binding.delete` capability.
+
+{{< tabs label="Method for disabling a policy" >}}
+
+{{< tab title="chainctl" >}}
+
+Use `chainctl libraries policy disable`. For example, to disable a policy named `team-policy` for JavaScript:
+
+```bash
+chainctl libraries policy disable team-policy --ecosystem=JAVASCRIPT
+```
+
+If you omit `--mode`, the command deletes both the enforce and preview bindings for the ecosystem. To delete only one, add `--mode=ENFORCE` or `--mode=PREVIEW`.
+
+{{< /tab >}}
+
+{{< tab title="Chainguard Console" >}}
+
+1. On the **Repositories** page, open the **Policies** tab.
+1. In the policy's row, click the three-dot menu, then click **Edit**.
+1. Scroll down to the **Mode** drop-down, and select **Off**.
+1. Click **Update binding**.
+1. To confirm, click **Turn off**.
+
+{{< /tab >}}
+
+{{< /tabs >}}
+
 ### Describe a policy
 
-To see a policy in detail, use `describe`. For example, to see the details of a policy named `disable-cooldown`:
+To see a policy in detail, open its details in the Console or describe it with `chainctl`.
+
+{{< tabs label="Method for describing a policy" >}}
+
+{{< tab title="chainctl" >}}
+
+Use `chainctl libraries policy describe`. For example, to see the details of a policy named `disable-cooldown`:
 
 ```bash
 chainctl libraries policy describe disable-cooldown
 ```
 
-This command returns a list of what is included in the policy, such as [blocked packages](#block-a-package-or-version), [packages on your allowlist](#override-a-blocked-package), and the [cooldown policy](#create-and-enable-a-cooldown-policy).
+This command returns a list of what is included in the policy, such as [blocked packages](#block-a-package-or-version), [packages on your allow list](#add-an-allow-rule-to-a-policy), and the [cooldown policy](#create-and-enable-a-cooldown-policy).
+
+{{< /tab >}}
+
+{{< tab title="Chainguard Console" >}}
+
+1. On the **Repositories** page, open the **Policies** tab.
+1. Click the policy's row.
+
+The details show the policy's mode, its parameters, its resource type, the organization or folder it applies to, and when it was last updated.
+
+{{< /tab >}}
+
+{{< /tabs >}}
 
 ### List policies and verify bindings
+
+List your policies to see which ones are active and how each is configured.
+
+{{< tabs label="Method for listing policies" >}}
+
+{{< tab title="chainctl" >}}
 
 To verify which policy is active and its cooldown settings, run the following:
 
@@ -49485,7 +50040,50 @@ To list all available policies, including policies that are not active, run the 
 chainctl libraries policy list
 ```
 
+The list includes the Chainguard-managed cooldown policy, which sets the [default cooldown period](#cooldown-policies), and every custom policy you've created.
+
 Prior to `chainctl` version 0.2.291, cooldown policies were enabled via the `chainctl entitlements command`. Cooldown policies configured prior to this version of `chainctl` are migrated under the new `chainctl libraries policies` system.
+
+{{< /tab >}}
+
+{{< tab title="Chainguard Console" >}}
+
+On the **Repositories** page, open the **Policies** tab. The tab lists every policy for your organization and shows whether each one is enforcing or in preview mode. A policy you created has a **Custom** label next to its name.
+
+You can't change or delete a Chainguard-managed policy, but you can change its binding: whether it's enabled and its mode. To change a binding, or to change or delete a custom policy, click the three-dot menu in the policy's row, then click **Edit** or **Delete**.
+
+To show only the policies for one ecosystem, filter the list by resource type and select **Java**, **JavaScript**, **Python**, or **.NET**. To show every policy again, select **All**.
+
+{{< /tab >}}
+
+{{< /tabs >}}
+
+### Delete a policy
+
+You can delete a custom policy, but not a Chainguard-managed policy. Deleting a policy also removes its bindings and every override for it. You can't recover a deleted policy.
+
+{{< tabs label="Method for deleting a policy" >}}
+
+{{< tab title="chainctl" >}}
+
+Use `chainctl libraries policy delete`. For example, to delete a policy named `team-policy`:
+
+```bash
+chainctl libraries policy delete team-policy
+```
+
+{{< /tab >}}
+
+{{< tab title="Chainguard Console" >}}
+
+1. On the **Repositories** page, open the **Policies** tab.
+1. Find the policy. A policy you created has a **Custom** label next to its name.
+1. In the policy's row, click the three-dot menu, then click **Delete**.
+1. To confirm, click **Delete policy**.
+
+{{< /tab >}}
+
+{{< /tabs >}}
 
 ## Cooldown policies
 
@@ -49501,11 +50099,11 @@ As a result, a version can wait up to 24 hours longer than the configured number
 
 For example, with a 7-day cooldown, a version published upstream at 14:00 UTC on October 15 completes its cooldown at 14:00 UTC on October 22. It becomes available at 00:00 UTC on October 23.
 
-To check when a blocked version becomes available, see [Check blocked packages](#check-blocked-packages). To get a version sooner, [override the cooldown for that version](#override-cooldown-for-a-package-version), except on the Starter plan, which doesn't allow overrides.
+To check when a blocked version becomes available, see [Check blocked packages](#check-blocked-packages). To get a version sooner, [make an exception for that version](#exceptions-to-a-policy), except on the Starter plan, which doesn't allow overrides.
 
 ### Cooldown limits by plan
 
-Your organization's plan sets the cooldown periods you can choose and whether you can [override the cooldown](#override-cooldown-for-a-package-version) for a package version. These limits apply from November 4, 2026, to every organization on each plan, whatever its creation date.
+Your organization's plan sets the cooldown periods you can choose and whether you can [make an exception to the cooldown](#exceptions-to-a-policy) for a package version. These limits apply from November 4, 2026, to every organization on each plan, whatever its creation date.
 
 | Plan | Cooldown period | Cooldown overrides |
 | ---- | --------------- | ------------------ |
@@ -49531,7 +50129,11 @@ Starter plan allows only a library cooldown of 7 days (a cooldown bypass for pkg
 
 ### Create and enable a cooldown policy
 
-When upstream fallback is enabled, users with the Owner role can create and enable a cooldown policy with `chainctl`. The cooldown period provides an additional layer of defense on top of malware and greyware scanning, giving the broader security community time to surface threats that may not be immediately detectable.
+When upstream fallback is enabled, users with the `owner` role can set a cooldown period. The cooldown period provides an additional layer of defense on top of malware and greyware scanning, giving the broader security community time to surface threats that may not be immediately detectable.
+
+{{< tabs label="Method for setting a cooldown period" >}}
+
+{{< tab title="chainctl" >}}
 
 In the following example, a 10-day cooldown policy is created, then it is enforced on the JavaScript ecosystem:
 
@@ -49540,24 +50142,61 @@ chainctl libraries policy create --name=js-cooldown --cooldown-days=10
 chainctl libraries policy enable js-cooldown --ecosystem=JAVASCRIPT --mode=ENFORCE
 ```
 
-#### Preview a cooldown policy
+To see the effect before you enforce it, use `--mode=PREVIEW`. In preview mode, installs continue to succeed, but Chainguard records what *would have been blocked* if the policy were enforced.
 
-To understand the impact before enforcing a policy, use `--mode=PREVIEW`. In preview mode, installs continue to succeed, but Chainguard records what *would have been blocked* if the policy were enforced.
+{{< /tab >}}
+
+{{< tab title="Chainguard Console" >}}
+
+In the Console, you set a cooldown period in a custom policy's expression.
+
+1. On the **Repositories** page, open the **Policies** tab.
+1. Click **Create custom policy**.
+1. In the resource drop-down, select the ecosystem the policy applies to.
+1. Enter a name and a description for the policy.
+1. Enter a policy expression that sets the cooldown period.
+1. Click **Create policy**.
+
+To change the cooldown period of an existing policy, click the three-dot menu in the policy's row, then click **Edit**. Change the cooldown period in the policy expression, then click **Update policy**.
+
+Then [enable the policy](#enable-a-policy). To see the effect before you enforce it, set the policy's mode to **Dry run**, as described in [Preview a policy](#preview-a-policy).
+
+{{< /tab >}}
+
+{{< /tabs >}}
 
 ### Disable cooldown
 
-To disable the cooldown, set it to 0. In the following example, the policy is created, then it is enforced on the Java ecosystem:
+To disable the cooldown, set it to 0.
+
+{{< tabs label="Method for disabling the cooldown" >}}
+
+{{< tab title="chainctl" >}}
+
+In the following example, the policy is created, then it is enforced on the Java ecosystem:
 
 ```bash
 chainctl libraries policy create --name=no-cooldown --cooldown-days=0
 chainctl libraries policy enable no-cooldown --ecosystem=JAVA --mode=ENFORCE
 ```
 
+{{< /tab >}}
+
+{{< tab title="Chainguard Console" >}}
+
+Follow the steps in [Create and enable a cooldown policy](#create-and-enable-a-cooldown-policy), with a policy expression that sets the cooldown period to 0 days.
+
+{{< /tab >}}
+
+{{< /tabs >}}
+
 ## Block policies
 
 ### Block a package or version
 
-Create a custom policy with one or more `--block` entries to deny packages explicitly. Block rules are helpful if your organization has deliberately decided not to allow certain packages. To understand the impact before enforcing a block, [use `--mode=PREVIEW`](#preview-a-policy).
+Create a custom policy with one or more `--block` entries to deny packages explicitly. Block rules are helpful if your organization has deliberately decided not to allow certain packages. To understand the impact before enforcing a block, [preview the policy](#preview-a-policy).
+
+In the Console, you add block rules in the policy expression when you [create a custom policy](#create-a-policy).
 
 For example, if your organization standardizes on React and wants to prevent teams from pulling in Angular, you can add a `--block` entry for each Angular package you want to deny. In the following example, a policy called `team-policy` has previously been created, and this command is run to update the policy to add blocks of specific Angular packages:
 
@@ -49596,6 +50235,12 @@ chainctl libraries policy enable team-policy --ecosystem=PYTHON --mode=ENFORCE
 
 ### Check blocked packages
 
+Review what your organization's policies have blocked, and what a policy in preview mode would have blocked.
+
+{{< tabs label="Method for checking blocked packages" >}}
+
+{{< tab title="chainctl" >}}
+
 Use `chainctl libraries packages blocked` to review what has been blocked by your organization's policy. By default, this shows pull events that were blocked under any enforced policies. For example:
 
 ```bash
@@ -49604,7 +50249,7 @@ chainctl libraries packages blocked --ecosystem=JAVASCRIPT
 
 For versions blocked by a cooldown, the output shows when each version becomes available. The `UNBLOCKS` column in the default table output shows the date, and the `unblocksAt` field in `--output json` shows the exact time, which is 00:00 UTC on that date. Versions blocked by malware detection or a block rule show `never (flagged)` or `never (policy)`, because they don't become available on their own.
 
-If you have policies enabled in Preview mode, you can check successful pulls that *would have been blocked* in the last 30 days if the policy were to be enforced. For example:
+If you have policies enabled in preview mode, you can check successful pulls that *would have been blocked* in the last 30 days if the policy were to be enforced. For example:
 
 ```bash
 chainctl libraries policy enable example-policy --ecosystem=JAVASCRIPT --mode=PREVIEW
@@ -49613,30 +50258,135 @@ chainctl libraries packages blocked --mode=PREVIEW --ecosystem=JAVASCRIPT
 
 Replace `example-policy` with the name of the policy you want to preview.
 
+{{< /tab >}}
+
+{{< tab title="Chainguard Console" >}}
+
+On the **Repositories** page, open the **Activities** tab. The tab lists the decisions your policies made. Each decision shows the artifact, the policy, the result, the reason, and when the decision was made. The result is one of the following:
+
+* **Blocked**: A policy in enforce mode blocked the package.
+* **Would block**: A policy in preview mode would have blocked the package.
+* **Allowed**: The policy allowed the package.
+
+To narrow the list, filter it by resource, mode, result, or time period. For example, to see what your preview policies would have blocked, filter by the **Dry run** mode and the **Would block** result.
+
+To let a blocked package through, you can create an override from its row. Each row's **Actions** column shows **+ Create override**. If you don't have permission to create overrides, the button is disabled. Refer to [Create an override](#create-an-override).
+
+{{< /tab >}}
+
+{{< /tabs >}}
+
 To check packages that have been blocked by [Chainguard's global malware/greyware blocklist](/chainguard/libraries/introduction/overview/#malware-and-greyware-detection), use [`chainctl libraries packages malware list`](/platform/chainctl/chainctl-docs/chainctl_libraries_packages_malware_list/).
 
-## Override policies
+## Exceptions to a policy
 
-### Override a blocked package
+You can let a package or version through a policy that would otherwise deny it in two ways: with an override or with an allow rule. The two aren't interchangeable:
 
-Use `--allow` to permit a package that has been blocked by a policy or by malware and greyware scanning.
+| | Override | Allow rule |
+| --- | --- | --- |
+| What it is | A standalone waiver for one named policy and one package | An entry in a library policy's allow list |
+| Effect on the policy | None. The override is a separate object. | Changes the policy's rules |
+| Reason | Required | Required only for malware and greyware exceptions |
+| Managed in | The Console **Overrides** tab, or `chainctl policy override` | A custom policy's expression in the Console, or `chainctl libraries policy` |
 
-Override policies takes precedence over block policies.
+Both identify the package with a purl. A purl with a version targets that version, and a purl without a version targets all versions of the package.
 
-### Override cooldown for a package version
+Because an allow rule is part of a policy, `chainctl policy override list` doesn't list it. To see a policy's allow rules, [describe the policy](#describe-a-policy).
 
-A cooldown override is useful when a newly published version includes an urgent fix and you need it before the cooldown window expires. For example:
+If a version you let through pulls in transitive dependencies that a cooldown also blocks, those dependencies need exceptions too.
+
+Organizations on the Starter plan can't create overrides. For the cooldown limits on each plan, refer to [Cooldown limits by plan](#cooldown-limits-by-plan). 
+
+### Create an override
+
+An override lets one package, or one package version, through one policy without changing the policy. A reason is required.
+
+{{< tabs label="Method for creating an override" >}}
+
+{{< tab title="chainctl" >}}
+
+Use `chainctl policy override create`. For example, to let one version of a package through a JavaScript policy named `team-policy`:
+
+```bash
+chainctl policy override create \
+  --policy=team-policy \
+  --resource-type=Javascript \
+  --artifact-id=pkg:npm/undici@8.4.1 \
+  --reason="urgent patch, approved in SEC-1234"
+```
+
+* `--policy`: The name of the policy to waive, which you chose when you [created the policy](#create-a-policy).
+* `--resource-type`: The policy's ecosystem: `Java`, `Javascript`, or `Python`. `chainctl` uses it to identify the policy you refer to by name.
+* `--artifact-id`: The package's purl. Include a version to target one version, or omit it to target all versions.
+* `--reason`: Why you're making the exception.
+
+{{< /tab >}}
+
+{{< tab title="Chainguard Console" >}}
+
+1. On the **Repositories** page, open the **Overrides** tab.
+1. Click **Create override**.
+1. Enter the artifact, which is the package's purl.
+1. Select the policy to waive.
+1. Enter a reason.
+1. Click **Create override**.
+
+You can also create an override for a blocked package from the **Activities** tab. In the package's row, under **Actions**, click **+ Create override**.
+
+{{< /tab >}}
+
+{{< /tabs >}}
+
+### List and delete overrides
+
+Review your organization's overrides to see what has been waived, by whom, and why. Delete an override when you no longer need it, so the policy applies to that package again.
+
+{{< tabs label="Method for listing and deleting overrides" >}}
+
+{{< tab title="chainctl" >}}
+
+To list overrides:
+
+```bash
+chainctl policy override list
+```
+
+To delete an override, replace `[[OVERRIDE_ID]]` with an ID from the list:
+
+```bash
+chainctl policy override delete [[OVERRIDE_ID]]
+```
+
+{{< /tab >}}
+
+{{< tab title="Chainguard Console" >}}
+
+On the **Repositories** page, open the **Overrides** tab. Each row shows the resource, the artifact, the policy it waives, the reason, who created it, and when. The newest overrides appear first. To change the order, sort by the **Created** column.
+
+To delete an override, click the three-dot menu in its row, then click **Delete**.
+
+{{< /tab >}}
+
+{{< /tabs >}}
+
+### Add an allow rule to a policy
+
+Use `--allow` with `chainctl libraries policy update` to add an entry to a policy's allow list. The entry permits a package that a policy would otherwise block, such as a package flagged as malware. If the allow list already has an entry for the same purl, the new entry replaces it. Allow rules take precedence over block rules.
+
+In the Console, you set allow rules in the policy expression of a [custom policy](#create-a-policy).
+
+#### Allow a version during its cooldown
+
+An allow rule for the cooldown is useful when a newly published version includes an urgent fix and you need it before the cooldown window expires. For example:
 
 ```bash
 chainctl libraries policy update team-policy \
     --allow='purl=pkg:npm/undici@8.4.1,override-cooldown=true,justification="urgent patch"'
 ```
 
-If the new version pulls in transitive dependencies that are also blocked under a cooldown policy, those transitive packages must be overridden too.
+#### Allow a package flagged as malware or greyware
 
-### Override malware or greyware blocking
-
-A malware override should be used sparingly and only after your security team has explicitly reviewed the package. A justification is required when you set `override-malware=true`.
+An allow rule for malware should be used sparingly and only after your security team has explicitly reviewed the package. A justification is required when you set `override-malware=true`.
 
 ```bash
 chainctl libraries policy update team-policy \
@@ -49742,7 +50492,7 @@ During the beta, Chainguard Checks has the following limits:
 
 Chainguard counts each check's vCPUs for as long as its VM runs. A check with the [default resources](/chainguard/checks/configuration/#resources) uses 2 vCPU-hours for each hour it runs, and a `medium` check uses 4. Chainguard doesn't show your usage during the beta. When the allowance is used up, Chainguard Checks doesn't start new runs until it resets, and runs already in progress finish. Refer to [Troubleshoot Chainguard Checks](/chainguard/checks/troubleshooting/#the-summary-check-says-the-run-couldnt-be-created-or-failed) for what a pull request shows then.
 
-On the Chainguard Team plan, the allowance is 1,000 vCPU-hours of Checks each month, and Checks keeps running past it, metered, up to 2,000. For both plans' limits, refer to [Chainguard plans](/get-started/self-serve/plans/#plan-limits).
+On the Chainguard Team plan, the allowance is 1,000 vCPU-hours of Checks each month. Until January 1, 2027, Checks keeps running past it, up to 2,000. For both plans' limits, refer to [Chainguard plans](/get-started/self-serve/plans/#plan-limits).
 
 If your organization arranged access with its Chainguard account team, its allowance and limits can differ.
 
@@ -53318,7 +54068,7 @@ During the beta, Chainguard Workspaces has the following limits:
 - GitHub features, including pushing from a session, work only with repositories on github.com.
 - By default, each session has 4 vCPUs, 16 GB of memory, and a 50 GB disk. Unless Chainguard has raised your organization's limit, a session can't have more vCPUs or memory than that, but its disk can be up to 100 GB. Refer to [Resources](/chainguard/workspaces/session-environment/#resources) to change a session's size. The `/tmp` directory is held in memory and is limited to a quarter of the session's memory, 4 GB by default, so put large files under `/var/tmp` instead.
 - A session can't forward ports to your laptop.
-- `chainctl develop init` turns on a free monthly allowance, which resets on the first day of each month (UTC) and includes 500 vCPU-hours of Workspaces. Chainguard Checks has its own allowance. Each user can have one session at a time, including a parked one, and the organization can have three. A service account counts as one user. To raise these session limits, [contact Chainguard](https://www.chainguard.dev/contact?utm=docs). On the Chainguard Team plan, the allowance is 1,000 vCPU-hours of Workspaces, and Workspaces keeps running past it, metered, up to 2,000; refer to [Chainguard plans](/get-started/self-serve/plans/#plan-limits). An allowance arranged with your Chainguard account team can differ.
+- `chainctl develop init` turns on a free monthly allowance, which resets on the first day of each month (UTC) and includes 500 vCPU-hours of Workspaces. Chainguard Checks has its own allowance. Each user can have one session at a time, including a parked one, and the organization can have three. A service account counts as one user. To raise these session limits, [contact Chainguard](https://www.chainguard.dev/contact?utm=docs). On the Chainguard Team plan, the allowance is 1,000 vCPU-hours of Workspaces, and until January 1, 2027, Workspaces keeps running past it, up to 2,000; refer to [Chainguard plans](/get-started/self-serve/plans/#plan-limits). An allowance arranged with your Chainguard account team can differ.
 
 A session counts its vCPUs against the allowance for every hour its VM runs, whether it's busy or idle. A session with the default 4 vCPUs uses 4 vCPU-hours an hour, including the time it keeps running while it's busy after you detach and the 10 idle minutes before it parks, and a parked session uses none. A 4-vCPU session created with `--keep always` and left running uses the month's allowance in about 5 days. Chainguard doesn't show your usage during the beta.
 
@@ -56935,7 +57685,7 @@ Before you begin, make sure you have the following:
 
 - A GitHub account that can install GitHub Apps on the personal account or organization that owns your repository. To install the app on an organization and link it, you need the owner role on that organization.
 - A local clone of a repository on github.com that you can push to.
-- An email address to sign in with. To invite teammates later, use a work email address. A personal email address, such as a Gmail address, creates an organization that can't invite anyone, as described in [Sign up with chainctl develop init](#sign-up-with-chainctl-develop-init).
+- An email address to sign in with. A work email address creates an organization named after your email domain. A personal email address, such as a Gmail address, creates an organization of up to 5 members, as described in [Sign up with chainctl develop init](#sign-up-with-chainctl-develop-init).
 - If you already belong to a Chainguard organization, the `owner` or `limited_owner` role in the organization where you turn on Chainguard Checks and Chainguard Workspaces.
 
 ## Install or update chainctl {#install-or-update-chainctl}
@@ -56970,7 +57720,7 @@ The `chainctl develop init` command signs you in, creates a free [Starter organi
 To create an organization, sign in with a Google account, a GitHub account, a GitLab account, or an email address and password. The email address you sign in with decides how the organization is named and whether you can invite teammates to it. If you sign in with GitHub or GitLab, that's the account's verified primary email address, and other addresses on the account don't count.
 
 - With a work email address, the organization is named after your email domain, and you can invite teammates whose addresses are in that domain.
-- With a personal email address, such as a Gmail address, you name the organization yourself, at a prompt or with `--name`, and the name can't contain a dot. The organization's registry and package paths use its ID instead of its name, and it can't invite anyone.
+- With a personal email address, such as a Gmail address, you name the organization yourself, at a prompt or with `--name`, and the name can't contain a dot. The organization's registry and package paths use its ID instead of its name, and it can have up to 5 members, including you.
 
 The browser page that `chainctl develop init` opens offers Google, GitHub, and GitLab, but not a password. To sign in with a password, first set `chainctl` to open Chainguard's email sign-in page instead, where you can create an account or log in to one you have. The setting also applies to later `chainctl auth login` sign-ins:
 
@@ -57981,9 +58731,7 @@ Your organization keeps its name, members, and images, and gets the following:
 
 After the upgrade, `chainctl starter status` and `chainctl starter add-images` work as they did on Starter.
 
-Team pull tokens are limited to 7 days, a limit Chainguard doesn't enforce yet. For CI pipelines, use a CI identity instead; refer to [Chainguard plans](/get-started/self-serve/plans/#plan-limits).
-
-If you created your organization with a personal email address, its Checks and Workspaces compute stops at the included amount rather than being metered past it.
+Chainguard starts enforcing Team limits on January 1, 2027. Until then, Team storage and Checks and Workspaces compute keep running past their included amounts. Compute stops at 2,000 vCPU-hours a month, or at the included amount if you created your organization with a personal email address. From January 1, Team pull tokens last at most 7 days, so use a CI identity for CI pipelines. Refer to [Chainguard plans](/get-started/self-serve/plans/#plan-limits).
 
 ## Add a catalog image outside your picks
 
@@ -58015,9 +58763,9 @@ DENIED: Team plan does not include earlier builds of catalog images outside your
 
 ## How Team is billed
 
-Team is billed monthly, in advance, to the card you saved. The first month starts on the day you upgrade. Applicable tax is added. For the current price, refer to the [Chainguard pricing page](https://www.chainguard.dev/pricing).
+Team is billed monthly, in advance, on the 1st of each month (UTC), to the card you saved. Your first payment covers the rest of the month you upgrade in, prorated by the hour, and the full monthly fee follows on the 1st. Applicable tax is added. For the current price, refer to the [Chainguard pricing page](https://www.chainguard.dev/pricing).
 
-Storage above Team's included 500 GiB is metered, and Chainguard starts charging for it on January 1, 2027. Checks and Workspaces compute past the included amount is metered, up to 2,000 vCPU-hours a month. To check your usage, refer to [Usage, limits, and billing](/get-started/self-serve/usage-and-billing/).
+Chainguard doesn't charge for usage past Team's included amounts. From January 1, 2027, Team stops at each limit instead, and you can buy Chainguard Credits to go past one. To check your usage, refer to [Usage, limits, and billing](/get-started/self-serve/usage-and-billing/).
 
 ## Change your card
 
@@ -58049,7 +58797,7 @@ You need the following:
 * `chainctl` 0.2.400 or later. To install it, refer to [How to install chainctl](/platform/chainctl-usage/how-to-install-chainctl/). To update an existing installation, run `sudo chainctl update`, or `brew upgrade chainctl` if you installed it with Homebrew.
 * A verified email address on one of these accounts: GitHub, GitLab, Google, or an email-and-password account. For GitHub and GitLab, Chainguard uses the account's primary email address.
 
-Use a business email address if you plan to invite colleagues. With a business address, Chainguard names your organization after your email domain, and you can invite people whose addresses are in that domain. A personal email address, such as a Gmail address, creates an organization that isn't tied to any domain and can't invite anyone until it upgrades to Chainguard Team. Only an organization created with a business address is a [verified organization](/platform/administration/iam-organizations/verified-orgs/#how-an-organization-gets-verified), and you can't verify an organization after you create it.
+Your email address decides what kind of organization you get. With a business address, Chainguard names your organization after your email domain, and you can invite people whose addresses are in that domain. A personal email address, such as a Gmail address, creates an organization that isn't tied to any domain. It can have up to 5 members, including you, and you can invite people at most email addresses. Only an organization created with a business address is a [verified organization](/platform/administration/iam-organizations/verified-orgs/#how-an-organization-gets-verified), and you can't verify an organization after you create it.
 
 ## Sign up
 
@@ -58199,7 +58947,7 @@ The following options narrow the list:
 * `--product` shows only the products you name, separated by commas, such as `images`, `libraries`, `checks`, `workspaces`, and `platform`.
 * `--parent` names the organization to check, if you belong to more than one.
 
-Usage figures include anything above an included amount. On Team, storage shows as unlimited, because storage past the included 500 GiB is metered, not refused. Image egress is shown in bytes. If Chainguard can't measure a figure yet, the list shows a dash. Both commands accept `--output json`.
+Usage figures include anything above an included amount. Until Chainguard enforces Team's storage limit on January 1, 2027, Team storage shows as unlimited. Image egress is shown in bytes. If Chainguard can't measure a figure yet, the list shows a dash. Both commands accept `--output json`.
 
 ### Check usage from a script
 
@@ -58230,10 +58978,7 @@ A refusal stops only the next request. Work that's already running, such as an i
 
 ## What Chainguard charges for
 
-Chainguard charges the following to the card you save:
-
-* **The Team plan fee**, monthly in advance. Refer to [How Team is billed](/get-started/self-serve/upgrade-team/#how-team-is-billed).
-* **Storage above Team's included 500 GiB**, starting January 1, 2027.
+Chainguard charges the Team plan fee to the card you save, monthly in advance. Refer to [How Team is billed](/get-started/self-serve/upgrade-team/#how-team-is-billed).
 
 Starter is free. Applicable tax is added to every charge. For prices, refer to the [Chainguard pricing page](https://www.chainguard.dev/pricing).
 
@@ -58260,15 +59005,15 @@ The following table lists what each self-serve plan includes:
 | Image swaps | None | 1 per rolling 30 days |
 | Helm charts | Charts for your images | Charts for your images |
 | Image egress | 100 GiB a month | 1 TiB a month |
-| Storage | 100 GiB | 500 GiB included, then metered |
+| Storage | 100 GiB | 500 GiB |
 | **Chainguard Libraries** | | |
 | Ecosystems | Java, Python, JavaScript, .NET, and Go | Java, Python, JavaScript, .NET, and Go |
 | CVE-remediated versions | Not included | Included |
 | Package pulls | 50,000 a month | 1,000,000 a month |
 | Cooldown period | Fixed at 7 days, no per-package override | 0 to 7 days |
 | **Chainguard Checks and Chainguard Workspaces** | | |
-| Checks compute | 500 vCPU-hours a month | 1,000 vCPU-hours a month included, then metered up to 2,000 |
-| Workspaces compute | 500 vCPU-hours a month | 1,000 vCPU-hours a month included, then metered up to 2,000 |
+| Checks compute | 500 vCPU-hours a month | 1,000 vCPU-hours a month |
+| Workspaces compute | 500 vCPU-hours a month | 1,000 vCPU-hours a month |
 | Workspaces sessions | 3 per organization, 1 per member | 3 per organization, 1 per member |
 | **Guardener** | | |
 | Model tokens | 1,000,000 a month | 5,000,000 a month |
@@ -58284,7 +59029,7 @@ Monthly limits reset at the start of each calendar month, in UTC. GiB and TiB ar
 
 Chainguard counts Starter usage against the limits for image egress and package pulls now, and starts refusing requests past them on January 1, 2027. The storage limit already applies: a push that would take your organization past 100 GiB is refused. The CI-identity and pull-token limits also start on January 1, 2027. Until then, a Starter organization can't create CI identities, and its pull tokens follow the lifetimes in [Authenticate CI pipelines with a pull token](/chainguard/containers/reference/catalog-starter/#authenticate-ci-pipelines-with-a-pull-token). To find which limits you're approaching, run `chainctl plans quotas list --near`.
 
-Chainguard doesn't yet refuse Team requests past the image egress, package pull, and pull-token limits.
+Chainguard starts refusing Team requests past the limits on January 1, 2027. Until then, it doesn't refuse Team requests past the image egress, package pull, and pull-token limits, and Team storage and compute keep running past their included amounts, as [What happens at a limit](#what-happens-at-a-limit) describes.
 
 Chainguard doesn't yet count Guardener tokens against either plan's allowance.
 
@@ -58294,9 +59039,9 @@ On Team, the 5 images you pick come with every build. Every other application, b
 
 On Starter, a newly published package version stays unavailable for 7 days, and you can't override the cooldown for a package. For how the Libraries cooldown limits work, refer to [Cooldown limits by plan](/chainguard/chainguard-repository/library-policies/#cooldown-limits-by-plan).
 
-A Starter organization created with a personal email address can't invite anyone until it upgrades to Team.
+A Starter organization created with a personal email address can have up to 5 members, including you. You can invite people at most email addresses, but not at some refused domains, such as disposable email services. Each invite works once, and a pending invite takes one of the 5 places until someone accepts it or it expires.
 
-Once Chainguard enforces Team's pull-token limit, Team pull tokens last at most 7 days. To authenticate CI pipelines on Team without replacing a secret every week, use a CI identity, which Team doesn't cap. Refer to [Overview of assumable identities in Chainguard](/platform/administration/assumable-ids/assumable-ids/).
+From January 1, 2027, Team pull tokens last at most 7 days. To authenticate CI pipelines on Team without replacing a secret every week, use a CI identity, which Team doesn't cap. Refer to [Overview of assumable identities in Chainguard](/platform/administration/assumable-ids/assumable-ids/).
 
 ### What the limits count
 
@@ -58310,10 +59055,12 @@ Once Chainguard enforces Team's pull-token limit, Team pull tokens last at most 
 A plan limit is a cap, an included amount, or a feature the plan doesn't include:
 
 * **A cap** refuses the next request that would go past it. Work that's already running, such as an image pull, finishes.
-* **An included amount** keeps serving you past the limit and meters the extra usage. On Team, storage and Checks and Workspaces compute are included amounts. On Team, compute past 2,000 vCPU-hours a month is refused.
+* **An included amount** keeps serving you past the limit. Until January 1, 2027, Team storage and Checks and Workspaces compute are included amounts, and Team compute past 2,000 vCPU-hours a month is refused. From January 1, they're caps.
 * **A feature the plan doesn't include**, such as SSO, is refused whenever you try to use it.
 
-A Team organization created with a personal email address, rather than a business email domain, can't go past its included compute.
+Until January 1, 2027, a Team organization created with a personal email address, rather than a business email domain, can't go past its included compute.
+
+From January 1, 2027, when a Starter or Team organization reaches its limit for image egress, storage, package pulls, or Checks or Workspaces compute, you can buy Chainguard Credits to go past it.
 
 A refused request returns an error that names your plan and the limit, and what you've used or what you asked for, followed by a link to the pricing page and a `chainctl plans update` command for the next plan. For example:
 
@@ -89924,7 +90671,7 @@ Chainguard decides this once, when the organization is created. [Upgrading to Ch
 An unverified Starter or Team organization keeps its plan's images, libraries, and other products. It differs from a verified organization in these ways:
 
 - Its registry path uses the organization's ID, such as `cgr.dev/[[ORGANIZATION_ID]]/python`, instead of a name.
-- It isn't tied to an email domain, which changes who you can invite and how compute is metered. For details, refer to [Plan limits](/get-started/self-serve/plans/#plan-limits).
+- It isn't tied to an email domain, which changes who you can invite and, on Team until January 1, 2027, how much compute it can use. For details, refer to [Plan limits](/get-started/self-serve/plans/#plan-limits).
 
 Chainguard doesn't yet offer a way to verify an existing Starter or Team organization. If you plan to invite colleagues or want to pull images by name, [sign up for Chainguard Starter](/get-started/self-serve/sign-up-starter/) with a business email address. That creates a new organization, separate from any organization you created with a personal address.
 
@@ -90520,7 +91267,7 @@ There are a number of built-in roles in Chainguard's IAM model that customers ca
 
 `console_viewer` is a role that has read-only access and **cannot** pull images. It is designed for teams that need visibility into the Chainguard Console without any image pull access. A console viewer can browse the Console — viewing organizations, roles, and group information — but has no `registry.pull` or `apk.pull` permissions. It also can't view legal terms or run Guardener conversions or migrations. This makes it a safe option for inviting developers, auditors, or stakeholders who need awareness of your organization's setup without the ability to pull images or APK packages.
 
-`limited_owner` is the role of a Starter organization's owner, such as a [Chainguard Starter](/chainguard/containers/reference/catalog-starter/) user. It combines the capabilities of the `viewer` role with pull token creation. It can also invite people whose email address is in the organization's domain (an organization created with a personal email address can't invite anyone yet), remove members, manage billing, and turn on [Chainguard Checks](/chainguard/checks/overview/) and [Chainguard Workspaces](/chainguard/workspaces/overview/). It can't create identities other than pull tokens or use paid features like Custom Assembly.
+`limited_owner` is the role of a Starter organization's owner, such as a [Chainguard Starter](/chainguard/containers/reference/catalog-starter/) user. It combines the capabilities of the `viewer` role with pull token creation. It can also invite people whose email address is in the organization's domain (an organization created with a personal email address can invite people at most email addresses, up to 5 members), remove members, manage billing, and turn on [Chainguard Checks](/chainguard/checks/overview/) and [Chainguard Workspaces](/chainguard/workspaces/overview/). It can't create identities other than pull tokens or use paid features like Custom Assembly.
 
 The remaining roles are for more specialized functions. For example, `registry.pull`, `registry.push`, and `registry.pull_token_creator` relate to administering a registry of Chainguard products. `sandbox.user` lets a member use Chainguard Checks and Chainguard Workspaces, and `mcp.tool_user` lets an identity call tools on [Chainguard MCP servers](/platform/mcp-servers/overview/).
 
@@ -97581,19 +98328,13 @@ When you want to know which container images are available to your account, use 
 chainctl images list
 ```
 
-If your account has access to more than one organization, the command asks which one to list images from. Most users belong to a single organization, and `chainctl` selects it automatically. This example shows an account with access to several organizations within the fictional MyCorp.
+The command lists the images in every organization your account can access, grouped by each organization's registry path, such as `cgr.dev/[[ORGANIZATION]]`. To list the images in a single organization, add the `--parent` flag, replacing `[[ORGANIZATION]]` with the organization's name:
 
-```output
-    Which organization would you like to list images from?
-
-  > [MyCorp-prod]     This group holds the production Chainguard Containers hosted under    cgr.dev/MyCorp-prod
-    [MyCorp-starter]     This group holds the Free Chainguard Containers hosted under    cgr.dev/MyCorp-starter
-    [MyCorp-eval]     This group holds the evaluation Chainguard Containers hosted under    cgr.dev/MyCorp-eval
+```shell
+chainctl images list --parent=[[ORGANIZATION]]
 ```
 
-Move the `>` up and down with the arrow keys and hit `Enter` to select the appropriate org. Then the command will return the list.
-
-Be warned, that list may take a while to generate and is likely to scroll past quickly in your command line terminal. You may prefer to direct the output into a file.
+The list can take a while to generate and is likely to scroll past quickly in your terminal. You may prefer to redirect the output into a file.
 
 Here's an abbreviated example of what will be returned:
 
@@ -97631,11 +98372,25 @@ For a list of image repositories available to your account, use:
 chainctl images repos list
 ```
 
+Like `chainctl images list`, this command covers every organization your account can access. To list the repositories in a single organization, add `--parent=[[ORGANIZATION]]`.
+
 ## Examine the history of container images
 
 To examine the history of an image tag in chainctl, like when it was updated and the associated digests for each update, use `chainctl images history`. This will also return information such as how many times a variant has been built and for which platforms, along with the time and digests for each.
 
-Pass the image and tag directly to skip the menu shown earlier, replacing `[[IMAGE]]` and `[[TAG]]` with the image's name and tag:
+If your account has access to more than one organization, the command first asks which organization holds the image. This example shows an account with access to several organizations within the fictional MyCorp:
+
+```output
+    Which organization would you like to view image history from?
+
+  > [MyCorp-prod]     This group holds the production Chainguard Containers hosted under    cgr.dev/MyCorp-prod
+    [MyCorp-starter]     This group holds the Free Chainguard Containers hosted under    cgr.dev/MyCorp-starter
+    [MyCorp-eval]     This group holds the evaluation Chainguard Containers hosted under    cgr.dev/MyCorp-eval
+```
+
+Move the `>` up and down with the arrow keys and press `Enter` to select an organization. To skip this menu, add `--parent=[[ORGANIZATION]]` to the command. If your account has access to only one organization, `chainctl` selects it automatically.
+
+Pass the image and tag directly to skip the tag menu described later in this section, replacing `[[IMAGE]]` and `[[TAG]]` with the image's name and tag:
 
 ```shell
 chainctl images history [[IMAGE]]:[[TAG]]
@@ -98135,6 +98890,7 @@ The following table lists the tasks this page covers and where to do each one:
 | [Invite users](#invite-users) | **Settings** > **Users** | `chainctl iam invite create` |
 | [Review container image history](#review-container-image-history) | An image's **Tags** tab | `chainctl image history` |
 | [Review security advisories](#review-security-advisories) | An image's **Advisories** tab | `chainctl images advisories list` |
+| [Manage policies](#manage-policies) | **Repositories** (beta) | `chainctl policies` and `chainctl libraries policy` |
 
 ## Find available images
 
@@ -98335,6 +99091,26 @@ chainctl images advisories list cgr.dev/[[ORGANIZATION]]/[[IMAGE]]:latest
 ```
 
 The command reads the image's SBOM to find its packages, and then lists the advisories for each one. To show only advisories with certain statuses, add the `--status` flag, for example `--status=detected`. Refer to [How to use Chainguard Security Advisories](/chainguard/containers/security-and-compliance/security-advisories/how-to-use/) for more about advisories and their statuses.
+
+## Manage policies
+
+Policies control which container images and library packages your organization can pull from Chainguard Repository. You can create and enable policies, grant exceptions for specific artifacts, and review what your policies blocked.
+
+### Manage policies in the Console
+
+{{< beta feature="Managing policies in the Chainguard Console" >}}
+
+In the sidebar, click **Repositories**. The page has three tabs:
+
+* **Policies**: Create, enable, and disable policies, and change their settings.
+* **Overrides**: Create and delete overrides, which let one artifact through one policy.
+* **Activities**: Review the decisions your policies made.
+
+### Manage policies with `chainctl`
+
+Use `chainctl policies` for container image policies, and `chainctl libraries policy` for library policies.
+
+For step-by-step instructions in both tools, refer to [Container pull policies](/chainguard/chainguard-repository/container-policies/) and [Chainguard Libraries policies](/chainguard/chainguard-repository/library-policies/).
 
 ## Features unique to each tool
 
@@ -102712,7 +103488,7 @@ curl -LO https://raw.githubusercontent.com/chainguard-dev/edu/main/scripts/mcp-r
 docker run --rm --user "$(id -u):$(id -g)" \
   -v $(pwd):/output ghcr.io/chainguard-dev/ai-docs:latest extract /output
 # Writes chainguard-ai-docs.md, package-mappings.json, image-catalog.json,
-# checksums.txt, and verification.sh into a chainguard-ai-docs/ subdirectory
+# and checksums.txt into a chainguard-ai-docs/ subdirectory
 
 # Install dependencies into a virtual environment
 python3 -m venv .venv
@@ -102791,7 +103567,7 @@ curl -LO https://www.chainguard.dev/docs/downloads/chainguard-complete-docs.md
 
 ### Extract the bundle from the container image
 
-The container image carries the same bundle, with checksums and a verification script, and rebuilds whenever the documentation changes. Run the image with no command to print its available commands. To verify the bundle and extract it:
+The container image carries the same bundle, with checksums, and rebuilds whenever the documentation changes. Run the image with no command to print its available commands. To verify the bundle and extract it:
 
 ```bash
 docker pull ghcr.io/chainguard-dev/ai-docs:latest
