@@ -4,7 +4,7 @@ linktitle: "Overlays overview"
 type: "article"
 description: "How Custom Assembly Overlays use overlays and bindings to apply customizations to a subset of a repository's tags, or to every repository in an organization or folder."
 date: 2026-09-28T16:33:22+00:00
-lastmod: 2026-12-10T15:17:42+00:00
+lastmod: 2026-12-10T21:32:02+00:00
 draft: false
 tags: ["Chainguard Containers", "Conceptual", "Custom Assembly"]
 images: []
@@ -146,6 +146,14 @@ In this example, the main package is Python 3.12, so `{{major}}` becomes `3` and
 
 If an image has no main package, or its version has no major and minor components, Chainguard can't fill in the placeholders. That tag's build fails, and the build logs name the package.
 
+## Revisions and approvals
+
+Every change to an overlay's name or configuration creates a new numbered revision. Chainguard keeps each revision with the identity that made it and when, and never edits or deletes one. You can list an overlay's revisions, compare any two, and roll back to an earlier configuration. A rollback adds a new revision rather than rewriting history, so the history always shows what your images were built from and who changed it.
+
+An organization can also require approvals for overlay changes. With approvals on, a change to an overlay's name or configuration is proposed instead of applied. Your images keep building from the current revision until a different person approves the proposal, which then goes live and starts the rebuilds. A proposal can also be rejected with a reason, and a newer proposal replaces an open one. Approvals don't cover creating overlays or changing bindings. To turn approvals on, contact your Chainguard account team.
+
+To work with revisions and approvals, refer to [See an overlay's history](/chainguard/containers/custom-assembly/overlays/chainctl/#see-an-overlays-history) and [Approve overlay changes](/chainguard/containers/custom-assembly/overlays/chainctl/#approve-overlay-changes).
+
 ## Supported customizations
 
 An overlay supports the same customizations as standard Custom Assembly, with the same validation rules:
@@ -176,6 +184,7 @@ Overlays and bindings use their own capabilities:
 
 * `registry.overlays.list` lets you view overlays and bindings. The built-in `viewer`, `editor`, and `owner` roles include it.
 * `registry.overlays.edit` lets you create, update, and delete overlays and bindings. The built-in `editor` and `owner` roles include it.
+* `registry.overlays.approve` lets you approve or reject proposed overlay changes when your organization requires approvals. Among the built-in roles, only `owner` includes it, so editors can propose changes but can't approve them.
 
 To create a custom role with these capabilities, refer to [Overview of roles and role-bindings in Chainguard](/platform/administration/iam-organizations/roles-role-bindings/roles-role-bindings/).
 
