@@ -13,7 +13,7 @@ aliases:
 type: "article"
 description: "Learn how to verify Chainguard Container signatures and attestations with Cosign for supply chain security, ensuring image authenticity and integrity"
 date: 2024-03-18T08:59:52-07:00
-lastmod: 2026-11-03T14:07:28+00:00
+lastmod: 2026-12-10T00:00:00+00:00
 draft: false
 tags: ["Chainguard Containers"]
 images: []
@@ -27,7 +27,7 @@ This guide outlines how you can use Cosign to download and verify container imag
 
 ## Prerequisites
 
-The following examples require [Cosign](/open-source/sigstore/cosign/how-to-install-cosign/) and [jq](https://stedolan.github.io/jq/) to be installed on your machine to download and verify image attestations.
+The following examples require [Cosign](/open-source/sigstore/cosign/how-to-install-cosign/) and [jq](https://jqlang.org/) to be installed on your machine to download and verify image attestations.
 
 ## Registry and tags for Chainguard Containers
 
@@ -68,7 +68,7 @@ CUSTOM_IMAGE_BUILDER=$(chainctl iam account-associations describe $PARENT -o jso
 
 The **Private Registry** examples in this guide include these environment variables, letting you verify that Chainguard used those identities to sign the given image.
 
-You can also find these values in the Chainguard Console. After logging in, go to **Settings**, and then **Users**. From there, scroll or search for either `image-syncer` or `custom-image-builder` (or `catalog_syncer` or `apko_builder` for older organizations) and click its row to find the identity's UIDP.
+You can also find these values in the Chainguard Console. After logging in, go to **Settings**, and then **Users**. From there, scroll or search for either `image-syncer` or `custom-image-builder` (or `catalog_syncer` or `apko_builder` for older organizations) and click its row. The **ID** field shows the identity's UIDP.
 
 ## Verifying container image signatures
 
@@ -102,7 +102,7 @@ By default, this command fetches signatures for the `:latest` tag. If you'd like
 
 ```shell
 IMAGE=go
-TAG=1.23.8
+TAG=1.27
 cosign verify \
   --certificate-oidc-issuer=https://issuer.enforce.dev \
   --certificate-identity-regexp="https://issuer.enforce.dev/(${IMAGE_SYNCER}|${CUSTOM_IMAGE_BUILDER})" \
@@ -152,18 +152,18 @@ cosign verify-attestation \
 
 This pulls in the signature for the attestation specified by the `--type` parameter, which in this case is the SPDX attestation for SBOMs. The output verifies the SBOM attestation signature in Cosign's transparency log:
 
-```shell
+```output
 Verification for cgr.dev/chainguard/go --
 The following checks were performed on each of these signatures:
-- The cosign claims were validated
-- Existence of the claims in the transparency log was verified offline
-- The code-signing certificate was verified using trusted certificate authority certificates
-Certificate subject:  https://github.com/chainguard-images/images/.github/workflows/release.yaml@refs/heads/main
-Certificate issuer URL:  https://token.actions.githubusercontent.com
-GitHub Workflow Trigger: schedule
-GitHub Workflow SHA: da283c26829d46c2d2883de5ff98bee672428696
+  - The cosign claims were validated
+  - Existence of the claims in the transparency log was verified offline
+  - The code-signing certificate was verified using trusted certificate authority certificates
+Certificate subject: https://github.com/chainguard-images/images/.github/workflows/release.yaml@refs/heads/main
+Certificate issuer URL: https://token.actions.githubusercontent.com
+GitHub Workflow Trigger: push
+GitHub Workflow SHA: 4bc8d30b4798deb8c19aa20f601d73bbe3fed617
 GitHub Workflow Name: .github/workflows/release.yaml
-GitHub Workflow Trigger chainguard-images/images
+GitHub Workflow Repository: chainguard-images/images
 GitHub Workflow Ref: refs/heads/main
 ...
 ```
