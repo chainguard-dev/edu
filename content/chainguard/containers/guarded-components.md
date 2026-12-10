@@ -4,7 +4,7 @@ linktitle: "Guarded Components"
 type: "article"
 description: "How to turn on experimental -theseus images, which replace core open source components with memory-safe Guarded Components, for one repository or your whole organization."
 date: 2026-12-09T00:00:00+00:00
-lastmod: 2026-12-10T15:32:28+00:00
+lastmod: 2026-12-10T15:40:21+00:00
 draft: false
 tags: ["Chainguard Containers", "Procedural", "Custom Assembly", "chainctl"]
 images: []
@@ -151,8 +151,6 @@ guarded_components:
 ```
 
 For how to edit and apply that configuration, refer to [Using chainctl to manage Custom Assembly resources](/chainguard/containers/custom-assembly/custom-assembly-chainctl/).
-
-<!-- TODO(test): confirm guarded_components is accepted in a standard Custom Assembly build.yaml with this layout. -->
 
 ## Pull a -theseus image
 
