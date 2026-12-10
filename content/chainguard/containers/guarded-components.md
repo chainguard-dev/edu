@@ -4,7 +4,7 @@ linktitle: "Guarded Components"
 type: "article"
 description: "How to turn on experimental -theseus images, which replace core open source components with memory-safe Guarded Components, for one repository or your whole organization."
 date: 2026-12-09T00:00:00+00:00
-lastmod: 2026-12-10T15:17:42+00:00
+lastmod: 2026-12-10T15:32:28+00:00
 draft: false
 tags: ["Chainguard Containers", "Procedural", "Custom Assembly", "chainctl"]
 images: []
@@ -209,21 +209,19 @@ Then detach the binding. Detaching keeps the overlay, so you can attach it again
 chainctl images overlays detach <binding-uid>
 ```
 
-Detaching doesn't remove the `-theseus` repository. It stays in your organization with the tags it already has, even after you delete the overlay.
+Detaching doesn't remove the `-theseus` repository, and neither does deleting the overlay. The repository stays in your organization with the tags it already has, but it stops getting updates, so its images go stale. Delete it:
 
-<!-- TODO(ask): after detaching, does the -theseus repository keep getting new builds, or does it stop updating? Should customers delete it with chainctl images repos delete? -->
+```shell
+chainctl images repos delete nginx-theseus --parent $ORGANIZATION
+```
 
 ## Troubleshooting
 
-If `guarded_components` isn't available for your organization, the `chainctl images overlays create` command fails with the following error:
+Every organization can use `guarded_components`. If the `chainctl images overlays create` command still fails with the following error, contact your Chainguard account team:
 
 ```output
 Error: creating overlay: rpc error: code = PermissionDenied desc = config.guarded_components is not available for your org yet
 ```
-
-<!-- TODO(ask): confirm whether customers can still get this error after the launch rollout, and what they should do if they do. Contacting the account team is a guess. -->
-
-To get `guarded_components` turned on, contact your Chainguard account team.
 
 ## Report a problem
 
