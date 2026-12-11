@@ -3,7 +3,7 @@
     "schemas": {
       "chainguard.capabilities.Capability": {
         "default": "UNKNOWN",
-        "description": "Capability is an enumeration of the Chainguard IAM capabilities.\n\n - CAP_IAM_GROUPS_RENAME: Renames an unverified organization that has a plan kind, and nothing\nelse: no other field, no folder, no verified organization, whose name\nis its domain. groups.update covers renames everywhere else.\n - CAP_TENANT_VULN_REPORTS_LIST: TODO(colin): deprecate this cap once the legacy endpoint is removed\n - CAP_IAM_AUTH_POLICIES_UPDATE: Auth policies: an organization's sign-in controls (today, sso_only).\nupdate can shut members who do not sign in through the organization's\nidentity provider out of it, so it is owner-only; list (which also\nauthorizes Get) sits with the other IAM read capabilities. Numbered in a\nfresh block, update/list in the 2/3 slots the IAM resources above use;\nthe create/delete slots are reserved below.\n - CAP_IAM_AUTH_POLICIES_BREAK_GLASS_UPDATE: auth_policies.break_glass.update designates the organization's\nbreak-glass identities (AuthPoliciesService.SetBreakGlassAdmins).\nSeparate from auth_policies.update so an organization can grant exactly\nthis through a custom role without also granting the sso_only switch;\namong the built-in roles it is owner-only, like update.\n - CAP_REPO_BLOBS_GET: repo.blobs.get is a capability required to pull container images.\nWe explicitly define this to distinguish roles that allow browsing/viewing\nmetadata associated with images vs pulling the image itself.\n - CAP_REPO_CREATE: TODO(laney): cassie's CAS/ActionCache/ByteStream handlers also\naccept CAP_REPO_CREATE as a transitional grant for write access to\nits REAPI cache surface. Once consumers have migrated to\nCAP_CASSIE_CAS_WRITE, drop the dual-accept in cassie.\n - CAP_REPO_LIST: TODO(laney): cassie's CAS/ActionCache/ByteStream handlers also\naccept CAP_REPO_LIST as a transitional grant for read access to\nits REAPI cache surface. Once consumers have migrated to\nCAP_CASSIE_CAS_READ, drop the dual-accept in cassie.\n - CAP_REPO_INTERNAL_ADMIN: repo.internal.admin allows administering internal-only repository fields\n(catalog tier, bundles, aliases, active tags, README, and sync settings)\nthat are otherwise read-only to customers.\n - CAP_APK_BLOBS_GET: apk.blobs.get is a capability required to pull APKs.\nWe explicitly define this to distinguish roles that allow browsing/viewing\nmetadata associated with APKs vs pulling the APK itself.\n - CAP_BUILD_REPORT_LIST: Custom Image Build\n - CAP_LIBRARIES_ENTITLEMENTS_CREATE: Global libraries capabilities\n - CAP_LIBRARIES_PYTHON_LIST: Ecosystems specific capabilities\n - CAP_LIBRARIES_JAVA_DELETE: Deleting an org's own uploaded version. Held by the owner role (and so by\nsupport, which is built from OwnerCaps), not by repository.publisher: CI\nthat publishes does not need to delete, and a leaked publisher token must\nnot be able to remove versions clients pin.\n - CAP_LIBRARIES_CACHE_INVALIDATE: Cache invalidation capability for the libraries cache (covers all ecosystems).\nGranted to org owners and account admins; not to regular developer members.\n - CAP_LIBRARIES_CACHE_LIST: Read capability for the libraries resolution cache (status and entry\nlisting). Separate from CAP_LIBRARIES_ENTITLEMENTS_LIST on purpose: an\norg's dependency-consumption history is sensitive data.\n - CAP_LIBRARIES_REBUILDER_REQUESTS_CREATE: Rebuilder API capabilities\n - CAP_LIBRARIES_PIPELINE_TRACKING_SUBMIT: Native publisher execution history is separate from build/remediation APIs.\n - CAP_LIBRARIES_AWS_MARKETPLACE_SUBSCRIPTIONS_CREATE: AWS Marketplace Subscriptions (Chainguard Libraries on AWS Security Hub Extended)\n - CAP_LIBRARIES_REQUEST_GROUPS_LIST: Library requests: the library versions an organization tracks, requested\nor used.\n\nSeparate from the libraries.rebuilder.* capabilities above, which are\ninternal_only and are never grantable to a customer organization.\n\nlist covers the per-library reads: the tracked libraries, their versions,\nand the CVEs on one version.\n - CAP_LIBRARIES_REMOTE_REGISTRIES_CREATE: Remote registries: an org's configured upstream registries for virtual\nrepositories. Creating or deleting one changes where the org's builds\npull dependencies from, so both are owner-only alongside the library\npolicy capabilities; list is ordinary member read.\n - CAP_LIBRARIES_STORAGE_USAGE_GET: Storage usage: how much storage an org's own uploads consume in each\nlanguage ecosystem. Owner-only because it is org-wide accounting (and the\nbasis for upcoming quotas), not something every member needs to see.\n - CAP_LIBRARIES_MALWARE_STATUS_UPDATE: Malware status: stamps the per-version scanned/malicious flags on upstream\nrows in serve-v2, and blocks or unblocks packages on serve-v2's global\nmalware block-list (POST /-/api/malware and /-/api/malware/batch). An\nunscanned upstream version is withheld until it is stamped, and an unblock\napplies to every tenant, so whoever holds this decides what reaches\ncustomers; it is internal_only so only Chainguard's scan pipeline can hold\nit.\n - CAP_REPOSITORIES_CREATE: Repositories: an org's named Libraries repositories, each an IAM folder\ndirectly under the org. Bound at the org. create, update (a repository's\nupstream list) and delete are owner-only; list is ordinary member read.\n - CAP_REGISTRY_ENTITLEMENTS_LIST: Registry Entitlements\n - CAP_REGISTRY_SETTINGS_LIST: Registry Settings\n - CAP_REGISTRY_OVERLAYS_LIST: Registry Overlays (tag-scoped Custom Assembly)\n - CAP_REGISTRY_CHARTS_ADD: Registry Charts\nFor adding a catalog Helm chart to an organization through AddChart,\nwhich creates only the chart's folder, chart repo and selected image\nrepos. It grants no repo.create or groups.create, every source still\nneeds the organization's entitlement, and entitling the selected images\non per-image and Starter plans also requires\nregistry.entitlements.images.add.\n - CAP_REGISTRY_USE: Customer-registry access also requires the operation's repository and\ncontent permissions.\n - CAP_REGISTRY_DEPLOYMENTS_CREATE: Registry Deployments\n - CAP_POLICIES_POLICY_CREATE: Policies\n - CAP_POLICIES_OVERRIDE_CREATE: Policy overrides waive enforcement for a specific artifact. These are\nseparate capabilities from binding management so they can be granted\nindependently. By default create and delete are held by org owners (like\nbinding management) and listing is available to viewers.\n - CAP_TERMS_ACCEPT: Terms\n - CAP_GULFSTREAM: This is orthogonal enough that we should leave\nit somewhat separate, so add new capabilities above.\nTODO(mattmoor): Think about whether we can encode specific\ncontroller capabilities into our access control here?\ne.g. could each logical controller/webhook be its own\ncapability?\n - CAP_GUARDENER_DFC_CONVERT: Guardener\n - CAP_GUARDENER_ASSOCIATION_MANAGE: guardener.association.manage gates self-service linking/unlinking of a\nGitHub org to a Chainguard group (the GroupAccountAssociations record).\n - CAP_GUARDENER_ASSOCIATION_LIST: guardener.association.list gates read-only listing of the GitHub org\ninstallations linked to a Chainguard group (the read counterpart to\nguardener.association.manage).\n - CAP_GUARDENER_ENTITLEMENT_MANAGE: guardener.entitlement.manage gates the support-only surface for configuring a\ngroup's guardener entitlement (e.g. which repo visibility scope guardener\nresponds to). It is internal_only: it can never be granted by a role\navailable to customer organizations.\n - CAP_GUARDENER_ENTITLEMENT_LIST: guardener.entitlement.list gates read-only access to a group's guardener\nentitlement. Unlike guardener.entitlement.manage it is not internal_only, so\nnormal viewers can see the settings that apply to their group.\n - CAP_GUARDENER_ACTIONS_MIGRATE: Guardener actions migrator — on-demand enqueue of a repository's GitHub\nActions migration (opens a pull request), tracked via a long-running\noperation. Mutating, so distinct from the read-only actions catalog cap.\n - CAP_GUARDENER_SCAN_LIST: guardener.scan.list gates listing summaries of the dependency scans\nguardener builds for the group's linked repositories.\n - CAP_GUARDENER_SCAN_GET: guardener.scan.get gates reading one dependency scan by id (its declared\nartifacts and their relationships).\n - CAP_GUARDENER_IMAGES_MIGRATE: Authorizes requesting and reading repository image migrations.\n - CAP_MCP_TOOL_CALL: MCP tool calls\n - CAP_SKILLS_PUBLISH: Skills registry — publishing skill artifacts to skills.cgr.dev\n - CAP_SKILLS_ENTITLEMENTS_CREATE: Skills registry entitlements\n - CAP_SKILLS_LIST: Skills catalog metadata table (description / license / category) backing\nListSkills/GetSkill and search. One org-agnostic set: per-org isolation is\nthe UIDP scope on each RPC, not separate caps. These gate the catalog\ntable's CRUD only; publishing skill artifacts to the registry stays\nCAP_SKILLS_PUBLISH and entitlements stay CAP_SKILLS_ENTITLEMENTS_*.\n\nskills.list is customer-facing (read the catalog for orgs you can access).\nThe writes are internal_only: the catalog is populated by the Chainguard\npublish pipeline, not by customer orgs, so a customer role can never be\ngranted them (a role carrying them must also grant CAP_INTERNAL).\nskills.write is a single create-or-update cap: UpdateSkill is one\nAIP-134 create-or-update RPC, so there is no separate create vs update.\n - CAP_SKILLS_HARDEN_READ: Skills harden — access to the Skills harden API, split per RPC so read,\nsubmit, and cancel can be granted independently. Customer-facing: an org\nmember holds these on the target group named by `chainctl skills harden\n--group`.\n  read   -\u003e GetHardenOperation, ListHardenOperations\n  write  -\u003e HardenSkill (submit)\n  cancel -\u003e CancelHardenOperation\nThese let a customer kick off and track a harden; they do NOT let the caller\nwrite the hardened output. Publishing the hardened artifact and recording the\njob result into the skills registry/catalog is done by internal identities\nvia the internal_only skills.write cap, and the pipeline's record-result RPC\nis gated on CAP_INTERNAL — so a customer can never push into the hardened\narea directly.\n - CAP_ARGOS_DOCUMENTS_CREATE: Argos — client-side encrypted document records.\n - CAP_ARGOS_DOCUMENTATION_READ: Argos — documentation visibility. Grants read access to Argos API\ndocumentation.\n - CAP_ARGOS_OSV_READ: Argos — Private OSV API (customer-facing OSV query surface).\n - CAP_ARGOS_COALITION_MEMBER: Argos — identity types. Mutually exclusive: an identity holding both is\ntreated as a mitigation partner (the more restrictive of the two) for any\nAPI call which varies the return value based on identity type.\n - CAP_ARGOS_PARTNER_CAPABILITY_REQUEST: Argos — mitigation partner capabilities. request lets a partner submit\nits capabilities and interests; approve lets staff review them.\n - CAP_ARGOS_MITIGATION_REPORT: report lets a partner submit, edit and withdraw its mitigation reports.\n - CAP_LIBRARIES_POLICY_CREATE: Libraries Policy Gates — customer-facing policies and bindings that\nconfigure the cooldown and malware gates applied to upstream package pulls,\nplus the block events recorded when a pull is withheld.\n - CAP_BUILDAPI_BUILD_CREATE: Build API\n - CAP_CASSIE_CAS_READ: Cassie REAPI cache surface. CAS (blobs + ByteStream) and the ActionCache\nare separately gated: a caller may read or write action results without\nany authority over the underlying content blobs, and vice versa.\n - CAP_LOGGIE_LOGS_READ: Loggie: the live-log service. Readers tailing a stream hold logs.read;\na producer appending to its streams holds logs.write; the orchestrator\nissuing streams holds logs.create. Appending also requires the stream's\nsigned write name, so a logs.write holder can only append to streams it\nwas handed. An archiver that has copied a finished stream out of loggie\nholds logs.retire to shorten the stream's hot-tier retention. Retire is\nkeyed by the read name, which carries no token, so it is not folded into\nlogs.write: every write holder could otherwise expire any finished\nstream it can name.\n - CAP_REX_EXECUTIONS_CREATE: Rex: the remote-execution service. The edge authorizes submitting an\nexecution; the scheduler authorizes a worker joining the pool; the\nexecutions query surface authorizes cross-run reads at the instance.\n - CAP_REX_CLASS_USE: Gated platform classes. USE authorizes submitting an execution that\ndemands a gated class; SERVE authorizes a worker pool advertising one.\nBoth are evaluated at the class's own UIDP node, never at the instance.\n - CAP_ACTIONS_LIST: Actions catalog — the read-only catalog of Chainguard-published GitHub\nActions and the upstreams they mirror. Writes are internal (importer only).\n - CAP_ACTIONS_DEPENDENCIES_UPDATE: Recording the dependency edges of a composite action's revision, i.e. the\n`uses:` steps of its action.yml. Internal only: the edges are derived by\nthe hardening pipeline that reads the action.yml, and are not something a\ncustomer asserts about the shared graph.\n - CAP_ACTIONS_DEPENDENCIES_LIST: Reading the dependency graph. Internal only: reads are fenced to groups the\ncaller holds a capability in, which no customer does for these actions.\n - CAP_SANDBOX_LIMITS_GET: Cross-organization sandbox limit snapshots, held by the public API's\ninternal reader at the configured authorization root.\n - CAP_SANDBOX_RUN_CREATE: Sandbox: the ACID sandbox Runs control plane (the WorkflowRuns API,\nai-cicd/sandbox). Customer-grantable — an org's members run, watch, and\ncancel workflow runs in the org's own instance — via the sandbox.user\nrole, and held by Owners. The SANDBOX service principal's internal\nsandbox.service_agent role carries the same capabilities.\n - CAP_SANDBOX_INSTALLATIONS_RESOLVE: Resolving a guardener GitHub App installation to the root group it is\nlinked to. Internal only: the answer names another customer's\norganization, so it is held by the sandbox GitHub reconciler alone and\nchecked at the acid-sandbox group, never at a customer group.\n - CAP_ENTITLEMENTS_FEATURES_LIST: Central Entitlements Service FEATURE entitlements (product features such\nas sandbox_checks). Reading an organization's FEATURE rows. Internal only:\nit is held by the SANDBOX service principal's sandbox.service_agent role,\nwhich reads the org's rows to admit work. It is separate from\nregistry.entitlements.list so the SANDBOX principal cannot read image\nentitlements.\n - CAP_ENTITLEMENTS_FEATURES_MANAGE: Writing and deleting an organization's FEATURE rows as Chainguard\n(the INTERNAL and CONSOLE_ADMIN sources). Internal only: it is the support\nsurface for backfill, trial extension and the kill switch, held through the\nsupport role.\n - CAP_SANDBOX_SESSION_CREATE: Sandbox develop sessions (the Sessions API, ai-cicd/sandbox): resident\ndevelopment sessions opened with `chainctl develop`. session.create opens\nsessions and lets the caller see and manage its own; it is\ncustomer-grantable via the sandbox.user role. session.list sees and\nmanages (renames, deletes) every user's sessions in the instance — an\nadministrative power held by Owners, not by sandbox.user.\n - CAP_SANDBOX_IDENTITY_CREATE: Sandbox develop session identities: the GCP (and later other cloud)\nidentities a session may act as. identity.create defines, updates, and\ndeletes the caller's own personal identities, via the sandbox.user role.\nidentity.use consents a shared identity into one's session; it is checked\nat the shared identity's groups, so it has its own role\n(sandbox.identity.user) that an owner binds at the groups they choose.\nidentity.admin defines shared identities and sees every identity in the\ninstance; Owners hold it.\n - CAP_TELEMETRY_CONTAINERS_LIST: Telemetry: read access to the container images a group's linked\nrepositories declare, as observed by the telemetry reconciler.\nprotolint:disable:next ENUM_FIELD_NAMES_PREFIX MAX_LINE_LENGTH\n - CAP_BILLING_MANAGE: Billing: buying and paying for a self-serve plan for an org. Starting a\ncheckout leads to a charge and, once the first invoice is paid, to the\npurchaser becoming the org's owner, so it is held by owner and\nlimited_owner only.\n - CAP_HARNESS_HUNTS_CREATE: Baddie Hunter harness hunts (the Hunts intake API,\nchainguard.platform.harness.v1alpha1): submitting source bundles to be\nhunted and reading the hunts' metadata. Customer-facing — an org's members\nhunt their own source in their own organization — and held by Owners.\nhunts.create also authorizes Hunts.GetOrgPublicKey, the harness-keyring\nkey a submitter seals the bundle under.\n\nNeither reaches the submitted source or the hunt's findings: the bundle is\nsealed to a key this API cannot use, and these grant hunt metadata only.\n - CAP_HARNESS_UPLOADS_CREATE: Baddie Hunter harness uploads (the Uploads intake API,\nchainguard.platform.harness.v1alpha1): submitting one repository's sealed\nsource bundle and reading the org's uploads. Customer-facing and held by\nOwners. uploads.create also authorizes Uploads.GetOrgPublicKey, the\nharness-keyring key a submitter seals the bundle under. Uploading starts\nno hunt.\n\nNeither reaches the submitted source: the bundle is sealed to a key this\nAPI cannot use, and these grant upload metadata only.\n - CAP_HARNESS_REPORTS_READ: Baddie Hunter harness reports (the Reports API,\nchainguard.platform.harness.v1alpha2): fetching a hunt's released report\nset. Customer-facing and held by Owners. It is separate from the hunt caps\nbecause a hunt's findings are more sensitive than its status.\n\nIt returns ciphertext only: the report key comes back wrapped to the\ncustomer's report public key, and Chainguard does not hold the matching\nprivate key.\n - CAP_ENTITLEMENTS_GET: Reading an organization's plan and effective product limits.",
+        "description": "Capability is an enumeration of the Chainguard IAM capabilities.\n\n - CAP_IAM_GROUPS_RENAME: Renames an unverified organization that has a plan kind, and nothing\nelse: no other field, no folder, no verified organization, whose name\nis its domain. groups.update covers renames everywhere else.\n - CAP_TENANT_VULN_REPORTS_LIST: TODO(colin): deprecate this cap once the legacy endpoint is removed\n - CAP_IAM_AUTH_POLICIES_UPDATE: Auth policies: an organization's sign-in controls (today, sso_only).\nupdate can shut members who do not sign in through the organization's\nidentity provider out of it, so it is owner-only; list (which also\nauthorizes Get) sits with the other IAM read capabilities. Numbered in a\nfresh block, update/list in the 2/3 slots the IAM resources above use;\nthe create/delete slots are reserved below.\n - CAP_IAM_AUTH_POLICIES_BREAK_GLASS_UPDATE: auth_policies.break_glass.update designates the organization's\nbreak-glass identities (AuthPoliciesService.SetBreakGlassAdmins).\nSeparate from auth_policies.update so an organization can grant exactly\nthis through a custom role without also granting the sso_only switch;\namong the built-in roles it is owner-only, like update.\n - CAP_REPO_BLOBS_GET: repo.blobs.get is a capability required to pull container images.\nWe explicitly define this to distinguish roles that allow browsing/viewing\nmetadata associated with images vs pulling the image itself.\n - CAP_REPO_CREATE: TODO(laney): cassie's CAS/ActionCache/ByteStream handlers also\naccept CAP_REPO_CREATE as a transitional grant for write access to\nits REAPI cache surface. Once consumers have migrated to\nCAP_CASSIE_CAS_WRITE, drop the dual-accept in cassie.\n - CAP_REPO_LIST: TODO(laney): cassie's CAS/ActionCache/ByteStream handlers also\naccept CAP_REPO_LIST as a transitional grant for read access to\nits REAPI cache surface. Once consumers have migrated to\nCAP_CASSIE_CAS_READ, drop the dual-accept in cassie.\n - CAP_REPO_INTERNAL_ADMIN: repo.internal.admin allows administering internal-only repository fields\n(catalog tier, bundles, aliases, active tags, README, and sync settings)\nthat are otherwise read-only to customers.\n - CAP_APK_BLOBS_GET: apk.blobs.get is a capability required to pull APKs.\nWe explicitly define this to distinguish roles that allow browsing/viewing\nmetadata associated with APKs vs pulling the APK itself.\n - CAP_BUILD_REPORT_LIST: Custom Image Build\n - CAP_LIBRARIES_ENTITLEMENTS_CREATE: Global libraries capabilities\n - CAP_LIBRARIES_PYTHON_LIST: Ecosystems specific capabilities\n - CAP_LIBRARIES_RUST_CREATE: Asks serve-rust to mirror a crate from crates.io into the upstream\nregistry; there is no customer upload of crates, so owners do not hold it.\n - CAP_LIBRARIES_JAVA_DELETE: Deleting an org's own uploaded version. Held by the owner role (and so by\nsupport, which is built from OwnerCaps), not by repository.publisher: CI\nthat publishes does not need to delete, and a leaked publisher token must\nnot be able to remove versions clients pin.\n - CAP_LIBRARIES_CACHE_INVALIDATE: Cache invalidation capability for the libraries cache (covers all ecosystems).\nGranted to org owners and account admins; not to regular developer members.\n - CAP_LIBRARIES_CACHE_LIST: Read capability for the libraries resolution cache (status and entry\nlisting). Separate from CAP_LIBRARIES_ENTITLEMENTS_LIST on purpose: an\norg's dependency-consumption history is sensitive data.\n - CAP_LIBRARIES_REBUILDER_REQUESTS_CREATE: Rebuilder API capabilities\n - CAP_LIBRARIES_PIPELINE_TRACKING_SUBMIT: Native publisher execution history is separate from build/remediation APIs.\n - CAP_LIBRARIES_AWS_MARKETPLACE_SUBSCRIPTIONS_CREATE: AWS Marketplace Subscriptions (Chainguard Libraries on AWS Security Hub Extended)\n - CAP_LIBRARIES_REQUEST_GROUPS_LIST: Library requests: the library versions an organization tracks, requested\nor used.\n\nSeparate from the libraries.rebuilder.* capabilities above, which are\ninternal_only and are never grantable to a customer organization.\n\nlist covers the per-library reads: the tracked libraries, their versions,\nand the CVEs on one version.\n - CAP_LIBRARIES_REMOTE_REGISTRIES_CREATE: Remote registries: an org's configured upstream registries for virtual\nrepositories. Creating or deleting one changes where the org's builds\npull dependencies from, so both are owner-only alongside the library\npolicy capabilities; list is ordinary member read.\n - CAP_LIBRARIES_STORAGE_USAGE_GET: Storage usage: how much storage an org's own uploads consume in each\nlanguage ecosystem. Owner-only because it is org-wide accounting (and the\nbasis for upcoming quotas), not something every member needs to see.\n - CAP_LIBRARIES_MALWARE_STATUS_UPDATE: Malware status: stamps the per-version scanned/malicious flags on upstream\nrows in serve-v2, and blocks or unblocks packages on serve-v2's global\nmalware block-list (POST /-/api/malware and /-/api/malware/batch). An\nunscanned upstream version is withheld until it is stamped, and an unblock\napplies to every tenant, so whoever holds this decides what reaches\ncustomers; it is internal_only so only Chainguard's scan pipeline can hold\nit.\n - CAP_REPOSITORIES_CREATE: Repositories: an org's named Libraries repositories, each an IAM folder\ndirectly under the org. Bound at the org. create, update (a repository's\nupstream list) and delete are owner-only; list is ordinary member read.\n - CAP_REGISTRY_ENTITLEMENTS_LIST: Registry Entitlements\n - CAP_REGISTRY_SETTINGS_LIST: Registry Settings\n - CAP_REGISTRY_OVERLAYS_LIST: Registry Overlays (tag-scoped Custom Assembly)\n - CAP_REGISTRY_CHARTS_ADD: Registry Charts\nFor adding a catalog Helm chart to an organization through AddChart,\nwhich creates only the chart's folder, chart repo and selected image\nrepos. It grants no repo.create or groups.create, every source still\nneeds the organization's entitlement, and entitling the selected images\non per-image and Starter plans also requires\nregistry.entitlements.images.add.\n - CAP_REGISTRY_USE: Customer-registry access also requires the operation's repository and\ncontent permissions.\n - CAP_REGISTRY_DEPLOYMENTS_CREATE: Registry Deployments\n - CAP_POLICIES_POLICY_CREATE: Policies\n - CAP_POLICIES_OVERRIDE_CREATE: Policy overrides waive enforcement for a specific artifact. These are\nseparate capabilities from binding management so they can be granted\nindependently. By default create and delete are held by org owners (like\nbinding management) and listing is available to viewers.\n - CAP_TERMS_ACCEPT: Terms\n - CAP_GULFSTREAM: This is orthogonal enough that we should leave\nit somewhat separate, so add new capabilities above.\nTODO(mattmoor): Think about whether we can encode specific\ncontroller capabilities into our access control here?\ne.g. could each logical controller/webhook be its own\ncapability?\n - CAP_GUARDENER_DFC_CONVERT: Guardener\n - CAP_GUARDENER_ASSOCIATION_MANAGE: guardener.association.manage gates self-service linking/unlinking of a\nGitHub org to a Chainguard group (the GroupAccountAssociations record).\n - CAP_GUARDENER_ASSOCIATION_LIST: guardener.association.list gates read-only listing of the GitHub org\ninstallations linked to a Chainguard group (the read counterpart to\nguardener.association.manage).\n - CAP_GUARDENER_ENTITLEMENT_MANAGE: guardener.entitlement.manage gates the support-only surface for configuring a\ngroup's guardener entitlement (e.g. which repo visibility scope guardener\nresponds to). It is internal_only: it can never be granted by a role\navailable to customer organizations.\n - CAP_GUARDENER_ENTITLEMENT_LIST: guardener.entitlement.list gates read-only access to a group's guardener\nentitlement. Unlike guardener.entitlement.manage it is not internal_only, so\nnormal viewers can see the settings that apply to their group.\n - CAP_GUARDENER_ACTIONS_MIGRATE: Guardener actions migrator — on-demand enqueue of a repository's GitHub\nActions migration (opens a pull request), tracked via a long-running\noperation. Mutating, so distinct from the read-only actions catalog cap.\n - CAP_GUARDENER_SCAN_LIST: guardener.scan.list gates listing summaries of the dependency scans\nguardener builds for the group's linked repositories.\n - CAP_GUARDENER_SCAN_GET: guardener.scan.get gates reading one dependency scan by id (its declared\nartifacts and their relationships).\n - CAP_GUARDENER_IMAGES_MIGRATE: Authorizes requesting and reading repository image migrations.\n - CAP_MCP_TOOL_CALL: MCP tool calls\n - CAP_SKILLS_PUBLISH: Skills registry — publishing skill artifacts to skills.cgr.dev\n - CAP_SKILLS_ENTITLEMENTS_CREATE: Skills registry entitlements\n - CAP_SKILLS_LIST: Skills catalog metadata table (description / license / category) backing\nListSkills/GetSkill and search. One org-agnostic set: per-org isolation is\nthe UIDP scope on each RPC, not separate caps. These gate the catalog\ntable's CRUD only; publishing skill artifacts to the registry stays\nCAP_SKILLS_PUBLISH and entitlements stay CAP_SKILLS_ENTITLEMENTS_*.\n\nskills.list is customer-facing (read the catalog for orgs you can access).\nThe writes are internal_only: the catalog is populated by the Chainguard\npublish pipeline, not by customer orgs, so a customer role can never be\ngranted them (a role carrying them must also grant CAP_INTERNAL).\nskills.write is a single create-or-update cap: UpdateSkill is one\nAIP-134 create-or-update RPC, so there is no separate create vs update.\n - CAP_SKILLS_HARDEN_READ: Skills harden — access to the Skills harden API, split per RPC so read,\nsubmit, and cancel can be granted independently. Customer-facing: an org\nmember holds these on the target group named by `chainctl skills harden\n--group`.\n  read   -\u003e GetHardenOperation, ListHardenOperations\n  write  -\u003e HardenSkill (submit)\n  cancel -\u003e CancelHardenOperation\nThese let a customer kick off and track a harden; they do NOT let the caller\nwrite the hardened output. Publishing the hardened artifact and recording the\njob result into the skills registry/catalog is done by internal identities\nvia the internal_only skills.write cap, and the pipeline's record-result RPC\nis gated on CAP_INTERNAL — so a customer can never push into the hardened\narea directly.\n - CAP_ARGOS_DOCUMENTS_CREATE: Argos — client-side encrypted document records.\n - CAP_ARGOS_DOCUMENTATION_READ: Argos — documentation visibility. Grants read access to Argos API\ndocumentation.\n - CAP_ARGOS_OSV_READ: Argos — Private OSV API (customer-facing OSV query surface).\n - CAP_ARGOS_COALITION_MEMBER: Argos — identity types. Mutually exclusive: an identity holding both is\ntreated as a mitigation partner (the more restrictive of the two) for any\nAPI call which varies the return value based on identity type.\n - CAP_ARGOS_PARTNER_CAPABILITY_REQUEST: Argos — mitigation partner capabilities. request lets a partner submit\nits capabilities and interests; approve lets staff review them.\n - CAP_ARGOS_MITIGATION_REPORT: report lets a partner submit, edit and withdraw its mitigation reports.\n - CAP_LIBRARIES_POLICY_CREATE: Libraries Policy Gates — customer-facing policies and bindings that\nconfigure the cooldown and malware gates applied to upstream package pulls,\nplus the block events recorded when a pull is withheld.\n - CAP_BUILDAPI_BUILD_CREATE: Build API\n - CAP_CASSIE_CAS_READ: Cassie REAPI cache surface. CAS (blobs + ByteStream) and the ActionCache\nare separately gated: a caller may read or write action results without\nany authority over the underlying content blobs, and vice versa.\n - CAP_LOGGIE_LOGS_READ: Loggie: the live-log service. Readers tailing a stream hold logs.read;\na producer appending to its streams holds logs.write; the orchestrator\nissuing streams holds logs.create. Appending also requires the stream's\nsigned write name, so a logs.write holder can only append to streams it\nwas handed. An archiver that has copied a finished stream out of loggie\nholds logs.retire to shorten the stream's hot-tier retention. Retire is\nkeyed by the read name, which carries no token, so it is not folded into\nlogs.write: every write holder could otherwise expire any finished\nstream it can name.\n - CAP_REX_EXECUTIONS_CREATE: Rex: the remote-execution service. The edge authorizes submitting an\nexecution; the scheduler authorizes a worker joining the pool; the\nexecutions query surface authorizes cross-run reads at the instance.\n - CAP_REX_CLASS_USE: Gated platform classes. USE authorizes submitting an execution that\ndemands a gated class; SERVE authorizes a worker pool advertising one.\nBoth are evaluated at the class's own UIDP node, never at the instance.\n - CAP_ACTIONS_LIST: Actions catalog — the read-only catalog of Chainguard-published GitHub\nActions and the upstreams they mirror. Writes are internal (importer only).\n - CAP_ACTIONS_DEPENDENCIES_UPDATE: Recording the dependency edges of a composite action's revision, i.e. the\n`uses:` steps of its action.yml. Internal only: the edges are derived by\nthe hardening pipeline that reads the action.yml, and are not something a\ncustomer asserts about the shared graph.\n - CAP_ACTIONS_DEPENDENCIES_LIST: Reading the dependency graph. Internal only: reads are fenced to groups the\ncaller holds a capability in, which no customer does for these actions.\n - CAP_SANDBOX_LIMITS_GET: Cross-organization sandbox limit snapshots, held by the public API's\ninternal reader at the configured authorization root.\n - CAP_SANDBOX_RUN_CREATE: Sandbox: the ACID sandbox Runs control plane (the WorkflowRuns API,\nai-cicd/sandbox). Customer-grantable — an org's members run, watch, and\ncancel workflow runs in the org's own instance — via the sandbox.user\nrole, and held by Owners. The SANDBOX service principal's internal\nsandbox.service_agent role carries the same capabilities.\n - CAP_SANDBOX_INSTALLATIONS_RESOLVE: Resolving a guardener GitHub App installation to the root group it is\nlinked to. Internal only: the answer names another customer's\norganization, so it is held by the sandbox GitHub reconciler alone and\nchecked at the acid-sandbox group, never at a customer group.\n - CAP_ENTITLEMENTS_FEATURES_LIST: Central Entitlements Service FEATURE entitlements (product features such\nas sandbox_checks). Reading an organization's FEATURE rows. Internal only:\nit is held by the SANDBOX service principal's sandbox.service_agent role,\nwhich reads the org's rows to admit work. It is separate from\nregistry.entitlements.list so the SANDBOX principal cannot read image\nentitlements.\n - CAP_ENTITLEMENTS_FEATURES_MANAGE: Writing and deleting an organization's FEATURE rows as Chainguard\n(the INTERNAL and CONSOLE_ADMIN sources). Internal only: it is the support\nsurface for backfill, trial extension and the kill switch, held through the\nsupport role.\n - CAP_SANDBOX_SESSION_CREATE: Sandbox develop sessions (the Sessions API, ai-cicd/sandbox): resident\ndevelopment sessions opened with `chainctl develop`. session.create opens\nsessions and lets the caller see and manage its own; it is\ncustomer-grantable via the sandbox.user role. session.list sees and\nmanages (renames, deletes) every user's sessions in the instance — an\nadministrative power held by Owners, not by sandbox.user.\n - CAP_SANDBOX_IDENTITY_CREATE: Sandbox develop session identities: the GCP (and later other cloud)\nidentities a session may act as. identity.create defines, updates, and\ndeletes the caller's own personal identities, via the sandbox.user role.\nidentity.use consents a shared identity into one's session; it is checked\nat the shared identity's groups, so it has its own role\n(sandbox.identity.user) that an owner binds at the groups they choose.\nidentity.admin defines shared identities and sees every identity in the\ninstance; Owners hold it.\n - CAP_TELEMETRY_CONTAINERS_LIST: Telemetry: read access to the container images a group's linked\nrepositories declare, as observed by the telemetry reconciler.\nprotolint:disable:next ENUM_FIELD_NAMES_PREFIX MAX_LINE_LENGTH\n - CAP_BILLING_MANAGE: Billing: buying and paying for a self-serve plan for an org. Starting a\ncheckout leads to a charge and, once the first invoice is paid, to the\npurchaser becoming the org's owner, so it is held by owner and\nlimited_owner only.\n - CAP_HARNESS_HUNTS_CREATE: Baddie Hunter harness hunts (the Hunts intake API,\nchainguard.platform.harness.v1alpha1 and v1alpha2): submitting source\nbundles to be hunted (v1alpha1) or requesting a hunt over uploads\n(v1alpha2), reading the hunts' metadata and, in v1alpha2 only, cancelling\na hunt an operator hasn't started. Customer-facing — an org's members hunt\ntheir own source in their own organization — and held by Owners. In\nv1alpha1, hunts.create also authorizes Hunts.GetOrgPublicKey, the\nharness-keyring key a submitter seals the bundle under.\n\nNone of them reaches the submitted source or the hunt's findings: the\nbundle is sealed to a key this API cannot use, and these grant hunt\nmetadata only.\n - CAP_HARNESS_UPLOADS_CREATE: Baddie Hunter harness uploads (the Uploads intake API,\nchainguard.platform.harness.v1alpha1): submitting one repository's sealed\nsource bundle and reading the org's uploads. Customer-facing and held by\nOwners. uploads.create also authorizes Uploads.GetOrgPublicKey, the\nharness-keyring key a submitter seals the bundle under. Uploading starts\nno hunt.\n\nNeither reaches the submitted source: the bundle is sealed to a key this\nAPI cannot use, and these grant upload metadata only.\n - CAP_HARNESS_REPORTS_READ: Baddie Hunter harness reports (the Reports API,\nchainguard.platform.harness.v1alpha2): fetching a hunt's released report\nset. Customer-facing and held by Owners. It is separate from the hunt caps\nbecause a hunt's findings are more sensitive than its status.\n\nIt returns ciphertext only: the report key comes back wrapped to the\ncustomer's report public key, and Chainguard does not hold the matching\nprivate key.\n - CAP_ENTITLEMENTS_GET: Reading an organization's plan and effective product limits.",
         "enum": [
           "UNKNOWN",
           "CAP_INTERNAL",
@@ -109,6 +109,7 @@
           "CAP_LIBRARIES_RUST_LIST",
           "CAP_LIBRARIES_PHP_LIST",
           "CAP_LIBRARIES_SWIFT_LIST",
+          "CAP_LIBRARIES_RUST_CREATE",
           "CAP_LIBRARIES_JAVA_DELETE",
           "CAP_LIBRARIES_JAVASCRIPT_DELETE",
           "CAP_LIBRARIES_PYTHON_DELETE",
@@ -269,6 +270,7 @@
           "CAP_BILLING_MANAGE",
           "CAP_HARNESS_HUNTS_CREATE",
           "CAP_HARNESS_HUNTS_LIST",
+          "CAP_HARNESS_HUNTS_CANCEL",
           "CAP_HARNESS_UPLOADS_CREATE",
           "CAP_HARNESS_UPLOADS_LIST",
           "CAP_HARNESS_REPORTS_READ",
@@ -836,7 +838,7 @@
       "chainguard.platform.auth.HeadlessSession": {
         "properties": {
           "ecdhPublicKey": {
-            "description": "When establishing a headless session, the client must first provide\ntheir ECDH public key. The server will then generate an ephemeral\nECHD keypair and use the client's public key to establish a symmetric\nkey.\n\nThis symmetric key will be used to encrypt the idtoken and stored the\nencrypted idtoken in the database for a short period, as well as\nreturning it to the client.\n\nAfter the idtoken is encrypted, the server will discard both the shared\nsymmetric key and the ephemeral ECDH private key. The server ECDH will\nbe sent back to the client.\n\nThe client, with their private key, can use this public key to\nestablish the same symmetric key, which can be used to decrypt\nthe idtoken.\n\nechd_public_key is the client's ECDH public key.",
+            "description": "When establishing a headless session, the client must first provide\ntheir ECDH public key. The server will then generate an ephemeral\nECDH keypair and use the client's public key to establish a symmetric\nkey.\n\nThis symmetric key is used to encrypt the idtoken, and the encrypted\nidtoken is stored in the database for a short period until it is\nreturned to the client.\n\nAfter the idtoken is encrypted, the server discards both the shared\nsymmetric key and the ephemeral ECDH private key. The server's ephemeral\nECDH public key is sent back to the client.\n\nThe client, with their private key, can use this public key to\nestablish the same symmetric key, which can be used to decrypt\nthe idtoken.\n\necdh_public_key is the server's ephemeral ECDH public key.",
             "format": "byte",
             "type": "string"
           },
@@ -1151,7 +1153,7 @@
       },
       "chainguard.platform.entitlements.v2beta1.Product": {
         "default": "PRODUCT_UNSPECIFIED",
-        "description": "Product identifies a product whose entitlements can be reported.\n\n - PRODUCT_UNSPECIFIED: No product selected.\n - PRODUCT_IMAGES: Container images.\n - PRODUCT_HELM_CHARTS: Helm charts.\n - PRODUCT_LIBRARIES: Language libraries.\n - PRODUCT_PACKAGES: OS packages.\n - PRODUCT_SKILLS: Agent skills.\n - PRODUCT_ACTIONS: Actions.\n - PRODUCT_SANDBOX_CHECKS: Checks compute.\n - PRODUCT_SANDBOX_WORKSPACES: Workspaces compute.\n - PRODUCT_PLATFORM: Organization-wide platform capabilities.",
+        "description": "Product identifies a product whose entitlements can be reported.\n\n - PRODUCT_UNSPECIFIED: No product selected.\n - PRODUCT_IMAGES: Container images.\n - PRODUCT_HELM_CHARTS: Helm charts.\n - PRODUCT_LIBRARIES: Language libraries.\n - PRODUCT_PACKAGES: OS packages.\n - PRODUCT_SKILLS: Agent skills.\n - PRODUCT_ACTIONS: Actions.\n - PRODUCT_SANDBOX_CHECKS: Checks compute.\n - PRODUCT_SANDBOX_WORKSPACES: Workspaces compute.\n - PRODUCT_PLATFORM: Organization-wide platform capabilities.\n - PRODUCT_HARNESS_HUNTS: Harness hunts. Reported only when requested.",
         "enum": [
           "PRODUCT_UNSPECIFIED",
           "PRODUCT_IMAGES",
@@ -1162,7 +1164,8 @@
           "PRODUCT_ACTIONS",
           "PRODUCT_SANDBOX_CHECKS",
           "PRODUCT_SANDBOX_WORKSPACES",
-          "PRODUCT_PLATFORM"
+          "PRODUCT_PLATFORM",
+          "PRODUCT_HARNESS_HUNTS"
         ],
         "type": "string"
       },
@@ -1667,7 +1670,7 @@
             "type": "string"
           },
           "privilegedRole": {
-            "description": "Whether role_uid names a privileged role: the built-in owner or support\nrole. SCIM provisioning never creates persistent role bindings from such a\nmapping, so its members hold the role only through capabilities granted at\nsign-in, which expire with the session. Derived from the role on every\nread; a value supplied on create is ignored. It reads false if that lookup\nfails, so false is not proof the role is unprivileged.",
+            "description": "Whether role_uid names a role SCIM provisioning never binds: the built-in\nsupport role. SCIM creates no persistent role bindings from such a\nmapping, so its members hold the role only through capabilities granted at\nsign-in, which expire with the session. A mapping to the built-in owner\nrole reads false: SCIM grants owner like any other role. Derived from the\nrole on every read; a value supplied on create is ignored. It reads false\nif that lookup fails, so false is not proof SCIM binds the role.",
             "readOnly": true,
             "type": "boolean"
           },
@@ -3411,129 +3414,33 @@
         },
         "type": "object"
       },
-      "chainguard.platform.libraries.v2beta1.Availability": {
-        "default": "AVAILABILITY_UNSPECIFIED",
-        "description": "Availability is the normalized build status of one requested version.\n\nIt never depends on whether the organization has upstream fallback enabled.\n\"Can Chainguard build this?\" is a different question from \"am I pulling\nupstream in the meantime?\", so an org that turned upstream off sees identical\nvalues and the identical requestable set.\n\n - AVAILABILITY_UNSPECIFIED: Unspecified availability.\n - AVAILABILITY_BUILT: Chainguard has built this exact version.\n - AVAILABILITY_CAN_BE_REQUESTED: Not built, and requestable. The upgrade field may name a newer built version.\n - AVAILABILITY_BLOCKED: On the malware block list. Still requestable, but the build is held until the\nblock is withdrawn — a false positive must not silently discard a legitimate\nrequest, and the daily refresh picks the item up once it clears.\n - AVAILABILITY_NOT_FOUND_UPSTREAM: The version does not exist on the upstream registry, so there is nothing to\nbuild. The only true dead end.\n - AVAILABILITY_WONT_BUILD: Chainguard will not build this version for policy reasons, such as licence or\nend-of-life.\n - AVAILABILITY_INVALID_REQUIREMENT: The requirement is not a parseable pinned package and version. Terminal and\nnot retried; the customer must fix or remove the line.\n - AVAILABILITY_BUILDING: A build has been triggered and is running.\n - AVAILABILITY_BUILD_FAILED: A build ran and failed. Retried automatically.\n - AVAILABILITY_HELD: The build was declined and is being held, and no retry will change that on\nits own — a later publish of the version is what releases it.\n\nDeliberately not folded into AVAILABILITY_BLOCKED. That value is specific to\nthe malware block list and is documented as still requestable; reusing it\nhere would give a customer the same answer for \"this may be malware\" and\n\"the build is held\", which are different situations with different\nresolutions. Unlike a blocked item, a held one is not requestable.",
-        "enum": [
-          "AVAILABILITY_UNSPECIFIED",
-          "AVAILABILITY_BUILT",
-          "AVAILABILITY_CAN_BE_REQUESTED",
-          "AVAILABILITY_BLOCKED",
-          "AVAILABILITY_NOT_FOUND_UPSTREAM",
-          "AVAILABILITY_WONT_BUILD",
-          "AVAILABILITY_INVALID_REQUIREMENT",
-          "AVAILABILITY_BUILDING",
-          "AVAILABILITY_BUILD_FAILED",
-          "AVAILABILITY_HELD"
-        ],
-        "type": "string"
-      },
-      "chainguard.platform.libraries.v2beta1.CVEProvenance": {
-        "default": "CVE_PROVENANCE_UNSPECIFIED",
-        "description": "CVEProvenance is what a CVE row asserts, which differs by where it came from.\n\nIt exists because the two are not interchangeable to a reader. An ADVISORY\nrow is a Chainguard determination: we rebuilt the artifact and the rebuild\nremediates this CVE. An UPSTREAM row is an untriaged detection that this\nversion is affected. Presenting an upstream detection as a determination\nreports input we have not stood behind as a finding we have.\n\n - CVE_PROVENANCE_UNSPECIFIED: Unspecified provenance.\n - CVE_PROVENANCE_ADVISORY: Chainguard's rebuild of this artifact remediates this CVE.\n - CVE_PROVENANCE_UPSTREAM: This version is affected by this CVE. An untriaged detection.",
-        "enum": [
-          "CVE_PROVENANCE_UNSPECIFIED",
-          "CVE_PROVENANCE_ADVISORY",
-          "CVE_PROVENANCE_UPSTREAM"
-        ],
-        "type": "string"
-      },
-      "chainguard.platform.libraries.v2beta1.CVERemediation": {
-        "description": "CVERemediation is the remediation state of one requested version, aggregated\nacross the CVEs found against it.",
+      "chainguard.platform.libraries.v2beta1.CveCounts": {
+        "description": "CveCounts counts High and Critical CVEs. Medium, low and unrated CVEs are\nnot counted.",
         "properties": {
-          "blockedFixVersion": {
-            "description": "The target fix_version would have named, when the malware gate blocked it:\nthe release is on the block list or carries malware. A fix exists at that\nversion, and it must not be installed. Reported so that a blocked fix does\nnot read as no fix, and kept out of fix_version so that a client reading\nonly fix_version never recommends it.\n\nAt most one of fix_version and blocked_fix_version is set, and only\nalongside status FIX_AVAILABLE. Both are empty when the gate could not\nanswer (not scanned yet, unreachable, out of time): an unvetted target is\nwithheld on this rung, and the per-CVE detail still names it.",
-            "readOnly": true,
-            "type": "string"
-          },
-          "cveCount": {
-            "description": "How many High and Critical CVEs were found against this version.\n\nScoped to match the vocabulary around it: cve_status reports\nNO_HIGH_CRITICAL_CVES, so this counts the findings that claim speaks to.\nMedium and low findings are excluded, as are findings for which no CVSS\nscore was recorded. The per-CVE read\n(ListRequestedLibraryVersionCVEs) is NOT scoped and lists every finding,\nso it can return more CVEs than this counts.",
+          "critical": {
+            "description": "Critical CVEs.",
             "format": "int32",
             "readOnly": true,
             "type": "integer"
           },
-          "decision": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/chainguard.platform.libraries.v2beta1.CVERemediationDecision"
-              }
-            ],
-            "description": "The reviewer's decision, where a reviewer recorded one. UNSPECIFIED\notherwise, which is the common case: most rows are settled by automation and\ncarry no human judgement to report.\n\nDerived server-side from an internal triage vocabulary rather than passed\nthrough, so triage can be renamed without breaking this contract.\n\nLossy by construction: decisions are recorded per CVE and this field is per\nversion, so a version whose CVEs were decided differently collapses to one\nvalue. NOT_AFFECTED is reported only when it holds for every CVE on the\nversion. Read the per-CVE detail for the answer on any single CVE.",
-            "readOnly": true
-          },
-          "fixVersion": {
-            "description": "The upstream release to move this version to in order to clear its\noutstanding CVEs, e.g. \"3.9.2\".\n\nOutstanding means every CVE counted by cve_count except the ones a\nreviewer ruled out of scope. An EXCLUDED CVE is not asking to be cleared\nand commonly records no upstream fix at all, so requiring one would\nwithhold a real target on the strength of a finding we have already said\ndoes not apply. The per-CVE read says which were ruled out.\n\nPopulated only alongside status FIX_AVAILABLE. On any other rung naming a\ntarget would overstate what the upgrade achieves: REVIEWING covers a\nversion with one CVE that has no fix beside another that does, so no\nrelease clears it, and COMPLETE and WONT_REMEDIATE have nothing to move\nto.\n\nThe greatest of the upstream_fix_version values those CVEs record, ordered\nby the ecosystem's own version semantics. Greatest rather than nearest,\nbecause the target has to clear all of them at once -- a release that\ncarries the first CVE's fix but predates the second's leaves the version\nvulnerable while reading as resolved.\n\nAlways strictly newer than the version asked about. A recorded fix is not\nguaranteed to be ahead of it, so one at or below the pinned version names\nnothing here: moving there is not an upgrade, and it would not clear the\nCVEs.\n\nEmpty wherever that cannot be established, which is not rare and never\nmeans \"no fix exists\": an outstanding CVE records no upstream fix, the\ngreatest recorded fix is not above the version asked about, the ecosystem\nhas no implemented version ordering, a recorded version does not parse, or\nthe target did not clear the malware gate below. A target the gate blocked\nis in blocked_fix_version instead. Read upstream_fix_version on the\nper-CVE detail for what is known per CVE.\n\nChecked against the malware block list at read time, fail-closed: a\nnon-empty value has passed the gate and may be recommended. A target here\nis an upstream release, so it can carry malware or sit on the retroactive\nblock list -- unlike remediated_version on the per-CVE detail, which is\nalways a Chainguard build. A check that errors withholds it too: a gate\nthat cannot be consulted must not read as clearance to upgrade.",
-            "readOnly": true,
-            "type": "string"
-          },
-          "remediatedCount": {
-            "description": "How many High and Critical CVEs on this version are remediated. Meaningful\nregardless of the aggregate status, since a version can be partly\nremediated. Scoped like cve_count below.",
+          "high": {
+            "description": "High CVEs.",
             "format": "int32",
             "readOnly": true,
             "type": "integer"
-          },
-          "status": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/chainguard.platform.libraries.v2beta1.CVERemediationStatus"
-              }
-            ],
-            "description": "Aggregate remediation status for this version.",
-            "readOnly": true
           }
         },
         "type": "object"
       },
-      "chainguard.platform.libraries.v2beta1.CVERemediationDecision": {
-        "default": "CVE_REMEDIATION_DECISION_UNSPECIFIED",
-        "description": "CVERemediationDecision is what a Chainguard reviewer decided about a CVE,\nstated in customer terms.\n\nIt exists because WONT_REMEDIATE covers judgements that mean opposite things\nto the reader: \"this does not affect the build you pull\" is reassurance, while\n\"we are not fixing this\" is a risk to weigh. Collapsing both into one status\nreports the reassuring case as the alarming one.\n\nA value appears only where a reviewer recorded a judgement. Automation may\nretire a decision whose premise no longer holds, but never authors one, so a\nvalue here always reflects a person's call.\n\n - CVE_REMEDIATION_DECISION_UNSPECIFIED: No reviewer decision to report. Either nobody has decided yet, or the row\nwas settled by automation. Not an error, and the common case.\n - CVE_REMEDIATION_DECISION_NOT_AFFECTED: The Chainguard build is not affected, so there is nothing to remediate and\nnothing for the caller to act on.\n\nReported only when it holds for EVERY CVE on the version. A version with one\nunaffected CVE and one deliberately unfixed CVE is not NOT_AFFECTED: the\nunanimity requirement is deliberate, because wrongly reassuring a caller\nhides real exposure, while wrongly alarming them only costs an\ninvestigation.\n - CVE_REMEDIATION_DECISION_NO_FIX_PLANNED: Chainguard does not plan to fix this, and there is no upgrade to move to.\nThe caller carries the risk and may want to weigh it.\n - CVE_REMEDIATION_DECISION_UPGRADE_AVAILABLE: Chainguard does not plan to publish a remediated build of the pinned\nversion, because moving to a later version resolves it.",
+      "chainguard.platform.libraries.v2beta1.CveState": {
+        "default": "CVE_STATE_UNSPECIFIED",
+        "description": "CveState says whether one CVE is fixed in the version or subversion asked\nabout.\n\n - CVE_STATE_UNSPECIFIED: Not computed.\n - CVE_STATE_FIXED: Fixed. For the version itself: a published public subversion of it with\nknown fix data fixes the CVE, and fixed_in names the earliest. For a\nsubversion with known fix data: the subversion carries the fix.\n - CVE_STATE_OPEN: Not fixed in what was asked about. fixed_in can still name a later\nsubversion that fixes it.\n - CVE_STATE_UNKNOWN: The subversion's fix data is UNKNOWN, so whether it fixes this CVE is\nnot known. Never read it as open or fixed.\n - CVE_STATE_NOT_AVAILABLE: The subversion's fix data is NOT_AVAILABLE through this service.",
         "enum": [
-          "CVE_REMEDIATION_DECISION_UNSPECIFIED",
-          "CVE_REMEDIATION_DECISION_NOT_AFFECTED",
-          "CVE_REMEDIATION_DECISION_NO_FIX_PLANNED",
-          "CVE_REMEDIATION_DECISION_UPGRADE_AVAILABLE"
-        ],
-        "type": "string"
-      },
-      "chainguard.platform.libraries.v2beta1.CVERemediationStatus": {
-        "default": "CVE_REMEDIATION_STATUS_UNSPECIFIED",
-        "description": "CVERemediationStatus is the aggregate remediation status of one version.\n\nFully orthogonal to Availability, and populated only for an opted-in group.\n\n - CVE_REMEDIATION_STATUS_UNSPECIFIED: Unspecified remediation status.\n - CVE_REMEDIATION_STATUS_SCAN_QUEUED: Queued for review, or not yet resolvable to a version we hold. Distinct from\nNO_HIGH_CRITICAL_CVES: this means no answer yet, not a clean answer.\n - CVE_REMEDIATION_STATUS_NO_HIGH_CRITICAL_CVES: Cross-referenced against advisory data, and no High or Critical CVEs apply.\n - CVE_REMEDIATION_STATUS_REVIEWING: CVEs identified; remediation not started.\n - CVE_REMEDIATION_STATUS_IN_PROGRESS: Remediation underway on at least one CVE.\n - CVE_REMEDIATION_STATUS_COMPLETE: Remediation finished with at least one CVE remediated.\n - CVE_REMEDIATION_STATUS_WONT_REMEDIATE: Every CVE on this version was ruled out of scope. The decision on\nCVERemediation says which kind of out-of-scope.\n - CVE_REMEDIATION_STATUS_FIX_AVAILABLE: A fix exists that the caller can move to now, and Chainguard has not\nremediated the pinned version.\n\nThe one rung that names a target: CVERemediation.fix_version carries the\nrelease that clears every CVE the message counts, where one can be\nestablished. An empty fix_version beside this status is ordinary rather\nthan a contradiction -- read\nRequestedLibraryVersionCVE.upstream_fix_version for what is known per CVE.\n\nDistinct from REVIEWING, which says remediation has not started and would\nhide an upgrade available today, and from COMPLETE, which claims a build\nChainguard shipped. Reached when an untriaged CVE already records a fix\ntarget, or when an advisory named a fix at or above the pinned version\nthat Chainguard never ingested.\n\nAdded after the other values. proto3 enums are open, so a client generated\nfrom an earlier copy of this file keeps the number as an unrecognized\nvalue and its switches fall through to their default branch -- it does not\nread as UNSPECIFIED. A client parsing the JSON surface strictly errors on\nthe unknown name instead. Treat an unrecognized value as not computed.\n\nA version that reports this today reported REVIEWING before the value\nexisted.",
-        "enum": [
-          "CVE_REMEDIATION_STATUS_UNSPECIFIED",
-          "CVE_REMEDIATION_STATUS_SCAN_QUEUED",
-          "CVE_REMEDIATION_STATUS_NO_HIGH_CRITICAL_CVES",
-          "CVE_REMEDIATION_STATUS_REVIEWING",
-          "CVE_REMEDIATION_STATUS_IN_PROGRESS",
-          "CVE_REMEDIATION_STATUS_COMPLETE",
-          "CVE_REMEDIATION_STATUS_WONT_REMEDIATE",
-          "CVE_REMEDIATION_STATUS_FIX_AVAILABLE"
-        ],
-        "type": "string"
-      },
-      "chainguard.platform.libraries.v2beta1.CVESeverity": {
-        "default": "CVE_SEVERITY_UNSPECIFIED",
-        "description": "CVESeverity is the severity band from the advisory data.\n\nUNSPECIFIED covers two cases a caller should treat alike: no severity was\nrecorded, and the advisory reported a band this API does not enumerate. The\nsecond is mapped rather than dropped, so the CVE still appears.\n\n - CVE_SEVERITY_UNSPECIFIED: No severity recorded, or a band this API does not enumerate.\n - CVE_SEVERITY_LOW: The advisory reported \"low\".\n - CVE_SEVERITY_MEDIUM: The advisory reported \"medium\".\n - CVE_SEVERITY_HIGH: The advisory reported \"high\".\n - CVE_SEVERITY_CRITICAL: The advisory reported \"critical\".",
-        "enum": [
-          "CVE_SEVERITY_UNSPECIFIED",
-          "CVE_SEVERITY_LOW",
-          "CVE_SEVERITY_MEDIUM",
-          "CVE_SEVERITY_HIGH",
-          "CVE_SEVERITY_CRITICAL"
-        ],
-        "type": "string"
-      },
-      "chainguard.platform.libraries.v2beta1.CVEStatus": {
-        "default": "CVE_STATUS_UNSPECIFIED",
-        "description": "CVEStatus is the remediation state of one CVE on one version.\n\nDeliberately not CVERemediationStatus, which is the aggregate ladder over a\nwhole version and has a different vocabulary. The two share only IN_PROGRESS,\nso one enum serving both would report a per-CVE state in words that mean\nsomething else at the version level.\n\n - CVE_STATUS_UNSPECIFIED: Unspecified state.\n - CVE_STATUS_PENDING: Recorded by the cross-reference and not yet triaged.\n - CVE_STATUS_TRIAGED: A reviewer has decided how to remediate; work has not started.\n - CVE_STATUS_IN_PROGRESS: A rebuild or backport is underway.\n - CVE_STATUS_COMPLETED: Chainguard delivered a remediation carrying the fix, and\nremediated_version names it.\n\nDelivery, not the existence of a fix somewhere. The stored status alone\ndoes not establish it: a row completes as soon as an advisory names a fix\nat or above the affected version, and that fix may be one Chainguard never\ningested. Such a row reports FIX_AVAILABLE instead, so this value never\nappears without a remediated_version beside it.\n - CVE_STATUS_EXCLUDED: Ruled out of scope. decision says which kind of out-of-scope, and is the\nfield to render: \"not affected\" and \"no fix planned\" mean opposite things\nto the reader.\n - CVE_STATUS_SUPERSEDED: No active request group references this version any more, so the row is no\nlonger maintained. Reported rather than hidden, because a caller that\npinned the version earlier may still be running it.\n - CVE_STATUS_FIX_AVAILABLE: An advisory names a fix, but Chainguard has not remediated the pinned\nversion. remediated_version is empty: there is no Chainguard remediation\nto name.\n\nNot \"no Chainguard build\": we may well build the release that carries the\nfix, and a plain rebuild of it is content-equivalent to upstream's, so it\nremediates nothing we did. upstream_fix_version names that release, and is\nthe field to read for an upgrade target.\n\nThat release can be the one the caller already pins, where an advisory\nrecords the pinned version itself as fixed. Read that as \"nothing to do\"\nrather than as an upgrade: the value says only that no Chainguard\nremediation exists, and for that shape none is needed. Compare\nupstream_fix_version against the version asked about before presenting it\nas an action.\n\nIts own value rather than COMPLETED, which would claim a remediation\nnobody shipped, and rather than IN_PROGRESS or TRIAGED, which say\nremediation has not landed yet while hiding that the CVE is resolved by\nmoving to a later upstream version today.",
-        "enum": [
-          "CVE_STATUS_UNSPECIFIED",
-          "CVE_STATUS_PENDING",
-          "CVE_STATUS_TRIAGED",
-          "CVE_STATUS_IN_PROGRESS",
-          "CVE_STATUS_COMPLETED",
-          "CVE_STATUS_EXCLUDED",
-          "CVE_STATUS_SUPERSEDED",
-          "CVE_STATUS_FIX_AVAILABLE"
+          "CVE_STATE_UNSPECIFIED",
+          "CVE_STATE_FIXED",
+          "CVE_STATE_OPEN",
+          "CVE_STATE_UNKNOWN",
+          "CVE_STATE_NOT_AVAILABLE"
         ],
         "type": "string"
       },
@@ -3602,14 +3509,14 @@
         },
         "type": "object"
       },
-      "chainguard.platform.libraries.v2beta1.FixTargetCheck": {
-        "default": "FIX_TARGET_CHECK_UNSPECIFIED",
-        "description": "FixTargetCheck says whether one upgrade target may be recommended, read when\nthe response is built rather than when the CVE was recorded: a release can\nland on the block list after its fix was named, and the verdict follows it.\nIt is the malware gate's answer, except that for a cgr cut on the advisory's\ntarget only a malware or block-list finding counts against it.\n\nA target the gate did not clear is still reported, next to this verdict.\nLeaving the version out would read as \"no fix exists\", which is the one\nanswer that stops a customer looking further.\n\n - FIX_TARGET_CHECK_UNSPECIFIED: No target to check: the version field beside this one is empty.\n - FIX_TARGET_CHECK_CLEARED: The release may be recommended as an upgrade: the gate cleared it, or it is\na cgr cut a Chainguard advisory named and the gate holds no malware or\nblock-list finding against it. Other controls keep malware out of\nChainguard builds, so a cut sentinel has not scanned yet reads CLEARED.\n - FIX_TARGET_CHECK_BLOCKED: The release is on the malware block list or was found to carry malware.\nA fix exists at this version, and it must not be installed.\n - FIX_TARGET_CHECK_UNVERIFIED: The gate could not clear the release: it has not been scanned yet, the\ngate could not be reached in time, or the ecosystem is outside its\ncoverage. Not a finding against the release, and not a clearance.",
+      "chainguard.platform.libraries.v2beta1.FixDataState": {
+        "default": "FIX_DATA_STATE_UNSPECIFIED",
+        "description": "FixDataState says whether a subversion's fixes are known.\n\n - FIX_DATA_STATE_UNSPECIFIED: Not computed.\n - FIX_DATA_STATE_KNOWN: The subversion's recorded fixes are read in full, and the counts beside\nthis value are set. They can still under-report: a fix recorded under an\nid that is not matched to its CVE is not counted.\n - FIX_DATA_STATE_UNKNOWN: Chainguard has no reliable record of this subversion's fixes yet. The\ncounts are unset. It may become KNOWN later without a client change.\n - FIX_DATA_STATE_NOT_AVAILABLE: Fix data for this subversion is not available through this service. The\ncounts are unset. It may become KNOWN later without a client change.",
         "enum": [
-          "FIX_TARGET_CHECK_UNSPECIFIED",
-          "FIX_TARGET_CHECK_CLEARED",
-          "FIX_TARGET_CHECK_BLOCKED",
-          "FIX_TARGET_CHECK_UNVERIFIED"
+          "FIX_DATA_STATE_UNSPECIFIED",
+          "FIX_DATA_STATE_KNOWN",
+          "FIX_DATA_STATE_UNKNOWN",
+          "FIX_DATA_STATE_NOT_AVAILABLE"
         ],
         "type": "string"
       },
@@ -3699,19 +3606,12 @@
         },
         "type": "object"
       },
-      "chainguard.platform.libraries.v2beta1.ListRequestedLibrariesResponse": {
-        "description": "ListRequestedLibrariesResponse returns a page of libraries.",
+      "chainguard.platform.libraries.v2beta1.ListUsedLibrariesResponse": {
+        "description": "ListUsedLibrariesResponse returns a page of used libraries.",
         "properties": {
           "nextPageToken": {
             "description": "Token for the next page; empty when there are no more.",
             "type": "string"
-          },
-          "requestedLibraries": {
-            "description": "The libraries on this page.",
-            "items": {
-              "$ref": "#/components/schemas/chainguard.platform.libraries.v2beta1.RequestedLibrary"
-            },
-            "type": "array"
           },
           "skipped": {
             "description": "Number of results skipped, accumulated across paginated requests.",
@@ -3719,57 +3619,50 @@
             "type": "integer"
           },
           "totalCount": {
-            "description": "Total libraries matching the filter, for pagination controls.",
+            "description": "Total libraries matching the request.",
             "format": "int64",
             "type": "string"
+          },
+          "usageUpdateTime": {
+            "description": "Pulls recorded up to this time are included: \"Last updated 2 hours ago\".\nUnset when the time is not known.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "usedLibraries": {
+            "description": "The libraries on this page.",
+            "items": {
+              "$ref": "#/components/schemas/chainguard.platform.libraries.v2beta1.UsedLibrary"
+            },
+            "type": "array"
           }
         },
         "type": "object"
       },
-      "chainguard.platform.libraries.v2beta1.ListRequestedLibraryVersionCvesResponse": {
-        "description": "ListRequestedLibraryVersionCvesResponse returns a page of CVEs.",
+      "chainguard.platform.libraries.v2beta1.ListUsedLibraryVersionCvesResponse": {
+        "description": "ListUsedLibraryVersionCvesResponse returns a page of CVEs, Critical first,\nthen by CVE id.",
         "properties": {
           "crossReferenced": {
-            "description": "Whether Chainguard has cross-referenced this version against advisory data.\n\nFalse with an empty list means \"no answer yet\", not \"no CVEs\" — rows are\ncreated only when the cross-reference returns a decision, so a clean\nversion and an unprocessed one are otherwise indistinguishable. A caller\nmust not render an empty list as \"no CVEs found\" unless this is true.",
+            "description": "Whether Chainguard checked the version against advisory data. False\nwith an empty list means \"no answer yet\", not \"no CVEs\".",
             "type": "boolean"
           },
           "cves": {
-            "description": "The CVEs on this page, KEV first.",
+            "description": "The CVEs on this page.",
             "items": {
-              "$ref": "#/components/schemas/chainguard.platform.libraries.v2beta1.RequestedLibraryVersionCVE"
+              "$ref": "#/components/schemas/chainguard.platform.libraries.v2beta1.UsedLibraryVersionCve"
             },
             "type": "array"
+          },
+          "fixDataState": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/chainguard.platform.libraries.v2beta1.FixDataState"
+              }
+            ],
+            "description": "When the request names a subversion: its fix_data_state. UNKNOWN or\nNOT_AVAILABLE gives every CVE the matching CveState. UNSPECIFIED when the\nrequest reads the version itself."
           },
           "nextPageToken": {
             "description": "Token for the next page; empty when there are no more.",
             "type": "string"
-          },
-          "skipped": {
-            "description": "Results skipped before this page, accumulated across paginated requests.",
-            "format": "int32",
-            "type": "integer"
-          },
-          "totalCount": {
-            "description": "Total CVEs recorded against this version, across all pages.",
-            "format": "int64",
-            "type": "string"
-          }
-        },
-        "type": "object"
-      },
-      "chainguard.platform.libraries.v2beta1.ListRequestedLibraryVersionsResponse": {
-        "description": "ListRequestedLibraryVersionsResponse returns a page of versions.",
-        "properties": {
-          "nextPageToken": {
-            "description": "Token for the next page; empty when there are no more.",
-            "type": "string"
-          },
-          "requestedLibraryVersions": {
-            "description": "The versions on this page.",
-            "items": {
-              "$ref": "#/components/schemas/chainguard.platform.libraries.v2beta1.RequestedLibraryVersion"
-            },
-            "type": "array"
           },
           "skipped": {
             "description": "Number of results skipped, accumulated across paginated requests.",
@@ -3777,353 +3670,72 @@
             "type": "integer"
           },
           "totalCount": {
-            "description": "Total versions of this library the organization has requested.",
+            "description": "Total CVEs matching the request.",
             "format": "int64",
             "type": "string"
           }
         },
         "type": "object"
       },
-      "chainguard.platform.libraries.v2beta1.RequestGroupRef": {
-        "description": "RequestGroupRef points at a group that contributed a request.",
+      "chainguard.platform.libraries.v2beta1.ListUsedLibraryVersionsResponse": {
+        "description": "ListUsedLibraryVersionsResponse returns a page of versions in use.",
         "properties": {
-          "name": {
-            "description": "The group's customer-supplied name.",
-            "readOnly": true,
-            "type": "string"
-          },
-          "uid": {
-            "description": "The group's unique identifier.",
-            "readOnly": true,
-            "type": "string"
-          }
-        },
-        "type": "object"
-      },
-      "chainguard.platform.libraries.v2beta1.RequestSource": {
-        "default": "REQUEST_SOURCE_UNSPECIFIED",
-        "description": "RequestSource records how a group came to exist.\n\n - REQUEST_SOURCE_UNSPECIFIED: Unspecified source.\n - REQUEST_SOURCE_MANUAL_UPLOAD: Uploaded through the console.\n - REQUEST_SOURCE_API: Created through the API.\n - REQUEST_SOURCE_UPSTREAM_FALLBACK: Created from observed upstream-fallback traffic.\n - REQUEST_SOURCE_GARDENER_GITHUB: Created by the Gardener GitHub app.\n - REQUEST_SOURCE_LEGACY: Predates source tracking.",
-        "enum": [
-          "REQUEST_SOURCE_UNSPECIFIED",
-          "REQUEST_SOURCE_MANUAL_UPLOAD",
-          "REQUEST_SOURCE_API",
-          "REQUEST_SOURCE_UPSTREAM_FALLBACK",
-          "REQUEST_SOURCE_GARDENER_GITHUB",
-          "REQUEST_SOURCE_LEGACY"
-        ],
-        "type": "string"
-      },
-      "chainguard.platform.libraries.v2beta1.RequestedLibrary": {
-        "description": "RequestedLibrary aggregates an organization's requests for one library.\n\nBoth statuses are computed at read time from the underlying item states rather\nthan stored, so they cannot drift from the items they summarise.",
-        "properties": {
-          "buildStatus": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/chainguard.platform.libraries.v2beta1.RequestedLibraryBuildStatus"
-              }
-            ],
-            "description": "Build status across the library's requested versions.",
-            "readOnly": true
-          },
-          "builtVersionCount": {
-            "description": "How many of those versions Chainguard has built.",
-            "format": "int32",
-            "readOnly": true,
-            "type": "integer"
-          },
-          "contributingGroupCount": {
-            "description": "How many groups asked for this library, including any beyond the capped list\nabove.",
-            "format": "int32",
-            "readOnly": true,
-            "type": "integer"
-          },
-          "contributingGroups": {
-            "description": "The request groups that asked for this library. Capped, because a library\nrequested by many groups must not make this row unbounded; see\ncontributing_group_count for the true total.",
-            "items": {
-              "$ref": "#/components/schemas/chainguard.platform.libraries.v2beta1.RequestGroupRef"
-            },
-            "readOnly": true,
-            "type": "array"
-          },
-          "cveStatus": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/chainguard.platform.libraries.v2beta1.RequestedLibraryCVEStatus"
-              }
-            ],
-            "description": "CVE-remediation status for this library, aggregated across the buildable\nversions whose request groups opted into CVE remediation.\n\nThat scope is narrower than the library's requested versions, and the\ndifference matters. Opt-in is a property of a request group, so an\norganization with one opted-in group and one that is not has versions of\nthe same library inside and outside this answer. A version nobody asked us\nto scan is not reported here, and does not hold the status back: every\nrung below is a claim about the versions in scope, not about every version\nthe organization pins.\n\nA version that build_status counts as not buildable is outside the scope\ntoo. Chainguard remediates by shipping a build, so a version it will not\nbuild is never remediated, and it does not hold the status at REVIEWING.\n\nUNSPECIFIED where no version is in scope, which reads as \"not computed\" --\nthere is no scan to report, and any rung would claim one. That is the case\nwhere no contributing group opted in, and also where every opted-in\nversion is not buildable. Tell the two apart by build_status: WONT_BUILD\nmeans the second.\n\nWhere usage tracking is enabled there is no opt-in: the scope is every\nbuildable tracked version that the request's source admits, and\nUNSPECIFIED means none of them is buildable.",
-            "readOnly": true
-          },
-          "ecosystem": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/chainguard.platform.libraries.v2beta1.Ecosystem"
-              }
-            ],
-            "description": "The ecosystem the library belongs to. The dashboard renders one table per\necosystem.",
-            "readOnly": true
-          },
-          "firstUseTime": {
-            "description": "The earliest pull of any of this library's tracked versions through the\nChainguard Repository. Unset where none was pulled.",
-            "format": "date-time",
-            "readOnly": true,
-            "type": "string"
-          },
-          "lastRequestTime": {
-            "description": "When this library was most recently requested. Unset where the\norganization tracks the library only because it pulls it.",
-            "format": "date-time",
-            "readOnly": true,
-            "type": "string"
-          },
-          "lastUseTime": {
-            "description": "The latest pull of any of this library's tracked versions. Unset where\nnone was pulled.",
-            "format": "date-time",
-            "readOnly": true,
-            "type": "string"
-          },
-          "name": {
-            "description": "Canonical package name: the PEP 503 name for Python, \"group:artifact\" for\nJava. With ecosystem, this identifies the library.",
-            "readOnly": true,
-            "type": "string"
-          },
-          "remediatedCveCount": {
-            "description": "Total High and Critical CVEs remediated across the versions in cve_status's\nscope -- the ones whose request groups opted in, not every requested\nversion. Severity-scoped like CVERemediation.cve_count: medium and low\nfindings are excluded, as are findings with no recorded CVSS score. Where\nusage tracking is enabled, the scope is cve_status's: every buildable\ntracked version the source admits.\n\nReported whatever cve_status says, because a library part-way through\nremediation has fixed CVEs worth naming: the status answers whether it is\nfinished and this answers what has been done.",
-            "format": "int32",
-            "readOnly": true,
-            "type": "integer"
-          },
-          "requestedVersionCount": {
-            "description": "How many distinct versions of this library the organization has requested.\nWhere usage tracking is enabled, how many it tracks (requested or pulled)\namong those the request's source admits.",
-            "format": "int32",
-            "readOnly": true,
-            "type": "integer"
-          },
-          "sources": {
-            "description": "How the requests for this library arrived, deduplicated.",
-            "items": {
-              "$ref": "#/components/schemas/chainguard.platform.libraries.v2beta1.RequestSource"
-            },
-            "readOnly": true,
-            "type": "array"
-          }
-        },
-        "type": "object"
-      },
-      "chainguard.platform.libraries.v2beta1.RequestedLibraryBuildStatus": {
-        "default": "REQUESTED_LIBRARY_BUILD_STATUS_UNSPECIFIED",
-        "description": "RequestedLibraryBuildStatus is the build ladder across a library's requested versions.\n\nA version counts as buildable unless it is WONT_BUILD or NOT_FOUND_UPSTREAM,\nso versions Chainguard will never build do not hold a library short of\nCOMPLETE.\n\n - REQUESTED_LIBRARY_BUILD_STATUS_UNSPECIFIED: Unspecified build status.\n - REQUESTED_LIBRARY_BUILD_STATUS_REVIEWING: Submitted, but no build activity on any version yet.\n - REQUESTED_LIBRARY_BUILD_STATUS_IN_PROGRESS: Build activity has started on at least one version and at least one buildable\nversion is not built yet. A version that is already built, or that failed and\nwill be retried, counts as activity.\n - REQUESTED_LIBRARY_BUILD_STATUS_COMPLETE: Every buildable requested version is built, with at least one built.\n\nThe rung is over versions, not over requests. A version counts as built\nonce any request for it resolved to an artifact, so a second request for\nthe same version -- whose own status may still say building, because a\nrequest's status is a snapshot from its own check -- does not reopen the\nlibrary. Reporting IN_PROGRESS there would tell the customer to wait for\nsomething they can already pull.\n - REQUESTED_LIBRARY_BUILD_STATUS_WONT_BUILD: No requested version is buildable.",
-        "enum": [
-          "REQUESTED_LIBRARY_BUILD_STATUS_UNSPECIFIED",
-          "REQUESTED_LIBRARY_BUILD_STATUS_REVIEWING",
-          "REQUESTED_LIBRARY_BUILD_STATUS_IN_PROGRESS",
-          "REQUESTED_LIBRARY_BUILD_STATUS_COMPLETE",
-          "REQUESTED_LIBRARY_BUILD_STATUS_WONT_BUILD"
-        ],
-        "type": "string"
-      },
-      "chainguard.platform.libraries.v2beta1.RequestedLibraryCVEStatus": {
-        "default": "REQUESTED_LIBRARY_CVE_STATUS_UNSPECIFIED",
-        "description": "RequestedLibraryCVEStatus is the remediation ladder across a library's versions.\n\nOnly meaningful where a contributing group opted in.\n\n - REQUESTED_LIBRARY_CVE_STATUS_UNSPECIFIED: Unspecified remediation status.\n - REQUESTED_LIBRARY_CVE_STATUS_REVIEWING: No version in scope is past being queued, or a cross-referenced one still\nhas untriaged CVEs. One un-cross-referenced version in scope makes the\nlibrary REVIEWING rather than clean: the alternative would report an\nunfinished check as a clean bill of health.\n - REQUESTED_LIBRARY_CVE_STATUS_IN_PROGRESS: Remediation underway on at least one version in scope.\n - REQUESTED_LIBRARY_CVE_STATUS_NO_HIGH_CRITICAL_CVES: Every version in scope came back cross-referenced and clean, and none is\nstill queued.\n - REQUESTED_LIBRARY_CVE_STATUS_COMPLETE: At least one CVE remediated, with nothing in progress and no version in\nscope still queued.\n\nRead it as \"nothing outstanding on the versions you asked us to scan, as\nfar as the last cross-reference knows\" -- not as a durable property of the\nlibrary, and not as a statement about versions outside the scope.\n\nNew upstream versions appear and new CVEs are disclosed against versions\nalready pinned, so a library has no permanent finished state, and this\nvalue can go back to REVIEWING without anything regressing.\n\nA version nobody has cross-referenced holds this value off, for the reason\nit holds off NO_HIGH_CRITICAL_CVES: both claim full coverage of the scope,\nand an unexamined version in it is where that coverage is missing.\n\nremediated_cve_count is reported whatever the status, so a REVIEWING\nlibrary still says how many CVEs were fixed.\n - REQUESTED_LIBRARY_CVE_STATUS_WONT_REMEDIATE: Every CVE on the versions in scope was ruled out of scope. A version in\nscope with no CVEs does not hold this back -- it has none to leave\nunexcluded -- but one that was never cross-referenced does.\n - REQUESTED_LIBRARY_CVE_STATUS_FIX_AVAILABLE: At least one version in scope has a CVE with a fix the caller can move to,\nand Chainguard has not remediated that pinned version.\n\nThe target is not named here. Different pinned versions upgrade to\ndifferent targets, so one library-level version would be wrong for most of\nthem -- the per-version read is where a target belongs.\n\nAdded after the other values. proto3 enums are open, so a client generated\nfrom an earlier copy of this file keeps the number as an unrecognized\nvalue and its switches fall through to their default branch -- it does not\nread as UNSPECIFIED. A client parsing the JSON surface strictly errors on\nthe unknown name instead. Treat an unrecognized value as not computed.",
-        "enum": [
-          "REQUESTED_LIBRARY_CVE_STATUS_UNSPECIFIED",
-          "REQUESTED_LIBRARY_CVE_STATUS_REVIEWING",
-          "REQUESTED_LIBRARY_CVE_STATUS_IN_PROGRESS",
-          "REQUESTED_LIBRARY_CVE_STATUS_NO_HIGH_CRITICAL_CVES",
-          "REQUESTED_LIBRARY_CVE_STATUS_COMPLETE",
-          "REQUESTED_LIBRARY_CVE_STATUS_WONT_REMEDIATE",
-          "REQUESTED_LIBRARY_CVE_STATUS_FIX_AVAILABLE"
-        ],
-        "type": "string"
-      },
-      "chainguard.platform.libraries.v2beta1.RequestedLibraryVersion": {
-        "description": "RequestedLibraryVersion is one requested version of a library, with the detail behind\nthe library-level summary.",
-        "properties": {
-          "availability": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/chainguard.platform.libraries.v2beta1.Availability"
-              }
-            ],
-            "description": "Build availability of this version.",
-            "readOnly": true
-          },
-          "availabilityChangeTime": {
-            "description": "When this version's answer last changed. A re-check that reaches the same\nanswer does not move it. It can move with no visible change: the answer\nthat follows a forced refresh is recorded even when it repeats the earlier\none, and so is a move between two answers that report the same\navailability.\n\nThis is last_request_time while the version is pending, while it holds an\nanswer Chainguard retries automatically, such as CAN_BE_REQUESTED or\nBUILD_FAILED, and where no change has been recorded: every version whose\nanswer has not changed since Chainguard began recording changes. BLOCKED\nand WONT_BUILD are checked again too, but keep the time they were reached.\n\nUnset where it would fall back to last_request_time and that is unset: a\nversion the organization only pulled, with no recorded change.\n\nbuf format keeps a field and its options on one line, which is longer than\nthe line limit here. Disabled for this line only.\nprotolint:disable:next MAX_LINE_LENGTH",
-            "format": "date-time",
-            "readOnly": true,
-            "type": "string"
-          },
-          "availabilityReason": {
-            "description": "Reason accompanying availability, written by Chainguard. It is never an\ninternal note.",
-            "readOnly": true,
-            "type": "string"
-          },
-          "contributingGroups": {
-            "description": "The groups that asked for this version.",
-            "items": {
-              "$ref": "#/components/schemas/chainguard.platform.libraries.v2beta1.RequestGroupRef"
-            },
-            "readOnly": true,
-            "type": "array"
-          },
-          "cveRemediation": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/chainguard.platform.libraries.v2beta1.CVERemediation"
-              }
-            ],
-            "description": "CVE-remediation status of this version. Absent when no contributing group\nopted in, and when availability is WONT_BUILD or NOT_FOUND_UPSTREAM:\nChainguard remediates by shipping a build, so a version it will not build\nis never remediated. Where usage tracking is enabled there is no opt-in,\nso it is absent only for those two availabilities.",
-            "readOnly": true
-          },
-          "firstUseTime": {
-            "description": "The earliest pull of this version through the Chainguard Repository. Unset\nwhere the organization never pulled it, which means it tracks the version\nonly because it was requested.",
-            "format": "date-time",
-            "readOnly": true,
-            "type": "string"
-          },
-          "lastRequestTime": {
-            "description": "When this version was most recently requested. Unset where the\norganization tracks the version only because it pulls it.",
-            "format": "date-time",
-            "readOnly": true,
-            "type": "string"
-          },
-          "lastUseTime": {
-            "description": "The latest pull of this version. Unset where it was never pulled.",
-            "format": "date-time",
-            "readOnly": true,
-            "type": "string"
-          },
-          "requestedBy": {
-            "description": "The IAM identities that requested this version. Only uids are stored; resolve\nthem through IAM to display names.",
+          "maintainedVersions": {
+            "description": "Every version of this library Chainguard maintains, in use or not:\n\"Chainguard maintains X, Y and Z\". The same on every page. Empty when it\nmaintains none.",
             "items": {
               "type": "string"
             },
-            "readOnly": true,
             "type": "array"
           },
-          "sources": {
-            "description": "How the requests for this version arrived, deduplicated.",
-            "items": {
-              "$ref": "#/components/schemas/chainguard.platform.libraries.v2beta1.RequestSource"
-            },
-            "readOnly": true,
-            "type": "array"
-          },
-          "upgrade": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/chainguard.platform.libraries.v2beta1.Upgrade"
-              }
-            ],
-            "description": "A newer built version to move to, when one exists and this version is\nrequestable.",
-            "readOnly": true
-          },
-          "upstreamUse": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/chainguard.platform.libraries.v2beta1.UpstreamUse"
-              }
-            ],
-            "description": "Which artifact the organization's pulls of this version received over the\nlast seven days, for a version Chainguard has built. A built version can\nkeep reaching an organization from upstream through a resolution pin, a\nlockfile that recorded the upstream URL or hash, or a build pointed at the\nupstream repository.\n\nUNSPECIFIED where it is not reported: the version is not built, it was not\npulled in the last seven days, or the ecosystem is Python, whose upstream\nwheels cannot be told apart from the ones Chainguard does not build.",
-            "readOnly": true
-          },
-          "version": {
-            "description": "The version string as requested.",
-            "readOnly": true,
+          "nextPageToken": {
+            "description": "Token for the next page; empty when there are no more.",
             "type": "string"
+          },
+          "skipped": {
+            "description": "Number of results skipped, accumulated across paginated requests.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "totalCount": {
+            "description": "Total versions matching the request.",
+            "format": "int64",
+            "type": "string"
+          },
+          "usedLibraryVersions": {
+            "description": "The versions on this page.",
+            "items": {
+              "$ref": "#/components/schemas/chainguard.platform.libraries.v2beta1.UsedLibraryVersion"
+            },
+            "type": "array"
           }
         },
         "type": "object"
       },
-      "chainguard.platform.libraries.v2beta1.RequestedLibraryVersionCVE": {
-        "description": "RequestedLibraryVersionCVE is one CVE recorded against one version.\n\nOne row per (version, CVE). Rows are shared across request groups: if\nseveral groups pin the same version, there is one record and a triage\ndecision applies to all of them.",
-        "properties": {
-          "advisoryFixCheck": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/chainguard.platform.libraries.v2beta1.FixTargetCheck"
-              }
-            ],
-            "description": "Whether advisory_fix_version may be recommended, checked when this\nresponse was built. For a cgr cut, which a Chainguard advisory named and so\nis a Chainguard build, only a finding counts: BLOCKED on a malware or\nblock-list finding, CLEARED otherwise, including before sentinel has\nscanned it. Any other version gets the malware gate's answer. UNSPECIFIED\nexactly when advisory_fix_version is empty.",
-            "readOnly": true
-          },
-          "advisoryFixVersion": {
-            "description": "The version Chainguard's advisory names as fixing this CVE for the version\nasked about, e.g. \"3.9.2\" or \"3.9.0+cgr.1\": the lowest one at or above it,\na cut of the pinned version first.\n\nChainguard's determination, where upstream_fix_version is upstream's. The\ntwo can disagree, and both are reported as recorded rather than reconciled.\nThis one is the answer on a CVE upstream has no fix for, or has not looked\nat.\n\nNot a claim that Chainguard built it: it may name an upstream release.\nremediated_version is the only field that names a Chainguard remediation.\n\nReported whatever the malware gate says about it. Read advisory_fix_check\nbefore recommending it as an upgrade.\n\nEmpty where no Chainguard advisory governs the CVE, or where it names no\nfix at or above the version asked about. It never means no fix exists:\nupstream_fix_version may still name one.",
-            "readOnly": true,
-            "type": "string"
-          },
-          "cveId": {
-            "description": "The CVE identifier, e.g. \"CVE-2024-12345\". For a vulnerability with no CVE\nassigned, an internal synthetic identifier.",
-            "readOnly": true,
-            "type": "string"
-          },
-          "decision": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/chainguard.platform.libraries.v2beta1.CVERemediationDecision"
-              }
-            ],
-            "description": "The reviewer's decision, where one was recorded. Per CVE, so unlike the\naggregate on CVERemediation this value is not collapsed across a version.\n\nOver the line limit by two characters, and buf format puts a field and its\noptions on one line. Disabled for this line only; the identical\ndeclaration on CVERemediation above predates the limit.\nprotolint:disable:next MAX_LINE_LENGTH",
-            "readOnly": true
-          },
-          "kev": {
-            "description": "Whether the CVE is in CISA's Known Exploited Vulnerabilities catalog.",
-            "readOnly": true,
-            "type": "boolean"
-          },
-          "provenance": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/chainguard.platform.libraries.v2beta1.CVEProvenance"
-              }
-            ],
-            "description": "What this row asserts. Read it before presenting the row as a finding:\nan UPSTREAM row is a detection, not a Chainguard determination.",
-            "readOnly": true
-          },
-          "remediatedVersion": {
-            "description": "The earliest Chainguard remediation carrying the fix, e.g.\n\"0.115.0+cgr.1\". May move to an earlier version as older backports land,\nnever to a later one.\n\nAlways a cgr cut, never a plain rebuild. A rebuild of an upstream release\nis built from upstream's source and carries whatever that release carries,\nso naming one here would credit Chainguard with a fix upstream made. The\nupstream release that resolves the CVE is upstream_fix_version.\n\nEmpty means no Chainguard remediation is recorded against this CVE. It\ndoes not mean no fix exists: an upstream release may carry one, and status\nFIX_AVAILABLE says so where we know. Rendering an empty value as \"no fix\"\nis the one reading that stops a customer investigating.\n\nThis field does not yet report a fix target that landed on the malware\nblock list as blocked, so treat it as evidence of a Chainguard remediation\nand not as the complete answer about where a fix exists.",
-            "readOnly": true,
-            "type": "string"
-          },
-          "remediatedVersionPublished": {
-            "description": "Whether remediated_version is served by the inventory projection -- that\nis, whether a customer can pull it today.\n\nIt qualifies remediated_version and nothing else: false with an empty\nremediated_version says only that there is no Chainguard remediation to\npublish, not that anything is missing.\n\nThe two differ because they answer different questions. A pointer says a\nfix version was chosen; this says the index will hand it over. They\ndisagree while the inventory walk lags a fresh build, a window that closes\non the next pass -- so false here is ordinarily \"not yet\", not \"never\".\nOnly this field supports telling a customer the CVE is remediated for\nthem, and the aggregate's remediated_count is sourced from it so the two\nreads cannot disagree about one version.",
-            "readOnly": true,
-            "type": "boolean"
-          },
-          "severity": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/chainguard.platform.libraries.v2beta1.CVESeverity"
-              }
-            ],
-            "description": "Severity band, from the advisory data.",
-            "readOnly": true
-          },
-          "status": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/chainguard.platform.libraries.v2beta1.CVEStatus"
-              }
-            ],
-            "description": "Remediation state of this CVE on this version.",
-            "readOnly": true
-          },
-          "upstreamFixCheck": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/chainguard.platform.libraries.v2beta1.FixTargetCheck"
-              }
-            ],
-            "description": "Whether upstream_fix_version may be recommended, from the malware gate,\nchecked when this response was built. Always the gate's answer: the\nversion is upstream's string, so its form is never taken as proof that\nChainguard built it. UNSPECIFIED exactly when upstream_fix_version is\nempty.",
-            "readOnly": true
-          },
-          "upstreamFixVersion": {
-            "description": "The version the upstream advisory names as fixed, e.g. \"3.9.2\". Upstream's\nclaim, recorded as received and not verified by Chainguard.\n\nNever a remediation Chainguard performed: remediated_version is the only\nfield that names one. Presenting this value as a Chainguard fix credits us\nwith upstream's work, and the two populations differ by an order of\nmagnitude -- upstream has fixed far more CVEs than we have cut a build for.\n\nRead both to answer \"how do I resolve this CVE\": this field says which\nupstream release resolves it, remediated_version says whether Chainguard\nalready remediated the version the caller pinned.\n\nEmpty where upstream recorded no fix, which covers a CVE upstream has not\nfixed and one whose advisory names no version.\n\nReported whatever the malware gate says about it. Read upstream_fix_check\nbefore recommending it as an upgrade.",
-            "readOnly": true,
-            "type": "string"
-          }
-        },
-        "type": "object"
+      "chainguard.platform.libraries.v2beta1.RemediationStatus": {
+        "default": "REMEDIATION_STATUS_UNSPECIFIED",
+        "description": "RemediationStatus is the High and Critical CVE status of a version in use,\nor of a library across its versions in use. It is computed from CVE and\npublished public fix data only, never from what the organization pulled.\n\nA version takes the first of these that holds:\nNOT_BUILT, PENDING (not checked yet), REMEDIATION_AVAILABLE, OPEN_CVES,\nPENDING (a CVE with no severity), NO_HIGH_CRITICAL_CVES.\n\nA library takes the first of these that any of its versions in use has:\nREMEDIATION_AVAILABLE, OPEN_CVES, PENDING, NO_HIGH_CRITICAL_CVES. A\nNOT_BUILT version with High or Critical CVEs counts as OPEN_CVES there; a\nNOT_BUILT version without takes no part. The library is NOT_BUILT only\nwhen every version in use is NOT_BUILT with no High or Critical CVE.\n\nproto3 enums are open: treat a value this client does not know as\nUNSPECIFIED, not computed.\n\n - REMEDIATION_STATUS_UNSPECIFIED: Not computed.\n - REMEDIATION_STATUS_PENDING: No answer yet, so a clean answer cannot be claimed: the version has not\nbeen checked against advisory data, or it has no High or Critical CVE but\na CVE affecting it has no severity recorded yet.\n - REMEDIATION_STATUS_NO_HIGH_CRITICAL_CVES: Checked, and no High or Critical CVE affects the version.\n - REMEDIATION_STATUS_REMEDIATION_AVAILABLE: High or Critical CVEs affect the version, and a published public\nChainguard subversion of it with known fix data fixes at least one of\nthem.\n - REMEDIATION_STATUS_OPEN_CVES: High or Critical CVEs affect the version, and no published public\nChainguard subversion of it is known to fix any of them. It carries no\nlabel of its own: show the CVE counts.\n - REMEDIATION_STATUS_NOT_BUILT: Chainguard does not build the version: it will not build it, the\nversion is not found upstream, or Chainguard has no build of it and no\npublished public subversion of it exists. Its counts and CVEs are still\nreported. not_built_reason says why, where a reason is recorded.",
+        "enum": [
+          "REMEDIATION_STATUS_UNSPECIFIED",
+          "REMEDIATION_STATUS_PENDING",
+          "REMEDIATION_STATUS_NO_HIGH_CRITICAL_CVES",
+          "REMEDIATION_STATUS_REMEDIATION_AVAILABLE",
+          "REMEDIATION_STATUS_OPEN_CVES",
+          "REMEDIATION_STATUS_NOT_BUILT"
+        ],
+        "type": "string"
+      },
+      "chainguard.platform.libraries.v2beta1.Severity": {
+        "default": "SEVERITY_UNSPECIFIED",
+        "description": "Severity is a CVE's severity band.\n\n - SEVERITY_UNSPECIFIED: Not set. Never returned; as a filter value it fails with\nINVALID_ARGUMENT.\n - SEVERITY_LOW: Low.\n - SEVERITY_MEDIUM: Medium.\n - SEVERITY_HIGH: High.\n - SEVERITY_CRITICAL: Critical.\n - SEVERITY_UNRATED: No severity recorded yet. Such CVEs are left out of the CVE counts and\ncounted in UsedLibraryVersion.unrated_cve_count.",
+        "enum": [
+          "SEVERITY_UNSPECIFIED",
+          "SEVERITY_LOW",
+          "SEVERITY_MEDIUM",
+          "SEVERITY_HIGH",
+          "SEVERITY_CRITICAL",
+          "SEVERITY_UNRATED"
+        ],
+        "type": "string"
       },
       "chainguard.platform.libraries.v2beta1.StorageUsage": {
         "description": "StorageUsage is an organization's storage usage across ecosystems.",
@@ -4151,32 +3763,312 @@
         ],
         "type": "string"
       },
-      "chainguard.platform.libraries.v2beta1.Upgrade": {
-        "description": "Upgrade names newer built versions of the same package.\n\nOrdering is ecosystem-aware — PEP 440 for Python, Maven's own ordering for Java\n— because lexical ordering places 2.10 below 2.9 and would suggest a downgrade.\nNeither ecosystem guarantees semver, so no claim is made that an upgrade is\ncompatible; only that it is newer and built.\n\nOnly final releases are offered: never a pre-release, and never a\nChainguard remediated release, which is offered as the exact version\nrequested rather than as a version to move to. A Java version keeps the\nvariant the request names, such as \"-jre\" or \".jre8\". For a Python request\nthat names a platform, only versions with a wheel for it are offered.",
+      "chainguard.platform.libraries.v2beta1.Subversion": {
+        "description": "Subversion is one Chainguard remediated build of a version: a published\npublic one, or one the organization pulled in the window.",
         "properties": {
-          "closestVersion": {
-            "description": "The lowest version that qualifies: the minimal move.",
+          "fixDataState": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/chainguard.platform.libraries.v2beta1.FixDataState"
+              }
+            ],
+            "description": "Whether fixed_cves and open_cves are known. Read it before the counts:\nan unset count means \"not known\", never zero.",
+            "readOnly": true
+          },
+          "fixedCves": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/chainguard.platform.libraries.v2beta1.CveCounts"
+              }
+            ],
+            "description": "High and Critical CVEs of the base version that this subversion fixes.\nSet only when fix_data_state is KNOWN.",
+            "readOnly": true
+          },
+          "handle": {
+            "description": "Opaque handle that names this subversion in\nListUsedLibraryVersionCvesRequest.subversion_handle. Every subversion has\none, whatever its kind. It holds no part of the version string, and it\nis scoped to the caller's organization and to this version: it names\nnothing for another organization or another version.\n\nThe same subversion keeps the same handle across reads until the server\nrotates its key. A handle that no longer resolves fails with NOT_FOUND;\nread ListUsedLibraryVersions again for a fresh one. Do not parse it.",
             "readOnly": true,
             "type": "string"
           },
-          "latestVersion": {
-            "description": "The highest qualifying version found. Equal to closest_version when only\none version qualifies; for a Python request that names a platform, also\nwhen none of the newest versions checked has a matching wheel.",
+          "lastPullTime": {
+            "description": "The organization's latest pull of this subversion in the window. Unset\nwhen it did not pull it: the subversion is listed because it is\npublished. Only the latest pull is kept.",
+            "format": "date-time",
+            "readOnly": true,
+            "type": "string"
+          },
+          "openCves": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/chainguard.platform.libraries.v2beta1.CveCounts"
+              }
+            ],
+            "description": "High and Critical CVEs of the base version that remain open in this\nsubversion. Set only when fix_data_state is KNOWN.",
+            "readOnly": true
+          },
+          "publishTime": {
+            "description": "When Chainguard published this subversion. Unset when it is not known.",
+            "format": "date-time",
+            "readOnly": true,
+            "type": "string"
+          },
+          "version": {
+            "description": "The version string as served: \"1.4.197-0.cgr.3\" (Java), \"2.31.0+cgr.1\"\n(Python) or \"1.2.3-cgr.1\" (JavaScript). No request takes this string;\nuse handle.",
             "readOnly": true,
             "type": "string"
           }
         },
         "type": "object"
       },
-      "chainguard.platform.libraries.v2beta1.UpstreamUse": {
-        "default": "UPSTREAM_USE_UNSPECIFIED",
-        "description": "UpstreamUse is which artifact an organization's recent pulls of a built\nversion received: the Chainguard build, the upstream one, or both.\n\n - UPSTREAM_USE_UNSPECIFIED: Not reported: the version is not built, was not pulled recently, or its\necosystem does not report this.\n - UPSTREAM_USE_CHAINGUARD_ONLY: Every recent pull received the Chainguard build.\n - UPSTREAM_USE_UPSTREAM_ONLY: Built, but every recent pull still received the upstream artifact. Check\nresolution pins, repository configuration and lockfiles.\n - UPSTREAM_USE_MIXED: Built, and recent pulls received both: some of the organization's projects\nstill receive the upstream artifact.",
-        "enum": [
-          "UPSTREAM_USE_UNSPECIFIED",
-          "UPSTREAM_USE_CHAINGUARD_ONLY",
-          "UPSTREAM_USE_UPSTREAM_ONLY",
-          "UPSTREAM_USE_MIXED"
-        ],
-        "type": "string"
+      "chainguard.platform.libraries.v2beta1.UsedLibrary": {
+        "description": "UsedLibrary is one library of one ecosystem that the organization pulled in\nthe last 90 days.\n\nEvery count and status covers the library's versions in use: the versions\nthe organization pulled in the window, itself or through a subversion.\n\nA used library is not an addressable resource: it has no resource name, and\npackage_name with ecosystem identifies it in the other reads.",
+        "properties": {
+          "affectedCves": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/chainguard.platform.libraries.v2beta1.CveCounts"
+              }
+            ],
+            "description": "All High and Critical CVEs affecting the versions in use, fixed or not,\nsummed over versions. A CVE on two versions counts twice.",
+            "readOnly": true
+          },
+          "affectedVersionCount": {
+            "description": "How many versions in use have at least one High or Critical CVE, whatever\ntheir status: \"2 of 5 versions have high or critical CVEs\".",
+            "format": "int32",
+            "readOnly": true,
+            "type": "integer"
+          },
+          "chainguardBuilt": {
+            "description": "Whether Chainguard built at least one version in use.",
+            "readOnly": true,
+            "type": "boolean"
+          },
+          "ecosystem": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/chainguard.platform.libraries.v2beta1.Ecosystem"
+              }
+            ],
+            "description": "The ecosystem the library belongs to.",
+            "readOnly": true
+          },
+          "fixDataIncomplete": {
+            "description": "True when fix_data_incomplete is true on any version in use. The status\ncan then miss a fix.",
+            "readOnly": true,
+            "type": "boolean"
+          },
+          "fixedCves": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/chainguard.platform.libraries.v2beta1.CveCounts"
+              }
+            ],
+            "description": "The High and Critical CVEs of the versions in use that a published\npublic subversion of the same version, with known fix data, fixes,\nsummed over versions. Every CVE counted here is also counted in\naffected_cves, in the same band: the two are not a split.",
+            "readOnly": true
+          },
+          "hasSubversions": {
+            "description": "Whether at least one version in use has a subversion: a published public\none, or one the organization pulled.",
+            "readOnly": true,
+            "type": "boolean"
+          },
+          "lastPullTime": {
+            "description": "The latest pull of any version in use, subversions included.",
+            "format": "date-time",
+            "readOnly": true,
+            "type": "string"
+          },
+          "notBuiltReason": {
+            "description": "Why Chainguard does not build this library. Set only when\nremediation_status is NOT_BUILT and every version in use gives the same\nreason. Customer-facing text from a fixed dictionary.",
+            "readOnly": true,
+            "type": "string"
+          },
+          "packageName": {
+            "description": "Canonical package name: \"groupId:artifactId\" for Java, the PEP 503 name\nfor Python, the npm name with its \"@scope/\" for JavaScript.",
+            "readOnly": true,
+            "type": "string"
+          },
+          "remediationStatus": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/chainguard.platform.libraries.v2beta1.RemediationStatus"
+              }
+            ],
+            "description": "Remediation status across the versions in use. See RemediationStatus for\nhow the versions combine.",
+            "readOnly": true
+          },
+          "versionCount": {
+            "description": "How many versions of this library are in use. A subversion pull counts\ntoward the version it was cut from and never adds a version.",
+            "format": "int32",
+            "readOnly": true,
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "chainguard.platform.libraries.v2beta1.UsedLibraryVersion": {
+        "description": "UsedLibraryVersion is one version of a library that the organization pulled\nin the last 90 days, itself or through a subversion.",
+        "properties": {
+          "chainguardBuilt": {
+            "description": "Whether Chainguard built this version.",
+            "readOnly": true,
+            "type": "boolean"
+          },
+          "crossReferenced": {
+            "description": "Whether Chainguard checked this version against advisory data. False\nmeans there is no answer yet.",
+            "readOnly": true,
+            "type": "boolean"
+          },
+          "cves": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/chainguard.platform.libraries.v2beta1.CveCounts"
+              }
+            ],
+            "description": "High and Critical CVEs that affect this version, fixed or not. Zero with\ncross_referenced false means \"not checked yet\", not \"none\".",
+            "readOnly": true
+          },
+          "fixDataIncomplete": {
+            "description": "True when any listed subversion of this version has fix data UNKNOWN or\nNOT_AVAILABLE. The status can then miss a fix.",
+            "readOnly": true,
+            "type": "boolean"
+          },
+          "lastChainguardPullTime": {
+            "description": "The latest pull of this version itself served as Chainguard's build.\nUnset when the window has none.",
+            "format": "date-time",
+            "readOnly": true,
+            "type": "string"
+          },
+          "lastPullTime": {
+            "description": "The latest pull of this version in any form: the version itself in any\ntier, or any of its subversions.",
+            "format": "date-time",
+            "readOnly": true,
+            "type": "string"
+          },
+          "lastUpstreamPullTime": {
+            "description": "The latest pull of this version itself served from the upstream\nregistry. Unset when the window has none. For Python this records that\nan upstream file was served, which can be a wheel Chainguard does not\nbuild; it is not a sign that the Chainguard build was missed.",
+            "format": "date-time",
+            "readOnly": true,
+            "type": "string"
+          },
+          "maintained": {
+            "description": "Whether Chainguard maintains this version: it keeps publishing\nsubversions of it with new fixes.",
+            "readOnly": true,
+            "type": "boolean"
+          },
+          "notBuiltReason": {
+            "description": "Why Chainguard does not build this version. Set only when\nremediation_status is NOT_BUILT and a reason is recorded: customer-facing\ntext from a fixed dictionary. Empty for a version Chainguard has not\nbuilt yet, is building, or failed to build.",
+            "readOnly": true,
+            "type": "string"
+          },
+          "publishTime": {
+            "description": "When the Chainguard Repository first served Chainguard's build of this\nversion. Not the upstream release date. Unset when chainguard_built is\nfalse or the time is not known.",
+            "format": "date-time",
+            "readOnly": true,
+            "type": "string"
+          },
+          "remediationStatus": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/chainguard.platform.libraries.v2beta1.RemediationStatus"
+              }
+            ],
+            "description": "Remediation status of this version.",
+            "readOnly": true
+          },
+          "subversionCount": {
+            "description": "How many subversions the list above covers, including any beyond the\ncap.",
+            "format": "int32",
+            "readOnly": true,
+            "type": "integer"
+          },
+          "subversions": {
+            "description": "The subversions of this version: every published public subversion,\npulled or not, and every other subversion the organization pulled in the\nwindow.\n\nNewest first: by publish_time, latest first, whether the organization\npulled the subversion or not. Subversions with no publish_time come last.\nTies are broken by version string.\n\nCapped at 100, but every subversion the organization pulled is listed.\nPast the cap, the oldest subversions it did not pull are left out. The\nlist then still reads newest first, with gaps where those were.\nsubversion_count is the total.",
+            "items": {
+              "$ref": "#/components/schemas/chainguard.platform.libraries.v2beta1.Subversion"
+            },
+            "readOnly": true,
+            "type": "array"
+          },
+          "unratedCveCount": {
+            "description": "CVEs that affect this version and have no severity recorded yet. They are\nnot in cves, and ListUsedLibraryVersionCves returns them only when asked\nfor SEVERITY_UNRATED.",
+            "format": "int32",
+            "readOnly": true,
+            "type": "integer"
+          },
+          "version": {
+            "description": "The version in use, as the ecosystem spells it. A subversion pulled in\nthe window is listed under the version it was cut from, not here. A\nversion whose own string reads like a subversion (an upstream\n\"1.2.3-cgr.1\") is listed under that string.",
+            "readOnly": true,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "chainguard.platform.libraries.v2beta1.UsedLibraryVersionCve": {
+        "description": "UsedLibraryVersionCve is one CVE of a version in use, as it stands for the\nversion or for the subversion asked about.",
+        "properties": {
+          "advisoryId": {
+            "description": "The id of the advisory this CVE was recorded from: the Chainguard\nadvisory id (\"CGA-...\") for one from Chainguard's advisory data, or the\nupstream advisory id for one an upstream advisory matched.",
+            "readOnly": true,
+            "type": "string"
+          },
+          "cveId": {
+            "description": "A CVE id (\"CVE-2026-22145\") or a GHSA id (\"GHSA-xxxx-xxxx-xxxx\"). No\nother kind of id is returned.",
+            "readOnly": true,
+            "type": "string"
+          },
+          "detectTime": {
+            "description": "When Chainguard first recorded this CVE against this version. Not the\nadvisory's publication date.",
+            "format": "date-time",
+            "readOnly": true,
+            "type": "string"
+          },
+          "fixTime": {
+            "description": "When fixed_in was published. Unset when fixed_in is empty or the time is\nnot known.",
+            "format": "date-time",
+            "readOnly": true,
+            "type": "string"
+          },
+          "fixedIn": {
+            "description": "The earliest published public subversion of the same version that fixes\nthis CVE, e.g. \"1.4.197-0.cgr.1\". It can name a subversion later than\nthe one asked about. Empty when no published subversion of this version\nis known to fix it, including when the fix is in another version.",
+            "readOnly": true,
+            "type": "string"
+          },
+          "referenceUrls": {
+            "description": "Reference URLs from public vulnerability metadata. Empty when the\nmetadata has none or could not be read.",
+            "items": {
+              "type": "string"
+            },
+            "readOnly": true,
+            "type": "array"
+          },
+          "severity": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/chainguard.platform.libraries.v2beta1.Severity"
+              }
+            ],
+            "description": "Severity band. SEVERITY_UNRATED when no severity is recorded yet; never\nSEVERITY_UNSPECIFIED.",
+            "readOnly": true
+          },
+          "state": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/chainguard.platform.libraries.v2beta1.CveState"
+              }
+            ],
+            "description": "Whether the CVE is fixed in what was asked about: the version itself, or\nthe subversion its handle names.",
+            "readOnly": true
+          },
+          "summary": {
+            "description": "One-line summary from public vulnerability metadata. Empty when the\nmetadata has none or could not be read; the other fields are returned\neither way.",
+            "readOnly": true,
+            "type": "string"
+          },
+          "upstreamAdvisoryId": {
+            "description": "The upstream advisory id that matched this version, where one exists.",
+            "readOnly": true,
+            "type": "string"
+          }
+        },
+        "type": "object"
       },
       "chainguard.platform.oidc.RawToken": {
         "properties": {
@@ -4299,6 +4191,14 @@
               }
             ],
             "description": "Part of Guarded Entrypoint, a Beta feature. To get access, contact\nChainguard customer support.\n\nHow the wrapper handles secret-resolution failures. Requires\nguarded_entrypoint in the same overlay config, even when a broader\nbinding already sets it. FAIL_MODE_CLOSED when no applicable binding\nsets it. Baked into the\nimage by the syncer as GUARDED_FAIL_MODE=closed|open, emitted only\nwhen FAIL_MODE_OPEN; a closed repo's image is unchanged.\nWhen several overlay bindings apply to one tag, the most specific one\nthat sets it wins (see TagSelector); one that leaves it unset\n(FAIL_MODE_UNSPECIFIED) uses the value from a broader one, which may\nbe FAIL_MODE_OPEN. To keep a tag fail-closed, bind an overlay that\nsets guarded_entrypoint and FAIL_MODE_CLOSED to that tag at a more\nspecific layer than the one setting FAIL_MODE_OPEN. If the open value\ncomes from the tag's own KIND_EXACT binding, change that overlay."
+          },
+          "guardedComponents": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/chainguard.platform.registry.v2beta1.CustomOverlay.GuardedComponents"
+              }
+            ],
+            "description": "Guarded components are not yet available to every organization.\n\nTurns the sync of the repo's memory-safe sibling image on or off. An\noverlay that sets it binds only with KIND_ALL. The most specific\nconfig that sets enabled wins: the repo, then the deepest folder, then\nthe organization. A memory-safe sibling repo ignores it. The sync is\noff when no config sets it.\nprotolint:disable:next MAX_LINE_LENGTH"
           },
           "guardedEntrypoint": {
             "description": "Guarded Entrypoint is a Beta feature. To get access, contact Chainguard\ncustomer support.\n\nWraps the image entrypoint with /usr/bin/guarded-entrypoint on rebuild.\nAt container start the wrapper replaces each environment value written\nas a secret reference, cg+BACKEND://REF (for example\ncg+gsm://projects/acme/secrets/db/versions/latest), with the secret,\nruns any preflight checks, and then starts the app.\nWhen several overlay bindings apply to one tag, the entrypoint is\nwrapped if any of them sets this to true; a more specific binding\ncannot turn it off.",
@@ -4485,9 +4385,29 @@
         ],
         "type": "string"
       },
+      "chainguard.platform.registry.v2beta1.CustomOverlay.GuardedComponents": {
+        "description": "GuardedComponents turns the sync of the repo's memory-safe sibling\nimage on or off.",
+        "properties": {
+          "enabled": {
+            "description": "True turns the sync on and false turns it off.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "enabled"
+        ],
+        "type": "object"
+      },
       "chainguard.platform.registry.v2beta1.CustomOverlay.ImageContents": {
         "description": "ImageContents specifies additional image content.",
         "properties": {
+          "exclude": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Exact package names to remove from the image, so with packages the\ntwo act as a replace. Excludes from every overlay that applies to a\nrepo add up, and an exclude wins over another overlay's packages entry\nfor the same name. Entries are bare package names: no versions,\nwildcards, \"!\" prefix, or virtual names (so:, cmd:, pc:). A name can't\nappear in both packages and exclude of one config. Not yet available\nto every organization.\nprotolint:disable:next REPEATED_FIELD_NAMES_PLURALIZED",
+            "type": "array"
+          },
           "packages": {
             "description": "Packages to append to the image.",
             "items": {
@@ -4678,6 +4598,28 @@
         },
         "type": "object"
       },
+      "chainguard.platform.registry.v2beta1.ListOverlayRevisionsResponse": {
+        "description": "ListOverlayRevisionsResponse is the response message for\nListOverlayRevisions.",
+        "properties": {
+          "nextPageToken": {
+            "description": "Token for the next page; empty when there are no more.",
+            "type": "string"
+          },
+          "revisions": {
+            "description": "The revisions, newest first.",
+            "items": {
+              "$ref": "#/components/schemas/chainguard.platform.registry.v2beta1.OverlayRevision"
+            },
+            "type": "array"
+          },
+          "totalCount": {
+            "description": "The overlay's total number of revisions.",
+            "format": "int64",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "chainguard.platform.registry.v2beta1.ListOverlaysResponse": {
         "description": "ListOverlaysResponse is the response to ListOverlays, with pagination.",
         "properties": {
@@ -4774,6 +4716,12 @@
             "description": "The name of the Overlay, unique among the group's overlays.",
             "type": "string"
           },
+          "revision": {
+            "description": "The overlay's current revision number. It starts at 1 on create and\nadvances by one on every change to the name or the config; an update\nthat changes neither leaves it alone. Pass it back as\nUpdateOverlayRequest.expected_revision to make an update conditional.",
+            "format": "int64",
+            "readOnly": true,
+            "type": "string"
+          },
           "uid": {
             "description": "The unique identifier of this Overlay, a UIDP under the owning group.\nCarries iam_scope so requests that embed the resource (UpdateOverlay)\nresolve their authorization scope from it.",
             "readOnly": true,
@@ -4850,6 +4798,67 @@
         "required": [
           "overlay",
           "tagSelector"
+        ],
+        "type": "object"
+      },
+      "chainguard.platform.registry.v2beta1.OverlayRevision": {
+        "description": "\nOverlayRevision is one immutable entry in an overlay's history.",
+        "properties": {
+          "author": {
+            "description": "The identity that made the change. Empty for revisions recorded\nfrom before revision history existed.",
+            "readOnly": true,
+            "type": "string"
+          },
+          "config": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/chainguard.platform.registry.v2beta1.CustomOverlay"
+              }
+            ],
+            "description": "The overlay's config as of this revision, rendered in full.",
+            "readOnly": true
+          },
+          "createTime": {
+            "format": "date-time",
+            "readOnly": true,
+            "title": "When the revision was written.\nprotolint:disable:next MAX_LINE_LENGTH",
+            "type": "string"
+          },
+          "name": {
+            "description": "The overlay's name as of this revision.",
+            "readOnly": true,
+            "type": "string"
+          },
+          "overlay": {
+            "description": "The UID of the overlay this revision belongs to.",
+            "readOnly": true,
+            "type": "string"
+          },
+          "revision": {
+            "description": "The revision number, counting from 1.",
+            "format": "int64",
+            "readOnly": true,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "chainguard.platform.registry.v2beta1.OverlaysService.RollbackOverlayBody": {
+        "description": "\nRollbackOverlayRequest is the request message for RollbackOverlay.",
+        "properties": {
+          "expectedRevision": {
+            "description": "When set, the rollback applies only if the overlay's current\nrevision equals it, and fails with Aborted otherwise.",
+            "format": "int64",
+            "type": "string"
+          },
+          "revision": {
+            "description": "The earlier revision whose config to restore.",
+            "format": "int64",
+            "type": "string"
+          }
+        },
+        "required": [
+          "revision"
         ],
         "type": "object"
       },
@@ -5655,7 +5664,8 @@
                 "$ref": "#/components/schemas/chainguard.platform.vulnerabilities.v2beta1.AdvisoryEvent.Detection.Manual"
               }
             ],
-            "description": "The vulnerability was detected manually."
+            "description": "The vulnerability was detected manually.",
+            "readOnly": true
           },
           "nvdapi": {
             "allOf": [
@@ -5663,7 +5673,8 @@
                 "$ref": "#/components/schemas/chainguard.platform.vulnerabilities.v2beta1.AdvisoryEvent.Detection.NVDAPI"
               }
             ],
-            "description": "The vulnerability was detected via the NVD API."
+            "description": "The vulnerability was detected via the NVD API.",
+            "readOnly": true
           },
           "scanv1": {
             "allOf": [
@@ -5671,7 +5682,8 @@
                 "$ref": "#/components/schemas/chainguard.platform.vulnerabilities.v2beta1.AdvisoryEvent.Detection.ScanV1"
               }
             ],
-            "description": "The vulnerability was detected by a scanner."
+            "description": "The vulnerability was detected by a scanner.",
+            "readOnly": true
           }
         },
         "type": "object"
@@ -5850,6 +5862,101 @@
         },
         "type": "object"
       },
+      "chainguard.platform.vulnerabilities.v2beta1.AdvisorySearchResult": {
+        "description": "AdvisorySearchResult is one advisory's published status, carrying only\nallow-listed fields.",
+        "properties": {
+          "advisoryId": {
+            "description": "Advisory ID (CGA ID).",
+            "type": "string"
+          },
+          "aliases": {
+            "description": "Vulnerability aliases (CVE, GHSA, etc.).",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "artifactArchitecture": {
+            "description": "Architecture of the affected artifact.",
+            "type": "string"
+          },
+          "artifactName": {
+            "description": "Name of the affected artifact (package).",
+            "type": "string"
+          },
+          "artifactType": {
+            "description": "Type of the affected artifact.",
+            "type": "string"
+          },
+          "componentLocation": {
+            "description": "Location of the affected component: a PURL or an absolute path. Any\nother value is returned empty.",
+            "type": "string"
+          },
+          "componentName": {
+            "description": "Name of the affected component.",
+            "type": "string"
+          },
+          "componentType": {
+            "description": "Type of the affected component.",
+            "type": "string"
+          },
+          "fixedVersion": {
+            "description": "Fixed version, for a FIXED status from a fixed event.",
+            "type": "string"
+          },
+          "notAffectedReason": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/chainguard.platform.vulnerabilities.v2beta1.AdvisoryEvent.FalsePositiveDetermination.Type"
+              }
+            ],
+            "description": "Reason, for a NOT_AFFECTED status."
+          },
+          "patchedVersions": {
+            "description": "Patched versions, for a FIXED status from a patched event.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "severities": {
+            "description": "Severities across the advisory's aliases.",
+            "items": {
+              "$ref": "#/components/schemas/chainguard.platform.vulnerabilities.v2beta1.Severity"
+            },
+            "type": "array"
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/chainguard.platform.vulnerabilities.v2beta1.AdvisoryStatus"
+              }
+            ],
+            "description": "Status derived from the advisory's latest approved status-bearing event."
+          },
+          "statusTime": {
+            "description": "When the event that set status was created.",
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "chainguard.platform.vulnerabilities.v2beta1.AdvisoryStatus": {
+        "default": "ADVISORY_STATUS_UNSPECIFIED",
+        "description": "AdvisoryStatus is an advisory's published status, derived from its latest\napproved status-bearing event.\n\n - ADVISORY_STATUS_UNSPECIFIED: Unspecified. Never returned.\n - ADVISORY_STATUS_FIXED: Fixed, from a fixed or patched event.\n - ADVISORY_STATUS_NOT_AFFECTED: Not affected, from a false-positive determination.\n - ADVISORY_STATUS_PENDING_UPSTREAM: Waiting for an upstream fix.\n - ADVISORY_STATUS_FIX_NOT_PLANNED: A fix is not planned.\n - ADVISORY_STATUS_ANALYSIS_NOT_PLANNED: Analysis is not planned.\n - ADVISORY_STATUS_UNDER_INVESTIGATION: A scanner flagged it; not yet confirmed.\n - ADVISORY_STATUS_AFFECTED: Confirmed affected, from a true-positive determination.",
+        "enum": [
+          "ADVISORY_STATUS_UNSPECIFIED",
+          "ADVISORY_STATUS_FIXED",
+          "ADVISORY_STATUS_NOT_AFFECTED",
+          "ADVISORY_STATUS_PENDING_UPSTREAM",
+          "ADVISORY_STATUS_FIX_NOT_PLANNED",
+          "ADVISORY_STATUS_ANALYSIS_NOT_PLANNED",
+          "ADVISORY_STATUS_UNDER_INVESTIGATION",
+          "ADVISORY_STATUS_AFFECTED"
+        ],
+        "type": "string"
+      },
       "chainguard.platform.vulnerabilities.v2beta1.ListAdvisoriesResponse": {
         "description": "ListAdvisoriesResponse is the response to ListAdvisories.",
         "properties": {
@@ -5888,6 +5995,28 @@
           "REVIEW_STATE_REJECTED"
         ],
         "type": "string"
+      },
+      "chainguard.platform.vulnerabilities.v2beta1.SearchAdvisoriesResponse": {
+        "description": "SearchAdvisoriesResponse is the response to SearchAdvisories.",
+        "properties": {
+          "nextPageToken": {
+            "description": "Token for the next page. A page can be short or empty while this is set;\nfollow it until it is empty.",
+            "type": "string"
+          },
+          "results": {
+            "description": "Matching advisories, most recently updated first. Pages are not a\nsnapshot: an advisory updated while paging can be missed or repeated.",
+            "items": {
+              "$ref": "#/components/schemas/chainguard.platform.vulnerabilities.v2beta1.AdvisorySearchResult"
+            },
+            "type": "array"
+          },
+          "totalCount": {
+            "description": "Upper bound on the number of matching advisories.",
+            "format": "int64",
+            "type": "string"
+          }
+        },
+        "type": "object"
       },
       "chainguard.platform.vulnerabilities.v2beta1.Severity": {
         "description": "Severity represents a quantitative severity scoring method for a vulnerability.",
@@ -6344,7 +6473,7 @@
             }
           },
           {
-            "description": "Products to report. Empty selects IMAGES and PLATFORM, plus configured\nSANDBOX_CHECKS and SANDBOX_WORKSPACES reads. For Starter and Team plans,\nit also includes LIBRARIES when monthly usage and Libraries reads are\nconfigured. Products without a configured read return UNIMPLEMENTED.\n\n - PRODUCT_UNSPECIFIED: No product selected.\n - PRODUCT_IMAGES: Container images.\n - PRODUCT_HELM_CHARTS: Helm charts.\n - PRODUCT_LIBRARIES: Language libraries.\n - PRODUCT_PACKAGES: OS packages.\n - PRODUCT_SKILLS: Agent skills.\n - PRODUCT_ACTIONS: Actions.\n - PRODUCT_SANDBOX_CHECKS: Checks compute.\n - PRODUCT_SANDBOX_WORKSPACES: Workspaces compute.\n - PRODUCT_PLATFORM: Organization-wide platform capabilities.",
+            "description": "Products to report. Empty selects IMAGES and PLATFORM, plus configured\nSANDBOX_CHECKS and SANDBOX_WORKSPACES reads. For Starter and Team plans,\nit also includes LIBRARIES when monthly usage and Libraries reads are\nconfigured. Products without a configured read return UNIMPLEMENTED.\n\n - PRODUCT_UNSPECIFIED: No product selected.\n - PRODUCT_IMAGES: Container images.\n - PRODUCT_HELM_CHARTS: Helm charts.\n - PRODUCT_LIBRARIES: Language libraries.\n - PRODUCT_PACKAGES: OS packages.\n - PRODUCT_SKILLS: Agent skills.\n - PRODUCT_ACTIONS: Actions.\n - PRODUCT_SANDBOX_CHECKS: Checks compute.\n - PRODUCT_SANDBOX_WORKSPACES: Workspaces compute.\n - PRODUCT_PLATFORM: Organization-wide platform capabilities.\n - PRODUCT_HARNESS_HUNTS: Harness hunts. Reported only when requested.",
             "explode": true,
             "in": "query",
             "name": "products",
@@ -6360,7 +6489,8 @@
                   "PRODUCT_ACTIONS",
                   "PRODUCT_SANDBOX_CHECKS",
                   "PRODUCT_SANDBOX_WORKSPACES",
-                  "PRODUCT_PLATFORM"
+                  "PRODUCT_PLATFORM",
+                  "PRODUCT_HARNESS_HUNTS"
                 ],
                 "type": "string"
               },
@@ -10724,423 +10854,6 @@
         ]
       }
     },
-    "/libraries/v2beta1/requestedLibraries": {
-      "get": {
-        "description": "A customer asks \"where is snakeyaml\" rather than \"what was in the lockfile\nI uploaded in March\", so this is per library. It reports only libraries\nthe organization tracks, not every library it can reach.\n\nThe tree is paged one level at a time rather than nested: this RPC returns\nbounded per-library summaries, and one library's versions are fetched by\nListRequestedLibraryVersions on expand. A nested response could not keep both\nthe page size and the page token one-dimensional.",
-        "operationId": "RequestGroupsService_ListRequestedLibraries",
-        "parameters": [
-          {
-            "description": "The organization whose libraries to list.",
-            "in": "query",
-            "name": "parent",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "description": "Filter to one ecosystem. The dashboard renders a table per ecosystem, so it\nsets this.\n\n - ECOSYSTEM_UNSPECIFIED: Unspecified ecosystem.\n - ECOSYSTEM_JAVA: Java ecosystem (Maven).\n - ECOSYSTEM_PYTHON: Python ecosystem (PyPI).\n - ECOSYSTEM_JAVASCRIPT: JavaScript ecosystem (npm).",
-            "in": "query",
-            "name": "ecosystem",
-            "schema": {
-              "default": "ECOSYSTEM_UNSPECIFIED",
-              "enum": [
-                "ECOSYSTEM_UNSPECIFIED",
-                "ECOSYSTEM_JAVA",
-                "ECOSYSTEM_PYTHON",
-                "ECOSYSTEM_JAVASCRIPT"
-              ],
-              "type": "string"
-            }
-          },
-          {
-            "description": "Substring match on the library name.",
-            "in": "query",
-            "name": "query",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "description": "Filter by computed build status.\n\n - REQUESTED_LIBRARY_BUILD_STATUS_UNSPECIFIED: Unspecified build status.\n - REQUESTED_LIBRARY_BUILD_STATUS_REVIEWING: Submitted, but no build activity on any version yet.\n - REQUESTED_LIBRARY_BUILD_STATUS_IN_PROGRESS: Build activity has started on at least one version and at least one buildable\nversion is not built yet. A version that is already built, or that failed and\nwill be retried, counts as activity.\n - REQUESTED_LIBRARY_BUILD_STATUS_COMPLETE: Every buildable requested version is built, with at least one built.\n\nThe rung is over versions, not over requests. A version counts as built\nonce any request for it resolved to an artifact, so a second request for\nthe same version -- whose own status may still say building, because a\nrequest's status is a snapshot from its own check -- does not reopen the\nlibrary. Reporting IN_PROGRESS there would tell the customer to wait for\nsomething they can already pull.\n - REQUESTED_LIBRARY_BUILD_STATUS_WONT_BUILD: No requested version is buildable.",
-            "in": "query",
-            "name": "buildStatus",
-            "schema": {
-              "default": "REQUESTED_LIBRARY_BUILD_STATUS_UNSPECIFIED",
-              "enum": [
-                "REQUESTED_LIBRARY_BUILD_STATUS_UNSPECIFIED",
-                "REQUESTED_LIBRARY_BUILD_STATUS_REVIEWING",
-                "REQUESTED_LIBRARY_BUILD_STATUS_IN_PROGRESS",
-                "REQUESTED_LIBRARY_BUILD_STATUS_COMPLETE",
-                "REQUESTED_LIBRARY_BUILD_STATUS_WONT_BUILD"
-              ],
-              "type": "string"
-            }
-          },
-          {
-            "description": "Filter by computed CVE-remediation status.\n\n - REQUESTED_LIBRARY_CVE_STATUS_UNSPECIFIED: Unspecified remediation status.\n - REQUESTED_LIBRARY_CVE_STATUS_REVIEWING: No version in scope is past being queued, or a cross-referenced one still\nhas untriaged CVEs. One un-cross-referenced version in scope makes the\nlibrary REVIEWING rather than clean: the alternative would report an\nunfinished check as a clean bill of health.\n - REQUESTED_LIBRARY_CVE_STATUS_IN_PROGRESS: Remediation underway on at least one version in scope.\n - REQUESTED_LIBRARY_CVE_STATUS_NO_HIGH_CRITICAL_CVES: Every version in scope came back cross-referenced and clean, and none is\nstill queued.\n - REQUESTED_LIBRARY_CVE_STATUS_COMPLETE: At least one CVE remediated, with nothing in progress and no version in\nscope still queued.\n\nRead it as \"nothing outstanding on the versions you asked us to scan, as\nfar as the last cross-reference knows\" -- not as a durable property of the\nlibrary, and not as a statement about versions outside the scope.\n\nNew upstream versions appear and new CVEs are disclosed against versions\nalready pinned, so a library has no permanent finished state, and this\nvalue can go back to REVIEWING without anything regressing.\n\nA version nobody has cross-referenced holds this value off, for the reason\nit holds off NO_HIGH_CRITICAL_CVES: both claim full coverage of the scope,\nand an unexamined version in it is where that coverage is missing.\n\nremediated_cve_count is reported whatever the status, so a REVIEWING\nlibrary still says how many CVEs were fixed.\n - REQUESTED_LIBRARY_CVE_STATUS_WONT_REMEDIATE: Every CVE on the versions in scope was ruled out of scope. A version in\nscope with no CVEs does not hold this back -- it has none to leave\nunexcluded -- but one that was never cross-referenced does.\n - REQUESTED_LIBRARY_CVE_STATUS_FIX_AVAILABLE: At least one version in scope has a CVE with a fix the caller can move to,\nand Chainguard has not remediated that pinned version.\n\nThe target is not named here. Different pinned versions upgrade to\ndifferent targets, so one library-level version would be wrong for most of\nthem -- the per-version read is where a target belongs.\n\nAdded after the other values. proto3 enums are open, so a client generated\nfrom an earlier copy of this file keeps the number as an unrecognized\nvalue and its switches fall through to their default branch -- it does not\nread as UNSPECIFIED. A client parsing the JSON surface strictly errors on\nthe unknown name instead. Treat an unrecognized value as not computed.",
-            "in": "query",
-            "name": "cveStatus",
-            "schema": {
-              "default": "REQUESTED_LIBRARY_CVE_STATUS_UNSPECIFIED",
-              "enum": [
-                "REQUESTED_LIBRARY_CVE_STATUS_UNSPECIFIED",
-                "REQUESTED_LIBRARY_CVE_STATUS_REVIEWING",
-                "REQUESTED_LIBRARY_CVE_STATUS_IN_PROGRESS",
-                "REQUESTED_LIBRARY_CVE_STATUS_NO_HIGH_CRITICAL_CVES",
-                "REQUESTED_LIBRARY_CVE_STATUS_COMPLETE",
-                "REQUESTED_LIBRARY_CVE_STATUS_WONT_REMEDIATE",
-                "REQUESTED_LIBRARY_CVE_STATUS_FIX_AVAILABLE"
-              ],
-              "type": "string"
-            }
-          },
-          {
-            "description": "Exact match on the library's canonical name, as RequestedLibrary.name\nreports it. Unlike query, \"requests\" does not also match\n\"requests-oauthlib\". One name can exist in more than one ecosystem, so set\necosystem as well to get at most one library. At most 255 characters, the\nlongest name the service stores.",
-            "in": "query",
-            "name": "name",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "description": "Why the organization tracks a version: it requested it, it pulled it, or\neither. Counts and statuses cover only the versions that match. Defaults\nto ANY.\n\nWhere usage tracking is not enabled, results cover only requested\nversions, so ANY and REQUESTED return the same rows, and USED fails with\nFAILED_PRECONDITION.\n\n - TRACKING_SOURCE_UNSPECIFIED: Unspecified: the server applies its default, which is ANY.\n - TRACKING_SOURCE_REQUESTED: The organization asked for the version, whether or not it also pulls it.\n - TRACKING_SOURCE_USED: The organization pulled the version through the Chainguard Repository,\nwhether or not it also asked for it.\n - TRACKING_SOURCE_ANY: Requested, pulled, or both.",
-            "in": "query",
-            "name": "source",
-            "schema": {
-              "default": "TRACKING_SOURCE_UNSPECIFIED",
-              "enum": [
-                "TRACKING_SOURCE_UNSPECIFIED",
-                "TRACKING_SOURCE_REQUESTED",
-                "TRACKING_SOURCE_USED",
-                "TRACKING_SOURCE_ANY"
-              ],
-              "type": "string"
-            }
-          },
-          {
-            "description": "Maximum libraries to return. Default 50, maximum 1000.",
-            "in": "query",
-            "name": "pageSize",
-            "schema": {
-              "format": "int32",
-              "type": "integer"
-            }
-          },
-          {
-            "description": "Opaque page token from a previous response.",
-            "in": "query",
-            "name": "pageToken",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "description": "Order results by field, as \"field [asc|desc]\". Defaults to\n\"last_request_time desc\", which puts the most recently requested or pulled\nlibrary first. Changing this between pages invalidates the token.",
-            "in": "query",
-            "name": "orderBy",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "description": "Number of results to skip before returning, for random-access pagination.\nCombines with page_token to skip from the cursor position. Must be\nnon-negative.",
-            "in": "query",
-            "name": "skip",
-            "schema": {
-              "format": "int32",
-              "type": "integer"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/chainguard.platform.libraries.v2beta1.ListRequestedLibrariesResponse"
-                }
-              }
-            },
-            "description": "A successful response."
-          },
-          "default": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/google.rpc.Status"
-                }
-              }
-            },
-            "description": "An unexpected error response."
-          }
-        },
-        "summary": "List Requested Libraries",
-        "tags": [
-          "RequestGroupsService"
-        ]
-      }
-    },
-    "/libraries/v2beta1/requestedLibraries:listRequestedLibraryVersionCves": {
-      "get": {
-        "description": "The aggregate on RequestedLibraryVersion collapses this list to a status\nand two counts, which is lossy by construction. This is the authoritative\nanswer for any single CVE.\n\nThe signature is over the 80-character limit and cannot be brought under\nit: buf format puts an rpc signature on one line, and the method name plus\nits request and response leave 14 characters for a name that has to say\nwhich resource it lists. Disabled for this line only, rather than for the\nfile or the rule, so every other line still has to fit.\nprotolint:disable:next MAX_LINE_LENGTH",
-        "operationId": "RequestGroupsService_ListRequestedLibraryVersionCves",
-        "parameters": [
-          {
-            "description": "The organization whose requests to read.",
-            "in": "query",
-            "name": "parent",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "description": "The library's canonical name, as returned by ListRequestedLibraries.",
-            "in": "query",
-            "name": "name",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "description": "The library's ecosystem.\n\n - ECOSYSTEM_UNSPECIFIED: Unspecified ecosystem.\n - ECOSYSTEM_JAVA: Java ecosystem (Maven).\n - ECOSYSTEM_PYTHON: Python ecosystem (PyPI).\n - ECOSYSTEM_JAVASCRIPT: JavaScript ecosystem (npm).",
-            "in": "query",
-            "name": "ecosystem",
-            "required": true,
-            "schema": {
-              "default": "ECOSYSTEM_UNSPECIFIED",
-              "enum": [
-                "ECOSYSTEM_UNSPECIFIED",
-                "ECOSYSTEM_JAVA",
-                "ECOSYSTEM_PYTHON",
-                "ECOSYSTEM_JAVASCRIPT"
-              ],
-              "type": "string"
-            }
-          },
-          {
-            "description": "The version as requested, as returned by ListRequestedLibraryVersions.",
-            "in": "query",
-            "name": "version",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "description": "Maximum CVEs to return. Default 50, maximum 1000.",
-            "in": "query",
-            "name": "pageSize",
-            "schema": {
-              "format": "int32",
-              "type": "integer"
-            }
-          },
-          {
-            "description": "Opaque page token from a previous response.",
-            "in": "query",
-            "name": "pageToken",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "description": "Number of results to skip before returning, for random-access pagination.\nCombines with page_token to skip from the cursor position. Must be\nnon-negative.",
-            "in": "query",
-            "name": "skip",
-            "schema": {
-              "format": "int32",
-              "type": "integer"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/chainguard.platform.libraries.v2beta1.ListRequestedLibraryVersionCvesResponse"
-                }
-              }
-            },
-            "description": "A successful response."
-          },
-          "default": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/google.rpc.Status"
-                }
-              }
-            },
-            "description": "An unexpected error response."
-          }
-        },
-        "summary": "List Requested Library Version Cves",
-        "tags": [
-          "RequestGroupsService"
-        ]
-      }
-    },
-    "/libraries/v2beta1/requestedLibraries:listRequestedLibraryVersions": {
-      "get": {
-        "description": "A requested library is a computed aggregate identified by name and ecosystem\nrather than a stored resource with a uid, so this reads as a custom method on\nthe collection instead of a sub-resource of an addressable parent.",
-        "operationId": "RequestGroupsService_ListRequestedLibraryVersions",
-        "parameters": [
-          {
-            "description": "The organization whose requests to read.",
-            "in": "query",
-            "name": "parent",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "description": "The library's canonical name, as returned by ListRequestedLibraries.",
-            "in": "query",
-            "name": "name",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "description": "The library's ecosystem. Required alongside name, because the two together\nidentify the library.\n\n - ECOSYSTEM_UNSPECIFIED: Unspecified ecosystem.\n - ECOSYSTEM_JAVA: Java ecosystem (Maven).\n - ECOSYSTEM_PYTHON: Python ecosystem (PyPI).\n - ECOSYSTEM_JAVASCRIPT: JavaScript ecosystem (npm).",
-            "in": "query",
-            "name": "ecosystem",
-            "required": true,
-            "schema": {
-              "default": "ECOSYSTEM_UNSPECIFIED",
-              "enum": [
-                "ECOSYSTEM_UNSPECIFIED",
-                "ECOSYSTEM_JAVA",
-                "ECOSYSTEM_PYTHON",
-                "ECOSYSTEM_JAVASCRIPT"
-              ],
-              "type": "string"
-            }
-          },
-          {
-            "description": "Filter by build availability.\n\n - AVAILABILITY_UNSPECIFIED: Unspecified availability.\n - AVAILABILITY_BUILT: Chainguard has built this exact version.\n - AVAILABILITY_CAN_BE_REQUESTED: Not built, and requestable. The upgrade field may name a newer built version.\n - AVAILABILITY_BLOCKED: On the malware block list. Still requestable, but the build is held until the\nblock is withdrawn — a false positive must not silently discard a legitimate\nrequest, and the daily refresh picks the item up once it clears.\n - AVAILABILITY_NOT_FOUND_UPSTREAM: The version does not exist on the upstream registry, so there is nothing to\nbuild. The only true dead end.\n - AVAILABILITY_WONT_BUILD: Chainguard will not build this version for policy reasons, such as licence or\nend-of-life.\n - AVAILABILITY_INVALID_REQUIREMENT: The requirement is not a parseable pinned package and version. Terminal and\nnot retried; the customer must fix or remove the line.\n - AVAILABILITY_BUILDING: A build has been triggered and is running.\n - AVAILABILITY_BUILD_FAILED: A build ran and failed. Retried automatically.\n - AVAILABILITY_HELD: The build was declined and is being held, and no retry will change that on\nits own — a later publish of the version is what releases it.\n\nDeliberately not folded into AVAILABILITY_BLOCKED. That value is specific to\nthe malware block list and is documented as still requestable; reusing it\nhere would give a customer the same answer for \"this may be malware\" and\n\"the build is held\", which are different situations with different\nresolutions. Unlike a blocked item, a held one is not requestable.",
-            "in": "query",
-            "name": "availability",
-            "schema": {
-              "default": "AVAILABILITY_UNSPECIFIED",
-              "enum": [
-                "AVAILABILITY_UNSPECIFIED",
-                "AVAILABILITY_BUILT",
-                "AVAILABILITY_CAN_BE_REQUESTED",
-                "AVAILABILITY_BLOCKED",
-                "AVAILABILITY_NOT_FOUND_UPSTREAM",
-                "AVAILABILITY_WONT_BUILD",
-                "AVAILABILITY_INVALID_REQUIREMENT",
-                "AVAILABILITY_BUILDING",
-                "AVAILABILITY_BUILD_FAILED",
-                "AVAILABILITY_HELD"
-              ],
-              "type": "string"
-            }
-          },
-          {
-            "description": "Filter by CVE-remediation status. total_count and the page tokens then\ndescribe the versions that match, not every version of the library.\n\nThe status is derived for every version of the library before the page\nis cut, so a library with more than 5,000 matching versions (after the\navailability and source filters) fails with FAILED_PRECONDITION. Narrow\nthe request with availability and retry.\n\n - CVE_REMEDIATION_STATUS_UNSPECIFIED: Unspecified remediation status.\n - CVE_REMEDIATION_STATUS_SCAN_QUEUED: Queued for review, or not yet resolvable to a version we hold. Distinct from\nNO_HIGH_CRITICAL_CVES: this means no answer yet, not a clean answer.\n - CVE_REMEDIATION_STATUS_NO_HIGH_CRITICAL_CVES: Cross-referenced against advisory data, and no High or Critical CVEs apply.\n - CVE_REMEDIATION_STATUS_REVIEWING: CVEs identified; remediation not started.\n - CVE_REMEDIATION_STATUS_IN_PROGRESS: Remediation underway on at least one CVE.\n - CVE_REMEDIATION_STATUS_COMPLETE: Remediation finished with at least one CVE remediated.\n - CVE_REMEDIATION_STATUS_WONT_REMEDIATE: Every CVE on this version was ruled out of scope. The decision on\nCVERemediation says which kind of out-of-scope.\n - CVE_REMEDIATION_STATUS_FIX_AVAILABLE: A fix exists that the caller can move to now, and Chainguard has not\nremediated the pinned version.\n\nThe one rung that names a target: CVERemediation.fix_version carries the\nrelease that clears every CVE the message counts, where one can be\nestablished. An empty fix_version beside this status is ordinary rather\nthan a contradiction -- read\nRequestedLibraryVersionCVE.upstream_fix_version for what is known per CVE.\n\nDistinct from REVIEWING, which says remediation has not started and would\nhide an upgrade available today, and from COMPLETE, which claims a build\nChainguard shipped. Reached when an untriaged CVE already records a fix\ntarget, or when an advisory named a fix at or above the pinned version\nthat Chainguard never ingested.\n\nAdded after the other values. proto3 enums are open, so a client generated\nfrom an earlier copy of this file keeps the number as an unrecognized\nvalue and its switches fall through to their default branch -- it does not\nread as UNSPECIFIED. A client parsing the JSON surface strictly errors on\nthe unknown name instead. Treat an unrecognized value as not computed.\n\nA version that reports this today reported REVIEWING before the value\nexisted.",
-            "in": "query",
-            "name": "cveRemediationStatus",
-            "schema": {
-              "default": "CVE_REMEDIATION_STATUS_UNSPECIFIED",
-              "enum": [
-                "CVE_REMEDIATION_STATUS_UNSPECIFIED",
-                "CVE_REMEDIATION_STATUS_SCAN_QUEUED",
-                "CVE_REMEDIATION_STATUS_NO_HIGH_CRITICAL_CVES",
-                "CVE_REMEDIATION_STATUS_REVIEWING",
-                "CVE_REMEDIATION_STATUS_IN_PROGRESS",
-                "CVE_REMEDIATION_STATUS_COMPLETE",
-                "CVE_REMEDIATION_STATUS_WONT_REMEDIATE",
-                "CVE_REMEDIATION_STATUS_FIX_AVAILABLE"
-              ],
-              "type": "string"
-            }
-          },
-          {
-            "description": "Why the organization tracks a version: it requested it, it pulled it, or\neither. Defaults to ANY.\n\nWhere usage tracking is not enabled, results cover only requested\nversions, so ANY and REQUESTED return the same rows, and USED fails with\nFAILED_PRECONDITION.\n\n - TRACKING_SOURCE_UNSPECIFIED: Unspecified: the server applies its default, which is ANY.\n - TRACKING_SOURCE_REQUESTED: The organization asked for the version, whether or not it also pulls it.\n - TRACKING_SOURCE_USED: The organization pulled the version through the Chainguard Repository,\nwhether or not it also asked for it.\n - TRACKING_SOURCE_ANY: Requested, pulled, or both.",
-            "in": "query",
-            "name": "source",
-            "schema": {
-              "default": "TRACKING_SOURCE_UNSPECIFIED",
-              "enum": [
-                "TRACKING_SOURCE_UNSPECIFIED",
-                "TRACKING_SOURCE_REQUESTED",
-                "TRACKING_SOURCE_USED",
-                "TRACKING_SOURCE_ANY"
-              ],
-              "type": "string"
-            }
-          },
-          {
-            "description": "Maximum versions to return. Default 50, maximum 1000.",
-            "in": "query",
-            "name": "pageSize",
-            "schema": {
-              "format": "int32",
-              "type": "integer"
-            }
-          },
-          {
-            "description": "Opaque page token from a previous response.",
-            "in": "query",
-            "name": "pageToken",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "description": "Order results by field. Format: \"field [asc|desc]\"\nNote: changing order_by between pages invalidates the page_token.",
-            "in": "query",
-            "name": "orderBy",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "description": "Number of results to skip before returning, for random-access pagination.\nCombines with page_token to skip from the cursor position. Must be\nnon-negative.",
-            "in": "query",
-            "name": "skip",
-            "schema": {
-              "format": "int32",
-              "type": "integer"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/chainguard.platform.libraries.v2beta1.ListRequestedLibraryVersionsResponse"
-                }
-              }
-            },
-            "description": "A successful response."
-          },
-          "default": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/google.rpc.Status"
-                }
-              }
-            },
-            "description": "An unexpected error response."
-          }
-        },
-        "summary": "List Requested Library Versions",
-        "tags": [
-          "RequestGroupsService"
-        ]
-      }
-    },
     "/libraries/v2beta1/storageUsage": {
       "get": {
         "description": "GetStorageUsage returns the organization's storage usage, one entry per\necosystem. Only the organization's own uploads count: Chainguard-built and\nmirrored upstream artifacts are not charged to it.",
@@ -11281,6 +10994,424 @@
         "summary": "Delete Uploaded Version",
         "tags": [
           "StorageUsageService"
+        ]
+      }
+    },
+    "/libraries/v2beta1/usedLibraries": {
+      "get": {
+        "description": "There is no Get: the versions page reads its header from this RPC with\npackage_name set.",
+        "operationId": "LibrariesUsageService_ListUsedLibraries",
+        "parameters": [
+          {
+            "description": "The organization whose pulls to read.",
+            "in": "query",
+            "name": "parent",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "The ecosystem to list. Required, so that a page token covers one\necosystem; UNSPECIFIED fails with INVALID_ARGUMENT.\n\n - ECOSYSTEM_UNSPECIFIED: Unspecified ecosystem.\n - ECOSYSTEM_JAVA: Java ecosystem (Maven).\n - ECOSYSTEM_PYTHON: Python ecosystem (PyPI).\n - ECOSYSTEM_JAVASCRIPT: JavaScript ecosystem (npm).",
+            "in": "query",
+            "name": "ecosystem",
+            "required": true,
+            "schema": {
+              "default": "ECOSYSTEM_UNSPECIFIED",
+              "enum": [
+                "ECOSYSTEM_UNSPECIFIED",
+                "ECOSYSTEM_JAVA",
+                "ECOSYSTEM_PYTHON",
+                "ECOSYSTEM_JAVASCRIPT"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "Case-insensitive substring match on package_name.",
+            "in": "query",
+            "name": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Exact match on UsedLibrary.package_name, to read one library's summary.\nAt most 255 characters. A package the organization does not use returns\nno rows.",
+            "in": "query",
+            "name": "packageName",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Filter by how Chainguard builds the library. UNSPECIFIED returns all.\n\n - LIBRARY_BUILD_FILTER_UNSPECIFIED: No filter.\n - LIBRARY_BUILD_FILTER_CHAINGUARD_BUILT: UsedLibrary.chainguard_built is true.\n - LIBRARY_BUILD_FILTER_HAS_SUBVERSIONS: UsedLibrary.has_subversions is true.\n - LIBRARY_BUILD_FILTER_UPSTREAM: UsedLibrary.chainguard_built is false.",
+            "in": "query",
+            "name": "buildFilter",
+            "schema": {
+              "default": "LIBRARY_BUILD_FILTER_UNSPECIFIED",
+              "enum": [
+                "LIBRARY_BUILD_FILTER_UNSPECIFIED",
+                "LIBRARY_BUILD_FILTER_CHAINGUARD_BUILT",
+                "LIBRARY_BUILD_FILTER_HAS_SUBVERSIONS",
+                "LIBRARY_BUILD_FILTER_UPSTREAM"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "Return only libraries with one of these statuses. Empty returns all.\n\n - REMEDIATION_STATUS_UNSPECIFIED: Not computed.\n - REMEDIATION_STATUS_PENDING: No answer yet, so a clean answer cannot be claimed: the version has not\nbeen checked against advisory data, or it has no High or Critical CVE but\na CVE affecting it has no severity recorded yet.\n - REMEDIATION_STATUS_NO_HIGH_CRITICAL_CVES: Checked, and no High or Critical CVE affects the version.\n - REMEDIATION_STATUS_REMEDIATION_AVAILABLE: High or Critical CVEs affect the version, and a published public\nChainguard subversion of it with known fix data fixes at least one of\nthem.\n - REMEDIATION_STATUS_OPEN_CVES: High or Critical CVEs affect the version, and no published public\nChainguard subversion of it is known to fix any of them. It carries no\nlabel of its own: show the CVE counts.\n - REMEDIATION_STATUS_NOT_BUILT: Chainguard does not build the version: it will not build it, the\nversion is not found upstream, or Chainguard has no build of it and no\npublished public subversion of it exists. Its counts and CVEs are still\nreported. not_built_reason says why, where a reason is recorded.",
+            "explode": true,
+            "in": "query",
+            "name": "remediationStatuses",
+            "schema": {
+              "items": {
+                "enum": [
+                  "REMEDIATION_STATUS_UNSPECIFIED",
+                  "REMEDIATION_STATUS_PENDING",
+                  "REMEDIATION_STATUS_NO_HIGH_CRITICAL_CVES",
+                  "REMEDIATION_STATUS_REMEDIATION_AVAILABLE",
+                  "REMEDIATION_STATUS_OPEN_CVES",
+                  "REMEDIATION_STATUS_NOT_BUILT"
+                ],
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "style": "form"
+          },
+          {
+            "description": "Maximum libraries to return. Default 50, maximum 1000.",
+            "in": "query",
+            "name": "pageSize",
+            "schema": {
+              "format": "int32",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Opaque page token from a previous response. It is bound to the filters\nand order it was issued for; reused with others it fails with\nINVALID_ARGUMENT.",
+            "in": "query",
+            "name": "pageToken",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "\"last_pull_time desc\" (the default) or \"package_name\". The default order\nmoves as new pulls are recorded, so a library whose latest pull moves\nbetween two page reads can be skipped or repeated; sort by package_name\nfor a stable list.",
+            "in": "query",
+            "name": "orderBy",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Number of results to skip before returning, for random-access\npagination. Counts from the page token's position, or from the start\nwithout a token. Must be non-negative.",
+            "in": "query",
+            "name": "skip",
+            "schema": {
+              "format": "int32",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/chainguard.platform.libraries.v2beta1.ListUsedLibrariesResponse"
+                }
+              }
+            },
+            "description": "A successful response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/google.rpc.Status"
+                }
+              }
+            },
+            "description": "An unexpected error response."
+          }
+        },
+        "summary": "List Used Libraries",
+        "tags": [
+          "LibrariesUsageService"
+        ]
+      }
+    },
+    "/libraries/v2beta1/usedLibraries:listUsedLibraryVersionCves": {
+      "get": {
+        "description": "ListUsedLibraryVersionCves returns the CVEs of one version in use, or of\none subversion of it named by its handle, and whether each is fixed in\nwhat was asked about.\nprotolint:disable:next MAX_LINE_LENGTH",
+        "operationId": "LibrariesUsageService_ListUsedLibraryVersionCves",
+        "parameters": [
+          {
+            "description": "The organization whose pulls to read.",
+            "in": "query",
+            "name": "parent",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "The library's canonical package name, as UsedLibrary.package_name\nreturns it.",
+            "in": "query",
+            "name": "packageName",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "The library's ecosystem.\n\n - ECOSYSTEM_UNSPECIFIED: Unspecified ecosystem.\n - ECOSYSTEM_JAVA: Java ecosystem (Maven).\n - ECOSYSTEM_PYTHON: Python ecosystem (PyPI).\n - ECOSYSTEM_JAVASCRIPT: JavaScript ecosystem (npm).",
+            "in": "query",
+            "name": "ecosystem",
+            "required": true,
+            "schema": {
+              "default": "ECOSYSTEM_UNSPECIFIED",
+              "enum": [
+                "ECOSYSTEM_UNSPECIFIED",
+                "ECOSYSTEM_JAVA",
+                "ECOSYSTEM_PYTHON",
+                "ECOSYSTEM_JAVASCRIPT"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "The version in use, as UsedLibraryVersion.version returns it. A version\nthe organization does not use fails with NOT_FOUND.",
+            "in": "query",
+            "name": "version",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "A subversion of version, as Subversion.handle returns it. Empty reads the\nversion itself. A handle that names no subversion in the list\nListUsedLibraryVersions returns for this version and organization fails\nwith NOT_FOUND.",
+            "in": "query",
+            "name": "subversionHandle",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Severities to return. Empty returns SEVERITY_HIGH and SEVERITY_CRITICAL.\nCVEs with no severity recorded are returned only when this lists\nSEVERITY_UNRATED. SEVERITY_UNSPECIFIED fails with INVALID_ARGUMENT.\n\n - SEVERITY_UNSPECIFIED: Not set. Never returned; as a filter value it fails with\nINVALID_ARGUMENT.\n - SEVERITY_LOW: Low.\n - SEVERITY_MEDIUM: Medium.\n - SEVERITY_HIGH: High.\n - SEVERITY_CRITICAL: Critical.\n - SEVERITY_UNRATED: No severity recorded yet. Such CVEs are left out of the CVE counts and\ncounted in UsedLibraryVersion.unrated_cve_count.",
+            "explode": true,
+            "in": "query",
+            "name": "severities",
+            "schema": {
+              "items": {
+                "enum": [
+                  "SEVERITY_UNSPECIFIED",
+                  "SEVERITY_LOW",
+                  "SEVERITY_MEDIUM",
+                  "SEVERITY_HIGH",
+                  "SEVERITY_CRITICAL",
+                  "SEVERITY_UNRATED"
+                ],
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "style": "form"
+          },
+          {
+            "description": "Maximum CVEs to return. Default 50, maximum 1000.",
+            "in": "query",
+            "name": "pageSize",
+            "schema": {
+              "format": "int32",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Opaque page token from a previous response. It is bound to the request\nit was issued for; reused with other filters it fails with\nINVALID_ARGUMENT.",
+            "in": "query",
+            "name": "pageToken",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Number of results to skip before returning, for random-access\npagination. Counts from the page token's position, or from the start\nwithout a token. Must be non-negative.",
+            "in": "query",
+            "name": "skip",
+            "schema": {
+              "format": "int32",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/chainguard.platform.libraries.v2beta1.ListUsedLibraryVersionCvesResponse"
+                }
+              }
+            },
+            "description": "A successful response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/google.rpc.Status"
+                }
+              }
+            },
+            "description": "An unexpected error response."
+          }
+        },
+        "summary": "List Used Library Version Cves",
+        "tags": [
+          "LibrariesUsageService"
+        ]
+      }
+    },
+    "/libraries/v2beta1/usedLibraries:listUsedLibraryVersions": {
+      "get": {
+        "description": "A used library is an aggregate identified by package name and ecosystem,\nnot a stored resource with a uid, so this is a custom method on the\ncollection.",
+        "operationId": "LibrariesUsageService_ListUsedLibraryVersions",
+        "parameters": [
+          {
+            "description": "The organization whose pulls to read.",
+            "in": "query",
+            "name": "parent",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "The library's canonical package name, as UsedLibrary.package_name returns\nit. A library the organization does not use fails with NOT_FOUND.",
+            "in": "query",
+            "name": "packageName",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "The library's ecosystem.\n\n - ECOSYSTEM_UNSPECIFIED: Unspecified ecosystem.\n - ECOSYSTEM_JAVA: Java ecosystem (Maven).\n - ECOSYSTEM_PYTHON: Python ecosystem (PyPI).\n - ECOSYSTEM_JAVASCRIPT: JavaScript ecosystem (npm).",
+            "in": "query",
+            "name": "ecosystem",
+            "required": true,
+            "schema": {
+              "default": "ECOSYSTEM_UNSPECIFIED",
+              "enum": [
+                "ECOSYSTEM_UNSPECIFIED",
+                "ECOSYSTEM_JAVA",
+                "ECOSYSTEM_PYTHON",
+                "ECOSYSTEM_JAVASCRIPT"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "Case-insensitive substring match on the version string.",
+            "in": "query",
+            "name": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Filter by how Chainguard builds the version. UNSPECIFIED returns all.\n\n - VERSION_BUILD_FILTER_UNSPECIFIED: No filter.\n - VERSION_BUILD_FILTER_CHAINGUARD_BUILT: UsedLibraryVersion.chainguard_built is true.\n - VERSION_BUILD_FILTER_HAS_SUBVERSIONS: UsedLibraryVersion.subversions is not empty.\n - VERSION_BUILD_FILTER_UPSTREAM: UsedLibraryVersion.chainguard_built is false.",
+            "in": "query",
+            "name": "buildFilter",
+            "schema": {
+              "default": "VERSION_BUILD_FILTER_UNSPECIFIED",
+              "enum": [
+                "VERSION_BUILD_FILTER_UNSPECIFIED",
+                "VERSION_BUILD_FILTER_CHAINGUARD_BUILT",
+                "VERSION_BUILD_FILTER_HAS_SUBVERSIONS",
+                "VERSION_BUILD_FILTER_UPSTREAM"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "Filter by the version's High and Critical CVEs. UNSPECIFIED returns all.\n\n - CVE_SEVERITY_FILTER_UNSPECIFIED: No filter.\n - CVE_SEVERITY_FILTER_HIGH_OR_CRITICAL: At least one High or Critical CVE.\n - CVE_SEVERITY_FILTER_CRITICAL: At least one Critical CVE.\n - CVE_SEVERITY_FILTER_HIGH: At least one High CVE.\n - CVE_SEVERITY_FILTER_NONE: Checked against advisory data, with no High or Critical CVE.",
+            "in": "query",
+            "name": "cveFilter",
+            "schema": {
+              "default": "CVE_SEVERITY_FILTER_UNSPECIFIED",
+              "enum": [
+                "CVE_SEVERITY_FILTER_UNSPECIFIED",
+                "CVE_SEVERITY_FILTER_HIGH_OR_CRITICAL",
+                "CVE_SEVERITY_FILTER_CRITICAL",
+                "CVE_SEVERITY_FILTER_HIGH",
+                "CVE_SEVERITY_FILTER_NONE"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "Maximum versions to return. Default 50, maximum 1000.",
+            "in": "query",
+            "name": "pageSize",
+            "schema": {
+              "format": "int32",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Opaque page token from a previous response. It is bound to the filters\nand order it was issued for; reused with others it fails with\nINVALID_ARGUMENT.",
+            "in": "query",
+            "name": "pageToken",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "\"version desc\" (the default, in the ecosystem's own version order) or\n\"last_pull_time desc\".",
+            "in": "query",
+            "name": "orderBy",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Number of results to skip before returning, for random-access\npagination. Counts from the page token's position, or from the start\nwithout a token. Must be non-negative.",
+            "in": "query",
+            "name": "skip",
+            "schema": {
+              "format": "int32",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/chainguard.platform.libraries.v2beta1.ListUsedLibraryVersionsResponse"
+                }
+              }
+            },
+            "description": "A successful response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/google.rpc.Status"
+                }
+              }
+            },
+            "description": "An unexpected error response."
+          }
+        },
+        "summary": "List Used Library Versions",
+        "tags": [
+          "LibrariesUsageService"
         ]
       }
     },
@@ -11882,6 +12013,15 @@
               "pattern": ".+",
               "type": "string"
             }
+          },
+          {
+            "description": "When set, the update applies only if the overlay's current revision\nequals it, and fails with Aborted otherwise, including when the\nupdate would change nothing. Renames advance the revision too, so a\nstale writer cannot revert one. Unset keeps last-write-wins.",
+            "in": "query",
+            "name": "expectedRevision",
+            "schema": {
+              "format": "int64",
+              "type": "string"
+            }
           }
         ],
         "requestBody": {
@@ -11899,6 +12039,12 @@
                   },
                   "name": {
                     "description": "The name of the Overlay, unique among the group's overlays.",
+                    "type": "string"
+                  },
+                  "revision": {
+                    "description": "The overlay's current revision number. It starts at 1 on create and\nadvances by one on every change to the name or the config; an update\nthat changes neither leaves it alone. Pass it back as\nUpdateOverlayRequest.expected_revision to make an update conditional.",
+                    "format": "int64",
+                    "readOnly": true,
                     "type": "string"
                   }
                 },
@@ -11992,6 +12138,176 @@
           }
         },
         "summary": "Create Overlay",
+        "tags": [
+          "OverlaysService"
+        ]
+      }
+    },
+    "/registry/v2beta1/overlays/{uid}:getOverlayRevision": {
+      "get": {
+        "description": "GetOverlayRevision returns one revision of an overlay.",
+        "operationId": "OverlaysService_GetOverlayRevision",
+        "parameters": [
+          {
+            "description": "UID of the overlay.",
+            "in": "path",
+            "name": "uid",
+            "required": true,
+            "schema": {
+              "pattern": ".+",
+              "type": "string"
+            }
+          },
+          {
+            "description": "The revision number to get.",
+            "in": "query",
+            "name": "revision",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/chainguard.platform.registry.v2beta1.OverlayRevision"
+                }
+              }
+            },
+            "description": "A successful response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/google.rpc.Status"
+                }
+              }
+            },
+            "description": "An unexpected error response."
+          }
+        },
+        "summary": "Get Overlay Revision",
+        "tags": [
+          "OverlaysService"
+        ]
+      }
+    },
+    "/registry/v2beta1/overlays/{uid}:listOverlayRevisions": {
+      "get": {
+        "description": "ListOverlayRevisions returns an overlay's revisions, newest first.\nEvery change to an overlay's name or config is an immutable, numbered\nrevision; see Overlay.revision.\nprotolint:disable:next MAX_LINE_LENGTH",
+        "operationId": "OverlaysService_ListOverlayRevisions",
+        "parameters": [
+          {
+            "description": "UID of the overlay whose revisions to list.",
+            "in": "path",
+            "name": "uid",
+            "required": true,
+            "schema": {
+              "pattern": ".+",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Maximum number of revisions to return. Defaults to 50; values above\n100 are treated as 100.",
+            "in": "query",
+            "name": "pageSize",
+            "schema": {
+              "format": "int32",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "A next_page_token from a previous response.",
+            "in": "query",
+            "name": "pageToken",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/chainguard.platform.registry.v2beta1.ListOverlayRevisionsResponse"
+                }
+              }
+            },
+            "description": "A successful response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/google.rpc.Status"
+                }
+              }
+            },
+            "description": "An unexpected error response."
+          }
+        },
+        "summary": "List Overlay Revisions",
+        "tags": [
+          "OverlaysService"
+        ]
+      }
+    },
+    "/registry/v2beta1/overlays/{uid}:rollbackOverlay": {
+      "post": {
+        "description": "RollbackOverlay writes a new revision whose config is a copy of an\nearlier revision's. It is an UpdateOverlay of the config in every\nother respect: the same validation, the same binding compatibility\ncheck (FailedPrecondition, OVERLAY_BINDING_CONFLICT), the same\nexpected_revision check, and the same overlay.updated event and\nrebuild of every repo the overlay is bound to. History is never\nrewritten. Rolling back to a revision whose config equals the current\none changes nothing.",
+        "operationId": "OverlaysService_RollbackOverlay",
+        "parameters": [
+          {
+            "description": "UID of the overlay to roll back.",
+            "in": "path",
+            "name": "uid",
+            "required": true,
+            "schema": {
+              "pattern": ".+",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "*/*": {
+              "schema": {
+                "$ref": "#/components/schemas/chainguard.platform.registry.v2beta1.OverlaysService.RollbackOverlayBody"
+              }
+            }
+          },
+          "required": true,
+          "x-originalParamName": "body"
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/chainguard.platform.registry.v2beta1.Overlay"
+                }
+              }
+            },
+            "description": "A successful response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/google.rpc.Status"
+                }
+              }
+            },
+            "description": "An unexpected error response."
+          }
+        },
+        "summary": "Rollback Overlay",
         "tags": [
           "OverlaysService"
         ]
@@ -13303,6 +13619,7 @@
     },
     "/sts/headless_sessions": {
       "get": {
+        "description": "Waiting stays NotFound rather than an empty OK: clients that predate the\napproval step read any OK as the finished login.",
         "operationId": "Auth_GetHeadlessSession",
         "parameters": [
           {
@@ -13859,6 +14176,130 @@
           "AdvisoriesService"
         ]
       }
+    },
+    "/vulnerabilities/v2beta1/advisories:searchAdvisories": {
+      "get": {
+        "description": "SearchAdvisories returns Chainguard's published status for advisories\nthat match a CVE, advisory ID or package. Each result carries only\nallow-listed fields: no identities, notes, UIDs or event history. Only\napproved events count, for every caller.\nprotolint:disable:next MAX_LINE_LENGTH",
+        "operationId": "AdvisoriesService_SearchAdvisories",
+        "parameters": [
+          {
+            "description": "Vulnerability aliases to match (CVE or GHSA IDs).",
+            "explode": true,
+            "in": "query",
+            "name": "aliases",
+            "schema": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "style": "form"
+          },
+          {
+            "description": "Exact advisory IDs (CGA IDs) to match.",
+            "explode": true,
+            "in": "query",
+            "name": "advisoryIds",
+            "schema": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "style": "form"
+          },
+          {
+            "description": "Origin package to match, with all of its subpackages. An origin that\nmatches no package is rejected with INVALID_ARGUMENT.",
+            "in": "query",
+            "name": "origin",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Exact package names to match.",
+            "explode": true,
+            "in": "query",
+            "name": "artifactNames",
+            "schema": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "style": "form"
+          },
+          {
+            "description": "Restrict results to the given artifact types.",
+            "explode": true,
+            "in": "query",
+            "name": "artifactTypes",
+            "schema": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "style": "form"
+          },
+          {
+            "description": "Restrict results to artifacts of the given architectures (e.g., x86_64,\naarch64). With origin, at most 4 distinct architectures; more is rejected\nwith INVALID_ARGUMENT.\nprotolint:disable:next MAX_LINE_LENGTH",
+            "explode": true,
+            "in": "query",
+            "name": "artifactArchitectures",
+            "schema": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "style": "form"
+          },
+          {
+            "description": "Maximum number of results to return per page.\nDefault: 50, Maximum: 200.",
+            "in": "query",
+            "name": "pageSize",
+            "schema": {
+              "format": "int32",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Page token from a previous SearchAdvisories response.",
+            "in": "query",
+            "name": "pageToken",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/chainguard.platform.vulnerabilities.v2beta1.SearchAdvisoriesResponse"
+                }
+              }
+            },
+            "description": "A successful response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/google.rpc.Status"
+                }
+              }
+            },
+            "description": "An unexpected error response."
+          }
+        },
+        "summary": "Search Advisories",
+        "tags": [
+          "AdvisoriesService"
+        ]
+      }
     }
   },
   "servers": [
@@ -13936,8 +14377,8 @@
       "name": "ArtifactsService"
     },
     {
-      "description": "RequestGroupsService reports the library versions an organization tracks:\nthe versions it asked Chainguard for, and, where usage tracking is enabled,\nthe versions it pulls through the Chainguard Repository.\n\nCustomers do not upload requests through this service. Explicit requests\ncome through Chainguard staff, over the internal /v1 routes.",
-      "name": "RequestGroupsService"
+      "description": "LibrariesUsageService reports, per ecosystem, the libraries an organization\npulled through the Chainguard Repository in the last 90 days: the versions\nin use, the Chainguard subversions of each, when each was last pulled, and\ntheir High and Critical CVEs.\n\nThe window is fixed on the server at 90 days before the request; no request\nsets it. A version is in use when the organization pulled it in the window,\nitself or through one of its subversions. A version the organization asked\nfor but never pulled is not reported, and nothing here reads requests.\n\nStatuses are computed from CVE and fix data only, never from what the\norganization pulled, so two organizations using one version read the same\nstatus. Pulls appear only as times, and on subversion rows.\n\nA subversion is a remediated build Chainguard cut from a version, rendered\nas served (\"1.4.197-0.cgr.3\", \"2.31.0+cgr.1\", \"1.2.3-cgr.1\"). Every kind of\nsubversion is reported the same way, as a subversion of its base version,\nand its pulls count toward that version. No request names a subversion by\nits string: each subversion row carries an opaque handle, and\nListUsedLibraryVersionCves takes the handle.\n\nAn unknown library, version or subversion handle fails with NOT_FOUND, the\nsame error whether it names nothing or something another organization uses.\n\nThe three RPCs reuse capability libraries.request_groups.list; the name is\nhistorical. No RPC writes.",
+      "name": "LibrariesUsageService"
     },
     {
       "description": "StorageUsageService reports how much storage an organization's own uploads\nconsume in Chainguard Libraries, per language ecosystem, and deletes an\nuploaded version.",

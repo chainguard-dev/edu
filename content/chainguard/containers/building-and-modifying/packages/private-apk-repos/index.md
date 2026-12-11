@@ -9,7 +9,7 @@ aliases:
 type: "article"
 description: "An overview of how to work with Chainguard's private APK repositories."
 date: 2025-02-21T11:07:52+02:00
-lastmod: 2026-10-02T13:51:55+00:00
+lastmod: 2026-12-11T14:29:14+00:00
 draft: false
 tags: ["Chainguard Containers"]
 images: []
@@ -33,7 +33,7 @@ For example, say your organization has access to the [Chainguard MySQL container
 
 Your private APK repository contains all packages available in the container images your organization is entitled to, plus some extra utilities, like `curl`.
 
-Chainguard offers [Chainguard OS Packages](/chainguard/chainguard-os/chainguard-os-packages/), a beta feature that extends the set of available packages in your private APK repository to include the latest versions of all 30,000 packages Chainguard maintains as part of Chainguard OS and Wolfi. If you are a catalog customer, your private APK repository will contain the full set of packages built for Chainguard OS and Wolfi. If you're a per-image customer, your private APK repository will contain most of these packages, but won't contain any "main" packages for images you aren't entitled to, preventing you from recreating our images. If you're interested in expanding the set of available packages in your private APK repository and are a current customer, reach out to your account team to be added to the Beta.
+Chainguard offers [Chainguard OS Packages](/chainguard/chainguard-os/chainguard-os-packages/), a beta feature that extends the set of available packages in your private APK repository to include the latest versions of all 30,000 packages Chainguard maintains as part of Chainguard OS and Wolfi. If your organization has Catalog licensing, your private APK repository will contain the full set of packages built for Chainguard OS and Wolfi. If it has Per-Image licensing, your private APK repository will contain most of these packages, but won't contain any "main" packages for images you aren't entitled to, preventing you from recreating our images. If you're interested in expanding the set of available packages in your private APK repository and are a current customer, reach out to your account team to be added to the Beta.
 
 ## Your repository address
 

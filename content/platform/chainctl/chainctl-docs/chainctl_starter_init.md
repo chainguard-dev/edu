@@ -1,5 +1,5 @@
 ---
-date: 2026-11-30T10:43:47Z
+date: 2026-12-10T11:40:57Z
 title: "chainctl starter init"
 slug: chainctl_starter_init
 url: /platform/chainctl/chainctl-docs/chainctl_starter_init/
@@ -113,31 +113,31 @@ chainctl starter init [--output=json] [flags]
 ### Options
 
 ```
-      --company string        Your company's name, instead of answering its question.
-      --email-updates         Whether to receive updates from Chainguard, instead of answering its question.
-      --family-name string    Your last or family name, instead of answering its question.
-      --given-name string     Your first or given name, instead of answering its question.
-      --images strings        Catalog images to add once the organization is ready, as 'chainctl starter add-images' does. Comma-separated or repeated.
-      --job-title string      Your job title, instead of answering its question.
-      --name string           Name of the organization, when you sign up with a personal email address. It can't look like a domain name. Ignored for an organization named after your email domain.
-      --non-interactive       Never prompt: skip the provider menu, and fail naming the flags still needed instead of asking a question.
-      --social-login string   Identity provider to sign in with, instead of choosing from a menu. Must be one of: email, google, github, gitlab
-      --terms-step            With --output json, add the terms to accept and what the Starter plan includes, and a human_step naming 'chainctl starter accept-terms' for the person to run once the organization is created.
+      --company string                 Your company's name, instead of answering its question.
+      --email-updates[=true|false]     Whether to receive updates from Chainguard, instead of answering its question.
+      --family-name string             Your last or family name, instead of answering its question.
+      --given-name string              Your first or given name, instead of answering its question.
+      --images strings                 Catalog images to add once the organization is ready, as 'chainctl starter add-images' does. Comma-separated or repeated.
+      --job-title string               Your job title, instead of answering its question.
+      --name string                    Name of the organization, when you sign up with a personal email address. It can't look like a domain name. Ignored for an organization named after your email domain.
+      --non-interactive[=true|false]   Never prompt: skip the provider menu, and fail naming the flags still needed instead of asking a question.
+      --social-login string            Identity provider to sign in with, instead of choosing from a menu. Must be one of: email, google, github, gitlab
+      --terms-step[=true|false]        With --output json, add the terms to accept and what the Starter plan includes, and a human_step naming 'chainctl starter accept-terms' for the person to run once the organization is created.
 ```
 
 ### Options inherited from parent commands
 
 ```
-      --api string         The url of the Chainguard platform API. (default "https://console-api.enforce.dev")
-      --audience string    The Chainguard token audience to request. (default "https://console-api.enforce.dev")
-      --config string      A specific chainctl config file. Uses CHAINCTL_CONFIG environment variable if a file is not passed explicitly.
-      --console string     The url of the Chainguard platform Console. (default "https://console.chainguard.dev")
-      --force-color        Force color output even when stdout is not a TTY.
-  -h, --help               Help for chainctl
-      --issuer string      The url of the Chainguard STS endpoint. (default "https://issuer.enforce.dev")
-      --log-level string   Set the log level (debug, info) (default "ERROR")
-  -o, --output string      Output format. One of: [csv, env, go-template, id, json, markdown, none, table, terse, tree, wide]
-  -v, --v int              Set the log verbosity level.
+      --api string                 The url of the Chainguard platform API. (default "https://console-api.enforce.dev")
+      --audience string            The Chainguard token audience to request. (default "https://console-api.enforce.dev")
+      --config string              A specific chainctl config file. Uses CHAINCTL_CONFIG environment variable if a file is not passed explicitly.
+      --console string             The url of the Chainguard platform Console. (default "https://console.chainguard.dev")
+      --force-color[=true|false]   Force color output even when stdout is not a TTY.
+  -h, --help[=true|false]          Help for chainctl
+      --issuer string              The url of the Chainguard STS endpoint. (default "https://issuer.enforce.dev")
+      --log-level string           Set the log level (debug, info) (default "ERROR")
+  -o, --output string              Output format. One of: [csv, env, go-template, id, json, markdown, none, table, terse, tree, wide]
+  -v, --v int                      Set the log verbosity level.
 ```
 
 ### SEE ALSO

@@ -1,5 +1,5 @@
 ---
-date: 2026-11-30T10:43:47Z
+date: 2026-12-10T11:40:57Z
 title: "chainctl iam identities create"
 slug: chainctl_iam_identities_create
 url: /platform/chainctl/chainctl-docs/chainctl_iam_identities_create/
@@ -40,7 +40,7 @@ chainctl iam identities create NAME {--filename FILE | {--identity-issuer=ISS | 
       --audience-pattern string          A pattern to match the audience of the identity (optional).
       --claim-pattern stringArray        A comma-separated list of claim:pattern pairs of custom claims to match for this identity (optional).
   -d, --description string               The description of the resource.
-      --expiration string                The time when the issuer_keys will expire. Defaults to / Maximum of 30 days after creation time (yyyy-mm-dd).
+      --expiration string                The time when the issuer_keys will expire (yyyy-mm-dd). Defaults to, and may not exceed, 365 days from now.
   -f, --filename string                  A file that contains the identity definition, in either YAML or JSON.
       --identity-issuer string           The issuer of the identity.
       --identity-issuer-pattern string   A pattern to match the issuer of the identity.
@@ -51,21 +51,21 @@ chainctl iam identities create NAME {--filename FILE | {--identity-issuer=ISS | 
       --service-principal string         The service principal that is allowed to assume this identity.
       --subject string                   The subject of the identity.
       --subject-pattern string           A pattern to match the subject of the identity.
-  -y, --yes                              Automatic yes to prompts; assume "yes" as answer to all prompts and run non-interactively.
+  -y, --yes[=true|false]                 Automatic yes to prompts; assume "yes" as answer to all prompts and run non-interactively.
 ```
 
 ### Options inherited from parent commands
 
 ```
-      --api string         The url of the Chainguard platform API. (default "https://console-api.enforce.dev")
-      --config string      A specific chainctl config file. Uses CHAINCTL_CONFIG environment variable if a file is not passed explicitly.
-      --console string     The url of the Chainguard platform Console. (default "https://console.chainguard.dev")
-      --force-color        Force color output even when stdout is not a TTY.
-  -h, --help               Help for chainctl
-      --issuer string      The url of the Chainguard STS endpoint. (default "https://issuer.enforce.dev")
-      --log-level string   Set the log level (debug, info) (default "ERROR")
-  -o, --output string      Output format. One of: [csv, env, go-template, id, json, markdown, none, table, terse, tree, wide]
-  -v, --v int              Set the log verbosity level.
+      --api string                 The url of the Chainguard platform API. (default "https://console-api.enforce.dev")
+      --config string              A specific chainctl config file. Uses CHAINCTL_CONFIG environment variable if a file is not passed explicitly.
+      --console string             The url of the Chainguard platform Console. (default "https://console.chainguard.dev")
+      --force-color[=true|false]   Force color output even when stdout is not a TTY.
+  -h, --help[=true|false]          Help for chainctl
+      --issuer string              The url of the Chainguard STS endpoint. (default "https://issuer.enforce.dev")
+      --log-level string           Set the log level (debug, info) (default "ERROR")
+  -o, --output string              Output format. One of: [csv, env, go-template, id, json, markdown, none, table, terse, tree, wide]
+  -v, --v int                      Set the log verbosity level.
 ```
 
 ### SEE ALSO

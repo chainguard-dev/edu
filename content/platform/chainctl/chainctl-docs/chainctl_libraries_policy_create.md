@@ -1,5 +1,5 @@
 ---
-date: 2026-11-30T10:43:47Z
+date: 2026-12-10T11:40:57Z
 title: "chainctl libraries policy create"
 slug: chainctl_libraries_policy_create
 url: /platform/chainctl/chainctl-docs/chainctl_libraries_policy_create/
@@ -15,13 +15,14 @@ Create a custom Libraries policy.
 
 ### Synopsis
 
-Create a CUSTOM Libraries policy for an organization.
+Create a CUSTOM Libraries policy for an organization, folder or repository.
 
-A policy configures the gates applied when your organization pulls upstream
-packages. Use --cooldown-days to quarantine newly published versions for N
-days (0 disables the cooldown, 1-30 sets an explicit window, omit to inherit
-the system default), --block to always deny a package, and --allow to let a
-package override the cooldown and/or malware gates.
+A policy configures the gates applied when your organization pulls packages.
+Use --cooldown-days to quarantine newly published versions for N days (0
+disables the cooldown, 1-30 sets an explicit window, omit to inherit the
+system default), --block to always deny a package, and --allow to let a
+package override the cooldown and/or malware gates. The cooldown takes effect
+only when upstream fallback is enabled for the ecosystem.
 
 Packages are identified by their package URL (purl). The purl namespace
 selects the ecosystem, so the same --block and --allow flags work for .NET, Go, Java, JavaScript, and Python:
@@ -43,8 +44,10 @@ packages across ecosystems.
 A newly created policy is inactive: activate it for an ecosystem with
 "chainctl libraries policy enable".
 
+Deprecated: it is being replaced by "chainctl policy enable --policy=cooldown --mode=MODE --resource-type=ECOSYSTEM --param=days=N" for --cooldown-days=N, "chainctl policy binding delete BINDING_ID" for --cooldown-days=0, "chainctl policy enable --policy=blocklist --mode=MODE --resource-type=ECOSYSTEM --param=blocked_purls=ALL_PURLS" for --block, "chainctl policy override create --policy=POLICY --resource-type=ECOSYSTEM --artifact-id=PURL --reason=REASON" for --allow. ECOSYSTEM is one of DotNet, Go, Java, Javascript, Python. MODE is ENFORCE or DRY_RUN, which replaces PREVIEW. Keep using it until Chainguard announces that your organization has moved to the policies API.
+
 ```
-chainctl libraries policy create --name NAME [--parent ORGANIZATION_NAME | ORGANIZATION_ID] [--cooldown-days N] [--block ...] [--allow ...] [flags]
+chainctl libraries policy create --name NAME [--parent ORGANIZATION_NAME | ORGANIZATION_ID | FOLDER_NAME | FOLDER_ID] [--cooldown-days N] [--block ...] [--allow ...] [flags]
 ```
 
 ### Examples
@@ -71,6 +74,10 @@ chainctl libraries policy create --name NAME [--parent ORGANIZATION_NAME | ORGAN
   # Allow a Java package to skip the cooldown window
   chainctl libraries policy create --name=trusted --parent=example.com \
   --allow=purl=pkg:maven/org.apache.commons/commons-lang3,override-cooldown=true
+  
+  # Create a policy for the repository prod in example.com
+  chainctl libraries policy create --name=prod-cooldown --parent=example.com/prod \
+  --cooldown-days=7
 ```
 
 ### Options
@@ -81,22 +88,22 @@ chainctl libraries policy create --name NAME [--parent ORGANIZATION_NAME | ORGAN
       --cooldown-days int32   The cooldown window in days (0 disables, 1-30 explicit, omit to inherit the default). (default -1)
       --description string    The description of the policy.
       --name string           The name of the policy.
-      --parent string         The name or id of the organization to scope the policy to.
+      --parent string         The name, path or id of the organization, folder or repository to scope the policy to. Name a repository with ORG/REPO.
 ```
 
 ### Options inherited from parent commands
 
 ```
-      --api string         The url of the Chainguard platform API. (default "https://console-api.enforce.dev")
-      --audience string    The Chainguard token audience to request. (default "https://console-api.enforce.dev")
-      --config string      A specific chainctl config file. Uses CHAINCTL_CONFIG environment variable if a file is not passed explicitly.
-      --console string     The url of the Chainguard platform Console. (default "https://console.chainguard.dev")
-      --force-color        Force color output even when stdout is not a TTY.
-  -h, --help               Help for chainctl
-      --issuer string      The url of the Chainguard STS endpoint. (default "https://issuer.enforce.dev")
-      --log-level string   Set the log level (debug, info) (default "ERROR")
-  -o, --output string      Output format. One of: [csv, env, go-template, id, json, markdown, none, table, terse, tree, wide]
-  -v, --v int              Set the log verbosity level.
+      --api string                 The url of the Chainguard platform API. (default "https://console-api.enforce.dev")
+      --audience string            The Chainguard token audience to request. (default "https://console-api.enforce.dev")
+      --config string              A specific chainctl config file. Uses CHAINCTL_CONFIG environment variable if a file is not passed explicitly.
+      --console string             The url of the Chainguard platform Console. (default "https://console.chainguard.dev")
+      --force-color[=true|false]   Force color output even when stdout is not a TTY.
+  -h, --help[=true|false]          Help for chainctl
+      --issuer string              The url of the Chainguard STS endpoint. (default "https://issuer.enforce.dev")
+      --log-level string           Set the log level (debug, info) (default "ERROR")
+  -o, --output string              Output format. One of: [csv, env, go-template, id, json, markdown, none, table, terse, tree, wide]
+  -v, --v int                      Set the log verbosity level.
 ```
 
 ### SEE ALSO

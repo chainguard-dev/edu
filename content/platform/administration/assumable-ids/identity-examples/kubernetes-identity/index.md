@@ -42,24 +42,28 @@ issuer depends on where the cluster is running.
 The issuer URL for a GKE cluster will follow this format.
 
 ```
-https://container.googleapis.com/v1/projects/<project>/locations/<location>/clusters/<cluster-name>
+https://container.googleapis.com/v1/projects/[[PROJECT]]/locations/[[LOCATION]]/clusters/[[CLUSTER_NAME]]
 ```
 
 ### EKS (Amazon Elastic Kubernetes Service)
 
+Replace `[[CLUSTER_NAME]]` with your cluster's name:
+
 ```shell
 aws eks describe-cluster \
-  --name <cluster-name> \
+  --name [[CLUSTER_NAME]] \
   --query "cluster.identity.oidc.issuer" \
   --output text
 ```
 
 ### AKS (Azure Kubernetes Service)
 
+Replace `[[CLUSTER_NAME]]` and `[[RESOURCE_GROUP]]` with your cluster's name and resource group:
+
 ```shell
 az aks show \
-  --name <cluster-name> \
-  --resource-group <resource-group> \
+  --name [[CLUSTER_NAME]] \
+  --resource-group [[RESOURCE_GROUP]] \
   --query "oidcIssuerProfile.issuerUrl" \
   --output tsv
 ```
@@ -80,11 +84,11 @@ account in the `default` namespace and assign it the `registry.pull` role.
 
 To pull from Chainguard Libraries instead of, or as well as, container images, bind the matching role listed in [Choosing a role](/platform/administration/assumable-ids/assumable-ids/#choosing-a-role).
 
-Provide the issuer URL you identified in the previous step.
+Replace `[[ISSUER_URL]]` with the issuer URL you identified in the previous step.
 
 ```shell
 chainctl iam id create example-identity \
-    --identity-issuer="<issuer-url>" \
+    --identity-issuer="[[ISSUER_URL]]" \
     --subject-pattern="system:serviceaccount:default:default" \
     --role=registry.pull
 ```
@@ -98,19 +102,32 @@ with `kubectl` and provide it with the `--issuer-keys` flag.
 ```shell
 chainctl iam identities create example-identity \
   --issuer-keys="$(kubectl get --raw /openid/v1/jwks)" \
-  --identity-issuer=<issuer-url> \
+  --identity-issuer=[[ISSUER_URL]] \
   --subject=system:serviceaccount:default:default \
   --role=registry.pull
 ```
 
 Many Kubernetes clusters will rotate the keys in the JWKS, so this command
 creates a static identity that expires after a period of time. The default
-duration is 30 days. In this scenario you should regularly recreate the
-identity with the latest JWKS.
+duration is 365 days, which is also the maximum. To set a shorter duration, pass
+`--expiration=yyyy-mm-dd`.
+
+When the cluster rotates its keys, or before the identity expires, update the
+identity in place with the latest JWKS and a new expiration date. Updating the
+identity keeps its ID and role bindings, so you don't need to recreate it. Replace `[[EXPIRATION_DATE]]` with the new expiration date, in `YYYY-MM-DD` format:
+
+```shell
+chainctl iam identities update [[IDENTITY_ID]] \
+  --issuer-keys="$(kubectl get --raw /openid/v1/jwks)" \
+  --expiration=[[EXPIRATION_DATE]]
+```
+
+Updating only `--issuer-keys` leaves the existing expiration unchanged, so pass
+`--expiration` as well to extend it.
 
 ## Assume the identity in a pod
 
-Create `pod.yaml` with this content. Replace `<identity-id>` in the
+Create `pod.yaml` with this content. Replace `[[IDENTITY_ID]]` in the
 list of environment variables with the ID of the identity you created in the
 previous step.
 
@@ -144,7 +161,7 @@ spec:
           curl -sSf -H "Authorization: Bearer $API_TOKEN" https://console-api.enforce.dev/registry/v1/repos | jq -r .items[].name
       env:
         - name: IDENTITY
-          value: "<identity-id>"
+          value: "[[IDENTITY_ID]]"
       volumeMounts:
         - name: oidc-token
           mountPath: /var/run/chainguard/oidc
@@ -183,7 +200,7 @@ kubectl -n default delete pod assumable-id-demo
 Delete the identity.
 
 ```shell
-chainctl iam id delete <identity-id>
+chainctl iam id delete [[IDENTITY_ID]]
 ```
 
 ## Learn more

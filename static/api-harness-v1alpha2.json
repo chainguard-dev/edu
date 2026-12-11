@@ -30,6 +30,58 @@
         ],
         "type": "string"
       },
+      "chainguard.platform.harness.v1alpha2.Hunts.CancelHuntOperationBody": {
+        "description": "CancelHuntOperationRequest names one hunt to cancel.",
+        "properties": {
+          "parentId": {
+            "description": "parent_id is the UIDP of the organization the hunt belongs to, and the\nIAM scope.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "parentId"
+        ],
+        "type": "object"
+      },
+      "chainguard.platform.harness.v1alpha2.Hunts.CreateHuntBody": {
+        "description": "CreateHuntRequest names what to hunt and the model to hunt it with.",
+        "properties": {
+          "displayName": {
+            "description": "display_name labels the hunt wherever it's listed. It's at most 64\nprintable characters and need not be unique. Anything else fails with\nINVALID_ARGUMENT.\n\nLeft empty, a hunt over one named upload takes that upload's\ndisplay_name. Otherwise it's \"hunt-\" and the create time, e.g.\n\"hunt-20261203-1542\". The label doesn't change after the hunt is created.",
+            "type": "string"
+          },
+          "model": {
+            "description": "model is a model name, e.g. \"mythos\", or an exact version. A name\nresolves to its exact version when the hunt is created, and\nHuntMetadata.model records it. A model the server doesn't offer fails\nwith INVALID_ARGUMENT.",
+            "type": "string"
+          },
+          "uploads": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/chainguard.platform.harness.v1alpha2.UploadSet"
+              }
+            ],
+            "description": "uploads hunts a set of the organization's uploads."
+          }
+        },
+        "type": "object"
+      },
+      "chainguard.platform.harness.v1alpha2.ListHuntOperationsResponse": {
+        "description": "ListHuntOperationsResponse is one page of hunts.",
+        "properties": {
+          "nextPageToken": {
+            "description": "next_page_token fetches the next page. Empty on the last page.",
+            "type": "string"
+          },
+          "operations": {
+            "description": "operations are this page's hunts, newest first, as GetHuntOperation\nreturns them.",
+            "items": {
+              "$ref": "#/components/schemas/google.longrunning.Operation"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
       "chainguard.platform.harness.v1alpha2.ListUploadsResponse": {
         "description": "ListUploadsResponse is one page of uploads.",
         "properties": {
@@ -222,6 +274,22 @@
         ],
         "type": "string"
       },
+      "chainguard.platform.harness.v1alpha2.UploadSet": {
+        "description": "UploadSet is the uploads a hunt reads.",
+        "properties": {
+          "uploadIds": {
+            "description": "upload_ids are the UIDPs of 1 to 64 of the organization's uploads, in any\norder. It fails with INVALID_ARGUMENT for a count outside 1 to 64 or an id\nnamed twice, NOT_FOUND for an id not in the organization, and\nFAILED_PRECONDITION for an upload that isn't UPLOAD_STATUS_READY or for\nuploads that don't all share one report key\n(CreateUploadRequest.report_public_key) or all have none.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "uploadIds"
+        ],
+        "type": "object"
+      },
       "chainguard.platform.harness.v1alpha2.UploadStatus": {
         "default": "UPLOAD_STATUS_UNSPECIFIED",
         "description": "UploadStatus is where an upload is in its lifecycle. An upload ends at\nUPLOAD_STATUS_READY or UPLOAD_STATUS_REJECTED.\n\n - UPLOAD_STATUS_UNSPECIFIED: Not set.\n - UPLOAD_STATUS_PENDING: The upload is recorded and accepts WriteUpload, but CompleteUpload has not\nverified a stored bundle. An upload left here is reclaimed.\n - UPLOAD_STATUS_READY: The sealed bundle is stored and its size and checksum matched. A hunt can\nbe started over it.\n - UPLOAD_STATUS_REJECTED: The upload was refused; see rejection_reason.",
@@ -237,8 +305,8 @@
         "description": "CompleteUploadRequest closes an upload.",
         "properties": {
           "envelopeCrc32c": {
-            "description": "envelope_crc32c is the CRC32C the client computed over the sealed bytes as\nit wrote them, an unsigned 32-bit value. The client seals while it uploads\nand the ciphertext is randomized, so the checksum is known only at the end.\nThe server compares it with the CRC32C storage computed for the stored\nobject.",
             "format": "int64",
+            "title": "envelope_crc32c is the CRC32C the client computed over the sealed bytes as\nit wrote them, an unsigned 32-bit value. The client seals while it uploads\nand the ciphertext is randomized, so the checksum is known only at the end.\nThe server compares it with the CRC32C storage computed for the stored\nobject. See\nhttps://github.com/chainguard-dev/sdk/blob/main/harness/upload-format.md",
             "type": "string"
           },
           "parentId": {
@@ -260,13 +328,18 @@
             "type": "string"
           },
           "bundleSize": {
-            "description": "bundle_size is the size in bytes of the plaintext bundle.",
             "format": "int64",
+            "title": "bundle_size is the size in bytes of the plaintext bundle, the\nharness-source-v1alpha1 bundle specified in\nhttps://github.com/chainguard-dev/sdk/blob/main/harness/upload-format.md",
             "type": "string"
           },
           "envelopeSize": {
-            "description": "envelope_size is the exact size in bytes of the sealed object the client\nwill upload. The envelope's framing is fixed, so the client knows it before\nit starts sealing. WriteUpload refuses bytes past it.",
             "format": "int64",
+            "title": "envelope_size is the exact size in bytes of the sealed object the client\nwill upload. The envelope's framing is fixed, so the client knows it before\nit starts sealing. WriteUpload refuses bytes past it. The formula is in\nhttps://github.com/chainguard-dev/sdk/blob/main/harness/upload-format.md",
+            "type": "string"
+          },
+          "reportPublicKey": {
+            "description": "report_public_key is the DER SubjectPublicKeyInfo of the organization's\nRSA-OAEP-3072 report key. Each hunt's report key is wrapped to it for\ndelivery, and the customer holds the private half. Chainguard keeps its\nown wrapped copy of the report key for audited review, as the Reports\nservice describes.\n\nAn organization has one report key, sent on every keyed upload: the first\nkeyed upload sets it, and a later one carrying a different key fails with\nFAILED_PRECONDITION naming the active key's SHA-256. A key that\nharness.ParseReportPublicKey refuses (not DER, not RSA-3072, or unusable\nwith RSA-OAEP-SHA256) fails with INVALID_ARGUMENT. Omit it for an upload\nwhose report is delivered by hand.",
+            "format": "byte",
             "type": "string"
           }
         },
@@ -312,6 +385,44 @@
         },
         "type": "object"
       },
+      "google.longrunning.Operation": {
+        "description": "This resource represents a long-running operation that is the result of a\nnetwork API call.",
+        "properties": {
+          "done": {
+            "description": "If the value is `false`, it means the operation is still in progress.\nIf `true`, the operation is completed, and either `error` or `response` is\navailable.",
+            "type": "boolean"
+          },
+          "error": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/google.rpc.Status"
+              }
+            ],
+            "description": "The error result of the operation in case of failure or cancellation."
+          },
+          "metadata": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/google.protobuf.Any"
+              }
+            ],
+            "description": "Service-specific metadata associated with the operation.  It typically\ncontains progress information and common metadata such as create time.\nSome services might not provide such metadata.  Any method that returns a\nlong-running operation should document the metadata type, if any."
+          },
+          "name": {
+            "description": "The server-assigned name, which is only unique within the same service that\noriginally returns it. If you use the default HTTP mapping, the\n`name` should be a resource name ending with `operations/{unique_id}`.",
+            "type": "string"
+          },
+          "response": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/google.protobuf.Any"
+              }
+            ],
+            "description": "The normal, successful response of the operation.  If the original\nmethod returns no data on success, such as `Delete`, the response is\n`google.protobuf.Empty`.  If the original method is standard\n`Get`/`Create`/`Update`, the response should be the resource.  For other\nmethods, the response should have the type `XxxResponse`, where `Xxx`\nis the original method name.  For example, if the original method name\nis `TakeSnapshot()`, the inferred response type is\n`TakeSnapshotResponse`."
+          }
+        },
+        "type": "object"
+      },
       "google.protobuf.Any": {
         "additionalProperties": {},
         "properties": {
@@ -347,6 +458,148 @@
   },
   "openapi": "3.0.3",
   "paths": {
+    "/harness/v1alpha2/hunts": {
+      "get": {
+        "description": "ListHuntOperations lists an organization's hunts, newest first, including\nones a Chainguard operator started.",
+        "operationId": "Hunts_ListHuntOperations",
+        "parameters": [
+          {
+            "description": "parent_id is the UIDP of the organization whose hunts to list, and the\nIAM scope.",
+            "in": "query",
+            "name": "parentId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "phase, if set, lists only hunts in that phase.\n\n - HUNT_PHASE_UNSPECIFIED: Not set.\n - HUNT_PHASE_QUEUED: Requested, and not yet started by a Chainguard operator. Only a queued\nhunt can be cancelled.\n - HUNT_PHASE_PREPARING: Started: getting its VM ready, researching the source and planning the\nlab.\n - HUNT_PHASE_RUNNING: Setting up the lab, hunting and writing the report.\n - HUNT_PHASE_IN_REVIEW: The run finished and Chainguard is reviewing the report. The hunt no\nlonger holds its uploads, but Operation.done is still false.\n - HUNT_PHASE_SUCCEEDED: The report was released. Operation.response is a HuntResult.\n - HUNT_PHASE_FAILED: Ended without a released report. Operation.error's code says why.\n - HUNT_PHASE_CANCELLED: Stopped before its VM started: the customer cancelled it, an operator\ndeclined or stopped it, or an upload expired first. Operation.error's\ncode is CANCELLED.",
+            "in": "query",
+            "name": "phase",
+            "schema": {
+              "default": "HUNT_PHASE_UNSPECIFIED",
+              "enum": [
+                "HUNT_PHASE_UNSPECIFIED",
+                "HUNT_PHASE_QUEUED",
+                "HUNT_PHASE_PREPARING",
+                "HUNT_PHASE_RUNNING",
+                "HUNT_PHASE_IN_REVIEW",
+                "HUNT_PHASE_SUCCEEDED",
+                "HUNT_PHASE_FAILED",
+                "HUNT_PHASE_CANCELLED"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "page_size is the most hunts to return. The server applies a default and a\ncap.",
+            "in": "query",
+            "name": "pageSize",
+            "schema": {
+              "format": "int32",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "page_token is a previous response's next_page_token. Omit it for the\nfirst page.",
+            "in": "query",
+            "name": "pageToken",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "upload_id, if set, lists only hunts over that upload, by its UIDP. With\nphase, a hunt must match both.",
+            "in": "query",
+            "name": "uploadId",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/chainguard.platform.harness.v1alpha2.ListHuntOperationsResponse"
+                }
+              }
+            },
+            "description": "A successful response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/google.rpc.Status"
+                }
+              }
+            },
+            "description": "An unexpected error response."
+          }
+        },
+        "summary": "List Hunt Operations",
+        "tags": [
+          "Hunts"
+        ]
+      }
+    },
+    "/harness/v1alpha2/hunts/{parentId}": {
+      "post": {
+        "description": "A hunt holds its uploads until it reaches HUNT_PHASE_IN_REVIEW or ends.\nWhile it does, the same request (the same uploads in any order, and the\nsame model) returns that hunt rather than starting another, and\nUploads.DeleteUpload refuses those uploads.\n\nIt fails with PERMISSION_DENIED for an organization not enabled for the\nharness. Each field's comment lists the errors for that field.",
+        "operationId": "Hunts_CreateHunt",
+        "parameters": [
+          {
+            "description": "parent_id is the UIDP of the organization the hunt belongs to, and the\nIAM scope.",
+            "in": "path",
+            "name": "parentId",
+            "required": true,
+            "schema": {
+              "pattern": ".+",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "*/*": {
+              "schema": {
+                "$ref": "#/components/schemas/chainguard.platform.harness.v1alpha2.Hunts.CreateHuntBody"
+              }
+            }
+          },
+          "required": true,
+          "x-originalParamName": "body"
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/google.longrunning.Operation"
+                }
+              }
+            },
+            "description": "A successful response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/google.rpc.Status"
+                }
+              }
+            },
+            "description": "An unexpected error response."
+          }
+        },
+        "summary": "Create Hunt",
+        "tags": [
+          "Hunts"
+        ]
+      }
+    },
     "/harness/v1alpha2/orgs/{parentId}/publicKey": {
       "get": {
         "description": "ArgosDocuments.GetOrgPublicKey answers from the Argos keyring. A submitter\nsealing against it would put customer source under an Argos key, outside\nthe harness's break-glass boundary and its US-only residency.",
@@ -595,7 +848,7 @@
         ]
       },
       "post": {
-        "description": "Every call records a new upload, even for an identical bundle.",
+        "description": "The sizes and digest it takes are defined in\nhttps://github.com/chainguard-dev/sdk/blob/main/harness/upload-format.md\n\nEvery call records a new upload, even for an identical bundle.",
         "operationId": "Uploads_CreateUpload",
         "parameters": [
           {
@@ -705,7 +958,7 @@
     },
     "/harness/v1alpha2/uploads/{id}:writeUpload": {
       "post": {
-        "description": "Send parts in order, one at a time, while the upload is\nUPLOAD_STATUS_PENDING. On an UPLOAD_STATUS_READY or UPLOAD_STATUS_REJECTED\nupload, or once the upload's write window has passed, WriteUpload fails\nwith FAILED_PRECONDITION.\n\nA part must start at or before committed_size. Bytes before committed_size\nare already stored, and are skipped without being compared. A part that\nstarts past committed_size fails with FAILED_PRECONDITION.\n\nA part fails with INVALID_ARGUMENT, whatever the upload's progress, if:\n  - it is empty,\n  - it is larger than CreateUploadResponse.max_part_size,\n  - its offset is not a multiple of 256 KiB,\n  - it ends before envelope_size and its size is not a multiple of 256 KiB,\n  - or it extends past the envelope_size declared at CreateUpload.\n\nThe last part ends exactly at envelope_size, and storing it finalizes the\nobject.\n\nStorage can keep less of a part than was sent, so committed_size can stop\nshort of the part's end. Continue from committed_size. Retrying a part\nwhose response was lost succeeds and returns the current committed_size.\nThe sealed bytes are randomized and cannot be produced again, so keep each\npart until a response's committed_size covers it.",
+        "description": "Send parts in order, one at a time, while the upload is\nUPLOAD_STATUS_PENDING. On an UPLOAD_STATUS_READY or UPLOAD_STATUS_REJECTED\nupload, or once the upload's write window has passed, WriteUpload fails\nwith FAILED_PRECONDITION.\n\nA part must start at or before committed_size. Bytes before committed_size\nare already stored, and are skipped without being compared. A part that\nstarts past committed_size fails with FAILED_PRECONDITION.\n\nA part fails with INVALID_ARGUMENT, whatever the upload's progress, if:\n  - it is empty,\n  - it is larger than CreateUploadResponse.max_part_size,\n  - its offset is not a multiple of 256 KiB,\n  - it ends before envelope_size and its size is not a multiple of 256 KiB,\n  - or it extends past the envelope_size declared at CreateUpload.\n\nThe last part ends exactly at envelope_size, and storing it finalizes the\nobject.\n\nThe parts are the stream envelope specified in\nhttps://github.com/chainguard-dev/sdk/blob/main/harness/upload-format.md\n\nStorage can keep less of a part than was sent, so committed_size can stop\nshort of the part's end. Continue from committed_size. Retrying a part\nwhose response was lost succeeds and returns the current committed_size.\nThe sealed bytes are randomized and cannot be produced again, so keep each\npart until a response's committed_size covers it.",
         "operationId": "Uploads_WriteUpload",
         "parameters": [
           {
@@ -757,6 +1010,114 @@
           "Uploads"
         ]
       }
+    },
+    "/harness/v1alpha2/{name}": {
+      "get": {
+        "description": "GetHuntOperation returns a hunt's operation by its name,\n\"hunts/{hunt_id}\".",
+        "operationId": "Hunts_GetHuntOperation",
+        "parameters": [
+          {
+            "description": "name is the operation name, \"hunts/{hunt_id}\". Any other form fails with\nINVALID_ARGUMENT, and a hunt not under parent_id with NOT_FOUND.",
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "pattern": "hunts/[^/]+/.+",
+              "type": "string"
+            }
+          },
+          {
+            "description": "parent_id is the UIDP of the organization the hunt belongs to, and the\nIAM scope.",
+            "in": "query",
+            "name": "parentId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/google.longrunning.Operation"
+                }
+              }
+            },
+            "description": "A successful response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/google.rpc.Status"
+                }
+              }
+            },
+            "description": "An unexpected error response."
+          }
+        },
+        "summary": "Get Hunt Operation",
+        "tags": [
+          "Hunts"
+        ]
+      }
+    },
+    "/harness/v1alpha2/{name}:cancel": {
+      "post": {
+        "description": "Any other hunt has started, and it fails with FAILED_PRECONDITION. So\ndoes a hunt an operator started after the caller last read it.",
+        "operationId": "Hunts_CancelHuntOperation",
+        "parameters": [
+          {
+            "description": "name is the operation name, \"hunts/{hunt_id}\". Any other form fails with\nINVALID_ARGUMENT, and a hunt not under parent_id with NOT_FOUND.",
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "pattern": "hunts/[^/]+/.+",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "*/*": {
+              "schema": {
+                "$ref": "#/components/schemas/chainguard.platform.harness.v1alpha2.Hunts.CancelHuntOperationBody"
+              }
+            }
+          },
+          "required": true,
+          "x-originalParamName": "body"
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/google.longrunning.Operation"
+                }
+              }
+            },
+            "description": "A successful response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/google.rpc.Status"
+                }
+              }
+            },
+            "description": "An unexpected error response."
+          }
+        },
+        "summary": "Cancel Hunt Operation",
+        "tags": [
+          "Hunts"
+        ]
+      }
     }
   },
   "servers": [
@@ -765,6 +1126,10 @@
     }
   ],
   "tags": [
+    {
+      "description": "Hunts is the customer-facing intake for `chainctl harness hunt`: a customer\nsubmits a source bundle, an AI agent running in an isolated microVM hunts it\nfor vulnerabilities, and the customer tracks that hunt.\n\nSource bytes never travel on this API. CreateHunt records the hunt and hands\nback a short-lived signed URL for one object; the client seals the bundle\nunder the organization's harness key (GetOrgPublicKey) and uploads the\nciphertext directly to storage, then calls CompleteUpload. The server never\nholds plaintext and never holds the key that opens it.\n\nA hunt runs for hours, so GetHunt is a point-in-time query rather than a\nwaiting mode: there is no long-running operation to poll and no server-side\nwait.",
+      "name": "Hunts"
+    },
     {
       "description": "Uploads is the customer-facing intake for `chainctl harness upload`: a\ncustomer submits one repository's source as a sealed bundle, and an operator\nlater starts a hunt over one or more of those uploads. Uploading starts\nnothing, and each hunt expects fresh uploads.\n\nSource bytes never travel on this API. CreateUpload records the upload and\nhands back a short-lived signed URL for one object; the client seals the\nbundle under the organization's harness key (GetOrgPublicKey) and uploads the\nciphertext directly to storage, then calls CompleteUpload. The server never\nholds plaintext and never holds the key that opens it.",
       "name": "Uploads"

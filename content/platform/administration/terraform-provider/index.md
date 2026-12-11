@@ -53,7 +53,7 @@ provider "chainguard" {
 }
 ```
 
-You can also configure the provider to use an OIDC token, either by supplying it directly or pulling it from a file, with the automatic browser flow disabled. This is useful when setting up CI workflows:
+You can also configure the provider to use an OIDC token, either by supplying it directly or pulling it from a file, with the automatic browser flow disabled. This is useful when setting up CI workflows. Replace `[[TOKEN_PATH]]` with the path to the token file:
 
 ```hcl
 provider "chainguard" {
@@ -63,7 +63,7 @@ provider "chainguard" {
     # identity_id is the exact ID of an assumable identity.
     # Get this ID with chainctl iam identities list
     identity_id    = "1f127a7c0609329f04b43d845cf80eea4247a07c/d6305475446bbef6"
-    identity_token = "/path/to/oidc/token"
+    identity_token = "[[TOKEN_PATH]]"
   }
 }
 ```

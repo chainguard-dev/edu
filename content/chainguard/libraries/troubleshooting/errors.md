@@ -1,10 +1,10 @@
 ---
 title: "Error messages"
 linktitle: "Error messages"
-description: "Understand the errors Chainguard Libraries returns when a package or version is blocked, and how they appear across language ecosystems and package managers."
+description: "Understand the errors Chainguard Libraries returns when a package or version is blocked or an identity can't authenticate, and how they appear across language ecosystems and package managers."
 type: "article"
 date: 2026-08-11T00:00:00+00:00
-lastmod: 2026-10-22T14:22:17+00:00
+lastmod: 2026-12-07T21:36:13+00:00
 draft: false
 images: []
 weight: 20
@@ -63,6 +63,21 @@ The following errors indicate problems with authentication, entitlements, or a n
 | Not authenticated (`401`) | Your pull token is missing or expired. | Reconfigure access. See [Access Chainguard Libraries](/chainguard/libraries/introduction/access/). |
 | Missing entitlement (`403`) | Your organization is not entitled to the specific ecosystem. | Confirm your [entitlements](/chainguard/libraries/introduction/access/#manage-library-entitlements), or contact your Chainguard account team to add the ecosystem. |
 | Package does not exist (`404`) | The requested package or version does not exist. | Confirm that the package name and version exist on the public upstream registry. |
+
+## Identity and token errors
+
+`chainctl` returns the following errors when it can't exchange a CI/CD
+platform's OIDC token for a Chainguard token, or when the identity lacks a role.
+In a GitHub Actions workflow, they appear in the output of the step that runs
+`setup-chainctl` or `chainctl`. The exact text varies with the identity, the
+subject, and the organization involved.
+
+| Error contains | Meaning | Next steps |
+| -- | -- | -- |
+| `unable to exchange tokens: ... token has invalid subject: [[SUBJECT]]` | The subject of the workflow's OIDC token doesn't match the subject or subject pattern of the [assumable identity](/platform/administration/assumable-ids/assumable-ids/). For example, a `pull_request` workflow presents a subject ending in `:pull_request`, which doesn't match an identity created for `:ref:refs/heads/main`. | Compare the subject in the error with the identity's subject. Update the identity's subject pattern to match every repository, branch, and event that needs access. See [Create an assumable identity for a GitHub Actions workflow](/platform/administration/assumable-ids/identity-examples/github-identity/). |
+| `unable to exchange tokens: ... verifying token: oidc: token is expired` | The OIDC token expired before `chainctl` exchanged it. | Request a new OIDC token by rerunning the authentication step in the same job, shortly before the step that downloads packages. |
+| `caller does not have the required capabilities at "[[SCOPE]]", missing: [[CAPABILITY]]` | The identity has no role that grants the capability, at the organization or folder that the error names. | Bind the role for the ecosystem at that organization. For example, `missing: libraries.go.list` means the identity needs the `libraries.go.pull` role. See [Roles for Chainguard Libraries](/chainguard/libraries/introduction/access/#roles). |
+| `no role found for "[[ROLE]]"` | The role name in the command doesn't exist. | Check the role name against [Roles for Chainguard Libraries](/chainguard/libraries/introduction/access/#roles). |
 
 ## Learn more
 

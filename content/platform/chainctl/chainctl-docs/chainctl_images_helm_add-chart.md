@@ -1,5 +1,5 @@
 ---
-date: 2026-11-30T10:43:47Z
+date: 2026-12-10T11:40:57Z
 title: "chainctl images helm add-chart"
 slug: chainctl_images_helm_add-chart
 url: /platform/chainctl/chainctl-docs/chainctl_images_helm_add-chart/
@@ -32,16 +32,19 @@ Every image the chart requires is always added. By default every optional image
 is added as well; pass --optional-images to add only the optional images you
 name. Names are catalog repo names (e.g. "nginx") and must belong to the chart.
 Use --dry-run to see which of a chart's images are required and which are
-optional.
+optional. A dry run is refused like any other add when the images can't fit;
+the refusal then marks which of the images it lists are optional.
 
 To add only the required images, pass the special value "none"
 (--optional-images none). It can't be combined with image names.
 
 On a plan with an image allowance (per-image, Starter or Team), every image that
 is added is entitled, and each one the organization doesn't already hold uses a
-slot. Use --dry-run to list the repositories that would be created. A
-chart whose metadata lists no image dependencies is refused with an entitlement
-error.
+slot. Before adding, chainctl compares the images the organization doesn't
+hold yet with the slots it has left, and refuses the chart without sending the
+request when they can't fit. Use --dry-run to list the repositories that would
+be created. A chart whose metadata lists no image dependencies is refused with
+an entitlement error.
 
 Examples:
   # Add the argo-cd community chart and all of its image dependencies to an organization
@@ -69,8 +72,8 @@ chainctl images helm add-chart CHART [flags]
 ### Options
 
 ```
-      --dry-run                   Dry-run mode: don't create repos, only show what would change.
-      --fips                      Default to the newest FIPS tag of the chart.
+      --dry-run[=true|false]      Dry-run mode: don't create repos, only show what would change.
+      --fips[=true|false]         Default to the newest FIPS tag of the chart.
       --optional-images strings   The chart's optional images to add, by repo name. Required images are always added. Defaults to all optional images; pass "none" to add only the required images.
       --parent string             The organization to add the chart and its images to.
       --tag string                The chart tag to inspect for image dependencies. Defaults to the newest non-FIPS tag.
@@ -79,16 +82,16 @@ chainctl images helm add-chart CHART [flags]
 ### Options inherited from parent commands
 
 ```
-      --api string         The url of the Chainguard platform API. (default "https://console-api.enforce.dev")
-      --audience string    The Chainguard token audience to request. (default "https://console-api.enforce.dev")
-      --config string      A specific chainctl config file. Uses CHAINCTL_CONFIG environment variable if a file is not passed explicitly.
-      --console string     The url of the Chainguard platform Console. (default "https://console.chainguard.dev")
-      --force-color        Force color output even when stdout is not a TTY.
-  -h, --help               Help for chainctl
-      --issuer string      The url of the Chainguard STS endpoint. (default "https://issuer.enforce.dev")
-      --log-level string   Set the log level (debug, info) (default "ERROR")
-  -o, --output string      Output format. One of: [csv, env, go-template, id, json, markdown, none, table, terse, tree, wide]
-  -v, --v int              Set the log verbosity level.
+      --api string                 The url of the Chainguard platform API. (default "https://console-api.enforce.dev")
+      --audience string            The Chainguard token audience to request. (default "https://console-api.enforce.dev")
+      --config string              A specific chainctl config file. Uses CHAINCTL_CONFIG environment variable if a file is not passed explicitly.
+      --console string             The url of the Chainguard platform Console. (default "https://console.chainguard.dev")
+      --force-color[=true|false]   Force color output even when stdout is not a TTY.
+  -h, --help[=true|false]          Help for chainctl
+      --issuer string              The url of the Chainguard STS endpoint. (default "https://issuer.enforce.dev")
+      --log-level string           Set the log level (debug, info) (default "ERROR")
+  -o, --output string              Output format. One of: [csv, env, go-template, id, json, markdown, none, table, terse, tree, wide]
+  -v, --v int                      Set the log verbosity level.
 ```
 
 ### SEE ALSO

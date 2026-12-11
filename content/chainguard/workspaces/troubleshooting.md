@@ -4,7 +4,7 @@ linktitle: "Troubleshooting"
 description: "Fix common problems with Chainguard Workspaces, including sign-up failures, permission errors, sessions that won't open, Claude Code errors, failed pushes, and usage limits."
 type: "article"
 date: 2026-10-08T00:00:00+00:00
-lastmod: 2026-12-01T15:54:49+00:00
+lastmod: 2026-12-04T19:12:54+00:00
 draft: false
 tags: ["Chainguard Workspaces", "Troubleshooting"]
 images: []
@@ -294,3 +294,18 @@ This happens, for example, when a free trial that your organization started with
 ## chainctl can't find your session {#chainctl-cant-find-your-session}
 
 `chainctl develop list` shows only your own sessions, unless you have the `owner` role and pass `--all`. If you're logged in to `chainctl` with a different account than the one that created a session, `chainctl` reports that no session matches. In some cases, it says instead that you're logged in as one identity but the session belongs to another. Only a session's owner can attach to it. Run `chainctl auth login` and choose the account that owns the session.
+
+## MCP servers or connectors don't work in a session {#mcp-servers-or-connectors-dont-work-in-a-session}
+
+For the setup procedure, refer to [Use your laptop's MCP servers and connectors](/chainguard/workspaces/coding-agents/#use-your-laptops-mcp-servers-and-connectors). Unless a row says otherwise, run these commands on your laptop, replacing `[[SESSION]]` with the session's name or short ID.
+
+| Symptom | What to check |
+| ------- | ------------- |
+| A remote server is missing from the checklist | Run `chainctl` from the project directory where you configured the server. Sharing reads user and local scopes from `~/.claude.json`, not project-scope `.mcp.json` entries. Check that the server uses HTTP or SSE over HTTPS, a DNS hostname, port 443, and no static headers or `headersHelper`. |
+| A claude.ai connector is missing from the checklist | Expand **Show unused connectors**, if present. Connectors require your laptop's claude.ai login and the session's `claude` source set to `laptop`, not an API key or a Claude login held by Chainguard. Check the source with `chainctl develop creds [[SESSION]]`. To change it, run `chainctl develop creds [[SESSION]] --source claude=laptop`. |
+| A selected server doesn't appear in Claude Code in the session | Confirm the selection with `chainctl develop creds [[SESSION]] --connectors`. In Claude Code in the session, run `/exit`, then `claude --continue`, and check `/mcp` again. If the attach output says that the session doesn't support laptop MCP servers, refer to the last row. |
+| A server appears but authentication fails | On your laptop, open Claude Code, run `/mcp`, and sign in to that server again. Confirm that a tool call works locally, then reattach to send the updated access token. |
+| A server can't connect | If the session has an `egress` list, check that it permits the server's hostname, as described in [Network access](/chainguard/workspaces/session-environment/#network-access). |
+| A remote server stops working after you disconnect | MCP access tokens stop renewing when your laptop stops serving the session. Reattach from the laptop where you approved the server. For unattended work, keep the serving terminal open and the laptop connected. A Claude login held by Chainguard doesn't renew MCP tokens. |
+| `chainctl` doesn't recognize the sharing flags | Update `chainctl` to 0.2.418 or later. |
+| `chainctl` reports that the session doesn't support laptop MCP servers | `chainctl` keeps your choices and attaches without sharing the servers. Updating the CLI alone doesn't turn on support in Chainguard. If the message appears again after you update, contact [Chainguard support](/get-started/get-support/). |

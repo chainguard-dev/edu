@@ -5,7 +5,7 @@ lead: "Your organization has adopted Chainguard. This guide helps administrators
 description: "Onboard your teams to Chainguard Containers and Chainguard Libraries: what your organization can pull, how subscriptions differ, and how to retrieve SBOMs and provenance."
 type: "article"
 date: 2026-08-26T00:00:00+00:00
-lastmod: 2026-10-13T14:03:29+00:00
+lastmod: 2026-12-11T14:28:07+00:00
 draft: false
 tags: ["Getting Started"]
 images: []
@@ -44,9 +44,9 @@ Your organization may also front the registry with a pull-through cache, such as
 
 Whether an image is available to pull depends on your subscription. If a pull fails for an image you can see in the Directory, it most likely hasn't been added to your organization yet. To work through the possible causes, including a missing version rather than a missing image, see [Troubleshoot container and version availability](/chainguard/containers/troubleshooting/container-version-troubleshooting/).
 
-**Catalog customers.** A Catalog subscription covers the full Chainguard catalog. Even so, only a subset of images is loaded into your organization's registry at any given time, and administrators add more as teams need them. To use an image that isn't there yet, find it in the [Chainguard Containers Directory](https://images.chainguard.dev) and ask an administrator to add it. If you have the `owner` role, you can add it yourself from the Console; refer to [Catalog pricing](/chainguard/containers/reference/pricing/) for the steps and the roles required.
+**Enterprise customers with Catalog licensing.** Catalog licensing covers the full Chainguard catalog. Even so, only a subset of images is loaded into your organization's registry at any given time, and administrators add more as teams need them. To use an image that isn't there yet, find it in the [Chainguard Containers Directory](https://images.chainguard.dev) and ask an administrator to add it. If you have the `owner` role, you can add it yourself from the Console; refer to [Catalog pricing](/chainguard/containers/reference/pricing/) for the steps and the roles required.
 
-**Per-image customers.** A per-image subscription covers a specific, licensed set of images rather than the whole catalog. You can browse everything in the Directory, but only your licensed images are permitted for builds, deployments, and production workloads. To add an image that isn't in your set, ask your administrators to start a request; once they approve it, they add the image to your organization's registry.
+**Enterprise customers with Per-Image licensing.** Per-Image licensing covers a specific, licensed set of images rather than the whole catalog. You can browse everything in the Directory, but only your licensed images are permitted for builds, deployments, and production workloads. To add an image that isn't in your set, ask your administrators to start a request; once they approve it, they add the image to your organization's registry.
 
 ### Access SBOMs and provenance
 
@@ -68,7 +68,7 @@ To pin what you pull so builds stay reproducible, reference images by digest. Re
 
 ## Chainguard Libraries
 
-Chainguard Libraries is a secure catalog of language dependencies for Java, Python, and JavaScript. Each package goes through multiple layers of defense, including malicious behavior scanning, building from source, and configurable policies. A package pulled from Chainguard is a drop-in replacement for the one you'd normally pull from Maven Central, PyPI, or npm. See the [overview](/chainguard/libraries/introduction/overview/) for how they're built and what guarantees they carry.
+Chainguard Libraries is a secure catalog of language dependencies for Java, Python, JavaScript, Go, and .NET. Each package goes through multiple layers of defense, such as malicious behavior scanning and configurable policies, and Chainguard builds Java, Python, and JavaScript packages from source. A package pulled from Chainguard is a drop-in replacement for the one you'd normally pull from Maven Central, PyPI, npm, the Go module proxy, or the NuGet Gallery. See the [overview](/chainguard/libraries/introduction/overview/) for how they're built and what guarantees they carry.
 
 ### What your organization can access
 

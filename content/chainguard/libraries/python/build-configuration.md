@@ -4,7 +4,7 @@ linktitle: "Configure build tools"
 description: "Configuring Chainguard Libraries for Python on your workstation"
 type: "article"
 date: 2025-03-25T08:04:00+00:00
-lastmod: 2026-11-05T16:46:12+00:00
+lastmod: 2026-12-02T09:00:00+00:00
 draft: false
 tags: ["Chainguard Libraries", "Python"]
 menu:
@@ -138,6 +138,11 @@ Note that there are multiple repositories:
 
 - `https://libraries.cgr.dev/python/` with the simple index at `https://libraries.cgr.dev/python/simple`
 - `https://libraries.cgr.dev/python-remediated` with the simple index at `https://libraries.cgr.dev/python-remediated/simple`
+
+These URLs are your organization's default repository. If your organization
+uses a named repository, use its URLs and a pull token bound to it instead.
+Repositories are in beta; refer to
+[Repositories](/chainguard/libraries/repositories/overview/#configure-python-clients).
 
 Configuration for multiple index use and authentication varies for each
 packaging tool. Typically Python tools include support for
@@ -849,8 +854,7 @@ A successfully verified project produces output similar to the following:
 
 ```output
 Artifact: .venv/
-Verification Coverage: 55.56%
-Verified packages: 5 of 9
+Packages built by Chainguard: 5 of 9
 ...
   - flask
     Status: Verified as built from source

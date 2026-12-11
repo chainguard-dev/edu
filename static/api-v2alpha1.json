@@ -4,7 +4,7 @@
       "chainguard.platform.auth.HeadlessSession": {
         "properties": {
           "ecdhPublicKey": {
-            "description": "When establishing a headless session, the client must first provide\ntheir ECDH public key. The server will then generate an ephemeral\nECHD keypair and use the client's public key to establish a symmetric\nkey.\n\nThis symmetric key will be used to encrypt the idtoken and stored the\nencrypted idtoken in the database for a short period, as well as\nreturning it to the client.\n\nAfter the idtoken is encrypted, the server will discard both the shared\nsymmetric key and the ephemeral ECDH private key. The server ECDH will\nbe sent back to the client.\n\nThe client, with their private key, can use this public key to\nestablish the same symmetric key, which can be used to decrypt\nthe idtoken.\n\nechd_public_key is the client's ECDH public key.",
+            "description": "When establishing a headless session, the client must first provide\ntheir ECDH public key. The server will then generate an ephemeral\nECDH keypair and use the client's public key to establish a symmetric\nkey.\n\nThis symmetric key is used to encrypt the idtoken, and the encrypted\nidtoken is stored in the database for a short period until it is\nreturned to the client.\n\nAfter the idtoken is encrypted, the server discards both the shared\nsymmetric key and the ephemeral ECDH private key. The server's ephemeral\nECDH public key is sent back to the client.\n\nThe client, with their private key, can use this public key to\nestablish the same symmetric key, which can be used to decrypt\nthe idtoken.\n\necdh_public_key is the server's ephemeral ECDH public key.",
             "format": "byte",
             "type": "string"
           },
@@ -994,6 +994,7 @@
     },
     "/sts/headless_sessions": {
       "get": {
+        "description": "Waiting stays NotFound rather than an empty OK: clients that predate the\napproval step read any OK as the finished login.",
         "operationId": "Auth_GetHeadlessSession",
         "parameters": [
           {

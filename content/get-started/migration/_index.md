@@ -2,10 +2,10 @@
 title: "Migration"
 linktitle: "Migration"
 lead: ""
-description: "Move existing workloads to Chainguard: container migration guides, library migration guides for Java, Python, and JavaScript, and tooling that automates the conversion."
+description: "Move existing workloads to Chainguard: container migration guides, library migration guides for Java, Python, JavaScript, Go, and .NET, and tooling that automates the conversion."
 type: "article"
 date: 2024-02-26T08:48:45+00:00
-lastmod: 2026-10-08T13:25:53+00:00
+lastmod: 2026-12-09T16:18:42+00:00
 draft: false
 images: []
 weight: 90
@@ -41,13 +41,15 @@ Replace the base images in your Dockerfiles with Chainguard Containers. Because 
 
 ## Migrate to Chainguard Libraries
 
-Point your package manager at Chainguard Libraries and reinstall. Libraries are rebuilt from verified source as drop-in replacements, so migration is a configuration change rather than a code change.
+Point your package manager at Chainguard Libraries and reinstall. Libraries are drop-in replacements, so migration is a configuration change rather than a code change.
 
 - **[Java](/chainguard/libraries/java/migration/)** — switch an existing Maven or Gradle project over.
 - **[JavaScript](/chainguard/libraries/javascript/migration/)** — switch an existing npm project over.
 - **[Python](/chainguard/libraries/python/migration/)** — switch an existing pip, uv, or Poetry project over.
+- **[Go](/chainguard/libraries/go/migration/)** — switch an existing Go module project over.
+- **[.NET](/chainguard/libraries/dotnet/migration/)** — switch an existing NuGet project over.
 
-Libraries are currently available for Java, Python, and JavaScript. For background on how access and configuration work, refer to the [Chainguard Libraries overview](/chainguard/libraries/introduction/overview/).
+Libraries are currently available for Java, Python, JavaScript, Go, and .NET. For background on how access and configuration work, refer to the [Chainguard Libraries overview](/chainguard/libraries/introduction/overview/).
 
 ## Migrate an API integration
 

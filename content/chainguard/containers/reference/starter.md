@@ -4,7 +4,7 @@ linktitle: "Containers on Starter"
 type: "article"
 description: "Learn about the five free Chainguard container images in Chainguard Starter, and how to choose and pull them."
 date: 2026-03-09T07:52:00+02:00
-lastmod: 2026-11-30T15:28:58+00:00
+lastmod: 2026-12-09T14:03:31+00:00
 draft: false
 tags: ["Chainguard Containers"]
 images: []
@@ -16,13 +16,12 @@ toc: true
 aliases:
 - /chainguard/chainguard-images/about/catalog-starter/
 - /chainguard/containers/about/catalog-starter/
+- /chainguard/containers/reference/catalog-starter/
 ---
 
 Chainguard Starter is a way to try production-grade Chainguard Containers for free, without committing to a full subscription. It lets you choose a set of five container images from the broader Chainguard catalog so you can validate security, performance, and operational fit in your own environment.
 
-{{< beta feature="Chainguard Starter" >}}
-
-Starter is a free plan. Besides the five container images this page covers, it includes Chainguard Libraries, Chainguard Checks, Chainguard Workspaces, and Guardener. For everything Starter includes, refer to [Chainguard plans](/get-started/self-serve/plans/).
+Starter is a free plan. Besides the five container images this page covers, it includes Chainguard Libraries, Chainguard Actions, Chainguard Agent Skills, Chainguard Checks, Chainguard Workspaces, and Guardener. For everything Starter includes, refer to [Chainguard self-serve plans](/get-started/self-serve/plans/).
 
 To sign up for Starter, follow the steps on this page. Once set up, you can start piloting up to five secure container images from the Chainguard catalog.
 
@@ -30,9 +29,9 @@ To sign up for Starter, follow the steps on this page. Once set up, you can star
 
 With Starter, users can choose any five non-FIPS images from our catalog of secure-by-default containers. Any Helm charts that depend on those images are included and count toward the five-image limit.
 
-Starter is designed as a standalone free plan, separate from paid Catalog or per-image subscriptions. It's meant for teams who want to try Chainguard Containers in real workloads before committing to a larger rollout, giving them a better understanding of how Chainguard’s hardened images and CVE posture behave in practice.
+Starter is designed as a standalone free plan, separate from Catalog and Per-Image, which are licensing options under the Enterprise plan. It's meant for teams who want to try Chainguard Containers in real workloads before committing to a larger rollout, giving them a better understanding of how Chainguard’s hardened images and CVE posture behave in practice.
 
-> **Note**: Starter is best suited for small teams to get them started right away. When you are ready to standardize on Chainguard and deploy organization-wide, we have several paid plans that provide unlimited user access to the Chainguard Containers and additional features like Custom Assembly, FIPS images, EOL/EmeritOSS image versions, a contractual CVE-remediation SLA, and dedicated support.
+> **Note**: Starter is best suited for small teams to get them started right away. When you are ready to standardize on Chainguard and deploy organization-wide, Chainguard Team removes the member limit, and an Enterprise plan adds features like Custom Assembly, FIPS images, EOL/EmeritOSS image versions, a contractual CVE-remediation SLA, and dedicated support.
 
 ## Sign up for Chainguard Starter
 
@@ -40,16 +39,16 @@ Starter is designed as a standalone free plan, separate from paid Catalog or per
 
 1. Go to [console.chainguard.dev/signup](https://console.chainguard.dev/signup).
 2. Sign up with an email address, or click **Continue with Google**, **Continue with GitHub**, or **Continue with GitLab**. A work email address, including a Google account on your company's domain, creates a verified organization named after your email domain. A personal email address, such as a Gmail address, or a GitHub or GitLab sign-in, creates an unverified organization. You can't verify it later, so use a work email address if you want a [verified organization](/platform/administration/iam-organizations/verified-orgs/#how-an-organization-gets-verified).
-3. Click **Set up an organization**, then click **Set up Starter organization**.
-4. Complete the form, which asks for your name and job title, and for an organization name if your organization is unverified.
-5. Click **Create Chainguard Starter organization**.
-6. Click **Select images**, choose between one and five images, and confirm your selection. You can also go to the **Images** page later to add images until you have five. Once you confirm an image, it can't be swapped or replaced for the life of the free plan.
+3. On the **Welcome to Chainguard Starter** page, click **Create organization**.
+4. Complete the form, which asks for your legal name and job title. If your organization is unverified, it also asks for an organization name, which the Console saves in lowercase.
+5. Click **Create Chainguard Starter organization**. The Console opens your organization's **Overview** page while Chainguard sets up the organization's access to images, which usually takes a few minutes.
+6. Once the organization is ready, click **Select images** on the **Overview** page, choose between one and five images, and confirm your selection. You can also go to the **Images** page later to add images until you have five. Once you confirm an image, it can't be swapped or replaced for the life of the free plan.
 
-Once you've added all five images, a prompt directs you to contact Chainguard if you need access to additional images.
+Once you've added all five images, the **Images** page offers **Contact us for more images**. To get more images yourself, [upgrade to Chainguard Team](/get-started/self-serve/upgrade-team/).
 
-### 2. Integrate with your registry and pipelines
+### 2. Use the images in your pipelines
 
-After you complete signup, you're free to use the five images you selected however you like. For example, you can pull them into your CI/CD pipelines and runtime environments, or pull them through a third-party registry like [JFrog Artifactory](/chainguard/containers/registry/pull-through-guides/artifactory-containers-pull-through/). These container images are the same as those provided to Chainguard's paying customers, and are covered by Chainguard’s standard hardening, rebuild, and CVE-remediation processes, although they are not covered by [Chainguard's CVE SLA](https://www.chainguard.dev/legal/cve-policy).
+After you complete signup, you're free to use the five images you selected however you like. For example, you can pull them into your CI/CD pipelines and runtime environments. The self-serve plans' terms don't allow mirroring Chainguard images into a repository manager, such as JFrog Artifactory. These container images are the same as those provided to Chainguard's paying customers, and are covered by Chainguard’s standard hardening, rebuild, and CVE-remediation processes, although they are not covered by [Chainguard's CVE SLA](https://www.chainguard.dev/legal/cve-policy).
 
 #### Authenticate CI pipelines with a pull token
 
@@ -91,14 +90,14 @@ Pull tokens expire. The default lifetime is 30 days and the maximum is one year 
 
 ### 3. Upgrade when you’re ready
 
-After trying out Chainguard Containers with Starter, you can upgrade to the paid Chainguard Team plan yourself, with `chainctl`. Team raises the Starter limits and lets you swap images. Refer to [Upgrade to Chainguard Team](/get-started/self-serve/upgrade-team/).
+After trying out Chainguard Containers with Starter, you can upgrade to the paid Chainguard Team plan yourself, in the Console or with `chainctl`. Team raises the Starter limits and lets you swap images. Refer to [Upgrade to Chainguard Team](/get-started/self-serve/upgrade-team/).
 
-For more images or features such as FIPS images, reach out to our sales team about one of Chainguard's other paid plans:
+For more images or features, such as access to FIPS images, contact our sales team about an Enterprise plan, which offers two licensing options:
 
 * [Catalog pricing](/chainguard/containers/reference/pricing/) — a subscription that grants broad access to the full Chainguard Containers catalog with self-service provisioning through the Console.
 * Per-image pricing — a scoped set of images licensed individually, often used for tightly defined image deployments.
 
-Moving to a paid plan means moving off Starter; the free five-image entitlement is not stacked on top of a paid subscription.
+Upgrading to Chainguard Team keeps your organization, its images, and its members. Moving to an Enterprise plan means moving off a self-serve plan (Starter or Team); the free five-image entitlement is not stacked on top of that subscription.
 
 ## Manage Starter with `chainctl`
 
@@ -164,11 +163,12 @@ Starter allows users to try out Chainguard Containers, but it comes with certain
     * [FIPS-validated images](/platform/fips/fips-images/)
     * Images that fall under the [EOL grace period](/chainguard/containers/concepts/lifecycle-and-eol/eol-grace-period/#understanding-chainguards-eol-grace-period)
     * Images whose software is part of [Chainguard EmeritOSS](https://github.com/chainguard-forks/)
+    * DevTools images
 * Teams using Starter will not have access to the support services available to paying customers: they will not be added to Chainguard's support platform, be able to create support tickets, or have access to root cause analysis (RCA).
     * Starter users will still have access to Chainguard resources like our [documentation](/), [courses](https://courses.chainguard.dev/), the [Community Slack channel](https://www.chainguard.dev/unchained/the-chainguard-slack-community-is-here), and the [public support knowledge base](https://support.chainguard.dev/hc/en-us).
 * [Chainguard's CVE SLA](https://www.chainguard.dev/legal/cve-policy) does not apply to container images obtained through Starter.
 * If your organization uses [Chainguard Libraries](/chainguard/libraries/introduction/overview/), its [cooldown period](/chainguard/chainguard-repository/library-policies/#cooldown-limits-by-plan) is fixed at 7 days. You can't change it, and you can't add an override that lets a package version skip the cooldown.
-* User management is limited. An organization created with a personal email address can't invite anyone yet. Otherwise, you can invite colleagues and remove members, but you can't create role-bindings, so you can't grant custom roles. An invite can give only a role whose permissions you also have. Everyone in your organization uses the same five images.
+* User management is limited. You can invite colleagues and remove members, but you can't create role-bindings, so you can't grant custom roles. An invite can give only a role whose permissions you also have. An organization created with a personal email address can have up to 5 members, including you. Everyone in your organization uses the same five images.
 * The user who creates a Starter organization gets the `limited_owner` role, which lets them browse the Console, pull images, create pull tokens, invite colleagues whose email address is in your organization's domain or one of its subdomains, and remove members. It doesn't include access to features like [Custom Assembly](/chainguard/containers/custom-assembly/).
 * You can create pull tokens, but not [assumable identities](/platform/administration/assumable-ids/assumable-ids/). A pull token is the only credential a Starter organization can issue for automation. If you try to create any other identity, the request fails with `starter organizations are not allowed to create identities`.
 * The [`setup-chainctl`](https://github.com/chainguard-dev/setup-chainctl) GitHub Action doesn't work with Starter. It authenticates by assuming a Chainguard identity with the OIDC token GitHub issues to the workflow, and it has no pull token mode. The same applies to the OIDC federation examples for GitLab, CircleCI, Buildkite, Jenkins, and Kubernetes. Authenticate your pipelines with a pull token instead, as described in [Authenticate CI pipelines with a pull token](#authenticate-ci-pipelines-with-a-pull-token).
@@ -182,13 +182,11 @@ Starter allows users to try out Chainguard Containers, but it comes with certain
 
 No. Once you’ve selected your five images under Starter, that selection is fixed for the life of the free plan and cannot be swapped or replaced.
 
-If you anticipate needing different images over time, we recommend talking to our team about Catalog Pricing or per-image licensing.
+If you anticipate needing different images over time, we recommend talking to our team about Catalog or Per-Image licensing under our Enterprise plan.
 
-### Does Starter include FIPS images or Chainguard commercial builds?
+### Does Starter include FIPS images, DevTools images, or Chainguard commercial builds? {#does-starter-include-fips-images-or-chainguard-commercial-builds}
 
-No. FIPS images and Chainguard Commercial Builds are not included in the Starter plan.
-
-If you require FIPS-validated images or dedicated commercial build work, you’ll need a paid plan that includes those capabilities.
+No. FIPS images, DevTools images, and Chainguard Commercial Builds are not included in the Starter plan. They require an Enterprise plan.
 
 ### Can I use Chainguard's GitHub Action with Starter?
 
@@ -198,7 +196,7 @@ No. The [`setup-chainctl`](https://github.com/chainguard-dev/setup-chainctl) act
 
 Yes. Everyone in a Starter organization uses the same five images, and no one can swap them.
 
-Anyone with the `limited_owner` role can invite a colleague whose email address is in the organization's domain or one of its subdomains. The `viewer` role is enough to pull images. Replace `[[ORGANIZATION]]` with your organization's name and `[[EMAIL]]` with your colleague's email address:
+Anyone with the `limited_owner` role can invite a colleague whose email address is in the organization's domain or one of its subdomains. An organization created with a personal email address has no domain, so you can invite people at most email addresses instead, up to 5 members in all, and each invite works once. The `viewer` role is enough to pull images. Replace `[[ORGANIZATION]]` with your organization's name and `[[EMAIL]]` with your colleague's email address:
 
 ```shell
 chainctl iam invite create [[ORGANIZATION]] --role viewer --email [[EMAIL]]
@@ -218,7 +216,7 @@ If you try to sign up using an email domain already associated with a paid Chain
 
 No. Starter is not a discount instrument for larger deployments. You can’t, for example, license 10 images but expect to pay for only five by applying this plan to the rest.
 
-If you know you’ll need more than five images, it’s usually better to start with Catalog Pricing or per-image licensing so you can scale cleanly.
+If you know you’ll need more than five images, it’s usually better to start with Catalog or Per-Image licensing under our Enterprise plan so you can scale cleanly.
 
 ### Can I sign up with Google, GitHub, or GitLab?
 
@@ -230,10 +228,10 @@ You can also sign up from the command line with `chainctl starter init`, as desc
 
 If you upgrade to Chainguard Team, your organization keeps its images and members and gets Team's limits. Refer to [What changes when you upgrade](/get-started/self-serve/upgrade-team/#what-changes-when-you-upgrade).
 
-When you upgrade to another paid plan through Chainguard's sales team:
+When you upgrade to an Enterprise plan through Chainguard's sales team:
 
 * Your organization moves off the free Starter plan.
-* You gain access to the broader capabilities of your chosen paid tier (for example, full Catalog Pricing with self-service provisioning and, optionally, FIPS access), as well as Chainguard's full support services and CVE SLA.
-* Pricing is based on the paid plan’s terms (such as developer bands for Catalog Pricing or image counts for per-image plans).
+* You gain access to the broader capabilities of your Enterprise plan (for example, FIPS access or Custom Assembly), as well as Chainguard's full support services and CVE SLA.
+* Pricing is based on your Enterprise plan's terms (such as developer bands for Catalog licensing or image counts for Per-Image licensing).
 
 Our team will work with you to map the images you chose on Starter into the right long-term structure.

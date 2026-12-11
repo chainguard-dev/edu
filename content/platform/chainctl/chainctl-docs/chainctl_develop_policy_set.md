@@ -1,5 +1,5 @@
 ---
-date: 2026-11-30T10:43:47Z
+date: 2026-12-10T11:40:57Z
 title: "chainctl develop policy set"
 slug: chainctl_develop_policy_set
 url: /platform/chainctl/chainctl-docs/chainctl_develop_policy_set/
@@ -24,26 +24,26 @@ chainctl develop policy set [--org-github session|bound|off] [--org-github-push-
 ### Options
 
 ```
-      --org-github string                what the organization's GitHub App may serve: bound, session, or off
-      --org-github-push-beyond-session   under bound, whether the organization's GitHub App may push to a repository other than the session's own that a binding grants (default true)
-      --user-github                      whether sessions may act on GitHub as their owner, through the develop GitHub App, for owners who connected a GitHub account (chainctl develop github login); false bans it, true restores the default (default true)
+      --org-github string                             what the organization's GitHub App may serve: bound, session, or off
+      --org-github-push-beyond-session[=true|false]   under bound, whether the organization's GitHub App may push to a repository other than the session's own that a binding grants (default true)
+      --user-github[=true|false]                      whether sessions may act on GitHub as their owner, through the develop GitHub App, for owners who connected a GitHub account (chainctl develop github login); false bans it, true restores the default (default true)
 ```
 
 ### Options inherited from parent commands
 
 ```
-      --api string         The url of the Chainguard platform API. (default "https://console-api.enforce.dev")
-      --audience string    The Chainguard token audience to request. (default "https://console-api.enforce.dev")
-      --config string      A specific chainctl config file. Uses CHAINCTL_CONFIG environment variable if a file is not passed explicitly.
-      --console string     The url of the Chainguard platform Console. (default "https://console.chainguard.dev")
-      --force-color        Force color output even when stdout is not a TTY.
-  -h, --help               Help for chainctl
-      --issuer string      The url of the Chainguard STS endpoint. (default "https://issuer.enforce.dev")
-      --log-level string   Set the log level (debug, info) (default "ERROR")
-      --non-interactive    Disable prompts; fail if a session or group choice is ambiguous.
-  -o, --output string      Output format. One of: [csv, env, go-template, id, json, markdown, none, table, terse, tree, wide]
-      --parent string      Organization or folder name/ID (defaults to $CHAINCTL_SANDBOX_GROUP, then default.group).
-  -v, --v int              Set the log verbosity level.
+      --api string                     The url of the Chainguard platform API. (default "https://console-api.enforce.dev")
+      --audience string                The Chainguard token audience to request. (default "https://console-api.enforce.dev")
+      --config string                  A specific chainctl config file. Uses CHAINCTL_CONFIG environment variable if a file is not passed explicitly.
+      --console string                 The url of the Chainguard platform Console. (default "https://console.chainguard.dev")
+      --force-color[=true|false]       Force color output even when stdout is not a TTY.
+  -h, --help[=true|false]              Help for chainctl
+      --issuer string                  The url of the Chainguard STS endpoint. (default "https://issuer.enforce.dev")
+      --log-level string               Set the log level (debug, info) (default "ERROR")
+      --non-interactive[=true|false]   Disable prompts; fail if a session or group choice is ambiguous.
+  -o, --output string                  Output format. One of: [csv, env, go-template, id, json, markdown, none, table, terse, tree, wide]
+      --parent string                  Organization or folder name/ID (defaults to $CHAINCTL_SANDBOX_GROUP, then default.group).
+  -v, --v int                          Set the log verbosity level.
 ```
 
 ### SEE ALSO

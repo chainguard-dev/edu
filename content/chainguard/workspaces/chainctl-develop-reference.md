@@ -4,7 +4,7 @@ linktitle: "chainctl develop reference"
 description: "Reference for the chainctl develop commands that open and manage Chainguard Workspaces sessions, with their flags, output formats, exit codes, and the roles they need."
 type: "article"
 date: 2026-10-12T00:00:00+00:00
-lastmod: 2026-12-01T15:50:41+00:00
+lastmod: 2026-12-04T19:12:54+00:00
 draft: false
 tags: ["Chainguard Workspaces", "chainctl", "Reference"]
 images: []
@@ -208,7 +208,7 @@ Each tool takes a session, by name or short ID, and finds it as other `chainctl 
 Shows what a session can reach, or changes it.
 
 ```
-chainctl develop creds [[SESSION]] [--revoke [[ENTRY]]]... [--source [[SERVICE]]=[[SOURCE]]]... [--forget] [-o json|table]
+chainctl develop creds [[SESSION]] [--revoke [[ENTRY]]]... [--source [[SERVICE]]=[[SOURCE]]]... [--forget] [--connectors] [-o json|table]
 ```
 
 Without flags, the command lists each service's source and bindings, what your laptop remembers approving, what serves the session's laptop credentials right now, and the latest changes to the session's credentials.
@@ -217,7 +217,8 @@ Without flags, the command lists each service's source and bindings, what your l
 | ---- | ----------- |
 | `--revoke` | Takes an entry back from the session and from your laptop's remembered approvals. Repeatable. |
 | `--source` | Sets where a service's credential comes from: `laptop`, `org`, `owner`, or `off`. Repeatable. |
-| `--forget` | Removes everything your laptop remembers for the session's repository, without changing the session. |
+| `--connectors` | Opens the checklist of your laptop's remote MCP servers and claude.ai connectors. `--mcp` is an alias. Refer to [Use your laptop's MCP servers and connectors](/chainguard/workspaces/coding-agents/#use-your-laptops-mcp-servers-and-connectors). |
+| `--forget` | Removes everything your laptop remembers for the session's repository, without changing the session. It keeps your remote MCP server and connector choices, which apply to every session. |
 
 To add access, run `chainctl develop [[SESSION]] --with [[ENTRY]]` instead. Refer to [Review and revoke a session's credentials](/chainguard/workspaces/credentials/#review-and-revoke-a-sessions-credentials) for the entries and sources that each service takes.
 

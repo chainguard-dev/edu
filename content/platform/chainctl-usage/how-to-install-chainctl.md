@@ -8,7 +8,7 @@ aliases:
 type: "article"
 description: "Learn how to install chainctl, Chainguard's command-line interface for managing container images, IAM resources, and security configurations across platforms"
 date: 2022-09-22T15:56:52-07:00
-lastmod: 2026-11-26T00:00:00+00:00
+lastmod: 2026-12-07T00:00:00+00:00
 draft: false
 tags: ["chainctl"]
 images: []
@@ -48,7 +48,42 @@ The `brew install chainguard-dev/tap/chainctl` command adds Chainguard's tap, tr
 
 The cask also installs `docker-credential-cgr`, a symlink to `chainctl` in Homebrew's `bin` directory, so the Docker credential helper is on your `PATH` as soon as the install finishes. The cask doesn't change your Docker configuration, so Docker doesn't use the helper yet. To add the helper to your Docker configuration, run `chainctl auth configure-docker`, as described in [Configure a Docker credential helper](#configure-a-docker-credential-helper).
 
-If you installed `chainctl` before November 24, 2026, Homebrew installed it from a formula. The next `brew update` replaces the formula with the cask, and `chainctl` and `docker-credential-cgr` stay on your `PATH`.
+If you installed `chainctl` before November 24, 2026, Homebrew installed it from a formula, which stays at version 0.2.407. To keep getting updates, [move to the cask](#move-a-formula-installation-to-the-cask).
+
+### Move a formula installation to the cask
+
+To check whether you have the `chainctl` formula, run the following command:
+
+```sh
+brew list --formula chainctl
+```
+
+If the command lists files, you have the formula. If it reports `No such keg`, you don't have the formula, and you don't need to do anything.
+
+Homebrew moves a formula installation to the cask during `brew update` only if you trust the cask. The `brew install chainguard-dev/tap/chainctl` command trusts only the item it installs, so a formula installation leaves the cask untrusted. In that case, `brew update` prints the following warning one time and leaves the formula in place:
+
+```output
+Warning: Not automatically installing chainguard-dev/tap/chainctl because the migration target is
+not trusted.
+```
+
+After that, `brew outdated` and `brew upgrade` don't list `chainctl`, and `brew upgrade chainctl` fails with the following error:
+
+```output
+Error: Refusing to load cask chainguard-dev/tap/chainctl from untrusted tap chainguard-dev/tap.
+```
+
+To move to the cask, trust the cask, remove the formula, and then install the cask:
+
+```sh
+brew trust --cask chainguard-dev/tap/chainctl
+brew uninstall --formula --force chainctl
+brew reinstall --cask chainguard-dev/tap/chainctl
+```
+
+Run all three commands, even if you already ran the two commands that the warning suggests. Those two commands install the cask, but the cask doesn't replace the formula's links, so `brew` reports `It seems there is already a Binary at ... from formula chainctl; skipping link` and the formula's `chainctl` stays on your `PATH`. The `brew reinstall` command links the cask's `chainctl` and `docker-credential-cgr` after the formula is gone, whether or not the cask is already installed.
+
+To confirm the move, run `chainctl version` and check that `GitVersion` is later than 0.2.407.
 
 ### Troubleshoot a Homebrew installation
 
@@ -208,7 +243,12 @@ Following the [XDG standard](https://specifications.freedesktop.org/basedir/late
 * **On MacOS**, this is `~/Library/Caches/`
 * **On Windows**, this is `%LocalAppData%` (typically `C:\Users\[[USERNAME]]\AppData\Local`)
 
-The token's path is the local cache directory appended with `/chainguard/[[AUDIENCE]]/oidc-token` or `/chainguard/[[AUDIENCE]]/refresh-token`. The `oidc-token` is a short-lived access token used for authentication, while the `refresh-token` is a longer-lived credential that allows chainctl to obtain new access tokens without requiring you to log in again.
+chainctl stores two kinds of token in the `chainguard` directory there:
+
+* **Access tokens** are short-lived tokens that chainctl uses to authenticate. chainctl stores each one at `chainguard/[[AUDIENCE]]/oidc-token` in the cache directory. When you log in, chainctl saves an access token only for the audience it requested. It gets an access token for any other audience the first time a command needs one.
+* **Refresh tokens** are longer-lived credentials that let chainctl get new access tokens without requiring you to log in again. chainctl stores one refresh token for each login in the `chainguard/.refresh-families/` directory, and uses it for every audience that login covers. Earlier releases of chainctl stored a copy of the refresh token in each audience directory, in a file named `refresh-token`.
+
+The layout of these files can change between chainctl releases, so use `chainctl auth token` to retrieve a token rather than reading the files directly.
 
 For example, on Linux you can find the `oidc-token` for the `https://console-api.enforce.dev` audience in the following location:
 
@@ -271,7 +311,9 @@ When your version of `chainctl` is a few weeks old or older, you may consider up
 sudo chainctl update
 ```
 
-The command shows your current version and the latest version, then asks `Do you want to continue? [Y,n]`. Enter `Y` to update. To skip the prompt, run `sudo chainctl update --yes` instead.
+If you installed `chainctl` with Homebrew, run `brew upgrade chainctl` instead. If that command fails with `Refusing to load cask`, [move your formula installation to the cask](#move-a-formula-installation-to-the-cask).
+
+The `chainctl update` command shows your current version and the latest version, then asks `Do you want to continue? [Y,n]`. Enter `Y` to update. To skip the prompt, run `sudo chainctl update --yes` instead.
 
 The update command verifies the signature of the downloaded binary in-process before replacing your existing installation, so you don't need a separate `cosign` binary on your `PATH`. Verification needs network access to the download host (`dl.enforce.dev`) and, at least on first use, to the Sigstore trust root at `tuf-repo-cdn.sigstore.dev`. If verification fails or those hosts are unreachable, the update stops, the unverified binary is removed, and your current installation is left in place.
 

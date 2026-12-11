@@ -1,10 +1,12 @@
 ---
+aliases:
+- /chainguard/chainguard-os/openssl-3.6/
 title : "OpenSSL 4.0 Configuration"
 lead: ""
 description: "OpenSSL 4.0 Configuration"
 type: "article"
 date: 2026-09-10T00:48:23+00:00
-lastmod: 2026-09-28T14:00:04+00:00
+lastmod: 2026-12-11T12:00:00+00:00
 draft: false
 weight: 40
 menu:
@@ -27,8 +29,9 @@ The v4.0 and FIPS v3.6 columns read as follows:
 
 - **Default**: negotiated by default under the shipped Chainguard OS
   crypto policy. For key exchange groups, **First** marks the most
-  preferred group and **Preshare** the group whose key share is sent
-  in the first ClientHello.
+  preferred group, **Preshare** the group whose key share is sent
+  in the first ClientHello, and **Last** the groups at or near the end of
+  the preference order within each section of the table.
 - **Available**: works, but only with manual configuration.
 - **Non-TLS only**: the elliptic curve works for keys, signatures and
   certificates, but has no TLS supported group and so cannot be used
@@ -52,6 +55,8 @@ For more information about Transport Layer Security (TLS) please see the followi
 - [draft-becker-cnsa2-tls-profile](https://datatracker.ietf.org/doc/draft-becker-cnsa2-tls-profile/)
 
 ## Changelog
+
+2026-12-09: TLS key exchange group preferences updated in line with the [recent NSA guidance](https://words.filippo.io/nsa-advisory/). `MLKEM1024` is now the most preferred group, followed by `SecP384r1MLKEM1024`. The `X25519MLKEM768` and `SecP256r1MLKEM768` hybrid groups now come after them. The preshared key share moved from `x25519` to `secp384r1`, and `x25519` and `secp256r1` are now the least preferred groups. `x448` is no longer enabled by default but remains available as opt-in. The FIPS configuration follows the same order, except that `secp256r1` comes before `secp521r1`.
 
 2026-10-07: Brainpool removed from the default configuration. Brainpool groups, curves, signatures remain available as opt-in. We received a report about Palo Alto Networks firewalls blocking connections advertising Brainpool groups.
 
@@ -87,19 +92,19 @@ For more information about Transport Layer Security (TLS) please see the followi
 | PQC TLSv1.3 | | | | |
 | 512 | MLKEM512 | Available | Available | Yes |
 | 513 | MLKEM768 | Available | Available | Yes |
-| 514 | MLKEM1024 | Default | **First** | Yes |
-| 4587 | SecP256r1MLKEM768 | Default | Default | Yes |
-| 4588 | X25519MLKEM768 | **First** | Default | Yes |
+| 514 | MLKEM1024 | **First** | **First** | Yes |
+| 4587 | SecP256r1MLKEM768 | Last | Last | Yes |
+| 4588 | X25519MLKEM768 | Last | Last | Yes |
 | 4589 | SecP384r1MLKEM1024 | Default | Default | Yes |
 | TLSv1.2 & TLSv1.3 | | | | |
-| 23 | secp256r1 | Default | Default |  |
-| 24 | secp384r1 | Default | Preshare |  |
+| 23 | secp256r1 | Last | Last |  |
+| 24 | secp384r1 | Preshare | Preshare |  |
 | 25 | secp521r1 | Default | Default |  |
 | 26, 31 | brainpoolP256r1 | Available |  |  |
 | 27, 32 | brainpoolP384r1 | Available |  |  |
 | 28, 33 | brainpoolP512r1 | Available |  |  |
-| 29 | x25519 | Preshare |  |  |
-| 30 | x448 | Default |  |  |
+| 29 | x25519 | Last |  |  |
+| 30 | x448 | Available |  |  |
 
 The brainpool rows combine two codepoints each: the first one (`brainpoolP256r1`, `brainpoolP384r1`, `brainpoolP512r1`) is what TLS 1.2 negotiates, the second one (`brainpoolP256r1tls13`, `brainpoolP384r1tls13`, `brainpoolP512r1tls13`) is the TLS 1.3 name of the same curve.
 

@@ -1,5 +1,5 @@
 ---
-date: 2026-11-30T10:43:47Z
+date: 2026-12-10T11:40:57Z
 title: "chainctl libraries cache zap"
 slug: chainctl_libraries_cache_zap
 url: /platform/chainctl/chainctl-docs/chainctl_libraries_cache_zap/
@@ -29,30 +29,30 @@ chainctl libraries cache zap [--ecosystem ECOSYSTEM] [--group G | --scope S | --
 ### Options
 
 ```
-      --dry-run            Report how many entries the zap would retire without changing anything.
-      --ecosystem string   Scope the zap to one ecosystem (JAVA, PYTHON, JAVASCRIPT). Omit for an org-wide zap.
-      --group string       Zap a Maven group prefix (e.g. com.fasterxml.jackson). Requires --ecosystem.
-      --package string     Zap a single package (java: group:artifact). Requires --ecosystem.
-      --parent string      The name or id of the organization whose resolution cache to zap. Defaults to the default.group config value (env: CHAINGUARD_DEFAULT_GROUP).
-      --registry string    Narrow a package or prefix zap to one registry.
-      --scope string       Zap an npm scope prefix (e.g. @angular). Requires --ecosystem.
-      --version string     Zap a single version. Requires --package.
-  -y, --yes                Automatic yes to prompts; assume "yes" as answer to all prompts and run non-interactively.
+      --dry-run[=true|false]   Report how many entries the zap would retire without changing anything.
+      --ecosystem string       Scope the zap to one ecosystem (DOTNET, JAVA, JAVASCRIPT, PYTHON). Omit for an org-wide zap.
+      --group string           Zap a Maven group prefix (e.g. com.fasterxml.jackson). Requires --ecosystem.
+      --package string         Zap a single package (java: group:artifact). Requires --ecosystem.
+      --parent string          The name or id of the organization whose resolution cache to zap. Defaults to the default.group config value (env: CHAINGUARD_DEFAULT_GROUP).
+      --registry string        Narrow a package or prefix zap to one registry.
+      --scope string           Zap an npm scope prefix (e.g. @angular). Requires --ecosystem.
+      --version string         Zap a single version. Requires --package.
+  -y, --yes[=true|false]       Automatic yes to prompts; assume "yes" as answer to all prompts and run non-interactively.
 ```
 
 ### Options inherited from parent commands
 
 ```
-      --api string         The url of the Chainguard platform API. (default "https://console-api.enforce.dev")
-      --audience string    The Chainguard token audience to request. (default "https://console-api.enforce.dev")
-      --config string      A specific chainctl config file. Uses CHAINCTL_CONFIG environment variable if a file is not passed explicitly.
-      --console string     The url of the Chainguard platform Console. (default "https://console.chainguard.dev")
-      --force-color        Force color output even when stdout is not a TTY.
-  -h, --help               Help for chainctl
-      --issuer string      The url of the Chainguard STS endpoint. (default "https://issuer.enforce.dev")
-      --log-level string   Set the log level (debug, info) (default "ERROR")
-  -o, --output string      Output format. One of: [csv, env, go-template, id, json, markdown, none, table, terse, tree, wide]
-  -v, --v int              Set the log verbosity level.
+      --api string                 The url of the Chainguard platform API. (default "https://console-api.enforce.dev")
+      --audience string            The Chainguard token audience to request. (default "https://console-api.enforce.dev")
+      --config string              A specific chainctl config file. Uses CHAINCTL_CONFIG environment variable if a file is not passed explicitly.
+      --console string             The url of the Chainguard platform Console. (default "https://console.chainguard.dev")
+      --force-color[=true|false]   Force color output even when stdout is not a TTY.
+  -h, --help[=true|false]          Help for chainctl
+      --issuer string              The url of the Chainguard STS endpoint. (default "https://issuer.enforce.dev")
+      --log-level string           Set the log level (debug, info) (default "ERROR")
+  -o, --output string              Output format. One of: [csv, env, go-template, id, json, markdown, none, table, terse, tree, wide]
+  -v, --v int                      Set the log verbosity level.
 ```
 
 ### SEE ALSO

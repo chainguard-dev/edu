@@ -1,9 +1,9 @@
 ---
 title: "Upgrade to Chainguard Team"
 date: 2026-11-03T16:40:38+00:00
-lastmod: 2026-12-01T16:27:47+00:00
+lastmod: 2026-12-11T14:28:07+00:00
 linktitle: "Upgrade to Team"
-description: "Move a Chainguard Starter organization to the paid Chainguard Team plan with chainctl, pay by card, and manage or cancel the plan"
+description: "Move a Chainguard Starter organization to the paid Chainguard Team plan in the Console or with chainctl, pay by card, and manage or cancel the plan"
 type: "article"
 draft: false
 weight: 16
@@ -11,7 +11,7 @@ toc: true
 tags: ["Procedural"]
 ---
 
-[Chainguard Team](/get-started/self-serve/plans/) is Chainguard's paid self-serve plan. You upgrade a Chainguard Starter organization to Team with `chainctl` and pay by card, and Team limits apply as soon as the first payment succeeds. This page covers upgrading, what changes afterward, how billing works, and how to change your card or cancel.
+[Chainguard Team](/get-started/self-serve/plans/) is Chainguard's paid self-serve plan. You upgrade a Chainguard Starter organization to Team in the Chainguard Console or with `chainctl` and pay by card, and Team limits apply as soon as the first payment succeeds. This page covers upgrading, what changes afterward, how billing works, and how to change your card or cancel.
 
 ## Before you begin
 
@@ -19,12 +19,12 @@ You need the following:
 
 * A Chainguard Starter organization. To create one, refer to [Sign up for Chainguard Starter](/get-started/self-serve/sign-up-starter/).
 * The `limited_owner` or `owner` role in that organization. The person who created a Starter organization has the `limited_owner` role.
-* `chainctl` 0.2.410 or later. To update it, run `sudo chainctl update`, or `brew upgrade chainctl` if you installed it with Homebrew.
+* To upgrade with `chainctl`, `chainctl` 0.2.410 or later. To update it, run `sudo chainctl update`, or `brew upgrade chainctl` if you installed it with Homebrew.
 * A credit or debit card and its billing address.
 
 ## Upgrade your organization
 
-To upgrade to Team, complete the following steps:
+To upgrade to Team with `chainctl`, complete the following steps:
 
 1. Run `chainctl plans update` with `--plan team`:
 
@@ -54,6 +54,19 @@ To upgrade to Team, complete the following steps:
 
 If you're working on a machine without a browser, such as over SSH, add `--no-browser`. The command prints the checkout page's URL, which you can open on another device.
 
+### Upgrade in the Console
+
+To upgrade to Team in the [Chainguard Console](https://console.chainguard.dev) instead, complete the following steps:
+
+1. Go to **Settings** > **Plan and Subscription**, then click **Upgrade to Team**. The **Upgrade to Chainguard Team** card in the navigation menu has the same button.
+1. In the checkout page that opens in a new tab, enter your card and billing address, select the checkbox to accept the terms, then save your card. Saving the card doesn't charge it.
+1. Wait for the first payment. Your organization moves to Team once the charge succeeds, which usually happens within a minute but can take up to an hour.
+1. If you use `chainctl`, sign in again once the organization is on Team, so your credentials carry the `owner` role that the upgrade gives you:
+
+    ```shell
+    chainctl auth login
+    ```
+
 ## What changes when you upgrade
 
 Your organization keeps its name, members, and images, and gets the following:
@@ -68,13 +81,11 @@ Your organization keeps its name, members, and images, and gets the following:
 
 After the upgrade, `chainctl starter status` and `chainctl starter add-images` work as they did on Starter.
 
-Team pull tokens are limited to 7 days, a limit Chainguard doesn't enforce yet. For CI pipelines, use a CI identity instead; refer to [Chainguard plans](/get-started/self-serve/plans/#plan-limits).
-
-If you created your organization with a personal email address, its Checks and Workspaces compute stops at the included amount rather than being metered past it.
+Chainguard starts enforcing Team limits on January 1, 2027. Until then, Team storage and Checks and Workspaces compute keep running past their included amounts. Compute stops at 2,000 vCPU-hours a month, or at the included amount if you created your organization with a personal email address. From January 1, Team pull tokens last at most 7 days, so use a CI identity for CI pipelines. Refer to [Chainguard self-serve plans](/get-started/self-serve/plans/#plan-limits).
 
 ## Add a catalog image outside your picks
 
-On Team, you can add any application, base, or AI image from the catalog without using one of your 5 picks. You can pull its latest build, through the `latest` tag or `latest-dev` for the development variant, and any build that the latest one replaced in the last 14 days. Version tags such as `python:3.12` are refused. To pull every version of an image, make it one of your picks, which keep every build. FIPS, developer-tool, and commercial images need an Enterprise plan.
+On Team, you can add any application, base, or AI image from the catalog without using one of your 5 picks. You can pull its latest build, through the `latest` tag or `latest-dev` for the development variant, and any build that the latest one replaced in the last 14 days. Version tags such as `python:3.12` are refused. To pull every version of an image, make it one of your picks, which keep every build. FIPS, DevTools, and commercial images need an Enterprise plan.
 
 1. Find the image's ID in the catalog. The `--name` flag matches every image whose name contains the text, so select the exact name. This example finds `python`:
 
@@ -102,9 +113,9 @@ DENIED: Team plan does not include earlier builds of catalog images outside your
 
 ## How Team is billed
 
-Team is billed monthly, in advance, to the card you saved. The first month starts on the day you upgrade. Applicable tax is added. For the current price, refer to the [Chainguard pricing page](https://www.chainguard.dev/pricing).
+Team is billed monthly, in advance, on the 1st of each month (UTC), to the card you saved. Your first payment covers the rest of the month you upgrade in, prorated by the hour, and the full monthly fee follows on the 1st. Applicable tax is added. For the current price, refer to the [Chainguard pricing page](https://www.chainguard.dev/pricing).
 
-Storage above Team's included 500 GiB is metered, and Chainguard starts charging for it on January 1, 2027. Checks and Workspaces compute past the included amount is metered, up to 2,000 vCPU-hours a month. To check your usage, refer to [Usage, limits, and billing](/get-started/self-serve/usage-and-billing/).
+Chainguard doesn't charge for usage past Team's included amounts. From January 1, 2027, Team stops at each limit instead, and you can buy Chainguard Credits to go past one. To check your usage, refer to [Usage, limits, and billing](/get-started/self-serve/usage-and-billing/).
 
 ## Change your card
 

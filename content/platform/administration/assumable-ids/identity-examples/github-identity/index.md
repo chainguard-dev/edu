@@ -11,7 +11,7 @@ lead: ""
 description: "Tutorial outlining how to create a Chainguard identity that can be assumed by a GitHub Actions workflow."
 type: "article"
 date: 2023-05-04T08:48:45+00:00
-lastmod: 2026-11-10T17:44:41+00:00
+lastmod: 2026-12-11T14:28:07+00:00
 draft: false
 tags: ["Chainguard Containers", "Chainguard Libraries"]
 images: []
@@ -35,24 +35,24 @@ To complete this guide, you will need the following.
     * `chainctl` — the Chainguard command line interface tool — installed on your local machine. Follow our guide on [How to install `chainctl`](/platform/chainctl-usage/how-to-install-chainctl/) to set this up.
     * `terraform` installed on your local machine. Terraform is an Infrastructure as Code tool which this guide will use to create various cloud resources. Follow [the official Terraform documentation](https://developer.hashicorp.com/terraform/tutorials/aws-get-started/install-cli) for instructions on installing the tool.
 * A GitHub repository you can use for testing out GitHub identity federation. To complete this guide, you must have permissions to create GitHub Actions on this testing repo.
-* A Chainguard organization that can create assumable identities. [Chainguard Starter](/chainguard/containers/reference/catalog-starter/) organizations can't, so authenticate those pipelines with a pull token instead. Refer to [Authenticate CI pipelines with a pull token](/chainguard/containers/reference/catalog-starter/#authenticate-ci-pipelines-with-a-pull-token).
+* A Chainguard organization that can create assumable identities. [Chainguard Starter](/chainguard/containers/reference/starter/) organizations can't, so authenticate those pipelines with a pull token instead. Refer to [Authenticate CI pipelines with a pull token](/chainguard/containers/reference/starter/#authenticate-ci-pipelines-with-a-pull-token).
 
 ## Creating an identity
 
 {{< note >}}
 GitHub issues OIDC tokens whose `sub` claim embeds immutable numeric IDs for the repository owner and the repository. For example, the subject `repo:my-org@123456/repo-name@654321:ref:refs/heads/main` replaces the older name-only form `repo:my-org/repo-name:ref:refs/heads/main`. This format is the default for repositories created after July 15, 2026, and is available as an opt-in for older repositories through GitHub's OIDC settings.
 
-An identity that matches the older name-only subject will not match a token that carries the immutable subject, so the workflow fails to authenticate. The examples that follow use the immutable format. If your repository still sends the name-only subject, leave out the `@<owner-id>` and `@<repo-id>` portions.
+An identity that matches the older name-only subject will not match a token that carries the immutable subject, so the workflow fails to authenticate. The examples that follow use the immutable format. If your repository still sends the name-only subject, leave out the `@[[GITHUB_OWNER_ID]]` and `@[[GITHUB_REPO_ID]]` portions.
 {{< /note >}}
 
 ### Finding your repository's numeric identifiers
 
 The immutable subject claim uses the numeric ID of the repository owner and the numeric ID of the repository.
 
-To retrieve the subject claim in the GitHub UI, modify and browse to this URL:
+To retrieve the subject claim in the GitHub UI, browse to this URL, replacing `[[GITHUB_ORG]]` and `[[GITHUB_REPO]]` with the repository's owner and name:
 
 ```http
-https://github.com/<org-name>/<repo-name>/settings/actions/oidc-configuration
+https://github.com/[[GITHUB_ORG]]/[[GITHUB_REPO]]/settings/actions/oidc-configuration
 ```
 
 To retrieve the subject claim with the [GitHub CLI](https://cli.github.com/):
@@ -72,6 +72,7 @@ pulls:
 | Workflow pulls | Role |
 | --- | --- |
 | Chainguard Containers images from `cgr.dev` | `registry.pull` |
+| Chainguard Libraries for Go | `libraries.go.pull` |
 | Chainguard Libraries for Java | `libraries.java.pull` |
 | Chainguard Libraries for JavaScript | `libraries.javascript.pull` |
 | Chainguard Libraries for Python | `libraries.python.pull` |
@@ -84,13 +85,13 @@ its capabilities, refer to the
 
 ### Chainctl
 
-This command creates an identity that can be assumed by workflows in the
-`my-org/repo-name` repository. Substitute the owner and repository IDs you
-retrieved earlier. The identity is bound to the `registry.pull` role.
+This command creates an identity that can be assumed by workflows in one
+repository. Replace `[[GITHUB_ORG]]` and `[[GITHUB_REPO]]` with the repository's owner and name, and
+`[[GITHUB_OWNER_ID]]` and `[[GITHUB_REPO_ID]]` with the IDs you retrieved earlier. The identity is bound to the `registry.pull` role.
 
 ```sh
 chainctl iam identities create github my-identity-name \
-    --github-repo=my-org@<owner-id>/repo-name@<repo-id> \
+    --github-repo=[[GITHUB_ORG]]@[[GITHUB_OWNER_ID]]/[[GITHUB_REPO]]@[[GITHUB_REPO_ID]] \
     --role registry.pull
 ```
 
@@ -99,7 +100,7 @@ run from a specific branch. For instance, the `main` branch.
 
 ```sh
 chainctl iam identities create github my-identity-name \
-    --github-repo=my-org@<owner-id>/repo-name@<repo-id> \
+    --github-repo=[[GITHUB_ORG]]@[[GITHUB_OWNER_ID]]/[[GITHUB_REPO]]@[[GITHUB_REPO_ID]] \
     --github-ref=refs/heads/main \
     --role registry.pull
 ```
@@ -108,7 +109,7 @@ Regex is also available. For example, you can create an identity that can be ass
 
 ```sh
 chainctl iam identities create github my-identity-name \
-    --github-repo='my-org@<owner-id>/.*' \
+    --github-repo='[[GITHUB_ORG]]@[[GITHUB_OWNER_ID]]/.*' \
     --github-ref='refs/heads/main|master' \
     --role registry.pull
 ```
@@ -130,14 +131,14 @@ Alternatively, you could create the identity with the [Chainguard Terraform
 provider](https://registry.terraform.io/providers/chainguard-dev/chainguard/latest).
 
 Substitute your Chainguard organization name, GitHub organization, and GitHub
-repository for `<org-name>`, `<github-org>`, and `<github-repo>`, respectively.
-Substitute the numeric owner and repository IDs for `<owner-id>` and
-`<repo-id>`, following the steps in
+repository for `[[ORGANIZATION]]`, `[[GITHUB_ORG]]`, and `[[GITHUB_REPO]]`, respectively.
+Substitute the numeric owner and repository IDs for `[[GITHUB_OWNER_ID]]` and
+`[[GITHUB_REPO_ID]]`, following the steps in
 [Finding your repository's numeric identifiers](#finding-your-repositorys-numeric-identifiers).
 
 ```hcl
 data "chainguard_group" "org" {
-  name = "<org-name>"
+  name = "[[ORG_NAME]]"
 }
 
 resource "chainguard_identity" "my_identity_name" {
@@ -146,7 +147,7 @@ resource "chainguard_identity" "my_identity_name" {
 
   claim_match {
     issuer  = "https://token.actions.githubusercontent.com"
-    subject = "repo:<github-org>@<owner-id>/<github-repo>@<repo-id>:ref:refs/heads/main"
+    subject = "repo:[[GITHUB_ORG]]@[[GITHUB_OWNER_ID]]/[[GITHUB_REPO]]@[[GITHUB_REPO_ID]]:ref:refs/heads/main"
   }
 }
 
@@ -183,9 +184,9 @@ GitHub Action, lists repositories with `chainctl` and pulls an
 image from `cgr.dev`.
 
 Commit this workflow to the `main` branch of your repository as
-`.github/workflows/assume-and-explore.yaml`, substituting `<identity-id>` with
+`.github/workflows/assume-and-explore.yaml`, substituting `[[IDENTITY_ID]]` with
 the UIDP of the assumable identity you created in the previous step and
-`<org-name>` with the name of your Chainguard organization.
+`[[ORG_NAME]]` with the name of your Chainguard organization.
 
 ```yaml
 name: Assume and Explore
@@ -205,13 +206,13 @@ jobs:
 
     - uses: chainguard-dev/setup-chainctl@main
       with:
-        identity: <identity-id>
+        identity: [[IDENTITY_ID]]
 
     - run: |
-        chainctl image repo list --parent=<org-name>
+        chainctl image repo list --parent=[[ORG_NAME]]
 
     - run: |
-        docker pull cgr.dev/<org-name>/example-image:latest
+        docker pull cgr.dev/[[ORG_NAME]]/example-image:latest
 ```
 
 Once it's committed, you can trigger the workflow by navigating to

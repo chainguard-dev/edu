@@ -1,0 +1,9 @@
+# Python packages the AI docs compile workflow installs
+# (.github/workflows/compile-ai-docs-from-gcs.yaml).
+#
+# compile_docs.py uses only the standard library, and
+# generate_package_catalog.py needs PyYAML. The development tools in
+# requirements.txt stay out of this file, so a bump to one of them
+# can't break the workflow.
+
+pyyaml==6.0.4

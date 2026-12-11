@@ -26,19 +26,13 @@ When you want to know which container images are available to your account, use 
 chainctl images list
 ```
 
-If your account has access to more than one organization, the command asks which one to list images from. Most users belong to a single organization, and `chainctl` selects it automatically. This example shows an account with access to several organizations within the fictional MyCorp.
+The command lists the images in every organization your account can access, grouped by each organization's registry path, such as `cgr.dev/[[ORGANIZATION]]`. To list the images in a single organization, add the `--parent` flag, replacing `[[ORGANIZATION]]` with the organization's name:
 
-```output
-    Which organization would you like to list images from?
-
-  > [MyCorp-prod]     This group holds the production Chainguard Containers hosted under    cgr.dev/MyCorp-prod
-    [MyCorp-starter]     This group holds the Free Chainguard Containers hosted under    cgr.dev/MyCorp-starter
-    [MyCorp-eval]     This group holds the evaluation Chainguard Containers hosted under    cgr.dev/MyCorp-eval
+```shell
+chainctl images list --parent=[[ORGANIZATION]]
 ```
 
-Move the `>` up and down with the arrow keys and hit `Enter` to select the appropriate org. Then the command will return the list.
-
-Be warned, that list may take a while to generate and is likely to scroll past quickly in your command line terminal. You may prefer to direct the output into a file.
+The list can take a while to generate and is likely to scroll past quickly in your terminal. You may prefer to redirect the output into a file.
 
 Here's an abbreviated example of what will be returned:
 
@@ -76,11 +70,25 @@ For a list of image repositories available to your account, use:
 chainctl images repos list
 ```
 
+Like `chainctl images list`, this command covers every organization your account can access. To list the repositories in a single organization, add `--parent=[[ORGANIZATION]]`.
+
 ## Examine the history of container images
 
 To examine the history of an image tag in chainctl, like when it was updated and the associated digests for each update, use `chainctl images history`. This will also return information such as how many times a variant has been built and for which platforms, along with the time and digests for each.
 
-Pass the image and tag directly to skip the menu shown earlier, replacing `[[IMAGE]]` and `[[TAG]]` with the image's name and tag:
+If your account has access to more than one organization, the command first asks which organization holds the image. This example shows an account with access to several organizations within the fictional MyCorp:
+
+```output
+    Which organization would you like to view image history from?
+
+  > [MyCorp-prod]     This group holds the production Chainguard Containers hosted under    cgr.dev/MyCorp-prod
+    [MyCorp-starter]     This group holds the Free Chainguard Containers hosted under    cgr.dev/MyCorp-starter
+    [MyCorp-eval]     This group holds the evaluation Chainguard Containers hosted under    cgr.dev/MyCorp-eval
+```
+
+Move the `>` up and down with the arrow keys and press `Enter` to select an organization. To skip this menu, add `--parent=[[ORGANIZATION]]` to the command. If your account has access to only one organization, `chainctl` selects it automatically.
+
+Pass the image and tag directly to skip the tag menu described later in this section, replacing `[[IMAGE]]` and `[[TAG]]` with the image's name and tag:
 
 ```shell
 chainctl images history [[IMAGE]]:[[TAG]]

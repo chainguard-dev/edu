@@ -1,19 +1,19 @@
 ---
 title: "Self-serve Helm charts"
 linktitle: "Self-serve Helm charts"
-description: "Provision Chainguard Helm charts and their required images from the Chainguard Console as a Catalog customer"
+description: "Add Chainguard Helm charts and their required images to your organization with chainctl (Starter and Team plans) or the Chainguard Console (Enterprise plans)"
 type: "article"
 date: 2026-08-06T00:00:01+00:00
-lastmod: 2026-11-12T00:00:00+00:00
+lastmod: 2026-12-11T14:28:07+00:00
 draft: false
 weight: 20
 toc: true
 ---
 
-Catalog customers can provision Chainguard Helm charts, along with the container images each chart depends on, directly from the Chainguard Console. This replaces the previous manual request process, which required coordination with Chainguard sales, customer success, and support and could take 1 to 4 days.
+Enterprise customers with Catalog licensing can provision Chainguard Helm charts, along with the container images each chart depends on, directly from the Chainguard Console. This replaces the previous manual request process, which required coordination with Chainguard sales, customer success, and support and could take 1 to 4 days.
 
 {{< note >}}
-This capability is available to Catalog customers whose plan includes the APPLICATION tier. Chainguard Starter and Chainguard Team organizations add charts with `chainctl`, as described in [Chainguard Starter and Chainguard Team organizations](#chainguard-starter-and-chainguard-team-organizations). Customers on per-image pricing can request charts through a support workflow, described in [Per-image pricing customers](#per-image-pricing-customers).
+This capability is available to Enterprise customers whose Catalog licensing includes the APPLICATION tier. Chainguard Starter and Chainguard Team organizations add charts with `chainctl`, as described in [Chainguard Starter and Chainguard Team organizations](#chainguard-starter-and-chainguard-team-organizations). Enterprise customers with Per-Image licensing can request charts through a support workflow, described in [Enterprise customers with Per-Image licensing](#per-image-pricing-customers).
 {{< /note >}}
 
 ## Add a chart in the Chainguard Console
@@ -31,7 +31,7 @@ Provisioning runs in the background. The Console shows in-progress and completio
 
 ## Add a chart with `chainctl`
 
-You can perform the same action from the command line with `chainctl`. For a Catalog customer, the following command resolves the chart's image dependencies and creates any missing chart and image repositories in your organization, matching the Console flow:
+You can perform the same action from the command line with `chainctl`. For an Enterprise customer with Catalog licensing, the following command resolves the chart's image dependencies and creates any missing chart and image repositories in your organization, matching the Console flow:
 
 ```shell
 chainctl images helm add-chart [[CHART]]
@@ -75,9 +75,9 @@ Chainguard refuses charts in the following cases:
 - The chart needs more image slots than your organization has left. The error says so.
 - The chart's metadata lists no image dependencies. The error reports an entitlement problem, even though the cause is the chart's metadata.
 
-## Per-image pricing customers
+## Enterprise customers with Per-Image licensing {#per-image-pricing-customers}
 
-If your organization uses per-image pricing, or a chart requires images outside your active tiers, the Console doesn't provision the chart instantly. Instead, it generates a single support request that lists the chart and any missing images, prefilled with your organization's details. Chainguard support then provisions the chart and images, typically within 1 to 2 days.
+If your organization uses Per-Image licensing, or a chart requires images outside your active tiers, the Console doesn't provision the chart instantly. Instead, it generates a single support request that lists the chart and any missing images, prefilled with your organization's details. Chainguard support then provisions the chart and images, typically within 1 to 2 days.
 
 ## Use your charts
 

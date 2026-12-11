@@ -6,7 +6,7 @@ aliases:
 type: "article"
 description: "When a container or version isn't available to you: how to identify which situation you're in, what to do about each, and when to open a support request."
 date: 2026-09-02T00:00:00+00:00
-lastmod: 2026-11-12T13:44:29+00:00
+lastmod: 2026-12-11T14:28:07+00:00
 draft: false
 tags: ["Chainguard Containers"]
 images: []
@@ -17,7 +17,7 @@ weight: 10
 toc: true
 ---
 
-You need a container image, or a particular version of one, and you can't pull it. The right next step depends on why it's missing, and there are five distinct reasons. This guide helps you tell them apart and resolve each one.
+You need a container image, or a particular version of one, and you can't pull it. The right next step depends on why it's missing, and there are six distinct reasons. This guide helps you tell them apart and resolve each one.
 
 First, distinguish between the public container registry and your organization's registry:
 
@@ -37,6 +37,7 @@ Look up the image in the Directory, then match what you see to the following tab
 | The image is in the Directory, but the Console shows **Unavailable to organization**, **Add to organization for access**, or **Request image for access** | [The container isn't in your organization's catalog](#the-container-isnt-in-your-organizations-catalog) |
 | The image isn't in the Directory at all | [Chainguard doesn't build the container](#chainguard-doesnt-build-the-container) |
 | The version is listed and the Console shows **Available in organization**, but the pull fails | [The version shows as available but won't pull](#the-version-shows-as-available-but-wont-pull) |
+| The Directory shows a newer build or tag than your organization's registry has | [A new build hasn't reached your organization yet](#a-new-build-hasnt-reached-your-organization-yet) |
 | The image is in the Directory, but not the version you need | [The version you need isn't listed](#the-version-you-need-isnt-listed) |
 | The version is listed with a pause icon, an **Expired** status, or an end-of-life date that has passed | [The version has reached end of life](#the-version-has-reached-end-of-life) |
 
@@ -44,13 +45,13 @@ Look up the image in the Directory, then match what you see to the following tab
 
 Chainguard builds the image, but your organization hasn't added it yet. What you do next depends on your subscription.
 
-**Catalog customers.** A Catalog subscription covers the whole catalog, but only a subset of images is loaded into your organization's registry at any time. Administrators add more as teams need them. If you have the `owner` role, you can add the image yourself from the Console: go to **Images**, then click **Add image** on the **Organization** tab, or **Add to org** on the **Chainguard catalog** tab. The image appears in your catalog after a few minutes.
+**Enterprise customers with Catalog licensing.** Catalog licensing covers the whole catalog, but only a subset of images is loaded into your organization's registry at any time. Administrators add more as teams need them. If you have the `owner` role, you can add the image yourself from the Console: go to **Images**, then click **Add image** on the **Organization** tab, or **Add to org** on the **Chainguard catalog** tab. The image appears in your catalog after a few minutes.
 
 Self-serve adds require a role with the `repo.create`, `repo.list`, and `repo.update` capabilities, and the `registry.entitlements.list` capability is useful for understanding what your organization is entitled to. The `owner` role is the only built-in role that carries all of them. For the full walkthrough and the role details, see [Chainguard container catalog pricing](/chainguard/containers/reference/pricing/) and [Overview of roles and role-bindings](/platform/administration/iam-organizations/roles-role-bindings/roles-role-bindings/).
 
 If you don't have the `owner` role, ask an administrator in your organization to add the image.
 
-**Per-image customers.** A per-image subscription covers a specific licensed set of images rather than the whole catalog. You can browse everything in the Directory, but only your licensed images are permitted for builds, deployments, and production workloads. Ask your administrators to start a request; once they approve it, they add the image to your organization's registry.
+**Enterprise customers with Per-Image licensing.** Per-Image licensing covers a specific licensed set of images rather than the whole catalog. You can browse everything in the Directory, but only your licensed images are permitted for builds, deployments, and production workloads. Ask your administrators to start a request; once they approve it, they add the image to your organization's registry.
 
 Questions about what your organization is licensed for go to your account team, meaning the customer success manager or solutions architect assigned to your organization.
 
@@ -89,12 +90,38 @@ So check against the active tags. This command reads your default organization. 
 chainctl images tags list --repo=[[IMAGE]] --active-only
 ```
 
-If the tag you want isn't in that output, treat it as unavailable, whatever the Directory or the Console shows for it. Drop `--active-only` to see everything your organization holds, including tags that are no longer maintained. Some of those will fail to pull.
+If the tag you want isn't in that output, treat it as unavailable, whatever the Directory or the Console shows for it. Drop `--active-only` to see everything your organization holds, including tags that are no longer maintained. Some of those fail to pull.
 
 What you do next depends on which kind of tag it is:
 
 * The tag is actively maintained and missing from your organization. [Open a support request](#open-a-support-request).
 * The tag has been superseded within its stream. Use that stream's current tag, or pin the exact build you need by digest, as described in [The version you need isn't listed](#the-version-you-need-isnt-listed).
+
+## A new build hasn't reached your organization yet
+
+The Directory shows a newer build of an image, or a new version tag, but your organization's registry still serves the previous build.
+
+Chainguard doesn't deliver a new build to every organization at the same moment. Chainguard publishes each build to its own catalog first. A sync service then copies the build separately into the registry of each organization that has the image. Until that copy reaches your organization, the Directory can show a build that your registry doesn't have yet.
+
+When Chainguard rebuilds many images at once, such as when it fixes a vulnerability that affects a whole family of images, the sync queue can back up, and delivery to your organization can take longer than usual.
+
+### Check whether the new build has arrived
+
+To check for a new version tag, list the active tags in your organization. Replace `[[IMAGE]]` with the image's name:
+
+```shell
+chainctl images tags list --repo=[[IMAGE]] --active-only
+```
+
+To check whether a tag you already use points to the new build, compare package versions rather than digests. Chainguard builds images customized with [Custom Assembly](/chainguard/containers/custom-assembly/overview/) for your organization, so their digests differ from the digests in the Directory. To find a package's version, open the image in the Console, select the tag, and then select the **SBOM** tab.
+
+A sync updates only the tags your organization actively receives. Tags from an end-of-life version stream, and superseded tags, keep their old contents after a sync. If you're on one of those tags, move to a supported tag as described in [The tag isn't in your organization's registry](#the-tag-isnt-in-your-organizations-registry) and [The version has reached end of life](#the-version-has-reached-end-of-life).
+
+### Get the new build sooner
+
+If you need a build urgently, for example because it fixes a vulnerability, [open a support request](#open-a-support-request). Support can move your organization's copy of the image ahead in the sync queue. Include the image name, the tag, and the package version or build you expect.
+
+Support can move a build ahead only after Chainguard has published it.
 
 ## The version you need isn't listed
 
@@ -106,7 +133,7 @@ Chainguard actively maintains the latest patch release of each supported upstrea
 
 Chainguard's container images also use *floating tags*. A tag points at the most recent build within its version stream rather than at a fixed image, so a tag's contents change as Chainguard rebuilds it. No tag stays pinned to one specific upstream patch release.
 
-That combination explains most missing-version reports. If you need `7.79.2` and the stream has moved on to `7.80.1`, the supported path is the stream tag, which gives you that stream's latest patch with current security fixes applied. Requesting the older patch tag gets you an image that is no longer rebuilt and will accumulate CVEs.
+That combination explains most missing-version reports. If you need `7.79.2` and the stream has moved on to `7.80.1`, the supported path is the stream tag, which gives you that stream's latest patch with current security fixes applied. Requesting the older patch tag gets you an image that's no longer rebuilt and accumulates CVEs over time.
 
 Two related points follow from how tags float:
 
@@ -180,6 +207,7 @@ For these cases, the End-of-Life Grace Period gives eligible containers up to si
 Open a support request when:
 
 * An actively maintained tag appears in the Directory but is missing from your organization.
+* You need a new build that the Directory shows but your organization's registry doesn't have yet.
 * A version isn't end of life upstream but doesn't appear in the Directory. Chainguard may not have it in the build matrix yet, or it may be a recent upstream release still moving through the build pipeline. Support can confirm whether a build is planned.
 * A tag that used to be available in your organization has disappeared unexpectedly.
 

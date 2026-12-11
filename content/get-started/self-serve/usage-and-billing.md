@@ -1,7 +1,7 @@
 ---
 title: "Usage, limits, and billing"
 date: 2026-11-03T16:40:38+00:00
-lastmod: 2026-11-30T15:28:58+00:00
+lastmod: 2026-12-09T15:49:28+00:00
 linktitle: "Usage and billing"
 description: "Check your Chainguard Starter or Chainguard Team organization's usage against its plan limits, and respond to a refused request"
 type: "article"
@@ -33,7 +33,7 @@ The following options narrow the list:
 * `--product` shows only the products you name, separated by commas, such as `images`, `libraries`, `checks`, `workspaces`, and `platform`.
 * `--parent` names the organization to check, if you belong to more than one.
 
-Usage figures include anything above an included amount. On Team, storage shows as unlimited, because storage past the included 500 GiB is metered, not refused. Image egress is shown in bytes. If Chainguard can't measure a figure yet, the list shows a dash. Both commands accept `--output json`.
+Usage figures include anything above an included amount. Until Chainguard enforces Team's storage limit on January 1, 2027, Team storage shows as unlimited. Image egress is shown in bytes. If Chainguard can't measure a figure yet, the list shows a dash. Both commands accept `--output json`.
 
 ### Check usage from a script
 
@@ -57,15 +57,13 @@ To respond to a refusal, do one of the following:
 
 * **Stay within the limit.** For example, if you're at the pull-token limit, revoke a token you no longer use before you create another one.
 * **Wait for the monthly reset.** Monthly limits, such as image egress and package pulls, reset at the start of each calendar month, in UTC.
-* **Upgrade.** On Starter, [upgrade to Chainguard Team](/get-started/self-serve/upgrade-team/). On Team, [contact Chainguard](https://www.chainguard.dev/contact) about an Enterprise plan.
+* **Upgrade.** On Starter, [upgrade to Chainguard Team](/get-started/self-serve/upgrade-team/). Team doesn't raise every limit, so check [Plan limits](/get-started/self-serve/plans/#plan-limits) first. For example, Team has the same Workspaces session limits as Starter. On Team, [contact Chainguard](https://www.chainguard.dev/contact) about an Enterprise plan.
+* **Ask Chainguard.** On either plan, to have more Workspaces sessions at a time, [contact Chainguard](https://www.chainguard.dev/contact).
 
 A refusal stops only the next request. Work that's already running, such as an image pull, finishes.
 
 ## What Chainguard charges for
 
-Chainguard charges the following to the card you save:
-
-* **The Team plan fee**, monthly in advance. Refer to [How Team is billed](/get-started/self-serve/upgrade-team/#how-team-is-billed).
-* **Storage above Team's included 500 GiB**, starting January 1, 2027.
+Chainguard charges the Team plan fee to the card you save, monthly in advance. Refer to [How Team is billed](/get-started/self-serve/upgrade-team/#how-team-is-billed).
 
 Starter is free. Applicable tax is added to every charge. For prices, refer to the [Chainguard pricing page](https://www.chainguard.dev/pricing).

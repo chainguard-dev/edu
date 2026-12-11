@@ -805,6 +805,33 @@
         ],
         "type": "string"
       },
+      "chainguard.platform.argos.ArgosDocumentBindingList": {
+        "description": "ArgosDocumentBindingList is one page of a document's file bindings.",
+        "properties": {
+          "id": {
+            "description": "id is the UIDP of the document the bindings belong to.",
+            "readOnly": true,
+            "type": "string"
+          },
+          "items": {
+            "description": "items are the page's bindings, sorted by filename.",
+            "items": {
+              "$ref": "#/components/schemas/chainguard.platform.argos.ArgosDocumentFileBinding"
+            },
+            "type": "array"
+          },
+          "nextPageToken": {
+            "description": "next_page_token retrieves the next page. Empty on the last page.",
+            "type": "string"
+          },
+          "totalCount": {
+            "description": "total_count is the number of bindings matching the filters, across\npages.",
+            "format": "int64",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "chainguard.platform.argos.ArgosDocumentCGPStats": {
         "properties": {
           "duplicate": {
@@ -848,6 +875,14 @@
             "description": "filename is the archive-relative path from the manifest.",
             "type": "string"
           },
+          "findings": {
+            "description": "findings are the findings this file's analysis decided, each with how it\nwas decided and the CGP identifier it landed on, in the order analysis\nproduced them. A false positive is a finding with OUTCOME_NOT_VULNERABLE.\nEmpty while analysis is pending, when no per-file outcome is attributable,\nfor analyses completed before findings were recorded, and when the\nplatform could not record an analysis's findings (more than 1000, or one\nmalformed); cgp_ids still lists those files' identifiers. At most 1000 per\nfile.",
+            "items": {
+              "$ref": "#/components/schemas/chainguard.platform.argos.ArgosDocumentFileBinding.Finding"
+            },
+            "readOnly": true,
+            "type": "array"
+          },
           "processingStartedAt": {
             "description": "processing_started_at is the time processing began for this file, i.e.\nwhen the intake agent registered its analysis task. May be unset when\nno per-file analysis task exists (status STATUS_UNSPECIFIED), when the\nrecord predates per-file tracking, or in other cases where start time\nwas not recorded.",
             "format": "date-time",
@@ -884,6 +919,42 @@
           "FAILURE_REASON_RETRIES_EXHAUSTED",
           "FAILURE_REASON_SOURCE_TOO_LARGE",
           "FAILURE_REASON_CONFIDENTIALITY_REFUSED"
+        ],
+        "type": "string"
+      },
+      "chainguard.platform.argos.ArgosDocumentFileBinding.Finding": {
+        "description": "Finding is one finding a file's analysis decided.",
+        "properties": {
+          "cgpId": {
+            "description": "cgp_id is the Chainguard vulnerability identifier (CGP-...) the\nfinding landed on, and empty when it landed on none: a false positive\nwith no record, one sent to review, or one analysis could not decide.",
+            "readOnly": true,
+            "type": "string"
+          },
+          "outcome": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/chainguard.platform.argos.ArgosDocumentFileBinding.Finding.Outcome"
+              }
+            ],
+            "description": "outcome is how the finding was decided.",
+            "readOnly": true
+          }
+        },
+        "type": "object"
+      },
+      "chainguard.platform.argos.ArgosDocumentFileBinding.Finding.Outcome": {
+        "default": "OUTCOME_UNSPECIFIED",
+        "description": "Outcome is how a finding was decided. New values may appear; a client\nthat does not know a value treats it as OUTCOME_UNSPECIFIED.\n\n - OUTCOME_UNSPECIFIED: The outcome is unknown.\n - OUTCOME_MINTED: The finding is a new vulnerability record.\n - OUTCOME_DUPLICATE: An existing record already covered the finding.\n - OUTCOME_EXTENDED: An existing record's affected range was extended to the finding's\nversion.\n - OUTCOME_MINT_RELATED: A new record, related to an existing one whose fix is absent or\nincomplete at the finding's version.\n - OUTCOME_ALREADY_FIXED: The finding's version already has the fix.\n - OUTCOME_NOT_VULNERABLE: The finding is not a vulnerability: a false positive. cgp_id, when\nset, is a withdrawn record whose assessment says why.\n - OUTCOME_NEEDS_REVIEW: The finding could not be settled automatically and is with\nChainguard for review.\n - OUTCOME_ANALYSIS_FAILED: The finding could not be decided.",
+        "enum": [
+          "OUTCOME_UNSPECIFIED",
+          "OUTCOME_MINTED",
+          "OUTCOME_DUPLICATE",
+          "OUTCOME_EXTENDED",
+          "OUTCOME_MINT_RELATED",
+          "OUTCOME_ALREADY_FIXED",
+          "OUTCOME_NOT_VULNERABLE",
+          "OUTCOME_NEEDS_REVIEW",
+          "OUTCOME_ANALYSIS_FAILED"
         ],
         "type": "string"
       },
@@ -947,7 +1018,7 @@
               "format": "int64",
               "type": "string"
             },
-            "description": "by_status counts identifiers keyed by PatchStatus name (see\nargos_osv.platform.proto), PATCH_STATUS_UNSPECIFIED included, so its\nvalues sum to fix_available + no_fix.",
+            "description": "by_status counts identifiers keyed by PatchStatus name (see\nargos_osv.platform.proto), PATCH_STATUS_UNSPECIFIED included, so its\nvalues sum to fix_available + no_fix.\n\nDeprecated: PatchStatus is set at mint and never updated, so these counts\nare wrong. Use fix_available and no_fix.",
             "type": "object"
           },
           "fixAvailable": {
@@ -1148,6 +1219,96 @@
         },
         "type": "object"
       },
+      "chainguard.platform.argos.ArgosVulns.ListForOrgBody": {
+        "properties": {
+          "cgpIdPrefix": {
+            "description": "Deprecated: use filter.cgp_id_prefix. It is still honored when filter is\nunset.",
+            "type": "string"
+          },
+          "disclosed": {
+            "description": "Deprecated: use filter.disclosed. It is still honored when filter is\nunset.",
+            "type": "boolean"
+          },
+          "documentUidp": {
+            "description": "document_uidp keeps the CGPs bound to this one document. A document\noutside parent, or one that doesn't exist, gives an empty list with a\ntotal of 0, never an error, so the API doesn't reveal whether another\norganization's document exists. A value that isn't a UIDP, or is longer\nthan 255 bytes, is InvalidArgument. It combines with every other filter\nand order, and a mitigation partner may send it.",
+            "type": "string"
+          },
+          "ecosystem": {
+            "description": "Deprecated: use filter.ecosystems. It is still honored when filter is\nunset, as one more element of ecosystems, under the same limits: a bad\nvalue is InvalidArgument on ecosystems.",
+            "type": "string"
+          },
+          "ecosystems": {
+            "description": "Deprecated: use filter.ecosystems. It is still honored when filter is\nunset.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "embargoEndsAfter": {
+            "description": "Deprecated: use filter.embargo_ends_after. It is still honored when\nfilter is unset.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "embargoEndsBefore": {
+            "description": "Deprecated: use filter.embargo_ends_before. It is still honored when\nfilter is unset.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "filter": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/chainguard.platform.argos.VulnFilter"
+              }
+            ],
+            "description": "filter keeps the records that pass every field it sets. It replaces the\ndeprecated has_fix, ecosystem, ecosystems, package_name, version,\nembargo_ends_after, embargo_ends_before, cgp_id_prefix, disclosed and\nseverity_levels; a request that sets filter and any of them is\nInvalidArgument. updated_since and document_uidp are not filter fields:\nthey narrow the org's own documents."
+          },
+          "hasFix": {
+            "description": "Deprecated: use filter.has_fix. It is still honored when filter is unset.\nField 7 was has_chainguard_fix, a narrower rule.",
+            "type": "boolean"
+          },
+          "orderBy": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/chainguard.platform.argos.VulnOrderBy"
+              }
+            ],
+            "description": "order_by orders the list; unspecified is CGP ID order. Under an order,\ntotal_count counts matching records as a filtered list does, and\npage_token must come from a page under the same order."
+          },
+          "package": {
+            "description": "package is replaced by ecosystem and package_name; the server never\napplied it.",
+            "type": "string"
+          },
+          "packageName": {
+            "description": "Deprecated: use filter.package_name. It is still honored when filter is\nunset.",
+            "type": "string"
+          },
+          "pageSize": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "pageToken": {
+            "description": "page_token is the next_page_token of the previous page. Send the same\nfilter, order, updated_since and document_uidp on every page. When filter\nsets more than cgp_id_prefix, or order_by is set, a token from a page with\nother values is InvalidArgument.",
+            "type": "string"
+          },
+          "severityLevels": {
+            "description": "Deprecated: use filter.severity_levels. It is still honored when filter\nis unset.",
+            "items": {
+              "$ref": "#/components/schemas/chainguard.platform.argos.VulnSeverityLevel"
+            },
+            "type": "array"
+          },
+          "updatedSince": {
+            "description": "updated_since restricts results to CGP IDs bound to documents last updated\nat or after the given time.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "version": {
+            "description": "Deprecated: use filter.version. It is still honored when filter is unset.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "chainguard.platform.argos.Assessment": {
         "description": "Assessment is the judgement that a reported vulnerability is not one, in\nOpenVEX terms (https://github.com/openvex/spec): status, justification and\nimpact_statement carry the OpenVEX field names and values, so a VEX consumer\ncan copy them. A record carrying one is withdrawn, has no affected entry,\nand its summary starts \"Withdrawn, false positive determined. \".\n\nIt is identical for every recipient of the record: no field here varies by\ncaller.",
         "properties": {
@@ -1179,6 +1340,26 @@
           }
         },
         "type": "object"
+      },
+      "chainguard.platform.argos.CGPEventType": {
+        "default": "CGP_EVENT_TYPE_UNSPECIFIED",
+        "description": "CGPEventType is a kind of CGP lifecycle event. New values may appear; the\nserver refuses one it does not know.\n\n - CGP_EVENT_TYPE_UNSPECIFIED: Never a valid filter value.\n - CGP_EVENT_TYPE_CGP_CREATED: The record was created.\n - CGP_EVENT_TYPE_ALIAS_ADDED: The record gained a public advisory alias.\n - CGP_EVENT_TYPE_RANGE_ENRICHED: The record's affected ranges were widened.\n - CGP_EVENT_TYPE_REMEDIATION_AVAILABLE: A fixed version became available.\n - CGP_EVENT_TYPE_EMBARGO_STARTED: The record's embargo began.\n - CGP_EVENT_TYPE_EMBARGO_EXPIRED: The record's embargo reached its end.\n - CGP_EVENT_TYPE_EMBARGO_VOIDED: The record's embargo was ended early.\n - CGP_EVENT_TYPE_CGP_PUBLICLY_DISCLOSED: The record was publicly disclosed.\n - CGP_EVENT_TYPE_CGP_WITHDRAWN: The record was withdrawn.\n - CGP_EVENT_TYPE_CORROBORATION: Another finding corroborated the record.\n - CGP_EVENT_TYPE_SIBLING_FOUND: A newly published record named this record as related.\n - CGP_EVENT_TYPE_EMBARGO_WATCH_TRIGGER: The record gained a public advisory alias while its embargo ran.",
+        "enum": [
+          "CGP_EVENT_TYPE_UNSPECIFIED",
+          "CGP_EVENT_TYPE_CGP_CREATED",
+          "CGP_EVENT_TYPE_ALIAS_ADDED",
+          "CGP_EVENT_TYPE_RANGE_ENRICHED",
+          "CGP_EVENT_TYPE_REMEDIATION_AVAILABLE",
+          "CGP_EVENT_TYPE_EMBARGO_STARTED",
+          "CGP_EVENT_TYPE_EMBARGO_EXPIRED",
+          "CGP_EVENT_TYPE_EMBARGO_VOIDED",
+          "CGP_EVENT_TYPE_CGP_PUBLICLY_DISCLOSED",
+          "CGP_EVENT_TYPE_CGP_WITHDRAWN",
+          "CGP_EVENT_TYPE_CORROBORATION",
+          "CGP_EVENT_TYPE_SIBLING_FOUND",
+          "CGP_EVENT_TYPE_EMBARGO_WATCH_TRIGGER"
+        ],
+        "type": "string"
       },
       "chainguard.platform.argos.ChainguardExtension": {
         "description": "ChainguardExtension is the Chainguard-artifact section of an Affected\nentry's database_specific: artifacts distributed through Chainguard\nLibraries whose vulnerability status has diverged from the upstream version\nthey were built from.",
@@ -1292,11 +1473,11 @@
             "type": "string"
           },
           "sha256": {
-            "description": "sha256 is the lowercase hex SHA-256 of the archive's bytes.",
+            "description": "Deprecated: use DumpOSVTrailer.sha256. sha256 is the lowercase hex\nSHA-256 of the archive's bytes, or \"\" from a streaming server.",
             "type": "string"
           },
           "size_bytes": {
-            "description": "size_bytes is the archive's length in bytes. The chunks that follow add\nup to exactly this many; a stream that ends short of it was cut off, and\nwhat arrived is not the archive.",
+            "description": "Deprecated: use DumpOSVTrailer.size_bytes. size_bytes is the archive's\nlength in bytes, or 0 from a streaming server, which does not know it\nbefore sending the archive. When it is not 0, the chunks that follow add\nup to exactly this many.",
             "format": "int64",
             "type": "string"
           }
@@ -1304,7 +1485,7 @@
         "type": "object"
       },
       "chainguard.platform.argos.DumpOSVResponse": {
-        "description": "DumpOSVResponse is either the leading metadata frame or a raw archive chunk.",
+        "description": "DumpOSVResponse is the leading metadata frame, a raw archive chunk, or the\nclosing trailer frame.",
         "properties": {
           "chunk": {
             "description": "chunk is the next run of the archive's bytes, in order.",
@@ -1318,6 +1499,29 @@
               }
             ],
             "description": "metadata is set on the first message of the stream only."
+          },
+          "trailer": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/chainguard.platform.argos.DumpOSVTrailer"
+              }
+            ],
+            "description": "trailer is set on the last message of the stream only, and only by a\nstreaming server."
+          }
+        },
+        "type": "object"
+      },
+      "chainguard.platform.argos.DumpOSVTrailer": {
+        "description": "DumpOSVTrailer is the last message of a Dump stream from a streaming\nserver, sent once every chunk has been sent. Where it is present it is\nauthoritative over the size_bytes and sha256 of DumpOSVMetadata. A stream\nwhose DumpOSVMetadata.size_bytes is 0 and that ends without it was cut\noff, and what arrived is not the archive.",
+        "properties": {
+          "sha256": {
+            "description": "sha256 is the lowercase hex SHA-256 of the archive's bytes.",
+            "type": "string"
+          },
+          "size_bytes": {
+            "description": "size_bytes is the archive's length in bytes: the chunks add up to\nexactly this many.",
+            "format": "int64",
+            "type": "string"
           }
         },
         "type": "object"
@@ -1436,6 +1640,33 @@
             "type": "string"
           }
         },
+        "type": "object"
+      },
+      "chainguard.platform.argos.EventCondition": {
+        "description": "EventCondition matches a record with at least one event of event_type whose\ntime falls in [occurred_after, occurred_before); see VulnFilter.events for\nwhen events start.",
+        "properties": {
+          "eventType": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/chainguard.platform.argos.CGPEventType"
+              }
+            ],
+            "description": "event_type is the kind of event to match. CGP_EVENT_TYPE_UNSPECIFIED or a\nvalue the server does not know is InvalidArgument on events."
+          },
+          "occurredAfter": {
+            "description": "occurred_after keeps events at or after it, rounded up to the\nmicrosecond. Alone it is a lower bound.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "occurredBefore": {
+            "description": "occurred_before keeps events before it, rounded up to the microsecond;\nwith occurred_after it must still be after it. Alone it is an upper\nbound.",
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "eventType"
+        ],
         "type": "object"
       },
       "chainguard.platform.argos.ExtensionReason": {
@@ -1780,6 +2011,15 @@
             },
             "description": "rejection_reasons maps a rejected capability's display name to the\nreason it was rejected, so the partner can see why.",
             "type": "object"
+          },
+          "stateChangeTimes": {
+            "additionalProperties": {
+              "format": "date-time",
+              "type": "string"
+            },
+            "description": "state_change_times maps a capability's display name to when its review\nstate last changed: requested, re-requested after a rejection, approved,\nrejected or revoked. A capability has no entry when its state last\nchanged before these times were recorded.",
+            "readOnly": true,
+            "type": "object"
           }
         },
         "type": "object"
@@ -1966,9 +2206,31 @@
               }
             ],
             "description": "patch_status is the patch-generation state of this record."
+          },
+          "severity": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/chainguard.platform.argos.TopLevelDatabaseSpecific.SeverityLevel"
+              }
+            ],
+            "description": "severity is the level of the record's highest-scoring CVSS entry, on the\nCVSS v3 bands whatever the CVSS version. It is absent when the record has\nno parseable CVSS score.",
+            "readOnly": true
           }
         },
         "type": "object"
+      },
+      "chainguard.platform.argos.TopLevelDatabaseSpecific.SeverityLevel": {
+        "default": "SEVERITY_LEVEL_UNSPECIFIED",
+        "description": "SeverityLevel is the level of a CVSS score on the CVSS v3 bands. Value\nnames are unprefixed so the JSON form is the plain level, and nested so\nthey are scoped to this message. New values may appear.\n\n - SEVERITY_LEVEL_UNSPECIFIED: SEVERITY_LEVEL_UNSPECIFIED is no level; it is never served.\n - NONE: NONE is a score of 0.0.\n - LOW: LOW is a score from 0.1 to 3.9.\n - MEDIUM: MEDIUM is a score from 4.0 to 6.9.\n - HIGH: HIGH is a score from 7.0 to 8.9.\n - CRITICAL: CRITICAL is a score from 9.0 to 10.0.",
+        "enum": [
+          "SEVERITY_LEVEL_UNSPECIFIED",
+          "NONE",
+          "LOW",
+          "MEDIUM",
+          "HIGH",
+          "CRITICAL"
+        ],
+        "type": "string"
       },
       "chainguard.platform.argos.UpdatePartnerCapabilitiesResponse": {
         "properties": {
@@ -1998,6 +2260,101 @@
         },
         "type": "object"
       },
+      "chainguard.platform.argos.VulnEcosystem": {
+        "description": "VulnEcosystem is one ecosystem the org's CGP records are in.",
+        "properties": {
+          "name": {
+            "description": "name is the value to send in ListOrgVulnsRequest.ecosystems: 1 to 64\nbytes with no control characters. Of the spellings stored for its\ncase-folded group, it is the least in byte order, so PyPI is listed\nrather than pypi.",
+            "readOnly": true,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "chainguard.platform.argos.VulnEcosystemList": {
+        "description": "VulnEcosystemList is a page of ListEcosystems.",
+        "properties": {
+          "ecosystems": {
+            "description": "ecosystems is the page, ordered by lowered name.",
+            "items": {
+              "$ref": "#/components/schemas/chainguard.platform.argos.VulnEcosystem"
+            },
+            "type": "array"
+          },
+          "nextPageToken": {
+            "description": "next_page_token resumes after this page; empty on the last page.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "chainguard.platform.argos.VulnFilter": {
+        "description": "VulnFilter keeps the CGP records that pass every field it sets; an empty\nfilter keeps every record.",
+        "properties": {
+          "cgpIdPrefix": {
+            "description": "cgp_id_prefix keeps records whose CGP ID starts with it, compared\nignoring case. It holds at most 18 ASCII letters, digits and hyphens.",
+            "type": "string"
+          },
+          "disclosed": {
+            "description": "disclosed keeps records whose served database_specific.disclosure status\nis DISCLOSED (true) or any other status (false); unset keeps both. Like\nhas_fix it is a yes/no predicate, not the status: a new status lands on\none side, and a filter on the status itself would be its own field.",
+            "type": "boolean"
+          },
+          "ecosystems": {
+            "description": "ecosystems keeps records with an affected package in any of these\necosystems, compared ignoring case. At most 1000 elements, each 1 to 64\nbytes with no control characters.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "embargoEndsAfter": {
+            "description": "embargo_ends_after keeps records whose public embargo end is at or after\nit, rounded up to the microsecond. With embargo_ends_before it forms the\nwindow [after, before); alone it is a lower bound. A record without an\nembargo end never matches.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "embargoEndsBefore": {
+            "description": "embargo_ends_before keeps records whose public embargo end is before it,\nrounded up to the microsecond; with embargo_ends_after it must still be\nafter it. Alone it is an upper bound.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "events": {
+            "description": "events keeps records with a lifecycle event matching every condition;\ntheir order doesn't matter. At most four. Events count from the day\nevent recording was turned on: an earlier change to a record has no\nevent, so a record that changed only before then never matches.",
+            "items": {
+              "$ref": "#/components/schemas/chainguard.platform.argos.EventCondition"
+            },
+            "type": "array"
+          },
+          "hasFix": {
+            "description": "has_fix keeps records with (true) or without (false) any fixed version,\nupstream or a Chainguard rebuild, as chainctl counts it.",
+            "type": "boolean"
+          },
+          "modifiedAfter": {
+            "description": "modified_after keeps records last changed at or after it, rounded up to\nthe microsecond: the time VULN_ORDER_BY_MODIFIED orders by, which a\ndisclosure or withdrawal can move past the record's modified field. With\nmodified_before it forms the window [after, before); alone it is a lower\nbound.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "modifiedBefore": {
+            "description": "modified_before keeps records last changed before it, rounded up to the\nmicrosecond; with modified_after it must still be after it. Alone it is\nan upper bound.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "packageName": {
+            "description": "package_name keeps records with an affected package of exactly this name.\nWith ecosystems, both must hold on the same package.",
+            "type": "string"
+          },
+          "severityLevels": {
+            "description": "severity_levels keeps records at any of these levels; empty is no\nfilter. A record's level is the CVSS v3 band of its highest-scoring\nparseable CVSS score, whatever the CVSS version, and\nVULN_SEVERITY_LEVEL_UNSCORED selects the records with no parseable CVSS\nscore. At most six elements, duplicates ignored. An element that is\nVULN_SEVERITY_LEVEL_UNSPECIFIED or a value the server does not know is\nInvalidArgument on severity_levels. A set of enum values rather than of\nmessages: a level carries no data of its own to grow, as ecosystems is a\nset of strings.",
+            "items": {
+              "$ref": "#/components/schemas/chainguard.platform.argos.VulnSeverityLevel"
+            },
+            "type": "array"
+          },
+          "version": {
+            "description": "version keeps records whose affected range for package_name contains it,\nor that were fixed at it. It requires package_name, and total_count is\nunset when it is given.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "chainguard.platform.argos.VulnList": {
         "properties": {
           "nextPageToken": {
@@ -2018,13 +2375,43 @@
         },
         "type": "object"
       },
+      "chainguard.platform.argos.VulnOrderBy": {
+        "default": "VULN_ORDER_BY_UNSPECIFIED",
+        "description": "VulnOrderBy orders ListForOrg by a record timestamp, by severity or by\nembargo end, ties broken by CGP ID in the same direction. MODIFIED is the\nrecord's last change, which a disclosure or withdrawal can move past its\nmodified field. A record without a published time sorts as the earliest\ninstant. SEVERITY is the score severity_levels bands, so it orders by level\nand by score within a level; a record with no parseable CVSS score sorts\nlast in either direction. EMBARGO_ENDS is the public embargo end that\nembargo_ends_after and embargo_ends_before bound; a record without one, or\nwith an open-ended embargo, sorts last in either direction. Both\nEMBARGO_ENDS values fail until embargo end times are served. A record whose\ntime or score changes between pages can be skipped or returned twice. New\nvalues may appear; a client should treat an unknown value as unspecified.\n\n - VULN_ORDER_BY_UNSPECIFIED: CGP ID order.\n - VULN_ORDER_BY_MODIFIED_ASC: Oldest last change first, ties by ascending CGP ID.\n - VULN_ORDER_BY_MODIFIED_DESC: Newest last change first, ties by descending CGP ID.\n - VULN_ORDER_BY_PUBLISHED_ASC: Earliest published first, ties by ascending CGP ID.\n - VULN_ORDER_BY_PUBLISHED_DESC: Latest published first, ties by descending CGP ID.\n - VULN_ORDER_BY_SEVERITY_DESC: Highest severity score first, ties by descending CGP ID.\n - VULN_ORDER_BY_SEVERITY_ASC: Lowest severity score first, ties by ascending CGP ID.\n - VULN_ORDER_BY_EMBARGO_ENDS_ASC: Soonest embargo end first, ties by ascending CGP ID.\n - VULN_ORDER_BY_EMBARGO_ENDS_DESC: Latest embargo end first, ties by descending CGP ID.",
+        "enum": [
+          "VULN_ORDER_BY_UNSPECIFIED",
+          "VULN_ORDER_BY_MODIFIED_ASC",
+          "VULN_ORDER_BY_MODIFIED_DESC",
+          "VULN_ORDER_BY_PUBLISHED_ASC",
+          "VULN_ORDER_BY_PUBLISHED_DESC",
+          "VULN_ORDER_BY_SEVERITY_DESC",
+          "VULN_ORDER_BY_SEVERITY_ASC",
+          "VULN_ORDER_BY_EMBARGO_ENDS_ASC",
+          "VULN_ORDER_BY_EMBARGO_ENDS_DESC"
+        ],
+        "type": "string"
+      },
+      "chainguard.platform.argos.VulnSeverityLevel": {
+        "default": "VULN_SEVERITY_LEVEL_UNSPECIFIED",
+        "description": "VulnSeverityLevel is a severity_levels filter value. New values may\nappear; the server refuses one it does not know.\n\n - VULN_SEVERITY_LEVEL_UNSPECIFIED: Never a valid filter value.\n - VULN_SEVERITY_LEVEL_UNSCORED: A record with no parseable CVSS score.\n - VULN_SEVERITY_LEVEL_NONE: A score of 0.0.\n - VULN_SEVERITY_LEVEL_LOW: A score from 0.1 to 3.9.\n - VULN_SEVERITY_LEVEL_MEDIUM: A score from 4.0 to 6.9.\n - VULN_SEVERITY_LEVEL_HIGH: A score from 7.0 to 8.9.\n - VULN_SEVERITY_LEVEL_CRITICAL: A score from 9.0 to 10.0.",
+        "enum": [
+          "VULN_SEVERITY_LEVEL_UNSPECIFIED",
+          "VULN_SEVERITY_LEVEL_UNSCORED",
+          "VULN_SEVERITY_LEVEL_NONE",
+          "VULN_SEVERITY_LEVEL_LOW",
+          "VULN_SEVERITY_LEVEL_MEDIUM",
+          "VULN_SEVERITY_LEVEL_HIGH",
+          "VULN_SEVERITY_LEVEL_CRITICAL"
+        ],
+        "type": "string"
+      },
       "chainguard.platform.argos.WithdrawMitigationResponse": {
         "type": "object"
       },
       "chainguard.platform.auth.HeadlessSession": {
         "properties": {
           "ecdhPublicKey": {
-            "description": "When establishing a headless session, the client must first provide\ntheir ECDH public key. The server will then generate an ephemeral\nECHD keypair and use the client's public key to establish a symmetric\nkey.\n\nThis symmetric key will be used to encrypt the idtoken and stored the\nencrypted idtoken in the database for a short period, as well as\nreturning it to the client.\n\nAfter the idtoken is encrypted, the server will discard both the shared\nsymmetric key and the ephemeral ECDH private key. The server ECDH will\nbe sent back to the client.\n\nThe client, with their private key, can use this public key to\nestablish the same symmetric key, which can be used to decrypt\nthe idtoken.\n\nechd_public_key is the client's ECDH public key.",
+            "description": "When establishing a headless session, the client must first provide\ntheir ECDH public key. The server will then generate an ephemeral\nECDH keypair and use the client's public key to establish a symmetric\nkey.\n\nThis symmetric key is used to encrypt the idtoken, and the encrypted\nidtoken is stored in the database for a short period until it is\nreturned to the client.\n\nAfter the idtoken is encrypted, the server discards both the shared\nsymmetric key and the ephemeral ECDH private key. The server's ephemeral\nECDH public key is sent back to the client.\n\nThe client, with their private key, can use this public key to\nestablish the same symmetric key, which can be used to decrypt\nthe idtoken.\n\necdh_public_key is the server's ephemeral ECDH public key.",
             "format": "byte",
             "type": "string"
           },
@@ -2536,7 +2923,7 @@
             "type": "string"
           },
           "privilegedRole": {
-            "description": "privileged_role reports whether role_uidp names a privileged role: the\nbuilt-in owner or support role. SCIM provisioning never creates persistent\nrole bindings from such a mapping, so its members hold the role only\nthrough capabilities granted at sign-in, which expire with the session.\nOutput only: derived from the role on every read; a value supplied on\nCreate is ignored. It reads false if that lookup fails, so false is not\nproof the role is unprivileged.",
+            "description": "privileged_role reports whether role_uidp names a role SCIM provisioning\nnever binds: the built-in support role. SCIM creates no persistent role\nbindings from such a mapping, so its members hold the role only through\ncapabilities granted at sign-in, which expire with the session. A mapping\nto the built-in owner role reads false: SCIM grants owner like any other\nrole. Output only: derived from the role on every read; a value supplied\non Create is ignored. It reads false if that lookup fails, so false is not\nproof SCIM binds the role.",
             "type": "boolean"
           },
           "roleUidp": {
@@ -2900,7 +3287,7 @@
                 "$ref": "#/components/schemas/chainguard.platform.iam.Identity.StaticKeys"
               }
             ],
-            "description": "static is equivalent to literal, but instead of discovering the\nIdP's verification keys we verify the identity using pre-registered\nverification keys.  This is intended for use with identities from\nproviders without an \"online\" issuer (network accessible to our IdP),\nsuch as a KinD/minikube cluster.\nNOTE: because this path does not have a mechanism for key rotation\nthe identity will expire, with a maximum lifetime of 30d."
+            "description": "static is equivalent to literal, but instead of discovering the\nIdP's verification keys we verify the identity using pre-registered\nverification keys.  This is intended for use with identities from\nproviders without an \"online\" issuer (network accessible to our IdP),\nsuch as a KinD/minikube cluster.\nNOTE: because this path does not have a mechanism for key rotation\nthe identity will expire, with a maximum lifetime of 365d."
           },
           "updatedAt": {
             "description": "updated_at is the timestamp for when the identity was last updated.",
@@ -2969,7 +3356,7 @@
                 "$ref": "#/components/schemas/chainguard.platform.iam.Identity.StaticKeys"
               }
             ],
-            "description": "static is equivalent to literal, but instead of discovering the\nIdP's verification keys we verify the identity using pre-registered\nverification keys.  This is intended for use with identities from\nproviders without an \"online\" issuer (network accessible to our IdP),\nsuch as a KinD/minikube cluster.\nNOTE: because this path does not have a mechanism for key rotation\nthe identity will expire, with a maximum lifetime of 30d."
+            "description": "static is equivalent to literal, but instead of discovering the\nIdP's verification keys we verify the identity using pre-registered\nverification keys.  This is intended for use with identities from\nproviders without an \"online\" issuer (network accessible to our IdP),\nsuch as a KinD/minikube cluster.\nNOTE: because this path does not have a mechanism for key rotation\nthe identity will expire, with a maximum lifetime of 365d."
           },
           "updatedAt": {
             "description": "updated_at is the timestamp for when the identity was last updated.",
@@ -3057,7 +3444,7 @@
             "type": "array"
           },
           "expiration": {
-            "description": "expiration is the time when the issuer_keys will expire.\nDefaults to / Maximum of 30 days after creation time.",
+            "description": "expiration is the time when the issuer_keys will expire.\nDefaults to, and may not exceed, 365 days from when it is set.",
             "format": "date-time",
             "type": "string"
           },
@@ -4479,6 +4866,10 @@
             "format": "int32",
             "type": "integer"
           },
+          "detail": {
+            "description": "Qualifies reason for the row's window. Empty means the reason stands\non its own. \"scan_pending\" means the version was withheld under reason\n\"malware\" because its malware scan had not reached a verdict when the\nblock was recorded. A later block for the same reason can clear the\ndetail but cannot set it once cleared within the window. A pending\nwrite arriving after that clear leaves the detail empty. Blocks for\nanother reason leave the pair unchanged.",
+            "type": "string"
+          },
           "ecosystem": {
             "description": "The ecosystem string (e.g. \"JAVASCRIPT\").",
             "type": "string"
@@ -4562,6 +4953,32 @@
           },
           "totalCount": {
             "format": "int64",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "chainguard.platform.libraries.LibraryPolicyBlockEventSummary": {
+        "description": "LibraryPolicyBlockEventSummary uses the daily block ledger's current row\nclassification. A row can include observations from before its detail\nchanged.\nAttribution follows the ledger and can include identities shared across\norgs.",
+        "properties": {
+          "asOf": {
+            "description": "Time the read started; the current UTC day is partial.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "filteredVersionCount": {
+            "description": "Distinct PURLs with at least one listing omission, deduplicated across\ndays\nand repositories. A version may also have recorded refusals.",
+            "format": "int64",
+            "type": "string"
+          },
+          "recordedRefusalCount": {
+            "description": "Sum of request_count. Serve-layer deduplication makes this a count of\nrecorded refusals, not the exact number of refused HTTP requests.",
+            "format": "int64",
+            "type": "string"
+          },
+          "since": {
+            "description": "Inclusive reporting start. Never label these totals with an earlier date.",
+            "format": "date-time",
             "type": "string"
           }
         },
@@ -4664,8 +5081,80 @@
             "description": "A token that can be reused on subsequent requests to retrieve the next\npage of results. Other filter fields must match the call that provided it.",
             "type": "string"
           },
+          "stale": {
+            "description": "stale reports that this page was served from a cached block list older\nthan the server's maximum age, meaning the block list sync has stopped\npublishing. Entries blocked after synced_at may be missing.",
+            "type": "boolean"
+          },
+          "syncedAt": {
+            "description": "synced_at is when the block list this page was drawn from was current:\nevery package version blocked before it is included. It is set a little\nbefore the list was read, to cover writes still in flight, and for\ncache-served responses it is before the last block list sync began, not\nwhen the request was handled. Each page is answered separately, so pages\nof one listing can differ.",
+            "format": "date-time",
+            "type": "string"
+          },
           "totalCount": {
             "description": "The total number of entries matching the filter (across all pages).",
+            "format": "int64",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "chainguard.platform.libraries.MalwareBlockListPackageTypeBucket": {
+        "properties": {
+          "counts": {
+            "$ref": "#/components/schemas/chainguard.platform.libraries.MalwareBlockListPackageTypeCounts"
+          },
+          "start": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "chainguard.platform.libraries.MalwareBlockListPackageTypeCounts": {
+        "description": "Counts of canonical package identities across versions and sources.\nOnly coordinates within [since, as_of) contribute classification evidence.\nMalware wins a conflict within that window. Otherwise an unclassified\nversion prevents claiming the whole package is classified as greyware.",
+        "properties": {
+          "greyware": {
+            "format": "int64",
+            "type": "string"
+          },
+          "malware": {
+            "format": "int64",
+            "type": "string"
+          },
+          "unclassified": {
+            "format": "int64",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "chainguard.platform.libraries.MalwareBlockListPackageTypeStatistics": {
+        "description": "Packages with a coordinate first blocked within twelve UTC calendar months.\nThe current month ends at as_of and is partial. Removed entries are absent.\nType uses current evidence from coordinates in [since, as_of), not the\nhistorical verdict or evidence outside that window.\nCoordinates at or after as_of enter a later generation when its watermark\npasses their block date. Legacy entry buckets do not apply this cutoff.",
+        "properties": {
+          "asOf": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "counts": {
+            "$ref": "#/components/schemas/chainguard.platform.libraries.MalwareBlockListPackageTypeCounts"
+          },
+          "coverageComplete": {
+            "description": "False if any counted package is unclassified or a block date is missing.",
+            "type": "boolean"
+          },
+          "monthlyBuckets": {
+            "description": "Each bucket uses the package's classification across the whole reporting\nwindow, not just that month. A package can occur in several months, so\nsumming buckets is not the distinct-package total for the whole window.",
+            "items": {
+              "$ref": "#/components/schemas/chainguard.platform.libraries.MalwareBlockListPackageTypeBucket"
+            },
+            "type": "array"
+          },
+          "since": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "undatedPackageCount": {
+            "description": "Packages with undated coordinates. Only those coordinates are excluded\nfrom dated counts; a package with dated versions can appear in both.",
             "format": "int64",
             "type": "string"
           }
@@ -4676,7 +5165,7 @@
         "description": "MalwareBlockListStatistics is the bucketed view of one ecosystem's malware\nblock list, counting deduplicated entries by when they were first blocked:\na package version flagged by several advisories counts once, at its\nearliest blocked_at, exactly as ListBlockList's deduplicate_results mode\ncollapses the list itself. Buckets are ordered by start ascending; buckets\nwith no entries are omitted, so consumers plotting a contiguous series\nshould zero-fill the gaps.",
         "properties": {
           "computedAt": {
-            "description": "computed_at is when the statistics were computed, which for cache-served\nresponses is when the block list sync last published rather than when the\nrequest was handled.",
+            "description": "computed_at is when the counted block list was current, as\nMalwareBlockListEntryList.synced_at is for a listing: every package\nversion blocked before it is counted. For cache-served responses it is\nbefore the last block list sync began, not when the statistics were\ncomputed or the request was handled.",
             "format": "date-time",
             "type": "string"
           },
@@ -4697,6 +5186,14 @@
               "$ref": "#/components/schemas/chainguard.platform.libraries.MalwareBlockListStatisticsBucket"
             },
             "type": "array"
+          },
+          "packageTypes": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/chainguard.platform.libraries.MalwareBlockListPackageTypeStatistics"
+              }
+            ],
+            "description": "Older servers may omit this. It may be set even when not requested.\nDistinct package counts are separate from version/scope entry totals."
           },
           "total": {
             "description": "total is the number of deduplicated entries on the block list across both\nversion and package scope — one per (ecosystem, package, version, scope)\ncoordinate — including entries with no blocked_at timestamp, which count\nhere but appear in no bucket.",
@@ -5748,6 +6245,41 @@
         },
         "type": "object"
       },
+      "chainguard.platform.policies.v1.BindingCount": {
+        "description": "BindingCount is the number of bindings of one policy in one mode.",
+        "properties": {
+          "count": {
+            "description": "The number of bindings of the policy in the mode.",
+            "format": "int64",
+            "type": "string"
+          },
+          "mode": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/chainguard.platform.policies.v1.PolicyMode"
+              }
+            ],
+            "description": "The mode of the counted bindings."
+          },
+          "policy": {
+            "description": "The UIDP of the policy.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "chainguard.platform.policies.v1.BindingCountList": {
+        "properties": {
+          "items": {
+            "description": "One entry for each (policy, mode) pair that has at least one binding,\nordered by policy, then mode. A policy with no entry for a mode has no\nbindings in that mode.",
+            "items": {
+              "$ref": "#/components/schemas/chainguard.platform.policies.v1.BindingCount"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
       "chainguard.platform.policies.v1.BindingList": {
         "properties": {
           "items": {
@@ -5816,11 +6348,100 @@
         },
         "type": "object"
       },
+      "chainguard.platform.policies.v1.CheckResponse": {
+        "properties": {
+          "results": {
+            "description": "One result per applicable policy, and for a library artifact, per tier\nchecked.",
+            "items": {
+              "$ref": "#/components/schemas/chainguard.platform.policies.v1.CheckResult"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "chainguard.platform.policies.v1.CheckResult": {
+        "description": "CheckResult is the outcome of evaluating one policy against one artifact.",
+        "properties": {
+          "artifactId": {
+            "description": "The artifact this result applies to, in the form CheckRequest.artifact_id\ntakes.",
+            "type": "string"
+          },
+          "bindingId": {
+            "description": "The id of the binding that applied the policy.",
+            "type": "string"
+          },
+          "evaluatedResult": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/chainguard.platform.policies.v1.Result"
+              }
+            ],
+            "description": "The verdict the policy produced before any override. Unspecified when no\noverride applied."
+          },
+          "mode": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/chainguard.platform.policies.v1.PolicyMode"
+              }
+            ],
+            "description": "The mode the binding applies the policy in."
+          },
+          "overrideIds": {
+            "description": "The overrides that waived a blocked result. When set, result is\nRESULT_ALLOWED and evaluated_result holds what the policy produced.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "parameters": {
+            "additionalProperties": {},
+            "description": "The parameter values the binding supplied, keyed by parameter name.",
+            "type": "object"
+          },
+          "policyId": {
+            "description": "The id of the policy that was evaluated.",
+            "type": "string"
+          },
+          "policyName": {
+            "description": "The name of the policy.",
+            "type": "string"
+          },
+          "reasons": {
+            "description": "The identifiers of the policy's checks that produced the verdict, as the\npolicy's `reasons` rule reports them, most significant first. A policy\nmay name reasons for an allow as well as a block. Empty on RESULT_ERROR\nand when the policy names none.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "resourceType": {
+            "description": "The versioned resource type the policy evaluated, such as\n\"registry.chainguard.dev/Repo@v1\".",
+            "type": "string"
+          },
+          "result": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/chainguard.platform.policies.v1.Result"
+              }
+            ],
+            "description": "The outcome, after any override."
+          },
+          "tier": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/chainguard.platform.libraries.Tier"
+              }
+            ],
+            "description": "The tier of the library artifact this result applies to. Unspecified for\nan artifact that has no tiers."
+          }
+        },
+        "type": "object"
+      },
       "chainguard.platform.policies.v1.Decision": {
         "description": "Decision records the outcome of a single pull-time policy evaluation\nof one artifact.",
         "properties": {
           "artifactId": {
-            "description": "The artifact this decision applies to: a manifest digest\n(\"sha256:...\") for container policies or a PURL\n(\"pkg:npm/left-pad@1.3.0\") for library policies.",
+            "description": "The artifact this decision applies to. For container policies it is\nthe repository path and manifest digest (\"acme.com/nginx@sha256:...\").\nThe path includes any registry subdomain folder\n(\"acme.com/skills/pdf@sha256:...\" for skills.cgr.dev/acme.com/pdf) and\nis the repository UIDP when the pull named the repository by UIDP.\nDecisions recorded before this form hold a bare digest (\"sha256:...\").\nFor library policies it is a PURL (\"pkg:npm/left-pad@1.3.0\").",
             "readOnly": true,
             "type": "string"
           },
@@ -5849,6 +6470,12 @@
           },
           "policyName": {
             "description": "The human-readable name of the policy at evaluation time.",
+            "readOnly": true,
+            "type": "string"
+          },
+          "pullCount": {
+            "description": "How many pulls this decision stood for on pulled_on: one per manifest\nGET for a container decision, and one per package file downloaded for a\nlibrary decision. Some ecosystems also count the companion files a\nclient fetches while resolving, such as a Python wheel's .metadata, so\none install can count more than once, and a version only considered\nduring resolution can have a count. Approximate: a pull recorded twice\ncounts twice. Unset for a decision recorded before pulls were counted.",
+            "format": "int64",
             "readOnly": true,
             "type": "string"
           },
@@ -5922,6 +6549,18 @@
         ],
         "type": "string"
       },
+      "chainguard.platform.policies.v1.ListResourceTypesResponse": {
+        "properties": {
+          "resourceTypes": {
+            "description": "The resource types, in the form Policy.supported_resource_type takes\n(e.g. \"registry.chainguard.dev/Repo@v1\"), sorted. A library type is\nlisted once its organization manages that type's policies through this\nAPI rather than the Libraries policy API.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
       "chainguard.platform.policies.v1.Override": {
         "description": "Override is an admin-granted waiver of a policy decision for one specific\nimage. It does not change the policy or its binding; it records a deliberate,\nattributable exception applied by the engine after evaluation.",
         "properties": {
@@ -5942,6 +6581,11 @@
           },
           "digest": {
             "description": "Deprecated: use artifact_id. Populated with the artifact_id value so\nexisting clients keep working.",
+            "type": "string"
+          },
+          "expiresAt": {
+            "description": "When the override stops applying. Unset means it never expires.\nOn create it must be in the future, and it must not be set together with\nCreateOverrideRequest.permanent. It is stored to the second: a fraction of\na second is dropped.\nOnce it has passed, pulls are evaluated as if the override did not exist,\nand ListOverrides leaves the override out unless include_expired is set.\nThe override is kept, not deleted.",
+            "format": "date-time",
             "type": "string"
           },
           "id": {
@@ -6057,6 +6701,26 @@
           "PARAMETER_TYPE_BOOLEAN"
         ],
         "type": "string"
+      },
+      "chainguard.platform.policies.v1.Policies.CheckBody": {
+        "properties": {
+          "artifactId": {
+            "description": "The artifact to check. An image is named by its repository UIDP and\nmanifest digest (\"\u003crepo UIDP\u003e@sha256:...\"), one of the forms\nDecision.artifact_id takes. A library artifact is named by its PURL\n(\"pkg:npm/left-pad@1.3.0\"), which must name a version.",
+            "type": "string"
+          },
+          "tier": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/chainguard.platform.libraries.Tier"
+              }
+            ],
+            "description": "The tier of a library artifact to check. Unspecified checks every tier.\nRefused for an artifact that has no tiers, such as an image, and for\nTIER_ARGOS."
+          }
+        },
+        "required": [
+          "artifactId"
+        ],
+        "type": "object"
       },
       "chainguard.platform.policies.v1.Policies.UpdatePolicyBody": {
         "description": "Policy defines a rule that can be evaluated on an image\nin a repository, giving an \"allowed\" or \"disallowed\" decision.",
@@ -7085,6 +7749,14 @@
             ],
             "description": "Part of Guarded Entrypoint, a Beta feature. To get access, contact\nChainguard customer support.\n\nHow the wrapper handles secret-resolution failures. Requires\nguarded_entrypoint. Default is FAIL_MODE_CLOSED. Baked into the\nimage by the syncer as GUARDED_FAIL_MODE=closed|open, emitted only\nwhen FAIL_MODE_OPEN; a closed repo's image is unchanged."
           },
+          "guardedComponents": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/chainguard.platform.registry.CustomOverlay.GuardedComponents"
+              }
+            ],
+            "description": "Guarded components are not yet available to every organization.\n\nTurns the sync of the repo's memory-safe sibling image on or off. The\nmost specific config that sets enabled wins: the repo, then the deepest\nfolder, then the organization. A memory-safe sibling repo ignores it.\nThe sync is off when no config sets it."
+          },
           "guardedEntrypoint": {
             "description": "Guarded Entrypoint is a Beta feature. To get access, contact Chainguard\ncustomer support.\n\nWraps the image entrypoint with /usr/bin/guarded-entrypoint on rebuild.\nAt container start the wrapper replaces each environment value written\nas a secret reference, cg+BACKEND://REF (for example\ncg+gsm://projects/acme/secrets/db/versions/latest), with the secret,\nruns any preflight checks, and then starts the app.",
             "type": "boolean"
@@ -7175,6 +7847,16 @@
           "FAIL_MODE_OPEN"
         ],
         "type": "string"
+      },
+      "chainguard.platform.registry.CustomOverlay.GuardedComponents": {
+        "description": "GuardedComponents turns the sync of the repo's memory-safe sibling\nimage on or off.",
+        "properties": {
+          "enabled": {
+            "description": "True turns the sync on and false turns it off. Required when\nguarded_components is set.",
+            "type": "boolean"
+          }
+        },
+        "type": "object"
       },
       "chainguard.platform.registry.CustomOverlay.Preflight": {
         "description": "Preflight is one readiness check to run before the app starts.",
@@ -7816,6 +8498,13 @@
       },
       "chainguard.platform.registry.ImageContents": {
         "properties": {
+          "exclude": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Exact package names to remove from the image, so with packages the\ntwo act as a replace. Excludes from every overlay that applies to a\nrepo add up, and an exclude wins over another overlay's packages entry\nfor the same name. Entries are bare package names: no versions,\nwildcards, \"!\" prefix, or virtual names (so:, cmd:, pc:). A name can't\nappear in both packages and exclude of one config. Not yet available\nto every organization.\nprotolint:disable:next REPEATED_FIELD_NAMES_PLURALIZED",
+            "type": "array"
+          },
           "packages": {
             "description": "Packages to append to the image config.",
             "items": {
@@ -10966,6 +11655,14 @@
             "schema": {
               "type": "boolean"
             }
+          },
+          {
+            "description": "filename_contains returns documents whose filename contains this text,\nignoring case: a substring of at most 512 characters with no control\ncharacters (Unicode Cc, such as a tab or newline). A longer value, or one\nwith a control character, is INVALID_ARGUMENT. Empty means no filter. %, _\nand \\ match only themselves. Combines with every other field, filename\nincluded. Text a person typed, so redacted from debug output.",
+            "in": "query",
+            "name": "filenameContains",
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -11224,6 +11921,94 @@
         ]
       }
     },
+    "/argos/v1/documents/{id}/bindings": {
+      "get": {
+        "description": "ListBindings returns a page of one document's file bindings, sorted by\nfilename, with the total of the bindings matching the filters.",
+        "operationId": "ArgosDocuments_ListBindings",
+        "parameters": [
+          {
+            "description": "id is the exact UIDP of the document whose bindings are listed.",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "pattern": ".+",
+              "type": "string"
+            }
+          },
+          {
+            "description": "filename_contains returns bindings whose filename contains this text,\nignoring case. At most 255 bytes, with no control characters. Empty\napplies no filter.",
+            "in": "query",
+            "name": "filenameContains",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "statuses returns bindings in any of these states. Empty applies no\nfilter; STATUS_UNSPECIFIED matches bindings with no per-file outcome.\nEach value may appear once; a repeated or unknown value is\nINVALID_ARGUMENT.\n\n - STATUS_UNSPECIFIED: No per-file outcome is attributable: the file was not analyzed as its\nown unit, or the analysis predates per-file tracking.\n - STATUS_PENDING: Analysis is still in progress.\n - STATUS_ANALYZED: Analysis completed; cgp_ids carries any identifiers it resolved.\n - STATUS_FAILED: Analysis failed for this file; failure_reason says why.",
+            "explode": true,
+            "in": "query",
+            "name": "statuses",
+            "schema": {
+              "items": {
+                "enum": [
+                  "STATUS_UNSPECIFIED",
+                  "STATUS_PENDING",
+                  "STATUS_ANALYZED",
+                  "STATUS_FAILED"
+                ],
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "style": "form"
+          },
+          {
+            "description": "page_size is the maximum number of bindings to return. Default: 50,\nMaximum: 200. An unset or negative page_size gets the default and a\nlarger one is clamped to 200.",
+            "in": "query",
+            "name": "pageSize",
+            "schema": {
+              "format": "int32",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "page_token is the next_page_token of a previous ListBindings response\nwith the same filters. Opaque; treat as a black box.",
+            "in": "query",
+            "name": "pageToken",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/chainguard.platform.argos.ArgosDocumentBindingList"
+                }
+              }
+            },
+            "description": "A successful response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/google.rpc.Status"
+                }
+              }
+            },
+            "description": "An unexpected error response."
+          }
+        },
+        "summary": "List Bindings",
+        "tags": [
+          "ArgosDocuments"
+        ]
+      }
+    },
     "/argos/v1/mitigation-methods": {
       "get": {
         "description": "ListMitigationMethods returns the live mitigation-method catalogue, keyed\nby display name. There is no per-organisation filtering: every method a\npartner could request is visible so they can build a capabilities.md.",
@@ -11300,9 +12085,70 @@
         ]
       }
     },
+    "/argos/v1/orgs/{parent}/vulnEcosystems": {
+      "get": {
+        "description": "ListEcosystems returns the ecosystems the org's CGP records are in: the\nvalues ListOrgVulnsRequest.ecosystems returns at least one record for,\none per case-folded group, ordered by lowered name. It ignores\nListForOrg's other filters. Scoped to parent. Paginated. A mitigation\npartner is refused with PermissionDenied, as it is refused the filter.",
+        "operationId": "ArgosVulns_ListEcosystems",
+        "parameters": [
+          {
+            "description": "parent is the UIDP of the organization (root group) whose records'\necosystems are listed.",
+            "in": "path",
+            "name": "parent",
+            "required": true,
+            "schema": {
+              "pattern": ".+",
+              "type": "string"
+            }
+          },
+          {
+            "description": "page_size is the most ecosystems to return: 50 when unset or not\npositive, and at most 1000, the server's cap; a larger value is clamped.",
+            "in": "query",
+            "name": "pageSize",
+            "schema": {
+              "format": "int32",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "page_token is the next_page_token of the previous page; empty for the\nfirst. A malformed token is InvalidArgument.",
+            "in": "query",
+            "name": "pageToken",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/chainguard.platform.argos.VulnEcosystemList"
+                }
+              }
+            },
+            "description": "A successful response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/google.rpc.Status"
+                }
+              }
+            },
+            "description": "An unexpected error response."
+          }
+        },
+        "summary": "List Ecosystems",
+        "tags": [
+          "ArgosVulns"
+        ]
+      }
+    },
     "/argos/v1/orgs/{parent}/vulns": {
       "get": {
-        "description": "ListForOrg returns all CGP records associated with the org's documents\n(accumulated server-side). Scoped to parent. Paginated.",
+        "description": "ListForOrg returns all CGP records associated with the org's documents\n(accumulated server-side). Scoped to parent. Paginated. The POST form\ntakes the request as the body, so a REST client can send filter.events,\nwhich a query string cannot carry.",
         "operationId": "ArgosVulns_ListForOrg",
         "parameters": [
           {
@@ -11324,7 +12170,7 @@
             }
           },
           {
-            "description": "version keeps records whose affected range for package_name contains it,\nor that were fixed at it. It requires package_name, and total_count is\nunset when it is given.",
+            "description": "Deprecated: use filter.version. It is still honored when filter is unset.",
             "in": "query",
             "name": "version",
             "schema": {
@@ -11332,6 +12178,7 @@
             }
           },
           {
+            "description": "page_token is the next_page_token of the previous page. Send the same\nfilter, order, updated_since and document_uidp on every page. When filter\nsets more than cgp_id_prefix, or order_by is set, a token from a page with\nother values is InvalidArgument.",
             "in": "query",
             "name": "pageToken",
             "schema": {
@@ -11356,7 +12203,7 @@
             }
           },
           {
-            "description": "has_fix keeps records with (true) or without (false) any fixed version,\nupstream or a Chainguard rebuild, as chainctl counts it. Field 7 was\nhas_chainguard_fix, a narrower rule.",
+            "description": "Deprecated: use filter.has_fix. It is still honored when filter is unset.\nField 7 was has_chainguard_fix, a narrower rule.",
             "in": "query",
             "name": "hasFix",
             "schema": {
@@ -11364,7 +12211,7 @@
             }
           },
           {
-            "description": "ecosystem keeps records with an affected package in this ecosystem,\ncompared ignoring case.",
+            "description": "Deprecated: use filter.ecosystems. It is still honored when filter is\nunset, as one more element of ecosystems, under the same limits: a bad\nvalue is InvalidArgument on ecosystems.",
             "in": "query",
             "name": "ecosystem",
             "schema": {
@@ -11372,7 +12219,7 @@
             }
           },
           {
-            "description": "package_name keeps records with an affected package of exactly this name.",
+            "description": "Deprecated: use filter.package_name. It is still honored when filter is\nunset.",
             "in": "query",
             "name": "packageName",
             "schema": {
@@ -11380,7 +12227,7 @@
             }
           },
           {
-            "description": "embargo_ends_after keeps records whose public embargo end is at or after\nit, rounded up to the microsecond. With embargo_ends_before it forms the\nwindow [after, before); alone it is a lower bound. A record without an\nembargo end never matches. Send the same bounds on every page: a\npage_token is valid only for the bounds it was minted under.",
+            "description": "Deprecated: use filter.embargo_ends_after. It is still honored when\nfilter is unset.",
             "in": "query",
             "name": "embargoEndsAfter",
             "schema": {
@@ -11389,7 +12236,7 @@
             }
           },
           {
-            "description": "embargo_ends_before keeps records whose public embargo end is before it,\nrounded up to the microsecond; with embargo_ends_after it must still be\nafter it. Alone it is an upper bound.",
+            "description": "Deprecated: use filter.embargo_ends_before. It is still honored when\nfilter is unset.",
             "in": "query",
             "name": "embargoEndsBefore",
             "schema": {
@@ -11398,7 +12245,7 @@
             }
           },
           {
-            "description": "order_by orders the list; unspecified is CGP ID order. Under an order,\ntotal_count counts matching records as a filtered list does, and\npage_token must come from a page under the same order.\n\n - VULN_ORDER_BY_UNSPECIFIED: CGP ID order.\n - VULN_ORDER_BY_MODIFIED_ASC: Oldest last change first, ties by ascending CGP ID.\n - VULN_ORDER_BY_MODIFIED_DESC: Newest last change first, ties by descending CGP ID.\n - VULN_ORDER_BY_PUBLISHED_ASC: Earliest published first, ties by ascending CGP ID.\n - VULN_ORDER_BY_PUBLISHED_DESC: Latest published first, ties by descending CGP ID.",
+            "description": "order_by orders the list; unspecified is CGP ID order. Under an order,\ntotal_count counts matching records as a filtered list does, and\npage_token must come from a page under the same order.\n\n - VULN_ORDER_BY_UNSPECIFIED: CGP ID order.\n - VULN_ORDER_BY_MODIFIED_ASC: Oldest last change first, ties by ascending CGP ID.\n - VULN_ORDER_BY_MODIFIED_DESC: Newest last change first, ties by descending CGP ID.\n - VULN_ORDER_BY_PUBLISHED_ASC: Earliest published first, ties by ascending CGP ID.\n - VULN_ORDER_BY_PUBLISHED_DESC: Latest published first, ties by descending CGP ID.\n - VULN_ORDER_BY_SEVERITY_DESC: Highest severity score first, ties by descending CGP ID.\n - VULN_ORDER_BY_SEVERITY_ASC: Lowest severity score first, ties by ascending CGP ID.\n - VULN_ORDER_BY_EMBARGO_ENDS_ASC: Soonest embargo end first, ties by ascending CGP ID.\n - VULN_ORDER_BY_EMBARGO_ENDS_DESC: Latest embargo end first, ties by descending CGP ID.",
             "in": "query",
             "name": "orderBy",
             "schema": {
@@ -11408,13 +12255,17 @@
                 "VULN_ORDER_BY_MODIFIED_ASC",
                 "VULN_ORDER_BY_MODIFIED_DESC",
                 "VULN_ORDER_BY_PUBLISHED_ASC",
-                "VULN_ORDER_BY_PUBLISHED_DESC"
+                "VULN_ORDER_BY_PUBLISHED_DESC",
+                "VULN_ORDER_BY_SEVERITY_DESC",
+                "VULN_ORDER_BY_SEVERITY_ASC",
+                "VULN_ORDER_BY_EMBARGO_ENDS_ASC",
+                "VULN_ORDER_BY_EMBARGO_ENDS_DESC"
               ],
               "type": "string"
             }
           },
           {
-            "description": "cgp_id_prefix keeps records whose CGP ID starts with it, compared\nignoring case. It holds at most 18 ASCII letters, digits and hyphens.\nSend the same prefix on every page. With another filter or an order_by, a\npage_token is valid only for the prefix it was minted under, compared\nignoring case.",
+            "description": "Deprecated: use filter.cgp_id_prefix. It is still honored when filter is\nunset.",
             "in": "query",
             "name": "cgpIdPrefix",
             "schema": {
@@ -11422,12 +12273,166 @@
             }
           },
           {
-            "description": "disclosed keeps records whose served database_specific.disclosure status\nis DISCLOSED (true) or any other status (false); unset keeps both. Like\nhas_fix it is a yes/no predicate, not the status: a new status lands on\none side, and a filter on the status itself would be its own field. Send\nthe same value on every page: a page_token is valid only for the value\nit was minted under.",
+            "description": "Deprecated: use filter.ecosystems. It is still honored when filter is\nunset.",
+            "explode": true,
+            "in": "query",
+            "name": "ecosystems",
+            "schema": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "style": "form"
+          },
+          {
+            "description": "Deprecated: use filter.disclosed. It is still honored when filter is\nunset.",
             "in": "query",
             "name": "disclosed",
             "schema": {
               "type": "boolean"
             }
+          },
+          {
+            "description": "Deprecated: use filter.severity_levels. It is still honored when filter\nis unset.\n\n - VULN_SEVERITY_LEVEL_UNSPECIFIED: Never a valid filter value.\n - VULN_SEVERITY_LEVEL_UNSCORED: A record with no parseable CVSS score.\n - VULN_SEVERITY_LEVEL_NONE: A score of 0.0.\n - VULN_SEVERITY_LEVEL_LOW: A score from 0.1 to 3.9.\n - VULN_SEVERITY_LEVEL_MEDIUM: A score from 4.0 to 6.9.\n - VULN_SEVERITY_LEVEL_HIGH: A score from 7.0 to 8.9.\n - VULN_SEVERITY_LEVEL_CRITICAL: A score from 9.0 to 10.0.",
+            "explode": true,
+            "in": "query",
+            "name": "severityLevels",
+            "schema": {
+              "items": {
+                "enum": [
+                  "VULN_SEVERITY_LEVEL_UNSPECIFIED",
+                  "VULN_SEVERITY_LEVEL_UNSCORED",
+                  "VULN_SEVERITY_LEVEL_NONE",
+                  "VULN_SEVERITY_LEVEL_LOW",
+                  "VULN_SEVERITY_LEVEL_MEDIUM",
+                  "VULN_SEVERITY_LEVEL_HIGH",
+                  "VULN_SEVERITY_LEVEL_CRITICAL"
+                ],
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "style": "form"
+          },
+          {
+            "description": "document_uidp keeps the CGPs bound to this one document. A document\noutside parent, or one that doesn't exist, gives an empty list with a\ntotal of 0, never an error, so the API doesn't reveal whether another\norganization's document exists. A value that isn't a UIDP, or is longer\nthan 255 bytes, is InvalidArgument. It combines with every other filter\nand order, and a mitigation partner may send it.",
+            "in": "query",
+            "name": "documentUidp",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "ecosystems keeps records with an affected package in any of these\necosystems, compared ignoring case. At most 1000 elements, each 1 to 64\nbytes with no control characters.",
+            "explode": true,
+            "in": "query",
+            "name": "filter.ecosystems",
+            "schema": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "style": "form"
+          },
+          {
+            "description": "package_name keeps records with an affected package of exactly this name.\nWith ecosystems, both must hold on the same package.",
+            "in": "query",
+            "name": "filter.packageName",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "version keeps records whose affected range for package_name contains it,\nor that were fixed at it. It requires package_name, and total_count is\nunset when it is given.",
+            "in": "query",
+            "name": "filter.version",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "has_fix keeps records with (true) or without (false) any fixed version,\nupstream or a Chainguard rebuild, as chainctl counts it.",
+            "in": "query",
+            "name": "filter.hasFix",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "description": "disclosed keeps records whose served database_specific.disclosure status\nis DISCLOSED (true) or any other status (false); unset keeps both. Like\nhas_fix it is a yes/no predicate, not the status: a new status lands on\none side, and a filter on the status itself would be its own field.",
+            "in": "query",
+            "name": "filter.disclosed",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "description": "embargo_ends_after keeps records whose public embargo end is at or after\nit, rounded up to the microsecond. With embargo_ends_before it forms the\nwindow [after, before); alone it is a lower bound. A record without an\nembargo end never matches.",
+            "in": "query",
+            "name": "filter.embargoEndsAfter",
+            "schema": {
+              "format": "date-time",
+              "type": "string"
+            }
+          },
+          {
+            "description": "embargo_ends_before keeps records whose public embargo end is before it,\nrounded up to the microsecond; with embargo_ends_after it must still be\nafter it. Alone it is an upper bound.",
+            "in": "query",
+            "name": "filter.embargoEndsBefore",
+            "schema": {
+              "format": "date-time",
+              "type": "string"
+            }
+          },
+          {
+            "description": "cgp_id_prefix keeps records whose CGP ID starts with it, compared\nignoring case. It holds at most 18 ASCII letters, digits and hyphens.",
+            "in": "query",
+            "name": "filter.cgpIdPrefix",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "modified_after keeps records last changed at or after it, rounded up to\nthe microsecond: the time VULN_ORDER_BY_MODIFIED orders by, which a\ndisclosure or withdrawal can move past the record's modified field. With\nmodified_before it forms the window [after, before); alone it is a lower\nbound.",
+            "in": "query",
+            "name": "filter.modifiedAfter",
+            "schema": {
+              "format": "date-time",
+              "type": "string"
+            }
+          },
+          {
+            "description": "modified_before keeps records last changed before it, rounded up to the\nmicrosecond; with modified_after it must still be after it. Alone it is\nan upper bound.",
+            "in": "query",
+            "name": "filter.modifiedBefore",
+            "schema": {
+              "format": "date-time",
+              "type": "string"
+            }
+          },
+          {
+            "description": "severity_levels keeps records at any of these levels; empty is no\nfilter. A record's level is the CVSS v3 band of its highest-scoring\nparseable CVSS score, whatever the CVSS version, and\nVULN_SEVERITY_LEVEL_UNSCORED selects the records with no parseable CVSS\nscore. At most six elements, duplicates ignored. An element that is\nVULN_SEVERITY_LEVEL_UNSPECIFIED or a value the server does not know is\nInvalidArgument on severity_levels. A set of enum values rather than of\nmessages: a level carries no data of its own to grow, as ecosystems is a\nset of strings.\n\n - VULN_SEVERITY_LEVEL_UNSPECIFIED: Never a valid filter value.\n - VULN_SEVERITY_LEVEL_UNSCORED: A record with no parseable CVSS score.\n - VULN_SEVERITY_LEVEL_NONE: A score of 0.0.\n - VULN_SEVERITY_LEVEL_LOW: A score from 0.1 to 3.9.\n - VULN_SEVERITY_LEVEL_MEDIUM: A score from 4.0 to 6.9.\n - VULN_SEVERITY_LEVEL_HIGH: A score from 7.0 to 8.9.\n - VULN_SEVERITY_LEVEL_CRITICAL: A score from 9.0 to 10.0.",
+            "explode": true,
+            "in": "query",
+            "name": "filter.severityLevels",
+            "schema": {
+              "items": {
+                "enum": [
+                  "VULN_SEVERITY_LEVEL_UNSPECIFIED",
+                  "VULN_SEVERITY_LEVEL_UNSCORED",
+                  "VULN_SEVERITY_LEVEL_NONE",
+                  "VULN_SEVERITY_LEVEL_LOW",
+                  "VULN_SEVERITY_LEVEL_MEDIUM",
+                  "VULN_SEVERITY_LEVEL_HIGH",
+                  "VULN_SEVERITY_LEVEL_CRITICAL"
+                ],
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "style": "form"
           }
         ],
         "responses": {
@@ -11508,6 +12513,61 @@
           }
         },
         "summary": "Batch Get",
+        "tags": [
+          "ArgosVulns"
+        ]
+      }
+    },
+    "/argos/v1/orgs/{parent}/vulns:list": {
+      "post": {
+        "description": "ListForOrg returns all CGP records associated with the org's documents\n(accumulated server-side). Scoped to parent. Paginated. The POST form\ntakes the request as the body, so a REST client can send filter.events,\nwhich a query string cannot carry.",
+        "operationId": "ArgosVulns_ListForOrg2",
+        "parameters": [
+          {
+            "description": "parent is the UIDP of the organization (root group) to scope the query to.",
+            "in": "path",
+            "name": "parent",
+            "required": true,
+            "schema": {
+              "pattern": ".+",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "*/*": {
+              "schema": {
+                "$ref": "#/components/schemas/chainguard.platform.argos.ArgosVulns.ListForOrgBody"
+              }
+            }
+          },
+          "required": true,
+          "x-originalParamName": "body"
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/chainguard.platform.argos.VulnList"
+                }
+              }
+            },
+            "description": "A successful response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/google.rpc.Status"
+                }
+              }
+            },
+            "description": "An unexpected error response."
+          }
+        },
+        "summary": "List For Org2",
         "tags": [
           "ArgosVulns"
         ]
@@ -15871,6 +16931,14 @@
             "schema": {
               "type": "boolean"
             }
+          },
+          {
+            "description": "Only events whose detail is this value: \"scan_pending\" for malware blocks\nof versions still awaiting a scan verdict. Empty means every detail.",
+            "in": "query",
+            "name": "detail",
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -15896,6 +16964,88 @@
           }
         },
         "summary": "List Block Events",
+        "tags": [
+          "LibraryPolicyBlockEvents"
+        ]
+      }
+    },
+    "/libraries/v1/blocked-packages/summary": {
+      "get": {
+        "description": "GetBlockEventSummary aggregates one org's enforced malware-policy rows.\nCounts exclude scan_pending rows. Counts are ledger observations, not exact\nHTTP request totals or a count of independently confirmed malware\nverdicts.",
+        "operationId": "LibraryPolicyBlockEvents_GetBlockEventSummary",
+        "parameters": [
+          {
+            "description": "An organization root UIDP. Repository-only callers cannot read org totals.",
+            "in": "query",
+            "name": "parentId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": " - JAVA_ATHENA: Athena tiers grant access to Chainguard-remediated artifacts for the\npaired ecosystem. These ecosystems are not eligible for self-serve\nprovisioning and cannot be created with source=SOURCE_TRIAL.\n - DOTNET: .NET (NuGet) ecosystem. Numbered after the Athena tiers to avoid\ncolliding with them (mirrors DOTNET = 7 in the datastore Ecosystem enum).\n - DOTNET_ATHENA: Athena tier for .NET, paired with DOTNET (mirrors DOTNET_SECURE = 8 in the\ndatastore Ecosystem enum). Grants access to Chainguard-remediated NuGet\nartifacts and, like the other Athena tiers, is not self-serve provisionable.\n - GO: Go modules ecosystem, served over the GOPROXY protocol (mirrors GO = 9 in\nthe datastore Ecosystem enum).\n - GO_ATHENA: Athena tier for Go, paired with GO (mirrors GO_SECURE = 10 in the\ndatastore Ecosystem enum). Grants access to Chainguard-remediated Go\nmodules and, like the other Athena tiers, is not self-serve provisionable.\n - RUBY: Ruby gems ecosystem (mirrors RUBY = 11 in the datastore Ecosystem enum).\n - RUBY_ATHENA: Athena tier for Ruby, paired with RUBY (mirrors RUBY_SECURE = 12 in the\ndatastore Ecosystem enum). Not eligible for self-serve provisioning.\n - RUST: Rust (Cargo) crates ecosystem (mirrors RUST = 13 in the datastore\nEcosystem enum). Registering this value does not activate serving.\n - RUST_ATHENA: Reserved to pair RUST (mirrors RUST_SECURE = 14 in the datastore Ecosystem\nenum). No Athena tier is planned for Rust; registering this value\nactivates nothing and it is not eligible for self-serve provisioning.\n - PHP: PHP (Composer/Packagist) ecosystem (mirrors PHP = 15 in the datastore\nEcosystem enum). Registering this value does not activate serving.\n - PHP_ATHENA: Reserved to pair PHP (mirrors PHP_SECURE = 16 in the datastore Ecosystem\nenum). No Athena tier is planned for PHP; registering this value\nactivates nothing and it is not eligible for self-serve provisioning.\n - SWIFT: Swift (Swift Package Registry) ecosystem (mirrors SWIFT = 17 in the\ndatastore Ecosystem enum). Registering this value does not activate\nserving.\n - SWIFT_ATHENA: Reserved to pair SWIFT (mirrors SWIFT_SECURE = 18 in the datastore\nEcosystem enum). No Athena tier is planned for Swift; registering this\nvalue activates nothing and it is not eligible for self-serve\nprovisioning.",
+            "in": "query",
+            "name": "ecosystem",
+            "schema": {
+              "default": "UNKNOWN",
+              "enum": [
+                "UNKNOWN",
+                "JAVA",
+                "PYTHON",
+                "JAVASCRIPT",
+                "JAVA_ATHENA",
+                "PYTHON_ATHENA",
+                "JAVASCRIPT_ATHENA",
+                "DOTNET",
+                "DOTNET_ATHENA",
+                "GO",
+                "GO_ATHENA",
+                "RUBY",
+                "RUBY_ATHENA",
+                "RUST",
+                "RUST_ATHENA",
+                "PHP",
+                "PHP_ATHENA",
+                "SWIFT",
+                "SWIFT_ATHENA"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "Inclusive UTC midnight, no earlier than the available request-site\ncoverage.\nDefaults to the later of that coverage date and 30 days ago at UTC\nmidnight.",
+            "in": "query",
+            "name": "since",
+            "schema": {
+              "format": "date-time",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/chainguard.platform.libraries.LibraryPolicyBlockEventSummary"
+                }
+              }
+            },
+            "description": "A successful response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/google.rpc.Status"
+                }
+              }
+            },
+            "description": "An unexpected error response."
+          }
+        },
+        "summary": "Get Block Event Summary",
         "tags": [
           "LibraryPolicyBlockEvents"
         ]
@@ -16233,11 +17383,19 @@
         "operationId": "Malware_GetBlockListStatistics",
         "parameters": [
           {
-            "description": "ecosystem is the package ecosystem to report on: one of \"Maven\", \"PyPI\",\nor \"npm\", matched case-insensitively. Required: unlike ListBlockList\nthere is no all-ecosystems mode, so an empty or unrecognized ecosystem is\nrejected with INVALID_ARGUMENT.",
+            "description": "ecosystem is the package ecosystem to report on: one of \"crates.io\",\n\"Go\", \"Maven\", \"npm\", \"NuGet\", \"PyPI\", or \"RubyGems\", matched\ncase-insensitively. Required: unlike ListBlockList there is no\nall-ecosystems mode, so an empty or unrecognized ecosystem is rejected\nwith INVALID_ARGUMENT.",
             "in": "query",
             "name": "ecosystem",
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "description": "Request package-type counts; older cache generations are counted from\nrows.",
+            "in": "query",
+            "name": "includePackageTypes",
+            "schema": {
+              "type": "boolean"
             }
           }
         ],
@@ -16425,7 +17583,8 @@
     },
     "/libraries/v1/policies": {
       "get": {
-        "description": "ListPolicies returns all policies available to the org: SYSTEM policies and\nthe org's CUSTOM policies.",
+        "deprecated": true,
+        "description": "Deprecated: being replaced by\nchainguard.platform.policies.v1.Policies.ListPolicies for the policies,\nBindings.ListBindings for their settings, and Overrides.ListOverrides for\nallow-list entries. Keep using it until Chainguard announces that your\norganization has moved to the policies API.",
         "operationId": "LibraryPolicies_ListPolicies",
         "parameters": [
           {
@@ -16504,6 +17663,8 @@
     },
     "/libraries/v1/policies/{id}": {
       "delete": {
+        "deprecated": true,
+        "description": "Deprecated: being replaced by\nchainguard.platform.policies.v1.Bindings.DeleteBinding, and\nOverrides.DeleteOverride for allow-list entries. Keep using it until\nChainguard announces that your organization has moved to the policies API.",
         "operationId": "LibraryPolicies_DeletePolicy",
         "parameters": [
           {
@@ -16544,7 +17705,8 @@
         ]
       },
       "post": {
-        "description": "CreatePolicy creates a custom policy under an org. expression is rejected\n(INVALID_ARGUMENT); cooldown_days above 30 is rejected; an allow-list entry\nwith bypass_malware=true requires a non-empty justification.",
+        "deprecated": true,
+        "description": "Deprecated: being replaced by\nchainguard.platform.policies.v1.Bindings.CreateBinding for the gates, and\nOverrides.CreateOverride for allow-list entries. Keep using it until\nChainguard announces that your organization has moved to the policies API.",
         "operationId": "LibraryPolicies_CreatePolicy",
         "parameters": [
           {
@@ -16597,7 +17759,8 @@
         ]
       },
       "put": {
-        "description": "UpdatePolicy updates a custom policy. Returns PERMISSION_DENIED for SYSTEM\npolicies and applies the same validation as CreatePolicy.",
+        "deprecated": true,
+        "description": "Deprecated: being replaced by\nchainguard.platform.policies.v1.Bindings.UpdateBinding for the gates, and\nOverrides.CreateOverride and Overrides.DeleteOverride for allow-list\nentries. Keep using it until Chainguard announces that your organization\nhas moved to the policies API.",
         "operationId": "LibraryPolicies_UpdatePolicy",
         "parameters": [
           {
@@ -16651,6 +17814,8 @@
     },
     "/libraries/v1/policy-bindings": {
       "get": {
+        "deprecated": true,
+        "description": "Deprecated: being replaced by\nchainguard.platform.policies.v1.Bindings.ListBindings. Keep using it until\nChainguard announces that your organization has moved to the policies API.",
         "operationId": "LibraryPolicyBindings_ListBindings",
         "parameters": [
           {
@@ -16759,6 +17924,8 @@
     },
     "/libraries/v1/policy-bindings/{id}": {
       "delete": {
+        "deprecated": true,
+        "description": "Deprecated: being replaced by\nchainguard.platform.policies.v1.Bindings.DeleteBinding. Keep using it until\nChainguard announces that your organization has moved to the policies API.",
         "operationId": "LibraryPolicyBindings_DeleteBinding",
         "parameters": [
           {
@@ -16799,7 +17966,8 @@
         ]
       },
       "post": {
-        "description": "CreateBinding activates a policy. Returns ALREADY_EXISTS if a binding for\nthe same (org, ecosystem, mode) already exists; use UpdateBinding instead.\nJAVASCRIPT, PYTHON, and JAVA ecosystems are accepted; any other ecosystem\nis rejected (INVALID_ARGUMENT).",
+        "deprecated": true,
+        "description": "Deprecated: being replaced by\nchainguard.platform.policies.v1.Bindings.CreateBinding. Keep using it until\nChainguard announces that your organization has moved to the policies API.",
         "operationId": "LibraryPolicyBindings_CreateBinding",
         "parameters": [
           {
@@ -16852,6 +18020,8 @@
         ]
       },
       "put": {
+        "deprecated": true,
+        "description": "Deprecated: being replaced by\nchainguard.platform.policies.v1.Bindings.UpdateBinding. Keep using it until\nChainguard announces that your organization has moved to the policies API.",
         "operationId": "LibraryPolicyBindings_UpdateBinding",
         "parameters": [
           {
@@ -17809,6 +18979,85 @@
         ]
       }
     },
+    "/policies/v1/bindings/count": {
+      "get": {
+        "description": "CountBindings counts the bindings that match the filter, grouped by\npolicy and mode. It returns the counts for every policy at once.",
+        "operationId": "Bindings_CountBindings",
+        "parameters": [
+          {
+            "description": "ancestors_of are groups reachable by repeated proceeding from child to parent.",
+            "in": "query",
+            "name": "uidp.ancestorsOf",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "descendants_of are groups reachable by repeated proceeding from parent to child.",
+            "in": "query",
+            "name": "uidp.descendantsOf",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "children_of are groups reachable by directly proceeding from parent to children.",
+            "in": "query",
+            "name": "uidp.childrenOf",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "in_root restricts responses to root level resources.",
+            "in": "query",
+            "name": "uidp.inRoot",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "description": "ids are a list of exact UIDPs of records.",
+            "explode": true,
+            "in": "query",
+            "name": "uidp.ids",
+            "schema": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "style": "form"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/chainguard.platform.policies.v1.BindingCountList"
+                }
+              }
+            },
+            "description": "A successful response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/google.rpc.Status"
+                }
+              }
+            },
+            "description": "An unexpected error response."
+          }
+        },
+        "summary": "Count Bindings",
+        "tags": [
+          "Bindings"
+        ]
+      }
+    },
     "/policies/v1/bindings/{id}": {
       "delete": {
         "operationId": "Bindings_DeleteBinding",
@@ -17951,6 +19200,61 @@
         "summary": "Update Binding",
         "tags": [
           "Bindings"
+        ]
+      }
+    },
+    "/policies/v1/check/{parentId}": {
+      "post": {
+        "description": "Check evaluates an artifact against the policies that apply to it,\nwithout pulling it and without recording a Decision.",
+        "operationId": "Policies_Check",
+        "parameters": [
+          {
+            "description": "The group the check runs under. For an image, the image's repository;\nbindings at the repository and every group above it apply. For a library\nartifact, an organization; bindings at that organization apply.",
+            "in": "path",
+            "name": "parentId",
+            "required": true,
+            "schema": {
+              "pattern": ".+",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "*/*": {
+              "schema": {
+                "$ref": "#/components/schemas/chainguard.platform.policies.v1.Policies.CheckBody"
+              }
+            }
+          },
+          "required": true,
+          "x-originalParamName": "body"
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/chainguard.platform.policies.v1.CheckResponse"
+                }
+              }
+            },
+            "description": "A successful response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/google.rpc.Status"
+                }
+              }
+            },
+            "description": "An unexpected error response."
+          }
+        },
+        "summary": "Check",
+        "tags": [
+          "Policies"
         ]
       }
     },
@@ -18264,6 +19568,39 @@
               "format": "int32",
               "type": "integer"
             }
+          },
+          {
+            "description": "Only return overrides whose policy's supported_resource_type equals this\nvalue. The value takes the versioned form Policy.supported_resource_type\ntakes (e.g. \"libraries.chainguard.dev/PythonPackage@v1\") and matches\nexactly. A value without an \"@\u003cversion\u003e\" suffix is rejected with\nINVALID_ARGUMENT. A well-formed type that no override's policy carries\nreturns an empty list.\nEmpty returns overrides of every type.\nNote: Changing resource_type between pages invalidates the page token.",
+            "in": "query",
+            "name": "resourceType",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Only return overrides that apply to the artifact this value names,\nignoring case, so a Decision's artifact_id finds the overrides that waive\nit. A PURL with a version (pkg:npm/left-pad@1.3.0) selects the override\nfor that version and the override for its whole package\n(pkg:npm/left-pad). A PURL without a version selects the package's\noverride and every version's. Qualifiers and a subpath are ignored. A\nvalue ending in \"@\" and a manifest digest (acme.dev/python@sha256:...)\nselects the override for that digest. Any other value matches any part\nof the artifact_id, with % and _ taken literally.\nNote: Changing artifact_id between pages invalidates the page token.",
+            "in": "query",
+            "name": "artifactId",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Only return overrides whose expires_at is before this time. Overrides\nthat never expire are left out. Combine it with include_expired to also\nreturn overrides that have already expired.\nNote: Changing expires_before between pages invalidates the page token.",
+            "in": "query",
+            "name": "expiresBefore",
+            "schema": {
+              "format": "date-time",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Also return overrides whose expires_at has passed. By default they are\nleft out.\nNote: Changing include_expired between pages invalidates the page token.",
+            "in": "query",
+            "name": "includeExpired",
+            "schema": {
+              "type": "boolean"
+            }
           }
         ],
         "responses": {
@@ -18345,6 +19682,14 @@
             "schema": {
               "pattern": ".+",
               "type": "string"
+            }
+          },
+          {
+            "description": "Create an override that never expires. Must not be set together with\noverride.expires_at.\nWith neither set, the override also never expires.\nOver REST the request body is the override, so this is sent as the query\nparameter permanent=true.",
+            "in": "query",
+            "name": "permanent",
+            "schema": {
+              "type": "boolean"
             }
           }
         ],
@@ -18482,6 +19827,28 @@
             "description": "Only return policies whose supported_resource_type equals this value.\nThe value takes the versioned form Policy.supported_resource_type takes\n(e.g. \"registry.chainguard.dev/Repo@v1\") and matches exactly. A value\nwithout an \"@\u003cversion\u003e\" suffix is rejected with INVALID_ARGUMENT. A\nwell-formed type that no policy declares returns an empty list.\nEmpty returns policies of every type.\nNote: Changing supported_resource_type between pages invalidates the page\ntoken.",
             "in": "query",
             "name": "supportedResourceType",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Only return policies of this type: POLICY_TYPE_SYSTEM for the policies\nChainguard manages, POLICY_TYPE_CUSTOM for the ones your organization\nwrote. POLICY_TYPE_UNSPECIFIED returns policies of every type. A value\nthat is not a known PolicyType is rejected with INVALID_ARGUMENT.\nNote: Changing policy_type between pages invalidates the page token.\n\n - POLICY_TYPE_SYSTEM: The policy was created and managed by the system.\n - POLICY_TYPE_CUSTOM: The policy was created and managed by your organization.",
+            "in": "query",
+            "name": "policyType",
+            "schema": {
+              "default": "POLICY_TYPE_UNSPECIFIED",
+              "enum": [
+                "POLICY_TYPE_UNSPECIFIED",
+                "POLICY_TYPE_SYSTEM",
+                "POLICY_TYPE_CUSTOM"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "Only return policies whose name contains this value, ignoring case, so\n\"cool\" finds \"cooldown\" and \"cooldown 60 days\". The value matches as\ntyped, with % and _ taken literally. Empty returns policies of every\nname. Combines with every other field, name included.\nNote: Changing name_contains between pages invalidates the page token.",
+            "in": "query",
+            "name": "nameContains",
             "schema": {
               "type": "string"
             }
@@ -18700,6 +20067,50 @@
           }
         },
         "summary": "Update Policy",
+        "tags": [
+          "Policies"
+        ]
+      }
+    },
+    "/policies/v1/resource_types/{parentId}": {
+      "get": {
+        "description": "ListResourceTypes lists the resource types the parent's organization can\nmanage policies for through this API.",
+        "operationId": "Policies_ListResourceTypes",
+        "parameters": [
+          {
+            "description": "An organization or folder. The list is for its organization.",
+            "in": "path",
+            "name": "parentId",
+            "required": true,
+            "schema": {
+              "pattern": ".+",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/chainguard.platform.policies.v1.ListResourceTypesResponse"
+                }
+              }
+            },
+            "description": "A successful response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/google.rpc.Status"
+                }
+              }
+            },
+            "description": "An unexpected error response."
+          }
+        },
+        "summary": "List Resource Types",
         "tags": [
           "Policies"
         ]
@@ -22408,6 +23819,7 @@
     },
     "/sts/headless_sessions": {
       "get": {
+        "description": "Waiting stays NotFound rather than an empty OK: clients that predate the\napproval step read any OK as the finished login.",
         "operationId": "Auth_GetHeadlessSession",
         "parameters": [
           {
@@ -22802,6 +24214,14 @@
             "name": "createdBeforeTime",
             "schema": {
               "format": "date-time",
+              "type": "string"
+            }
+          },
+          {
+            "description": "query is a free-text term matched (case-insensitive substring) against\nartifact_name OR component_name OR aliases.",
+            "in": "query",
+            "name": "query",
+            "schema": {
               "type": "string"
             }
           }
@@ -23486,11 +24906,11 @@
       "name": "NpmPackages"
     },
     {
-      "description": "LibraryPolicies manages customer-facing Libraries policies that configure the\nautomatic gates (cooldown, malware) applied to upstream package pulls.",
+      "description": "LibraryPolicies manages customer-facing Libraries policies that configure the\nautomatic gates (cooldown, malware) applied to upstream package pulls.\n\nDeprecated: being replaced by chainguard.platform.policies.v1.Policies,\nBindings and Overrides. Keep using it until Chainguard announces that your\norganization has moved to the policies API.",
       "name": "LibraryPolicies"
     },
     {
-      "description": "LibraryPolicyBindings activates a LibraryPolicy for an (org, ecosystem) pair\nin a given mode (ENFORCED or LOG).",
+      "description": "LibraryPolicyBindings activates a LibraryPolicy for an (org, ecosystem) pair\nin a given mode (ENFORCED or LOG).\n\nDeprecated: being replaced by chainguard.platform.policies.v1.Bindings. Keep\nusing it until Chainguard announces that your organization has moved to the\npolicies API.",
       "name": "LibraryPolicyBindings"
     },
     {

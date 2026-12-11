@@ -1,5 +1,5 @@
 ---
-date: 2026-11-30T10:43:47Z
+date: 2026-12-10T11:40:57Z
 title: "chainctl images repos build apply"
 slug: chainctl_images_repos_build_apply
 url: /platform/chainctl/chainctl-docs/chainctl_images_repos_build_apply/
@@ -72,6 +72,14 @@ Customizable sections:
     package version at build time. For example, "py{{major}}.{{minor}}-cryptography"
     becomes "py3.13-cryptography" on an image whose main package is
     python-3.13, and tracks the base image as its version moves.
+
+  contents.exclude
+    Remove packages from the image by exact package name. Exclusions apply
+    before contents.packages, so excluding a package and adding another in
+    contents.packages replaces one with the other. Entries are package names
+    only: no wildcards or version constraints.
+    NOTE: This is an experimental feature that must be enabled for your
+    organization. Contact your Customer Success Team.
 
   contents.runtime_repositories
     Add APK repositories to /etc/apk/repositories in the image for runtime
@@ -159,6 +167,14 @@ Customizable sections:
     the store's password, which can be a cg+ reference), and format (jks, the
     default). Requires guarded_entrypoint. At most one entry may use jks.
 
+  guarded_components
+    Turn the sync of the image's memory-safe sibling on or off with
+    enabled: true or enabled: false. If your organization is enrolled in
+    tag-based Custom Assembly, you can also set the switch in an overlay
+    that you attach to repos. See "chainctl images overlays --help".
+    NOTE: This is an experimental feature that must be enabled for your
+    organization. Contact your Customer Success Team.
+
 Notice: Customer shall not provide Chainguard any personal data (or similarly regulated data)
 as part of the Custom Assembly tool, other than the personal data that Chainguard collects in
 the ordinary course of business, as further detailed in its
@@ -196,6 +212,16 @@ chainctl images repos build apply --repo=my-custom-python --with-runtime-reposit
 # Add custom certificates alongside a config file
 chainctl images repos build apply --repo=my-custom-python --file=config.yaml --with-certificates=ca1.pem --with-certificates=ca2.pem
 
+# Replace a package: remove it by exact name and add another in its place
+# (exclude applies before packages):
+#
+#   contents:
+#     exclude:
+#       - openssl
+#     packages:
+#       - libressl
+chainctl images repos build apply --repo=my-custom-python --file=config.yaml
+
 # Apply to all repos under a group (batch mode)
 chainctl images repos build apply --parent=my-org --repo="*" --file=config.yaml
 
@@ -219,7 +245,7 @@ chainctl images repos build apply --parent=my-org --repo="*" --file=config.yaml 
 ### Options
 
 ```
-      --dry-run                             Print the diff without applying changes. Exits with a non-zero code if changes would be made.
+      --dry-run[=true|false]                Print the diff without applying changes. Exits with a non-zero code if changes would be made.
   -f, --file string                         The name of the file containing the build config.
       --parent string                       The name or id of the parent location to apply build config. Defaults to the default.group config value (env: CHAINGUARD_DEFAULT_GROUP).
       --repo stringArray                    The name or id of the repo to apply build config. Supports wildcards (*, ?, [abc]). Can be specified multiple times.
@@ -227,22 +253,22 @@ chainctl images repos build apply --parent=my-org --repo="*" --file=config.yaml 
       --with-certificates strings           Comma separated list of files to read the custom certificates from.
       --with-runtime-keys strings           Comma separated list of files to read customer APK signing public keys from. Each file becomes a key in /etc/apk/keys named after the file's basename, which must match the filename referenced by the repository's APKINDEX signature (.SIGN.RSA256.<name>).
       --with-runtime-repositories strings   Comma separated list of runtime APK repository URLs to write to /etc/apk/repositories in the image.
-  -y, --yes                                 Automatic yes to prompts; assume "yes" as answer to all prompts and run non-interactively.
+  -y, --yes[=true|false]                    Automatic yes to prompts; assume "yes" as answer to all prompts and run non-interactively.
 ```
 
 ### Options inherited from parent commands
 
 ```
-      --api string         The url of the Chainguard platform API. (default "https://console-api.enforce.dev")
-      --audience string    The Chainguard token audience to request. (default "https://console-api.enforce.dev")
-      --config string      A specific chainctl config file. Uses CHAINCTL_CONFIG environment variable if a file is not passed explicitly.
-      --console string     The url of the Chainguard platform Console. (default "https://console.chainguard.dev")
-      --force-color        Force color output even when stdout is not a TTY.
-  -h, --help               Help for chainctl
-      --issuer string      The url of the Chainguard STS endpoint. (default "https://issuer.enforce.dev")
-      --log-level string   Set the log level (debug, info) (default "ERROR")
-  -o, --output string      Output format. One of: [csv, env, go-template, id, json, markdown, none, table, terse, tree, wide]
-  -v, --v int              Set the log verbosity level.
+      --api string                 The url of the Chainguard platform API. (default "https://console-api.enforce.dev")
+      --audience string            The Chainguard token audience to request. (default "https://console-api.enforce.dev")
+      --config string              A specific chainctl config file. Uses CHAINCTL_CONFIG environment variable if a file is not passed explicitly.
+      --console string             The url of the Chainguard platform Console. (default "https://console.chainguard.dev")
+      --force-color[=true|false]   Force color output even when stdout is not a TTY.
+  -h, --help[=true|false]          Help for chainctl
+      --issuer string              The url of the Chainguard STS endpoint. (default "https://issuer.enforce.dev")
+      --log-level string           Set the log level (debug, info) (default "ERROR")
+  -o, --output string              Output format. One of: [csv, env, go-template, id, json, markdown, none, table, terse, tree, wide]
+  -v, --v int                      Set the log verbosity level.
 ```
 
 ### SEE ALSO

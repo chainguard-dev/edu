@@ -1,0 +1,122 @@
+sections:
+  - title: Products
+    links:
+      - name: Containers
+        url: https://www.chainguard.dev/products/containers
+      - name: Libraries
+        url: https://www.chainguard.dev/products/libraries
+      - name: VMs
+        url: https://www.chainguard.dev/products/vms
+      - name: OS Packages
+        url: https://www.chainguard.dev/products/os-packages
+      - name: Actions
+        url: https://www.chainguard.dev/products/actions
+      - name: Agent Skills
+        url: https://www.chainguard.dev/products/agent-skills
+      - name: Workspaces
+        url: https://www.chainguard.dev/products/workspaces
+      - name: Harness
+        url: https://www.chainguard.dev/products/harness
+      - name: Checks
+        url: https://www.chainguard.dev/products/checks
+
+  - title: Platform
+    links:
+      - name: Chainguard Factory
+        url: https://www.chainguard.dev/platform/factory
+      - name: Guardener
+        url: https://www.chainguard.dev/platform/guardener
+      - name: Integrations
+        url: https://www.chainguard.dev/integrations
+      - name: Images Directory
+        url: https://images.chainguard.dev/
+      - name: Skills Directory
+        url: https://skills.chainguard.dev/
+      - name: Pricing
+        url: https://www.chainguard.dev/pricing
+
+  - title: Solutions
+    links:
+      - name: FedRAMP
+        url: https://www.chainguard.dev/solutions/fedramp
+      - name: PCI DSS
+        url: https://www.chainguard.dev/solutions/pci
+      - name: CMMC 2.0
+        url: https://www.chainguard.dev/solutions/cmmc
+      - name: SOC 2
+        url: https://www.chainguard.dev/solutions/soc2
+      - name: AI Security
+        url: https://www.chainguard.dev/solutions/ai-security
+      - name: Golden Images
+        url: https://www.chainguard.dev/solutions/golden-images
+      - name: CVE Remediation
+        url: https://www.chainguard.dev/solutions/cve-remediation
+      - name: Public Sector
+        url: https://www.chainguard.dev/solutions/public-sector
+      - name: Technology
+        url: https://www.chainguard.dev/solutions/technology
+      - name: Financial Services
+        url: https://www.chainguard.dev/solutions/financial-services
+      - name: Telecommunications
+        url: https://www.chainguard.dev/solutions/telecommunications
+
+  - title: Customers
+    links:
+      - name: Customer Stories
+        url: https://www.chainguard.dev/customers
+      - name: Chainguard Reviews
+        url: https://www.chainguard.dev/chainguard-love
+
+  - title: Resources
+    links:
+      - name: Events & Webinars
+        url: https://www.chainguard.dev/events
+      - name: Supply Chain Security 101
+        url: https://www.chainguard.dev/supply-chain-security-101
+      - name: Major Malware Attacks
+        url: https://www.chainguard.dev/solutions/ai-threat-protection
+      - name: Chainguard Courses
+        url: https://courses.chainguard.dev/
+      - name: Trust Center
+        url: https://security.chainguard.dev/
+      - name: Chainguard Slack Community
+        url: https://join.slack.com/t/chainguardcommunity/shared_invite/zt-3nttdr807-V9BJHayWvsB0KbHsfZO5Rw
+
+  - title: Company
+    links:
+      - name: About Us
+        url: https://www.chainguard.dev/about-us
+      - name: Blog
+        url: https://www.chainguard.dev/unchained
+      - name: Open Source Leadership
+        url: https://www.chainguard.dev/open-source-leadership
+      - name: Partners
+        url: https://www.chainguard.dev/partners
+      - name: Newsroom
+        url: https://www.chainguard.dev/newsroom
+      - name: Media kit
+        url: https://www.chainguard.dev/media-kit
+      - name: Compare
+        url: https://www.chainguard.dev/compare
+      - name: Careers
+        url: https://www.chainguard.dev/careers
+      - name: Legal
+        url: https://www.chainguard.dev/legal/acceptable-use-policy
+      - name: Support
+        url: https://support.chainguard.dev/hc/en-us
+      - name: Contact us
+        url: https://www.chainguard.dev/contact-us
+
+social:
+  - name: X
+    url: https://twitter.com/chainguard_dev?utm_source=cg-academy&utm_medium=referral&utm_campaign=dev-enablement
+    icon: x
+  - name: LinkedIn
+    url: https://www.linkedin.com/company/chainguard-dev?utm_source=cg-academy&utm_medium=referral&utm_campaign=dev-enablement
+    icon: linkedin
+  - name: YouTube
+    url: https://www.youtube.com/channel/UCJYCfj6ZMdyeinWMm_yxwaA?utm_source=cg-academy&utm_medium=referral&utm_campaign=dev-enablement
+    icon: youtube
+  - name: GitHub
+    url: https://github.com/chainguard-dev?utm_source=cg-academy&utm_medium=referral&utm_campaign=dev-enablement
+    icon: github

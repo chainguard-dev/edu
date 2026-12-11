@@ -1,5 +1,5 @@
 ---
-date: 2026-11-30T10:43:47Z
+date: 2026-12-10T11:40:57Z
 title: "chainctl libraries verify"
 slug: chainctl_libraries_verify
 url: /platform/chainctl/chainctl-docs/chainctl_libraries_verify/
@@ -54,15 +54,15 @@ entry, which binds regardless of where the entry resolves from.
 No downloaded bytes are examined, and platform, optional dependencies, overrides,
 and registry configuration still affect what a package manager selects. Entries
 with no usable digest — linked and git dependencies, and Yarn Berry's non-SRI
-checksums — are reported at zero coverage.
+checksums — are never counted as built by Chainguard.
 
 Entries the registry could not answer for — an outage, or rejected credentials —
 are reported as unchecked rather than unverified, since a service problem is not
 a provenance finding. Requests are retried before an entry is called unchecked.
 
-This report is informational: the exit status does not reflect coverage. Coverage
+This report is informational: the exit status does not reflect the count. It
 counts entries Chainguard built from source, so a package that is simply not
-built from source is not a defect, and gating a build on the percentage is not
+built from source is not a defect, and gating a build on the count is not
 the intended use. Per-entry results are available with "-o json --detailed".
 
 A NuGet package (.nupkg) is verified by the Chainguard package signature it
@@ -96,7 +96,7 @@ signature. NuGet refuses a restore whose package does not match the contentHash,
 so the match ties the entry to the bytes whose signature verified. An entry
 whose package is not in the folder is reported as unchecked, not unverified,
 unless --fetch-missing is set. An entry with a malformed id, version or
-contentHash is reported at zero coverage. Like a .nupkg, a lockfile needs no
+contentHash is never counted as built by Chainguard. Like a .nupkg, a lockfile needs no
 token and no network, unless --fetch-missing or --output-attestations is set.
 A lockfile written against nuget.org does not
 match packages restored from the Chainguard feed, because the two builds have
@@ -131,10 +131,10 @@ so its packages are always fetched, which needs a token. A package the feed does
 not serve is not a Chainguard package. A file that differs, as a ReadyToRun or
 trimmed publish makes them, leaves the package not verified, with the reason
 "modified at publish". A file that is missing from the app leaves the package
-unchecked. Coverage counts packages, not files. The app's own assemblies, the
+unchecked. The count is of packages, not files. The app's own assemblies, the
 .NET runtime, and packages with no file in the app are listed but not counted. A
 file that carries a Chainguard Authenticode signature gets a note, which does
-not count toward coverage. In an image, each file is read from the top layer
+not change the count. In an image, each file is read from the top layer
 that holds it, and a file that a later layer deletes counts as missing. A file
 reached through a symbolic link is not checked in an image. The deps files of
 the .NET installation itself, in its sdk, shared and packs directories, are not
@@ -160,7 +160,10 @@ each verified artifact's repository path in --output-dir, which defaults to
 Python wheels, and NuGet packages. A NuGet package's files go in
 \<id>/\<version>/, both lowercase: the provenance that verified, and the SPDX
 SBOM when the provenance names its SHA-256. Unsupported inputs produce no
-companion files.
+companion files. An --output-dir inside the current directory may not be a
+symlink, or pass through one that leads out of it: name the directory the
+link points to instead. A path outside the current directory is used as
+given.
 
 ```
 chainctl libraries verify [path...] [flags]
@@ -243,31 +246,31 @@ chainctl libraries verify [path...] [flags]
 ### Options
 
 ```
-      --concurrency int         Number of artifacts verified in parallel: nested archives within a single input, or inputs across a multi-path run (0 = default of 16)
-  -d, --detailed                Show detailed per-artifact results
-      --ecosystems-url string   URL for the Ecosystems Proxy (defaults to https://libraries.cgr.dev)
-      --fetch-missing           Fetch a package that a NuGet lockfile or .NET deps file lists but the packages folder lacks from the Chainguard feed, and check it; needs a token
-      --no-color                Disable colored output
-  -o, --output string           Output format (text, json, yaml) (default "text")
-      --output-attestations     Download available SBOMs and attestations for verified artifacts into --output-dir; ignored for unsupported ecosystems
-      --output-dir string       Base directory for files downloaded by --output-attestations, laid out under each artifact's repository path. No effect without --output-attestations (default "attestations")
-      --packages-dir string     NuGet global packages folder a NuGet lockfile's or .NET deps file's packages are read from (defaults to NUGET_PACKAGES, else ~/.nuget/packages)
-      --parent string           Parent organization for authentication
-      --verbose                 Enable verbose output
+      --concurrency int                    Number of artifacts verified in parallel: nested archives within a single input, or inputs across a multi-path run (0 = default of 16)
+  -d, --detailed[=true|false]              Show detailed per-artifact results
+      --ecosystems-url string              URL for the Ecosystems Proxy (defaults to https://libraries.cgr.dev)
+      --fetch-missing[=true|false]         Fetch a package that a NuGet lockfile or .NET deps file lists but the packages folder lacks from the Chainguard feed, and check it; needs a token
+      --no-color[=true|false]              Disable colored output
+  -o, --output string                      Output format (text, json, yaml) (default "text")
+      --output-attestations[=true|false]   Download available SBOMs and attestations for verified artifacts into --output-dir; ignored for unsupported ecosystems
+      --output-dir string                  Base directory for files downloaded by --output-attestations, laid out under each artifact's repository path. Inside the current directory it may not be a symlink, or pass through one that leads out of it. No effect without --output-attestations (default "attestations")
+      --packages-dir string                NuGet global packages folder a NuGet lockfile's or .NET deps file's packages are read from (defaults to NUGET_PACKAGES, else ~/.nuget/packages)
+      --parent string                      Parent organization for authentication
+      --verbose[=true|false]               Enable verbose output
 ```
 
 ### Options inherited from parent commands
 
 ```
-      --api string         The url of the Chainguard platform API. (default "https://console-api.enforce.dev")
-      --audience string    The Chainguard token audience to request. (default "https://console-api.enforce.dev")
-      --config string      A specific chainctl config file. Uses CHAINCTL_CONFIG environment variable if a file is not passed explicitly.
-      --console string     The url of the Chainguard platform Console. (default "https://console.chainguard.dev")
-      --force-color        Force color output even when stdout is not a TTY.
-  -h, --help               Help for chainctl
-      --issuer string      The url of the Chainguard STS endpoint. (default "https://issuer.enforce.dev")
-      --log-level string   Set the log level (debug, info) (default "ERROR")
-  -v, --v int              Set the log verbosity level.
+      --api string                 The url of the Chainguard platform API. (default "https://console-api.enforce.dev")
+      --audience string            The Chainguard token audience to request. (default "https://console-api.enforce.dev")
+      --config string              A specific chainctl config file. Uses CHAINCTL_CONFIG environment variable if a file is not passed explicitly.
+      --console string             The url of the Chainguard platform Console. (default "https://console.chainguard.dev")
+      --force-color[=true|false]   Force color output even when stdout is not a TTY.
+  -h, --help[=true|false]          Help for chainctl
+      --issuer string              The url of the Chainguard STS endpoint. (default "https://issuer.enforce.dev")
+      --log-level string           Set the log level (debug, info) (default "ERROR")
+  -v, --v int                      Set the log verbosity level.
 ```
 
 ### SEE ALSO

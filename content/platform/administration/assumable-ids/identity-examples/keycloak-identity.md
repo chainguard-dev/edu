@@ -86,7 +86,7 @@ Now you can move on to creating the last of our Terraform configuration files, `
 
 The `keycloak.tf` file is what will actually create the identity for your CLI to assume. The file will consist of four sections, which we'll go over one by one.
 
-The first section creates the identity itself.
+The first section creates the identity itself. Replace `[[KEYCLOAK_ISSUER]]`, `[[KEYCLOAK_USER_ID]]`, and `[[KEYCLOAK_AUDIENCE]]` with the issuer, subject, and audience from your Keycloak token, which the following steps show how to find.
 
 ```hcl
 resource "chainguard_identity" "keycloak" {
@@ -98,9 +98,9 @@ resource "chainguard_identity" "keycloak" {
   EOF
 
   claim_match {
-    issuer   = "https://<keycloak issuer>"
-    subject  = "<keycloak user ID>"
-    audience = "<keycloak audience>"
+    issuer   = "https://[[KEYCLOAK_ISSUER]]"
+    subject  = "[[KEYCLOAK_USER_ID]]"
+    audience = "[[KEYCLOAK_AUDIENCE]]"
   }
 }
 ```
@@ -111,10 +111,10 @@ The most important part of this section is the `claim_match`. When the the user 
 
 In this case, the `issuer` field points to the realm you are using on your Keycloak server, the issuer of JWT tokens. The `audience` field will likely be `account` depending on your Keycloak setup.
 
-To discover the issuer, audience, and subject you will need to authenticate with the Keycloak server from the CLI and decode the JWT token returned. There are many ways to authenticate, but here is one example with password authentication:
+To discover the issuer, audience, and subject you will need to authenticate with the Keycloak server from the CLI and decode the JWT token returned. There are many ways to authenticate, but here is one example with password authentication. Replace `[[CLIENT_ID]]` and `[[CLIENT_SECRET]]` with your Keycloak client's ID and secret, `[[USERNAME]]` and `[[PASSWORD]]` with a Keycloak user's credentials, `[[KEYCLOAK_HOST]]` with your Keycloak server's hostname, and `[[REALM]]` with the realm's name:
 
 ```sh
-curl --data "grant_type=password&client_id=<client name>&client_secret=<client secret>&username=<user>&password=<password>" https://<DNS NAME>/realms/<realm>/protocol/openid-connect/token | jq -r .access_token | cut -d\. -f2 | sed 's/$/==/' | base64 -d | jq | jq .iss,.aud,.sub
+curl --data "grant_type=password&client_id=[[CLIENT_ID]]&client_secret=[[CLIENT_SECRET]]&username=[[USERNAME]]&password=[[PASSWORD]]" https://[[KEYCLOAK_HOST]]/realms/[[REALM]]/protocol/openid-connect/token | jq -r .access_token | cut -d\. -f2 | sed 's/$/==/' | base64 -d | jq | jq .iss,.aud,.sub
 ```
 
 The next section of the `keycloak.tf` file will output the new identity's `id` value. This is a unique value that represents the identity itself.
@@ -191,7 +191,7 @@ Apply complete! Resources: 4 added, 0 changed, 0 destroyed.
 
 Outputs:
 
-keycloak-identity = "<your actions identity>"
+keycloak-identity = "[[KEYCLOAK_IDENTITY]]"
 ```
 
 This is the identity's [UIDP (unique identity path)](/platform/administration/cloudevents/events-reference/#uidp-identifiers), which you configured the `keycloak.tf` file to emit in the previous section. Note this value down, as you'll need it to authenticate with `chainctl`. If you need to retrieve this UIDP later on, though, you can always run the following `chainctl` command to obtain a list of the UIDPs of all your existing identities.
@@ -210,14 +210,14 @@ First, create a pair of environment variables for when you log into Chainguard u
 
 ```sh
 export ID_TOKEN=$(curl \
-  --data "grant_type=password&client_id=<client>&client_secret=<client secret>&username=<user>&password=<password>" \
-  https://<keycloak URL>/realms/<realm>/protocol/openid-connect/token | jq -r .access_token)
+  --data "grant_type=password&client_id=[[CLIENT_ID]]&client_secret=[[CLIENT_SECRET]]&username=[[USERNAME]]&password=[[PASSWORD]]" \
+  https://[[KEYCLOAK_HOST]]/realms/[[REALM]]/protocol/openid-connect/token | jq -r .access_token)
 ```
 
-Next set a variable named `ID` to your identity's UIDP value with the following command. Be sure to replace `<identity UIDP>` with the identity's UIDP value, which you noted down in the previous section.
+Next set a variable named `ID` to your identity's UIDP value with the following command. Be sure to replace `[[IDENTITY_ID]]` with the identity's UIDP value, which you noted down in the previous section.
 
 ```sh
-export ID=<identity UIDP>
+export ID=[[IDENTITY_ID]]
 ```
 
 After creating these variables, run the following commands to log in to Chainguard under the assumed identity.

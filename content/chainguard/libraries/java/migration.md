@@ -590,11 +590,11 @@ chainctl libraries verify ~/Library/Caches/bazel/_bazel_example/c22a55500...f423
 
 {{% blurb/libraries-verify-permissions ecosystem="java" %}}
 
-A successful result shows what percentage of your project's dependencies were built by Chainguard:
+A successful result shows how many of your project's dependencies Chainguard built:
 
 ```bash
 Artifact: [[ARTIFACT_PATH]]
-Verification Coverage: 100.00%
+Packages built by Chainguard: 24 of 24
 ```
 
 ## Packages not available in Chainguard Libraries

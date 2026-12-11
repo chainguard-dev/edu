@@ -4,7 +4,7 @@ linktitle: "Changelog"
 type: "article"
 description: "Weekly changelog of Chainguard product updates — product announcements, breaking changes, container images reaching end-of-life or the end of their grace period, and images newly added to it."
 date: 2026-07-28T00:00:00+00:00
-lastmod: 2026-11-30T00:00:00+00:00
+lastmod: 2026-12-08T15:47:51+00:00
 draft: false
 tags: ["Chainguard Containers", "Changelog"]
 images: []
@@ -17,6 +17,99 @@ This page logs Chainguard product updates week by week, newest first: product an
 
 Breaking changes and product announcements cover the entire Chainguard portfolio, while end-of-life, availability, and new-image entries relate specifically to Chainguard Containers. This page summarizes the changes most likely to affect your work rather than every change Chainguard ships. Routine updates, such as new tags for existing images, are not listed individually. For the current tags and versions of any container image, refer to its entry in the [Chainguard Directory](https://images.chainguard.dev/directory).
 
+## Week of 2026-12-07
+
+{{< changelog-label "Product Announcements" >}}
+
+### Premium Chainguard Containers in Amazon ECR Public
+
+_Launched November 30, 2026._
+
+Amazon ECR Public now supports premium repositories, and Chainguard is a launch partner. Chainguard offers 76 premium container images in the [Amazon ECR Public Gallery](https://gallery.ecr.aws/), next to the free Chainguard images already there. Of the 76, 75 have a FIPS variant and 66 have a Helm chart.
+
+You buy the images through the gallery or AWS Marketplace and can pull them right away, with billing through your AWS account. Amazon ECR Public checks for an active subscription on every pull, IAM policies control who can pull, and Amazon ECR pull through cache keeps the images in sync in a private registry. For details, read [Chainguard is a launch partner for premium repositories in Amazon ECR Public](https://www.chainguard.dev/unchained/chainguard-is-a-launch-partner-for-premium-repositories-in-amazon-ecr-public) and the AWS [repository types](https://docs.aws.amazon.com/AmazonECR/latest/public/public-repository-types.html) documentation.
+
+{{< changelog-label "EOL" >}}
+
+Chainguard offers [a grace period](/chainguard/containers/concepts/lifecycle-and-eol/eol-grace-period/) for eligible end-of-life images: up to six months of continued rebuilds and security updates while you complete your upgrade.
+
+### Images that have reached end-of-life
+
+The following container images reached end-of-life and entered their grace period:
+
+| Image | End-of-life | Grace period ends |
+| --- | --- | --- |
+| `eks-distro:1.34` | 2026-12-02 | 2027-12-02 |
+
+### Images whose grace period has ended
+
+The following container images reached the end of their grace period and no longer receive updates or CVE remediations. Your organization keeps access to each image's last successful build:
+
+| Image | End-of-life | Grace period ended |
+| --- | --- | --- |
+| `nodejs:25` | 2026-06-01 | 2026-12-01 |
+
+{{< changelog-label "New Images" >}}
+
+Chainguard built 63 new container images this week, including both standard and FIPS variants.
+
+<table class="cl-images">
+<thead><tr><th>Image</th><th>Tier</th><th>Added</th></tr></thead>
+<tbody>
+<tr><td colspan="3">
+<details>
+<summary><strong><code>terrakube-*</code></strong> — 4 images</summary>
+<table>
+<thead><tr><th>Image</th><th>Tier</th><th>Added</th></tr></thead>
+<tbody>
+<tr><td><a href="https://images.chainguard.dev/directory/image/terrakube-api-server/versions"><code>terrakube-api-server</code></a></td><td>application</td><td>2026-11-30</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/terrakube-executor/versions"><code>terrakube-executor</code></a></td><td>application</td><td>2026-11-30</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/terrakube-open-registry/versions"><code>terrakube-open-registry</code></a></td><td>application</td><td>2026-11-30</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/terrakube-ui/versions"><code>terrakube-ui</code></a></td><td>application</td><td>2026-11-30</td></tr>
+</tbody>
+</table>
+</details>
+</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/activemq-artemis-operator/versions"><code>activemq-artemis-operator</code></a></td><td>application +fips</td><td>2026-11-30</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/ascender-operator/versions"><code>ascender-operator</code></a></td><td>application +fips</td><td>2026-11-30</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/envoy-openssl/versions"><code>envoy-openssl</code></a></td><td>application +fips</td><td>2026-11-30</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/escalator/versions"><code>escalator</code></a></td><td>application +fips</td><td>2026-11-30</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/md2conf/versions"><code>md2conf</code></a></td><td>application</td><td>2026-11-30</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/modelexpress/versions"><code>modelexpress</code></a></td><td>application</td><td>2026-11-30</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/newrelic-dotnet-agent/versions"><code>newrelic-dotnet-agent</code></a></td><td>application</td><td>2026-11-30</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/nvidia-container-toolkit-fips/versions"><code>nvidia-container-toolkit-fips</code></a></td><td>fips</td><td>2026-11-30</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/pyptp/versions"><code>pyptp</code></a></td><td>application</td><td>2026-11-30</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/strimzi-maven-builder/versions"><code>strimzi-maven-builder</code></a></td><td>application +fips</td><td>2026-11-30</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/tippecanoe/versions"><code>tippecanoe</code></a></td><td>application +fips</td><td>2026-11-30</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/trivy-ui/versions"><code>trivy-ui</code></a></td><td>application +fips</td><td>2026-11-30</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/trust-pkg-debian-trixie/versions"><code>trust-pkg-debian-trixie</code></a></td><td>application</td><td>2026-11-30</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/wait4x-fips/versions"><code>wait4x-fips</code></a></td><td>fips</td><td>2026-11-30</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/crossplane-function-aws-query/versions"><code>crossplane-function-aws-query</code></a></td><td>application +fips</td><td>2026-12-01</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/openstack-ironic-oshelm-fips/versions"><code>openstack-ironic-oshelm-fips</code></a></td><td>fips</td><td>2026-12-01</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/redis-theseus/versions"><code>redis-theseus</code></a></td><td>application</td><td>2026-12-01</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/sveltos-addon-controller/versions"><code>sveltos-addon-controller</code></a></td><td>application</td><td>2026-12-01</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/valkey-theseus/versions"><code>valkey-theseus</code></a></td><td>application</td><td>2026-12-01</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/adb/versions"><code>adb</code></a></td><td>application</td><td>2026-12-02</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/klipper-lb/versions"><code>klipper-lb</code></a></td><td>application +fips</td><td>2026-12-02</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/strimzi-buildah/versions"><code>strimzi-buildah</code></a></td><td>application +fips</td><td>2026-12-02</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/sveltos-event-manager/versions"><code>sveltos-event-manager</code></a></td><td>application +fips</td><td>2026-12-02</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/valkey-operator/versions"><code>valkey-operator</code></a></td><td>application +fips</td><td>2026-12-02</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/datahub-mce-consumer/versions"><code>datahub-mce-consumer</code></a></td><td>application +fips</td><td>2026-12-03</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/datahub-upgrade/versions"><code>datahub-upgrade</code></a></td><td>application +fips</td><td>2026-12-03</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/fluent-plugin-kafka/versions"><code>fluent-plugin-kafka</code></a></td><td>application</td><td>2026-12-03</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/hadoop/versions"><code>hadoop</code></a></td><td>application +fips</td><td>2026-12-03</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/openbao-snapshot-agent/versions"><code>openbao-snapshot-agent</code></a></td><td>application +fips</td><td>2026-12-03</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/openmetadata-server/versions"><code>openmetadata-server</code></a></td><td>application +fips</td><td>2026-12-03</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/openmpi/versions"><code>openmpi</code></a></td><td>application +fips</td><td>2026-12-03</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/openstack-cinder-csi-plugin/versions"><code>openstack-cinder-csi-plugin</code></a></td><td>application +fips</td><td>2026-12-03</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/openstack-ovn-oshelm/versions"><code>openstack-ovn-oshelm</code></a></td><td>application +fips</td><td>2026-12-03</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/angie/versions"><code>angie</code></a></td><td>application +fips</td><td>2026-12-04</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/cyberchef/versions"><code>cyberchef</code></a></td><td>application</td><td>2026-12-04</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/harvester-csi-driver/versions"><code>harvester-csi-driver</code></a></td><td>application</td><td>2026-12-04</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/openbao-csi-provider/versions"><code>openbao-csi-provider</code></a></td><td>application +fips</td><td>2026-12-04</td></tr>
+</tbody>
+</table>
+
 ## Week of 2026-11-30
 
 {{< changelog-label "Product Announcements" >}}
@@ -28,6 +121,17 @@ _Launched November 24, 2026._
 Thwart is the second Guarded Component in Project Theseus: an experimental template engine for Spring web applications. It compiles templates to Java at build time, so nothing interprets a template at runtime and server-side template injection can't happen.
 
 Thwart replaces Thymeleaf, JSP, FreeMarker, and Velocity on Java 8 and later. Migrating changes your templates, so Thwart ships tooling that a coding agent can use to move an existing app onto it. The source is on [GitHub](https://github.com/chainguard-project-theseus/thwart) under the Apache 2.0 license. For details, read [Project Theseus: Thwart removes template injection from Java web apps](https://www.chainguard.dev/unchained/project-theseus-thwart-removes-template-injection-from-java-web-apps).
+
+{{< changelog-label "Breaking Changes" >}}
+
+### chainctl moves from a Homebrew formula to a cask
+
+_Effective November 24, 2026._
+
+Chainguard's Homebrew tap, `chainguard-dev/tap`, now ships `chainctl` as a cask instead of a formula. The formula stays at version 0.2.407 and gets no further updates. New installations with `brew install chainguard-dev/tap/chainctl` get the cask and need no extra steps.
+
+- **Affected:** anyone who installed `chainctl` with Homebrew before November 24, 2026. Homebrew moves these installations to the cask only if the cask is trusted, and the documented install command trusted only the formula. As a result, `brew update` prints `Not automatically installing chainguard-dev/tap/chainctl because the migration target is not trusted` one time, and `chainctl` then stays at 0.2.407 without further warnings.
+- **Action:** run `brew list --formula chainctl`. If it lists files, follow [Move a formula installation to the cask](/platform/chainctl-usage/how-to-install-chainctl/#move-a-formula-installation-to-the-cask), which trusts the cask, removes the formula, and reinstalls `chainctl` from the cask.
 
 {{< changelog-label "EOL" >}}
 

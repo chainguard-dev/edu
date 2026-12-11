@@ -9,8 +9,7 @@
 #   gulfstream         a single controller capability
 #   signing.*          experimental; every sigstore.* capability is deprecated
 #   advisories.*       no docs for authoring advisories through the API
-#   libraries.go.*, libraries.dotnet.*, libraries.ruby.*
-#                      no docs for these ecosystems yet
+#   libraries.ruby.*   no docs for this ecosystem yet
 roles = [
     "owner",
     "editor",
@@ -32,6 +31,12 @@ roles = [
     "libraries.javascript.pull",
     "libraries.javascript.pull_token_creator",
     "libraries.javascript.push",
+    "libraries.go.pull",
+    "libraries.go.pull_token_creator",
+    "libraries.go.push",
+    "libraries.dotnet.pull",
+    "libraries.dotnet.pull_token_creator",
+    "libraries.dotnet.push",
     "guardener.user",
     "guardener.admin",
     "sandbox.user",
@@ -44,8 +49,6 @@ roles = [
 # docs don't cover the product or feature yet.
 omitted_resources = [
     # Library ecosystems that owner holds capabilities on.
-    "libraries.dotnet",
-    "libraries.go",
     "libraries.ruby",
     "libraries.rust",
     # Baddie Hunter intake API (harness.v1alpha1).
@@ -53,10 +56,6 @@ omitted_resources = [
     "harness.uploads",
     # SCIM group provisioning, which waits on /Groups reaching GA.
     "identity_providers.scim.groups",
-    # Private customer registries (oci.v2alpha1), enrolled by Chainguard.
-    "registry",
-    # Named Chainguard Libraries repositories, each a folder under the org.
-    "repositories",
 ]
 
 # The Purpose column, one entry per resource. A resource is a capability name
@@ -88,7 +87,9 @@ omitted_resources = [
 "libraries.artifacts" = "View Chainguard Library artifact metadata and information"
 "libraries.aws_marketplace.subscriptions" = "Manage Chainguard Libraries subscriptions bought through AWS Marketplace"
 "libraries.cache" = "View and clear the organization's Chainguard Libraries resolution cache"
+"libraries.dotnet" = "Access [Chainguard Libraries for .NET](/chainguard/libraries/dotnet/overview/)"
 "libraries.entitlements" = "Manage access permissions for Chainguard Libraries"
+"libraries.go" = "Access [Chainguard Libraries for Go](/chainguard/libraries/go/overview/)"
 "libraries.java" = "Access [Chainguard Libraries for Java](/chainguard/libraries/java/overview/)"
 "libraries.javascript" = "Access Chainguard Libraries for JavaScript"
 "libraries.policy" = "Create and manage the cooldown and malware policies applied to upstream library pulls"

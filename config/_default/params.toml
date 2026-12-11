@@ -83,7 +83,6 @@ lastMod = false
 [options]
   lazySizes = true
   instantPage = true
-  flexSearch = false
   darkMode = true
   bootStrapJs = true
   breadCrumb = false
@@ -94,8 +93,3 @@ lastMod = false
 
 [add_ons]
   docSearch = true
-
-[menu]
-  [menu.section]
-    auto = true
-    collapsibleSidebar = true

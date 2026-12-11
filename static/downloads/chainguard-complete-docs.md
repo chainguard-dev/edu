@@ -1,6 +1,6 @@
 # Chainguard Documentation Bundle
 
-_Compiled on: 2026-12-01 02:19:25_
+_Compiled on: 2026-12-11 02:17:12_
 
 This document contains Chainguard documentation compiled from multiple sources.
 
@@ -108,75 +108,57 @@ _Path: ai-docs-security.md_
 
 ## Overview
 
-Chainguard's AI documentation bundles are compiled with multiple security measures to ensure developers can trust the content they're using with AI coding assistants. This page details our security practices and compilation process.
+Chainguard compiles its documentation into a bundle for AI tools, published as a downloadable file and inside the `ghcr.io/chainguard-dev/ai-docs` container image. This page describes the checks each build runs, what the compiler changes, and how you can verify what you received.
 
-## Security Measures
+## Security measures
 
-### 1. Automated Security Scanning
+### Automated scanning
 
-Every compilation runs through multiple security checks:
+Every build checks the bundle before it publishes anything:
 
-- **Secret Detection**: We scan for API keys, tokens, and other sensitive data
-- **Pattern Matching**: Common secret patterns are automatically redacted
-- **Bundle Size Limit**: The build fails if the compiled bundle exceeds 50 MB
-- **Extension Filtering**: Only `.md`, `.html`, `.json`, and `.yaml` files are processed
+- **Credential scan**: The build fails if the bundle contains a pattern that looks like an AWS access key, a GitHub token (`ghp_` or `ghs_`), or an `sk-` API key. The build log reports only line numbers, so a suspected key never appears in a public log.
+- **Example key replacement**: The compiler replaces Tailscale `tskey-client-EXAMPLE_KEY_REPLACED example keys with a placeholder.
+- **Bundle size limit**: The build fails if the compiled bundle exceeds 50 MB.
+- **Source filtering**: The compiler reads only the Markdown files under `content/` and the dfc mappings file.
 
-### 2. Cryptographic Signatures
+### Signatures
 
-All documentation bundles are signed using Sigstore/Cosign:
+The container image is signed with Sigstore Cosign:
 
-- **Keyless Signing**: Using OIDC identity verification
-- **Transparency Log**: All signatures recorded in Rekor
-- **Certificate Chain**: Full certificate provided for verification
-- **Multiple Signatures**: Both individual files and bundles are signed
+- **Keyless signing**: The build signs with a short-lived certificate issued to the edu repository's GitHub Actions workflow, so no long-lived signing key exists.
+- **Transparency log**: Each signature is recorded in Rekor.
+- **Signed by digest**: The signature covers the image's immutable digest, not a tag.
 
-### 3. Content Integrity
+The bundle you download directly isn't signed. To get a copy you can verify, extract the bundle from the signed container image.
 
-We ensure content hasn't been tampered with:
+### Content integrity
 
-- **SHA-256 Checksums**: For all files in the bundle
-- **Signed Checksums**: The checksum file itself is signed
-- **Build Provenance**: GitHub Actions workflow attestations
-- **Container Signing**: Images signed by immutable digest with Cosign
+The container image carries a `checksums.txt` file with SHA-256 checksums for the bundle and the package catalog. The image's `verify` command checks them, and its `extract` command runs `verify` before it copies any file.
 
-## Compilation Process
+## How the bundle is compiled
 
-### Source Repositories
+### Sources
 
-Documentation is compiled from the **chainguard-dev/edu** repository:
+The bundle is compiled from the chainguard-dev/edu repository and has two parts:
 
-1. **Documentation pages**: every page published on this site
-2. **Dockerfile Converter mappings**: the package and image mappings from **chainguard-dev/dfc**, which a nightly job copies into the edu repository
+- **Documentation pages**: Every page published on this site.
+- **Dockerfile Converter mappings**: The package and image mappings from chainguard-dev/dfc, which a nightly job copies into the edu repository.
 
-### Build Environment
+### Build environment
 
-- **GitHub Actions**: Secure, ephemeral build environment
-- **Resource Limits**: CPU and memory constraints enforced
-- **Restricted Egress**: Network access limited to required endpoints via [StepSecurity Harden Runner](https://github.com/step-security/harden-runner)
-- **Minimal Permissions**: Only required repository access
+- **Runner**: Each build runs on a fresh GitHub-hosted runner, which GitHub discards when the job ends.
+- **Restricted egress**: [StepSecurity Harden-Runner](https://github.com/step-security/harden-runner) blocks network access to any endpoint outside each job's allowlist.
+- **Scoped permissions**: The job that compiles the bundle can read the repository, push the container image, and deploy the MCP server, but it can't write to the repository. A separate job opens the pull request that refreshes the downloadable bundle.
 
-### What Gets Filtered
+### What the compiler changes
 
-During compilation, we automatically remove:
+The compiler removes HTML comments and replaces Tailscale `tskey-client-EXAMPLE_KEY_REPLACED example keys with `tskey-client-EXAMPLE_KEY_REPLACED It redacts nothing else. When the credential scan finds a key pattern, the build fails instead, and the source page has to be fixed before the bundle can publish.
 
-- Environment variables and secrets
-- Internal URLs and endpoints
-- Base64 encoded data blocks
-- Private key materials
-- Authentication tokens
+## Verify what you received
 
-Example patterns we redact:
+### Verify the container image
 
-- `api_key=...`
-- `password=...`
-- `-----BEGIN PRIVATE KEY-----`
-- GitHub tokens (`ghp_`, `ghs_`)
-
-## Verification Guide
-
-### Container Image Verification
-
-Verify the container image signature before pulling documentation:
+Verify the container image signature before you use the documentation it carries:
 
 ```bash
 cosign verify ghcr.io/chainguard-dev/ai-docs:latest \
@@ -184,32 +166,44 @@ cosign verify ghcr.io/chainguard-dev/ai-docs:latest \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com
 ```
 
-## Build Frequency
+### Verify the bundle
 
-- **Scheduled Builds**: Nightly at 2 AM UTC
-- **On-Demand**: Triggered by documentation changes and by changes to the compilation scripts
-- **Container Distribution**: Updated container pushed to GHCR on each build
+Check the bundle against the image's checksums:
 
-## Security Reporting
+```bash
+docker run --rm ghcr.io/chainguard-dev/ai-docs:latest verify
+```
 
-If you discover a security issue:
+After you extract the bundle, you can check the extracted files the same way:
 
-1. **Do NOT** open a public issue
-2. Email security@chainguard.dev
-3. Include:
-   - Description of the issue
-   - Steps to reproduce
-   - Potential impact
+```bash
+cd chainguard-ai-docs
+sha256sum -c checksums.txt
+```
+
+## Build schedule
+
+- **Nightly**: A scheduled build runs at 02:00 UTC.
+- **On change**: A merge that changes the documentation or the compilation scripts starts a build.
+- **Every build**: Each build pushes an updated container image to GHCR.
+
+## Report a security issue
+
+If you find a security issue, don't open a public issue. Email security@chainguard.dev with:
+
+- A description of the issue
+- The steps to reproduce it
+- Its potential impact
 
 ## FAQ
 
-### Why are some sections marked [REDACTED]?
+### Why does an example key read EXAMPLE_KEY_REPLACED?
 
-This indicates our security scanner detected potentially sensitive information and removed it to protect our systems and users.
+The compiler replaces Tailscale `tskey-client-EXAMPLE_KEY_REPLACED example keys with this placeholder, so the published bundle doesn't trigger secret-scanning alerts.
 
 ### Can I build the bundle myself?
 
-Yes! The compilation scripts are open source:
+Yes. The compilation scripts are open source:
 
 ```bash
 git clone https://github.com/chainguard-dev/edu
@@ -219,25 +213,23 @@ python3 scripts/compile_docs.py
 
 The compiler reads only the edu repository, so a clone is all it needs. It writes the bundle to `static/downloads/chainguard-complete-docs.md`.
 
-### How do I verify the build logs?
+### How do I check the build logs?
 
-Build logs are public on GitHub Actions:
-
-- [View Build Logs](https://github.com/chainguard-dev/edu/actions/workflows/compile-ai-docs-from-gcs.yaml)
+The build logs are public: see the [compile workflow's runs](https://github.com/chainguard-dev/edu/actions/workflows/compile-ai-docs-from-gcs.yaml) in GitHub Actions.
 
 ### What if verification fails?
 
-1. Ensure you have the latest version of cosign
-2. Check your internet connection (for transparency log verification)
-3. Try downloading the files again
-4. Report persistent issues to support@chainguard.dev
+1. Update Cosign to the latest version.
+2. Check your network connection. Cosign fetches the signature from the registry.
+3. Pull the image again with `docker pull ghcr.io/chainguard-dev/ai-docs:latest`.
+4. If verification still fails, report it to support@chainguard.dev.
 
-## Additional Resources
+## Additional resources
 
-- [Sigstore Documentation](https://docs.sigstore.dev/)
-- [Cosign Installation](https://docs.sigstore.dev/cosign/system_config/installation/)
-- [Supply Chain Security](https://slsa.dev/)
-- [Chainguard Security Practices](https://security.chainguard.dev/)
+- [Sigstore documentation](https://docs.sigstore.dev/)
+- [Cosign installation](https://docs.sigstore.dev/cosign/system_config/installation/)
+- [Supply-chain Levels for Software Artifacts (SLSA)](https://slsa.dev/)
+- [Chainguard security practices](https://security.chainguard.dev/)
 
 ---
 
@@ -247,6 +239,99 @@ _Path: chainguard/changelog.md_
 This page logs Chainguard product updates week by week, newest first: product announcements, breaking changes, container images that reached end-of-life or the end of their grace period, and images newly added to the catalog. Each event is listed once, in the week it first appeared.
 
 Breaking changes and product announcements cover the entire Chainguard portfolio, while end-of-life, availability, and new-image entries relate specifically to Chainguard Containers. This page summarizes the changes most likely to affect your work rather than every change Chainguard ships. Routine updates, such as new tags for existing images, are not listed individually. For the current tags and versions of any container image, refer to its entry in the [Chainguard Directory](https://images.chainguard.dev/directory).
+
+## Week of 2026-12-07
+
+{{< changelog-label "Product Announcements" >}}
+
+### Premium Chainguard Containers in Amazon ECR Public
+
+_Launched November 30, 2026._
+
+Amazon ECR Public now supports premium repositories, and Chainguard is a launch partner. Chainguard offers 76 premium container images in the [Amazon ECR Public Gallery](https://gallery.ecr.aws/), next to the free Chainguard images already there. Of the 76, 75 have a FIPS variant and 66 have a Helm chart.
+
+You buy the images through the gallery or AWS Marketplace and can pull them right away, with billing through your AWS account. Amazon ECR Public checks for an active subscription on every pull, IAM policies control who can pull, and Amazon ECR pull through cache keeps the images in sync in a private registry. For details, read [Chainguard is a launch partner for premium repositories in Amazon ECR Public](https://www.chainguard.dev/unchained/chainguard-is-a-launch-partner-for-premium-repositories-in-amazon-ecr-public) and the AWS [repository types](https://docs.aws.amazon.com/AmazonECR/latest/public/public-repository-types.html) documentation.
+
+{{< changelog-label "EOL" >}}
+
+Chainguard offers [a grace period](/chainguard/containers/concepts/lifecycle-and-eol/eol-grace-period/) for eligible end-of-life images: up to six months of continued rebuilds and security updates while you complete your upgrade.
+
+### Images that have reached end-of-life
+
+The following container images reached end-of-life and entered their grace period:
+
+| Image | End-of-life | Grace period ends |
+| --- | --- | --- |
+| `eks-distro:1.34` | 2026-12-02 | 2027-12-02 |
+
+### Images whose grace period has ended
+
+The following container images reached the end of their grace period and no longer receive updates or CVE remediations. Your organization keeps access to each image's last successful build:
+
+| Image | End-of-life | Grace period ended |
+| --- | --- | --- |
+| `nodejs:25` | 2026-06-01 | 2026-12-01 |
+
+{{< changelog-label "New Images" >}}
+
+Chainguard built 63 new container images this week, including both standard and FIPS variants.
+
+<table class="cl-images">
+<thead><tr><th>Image</th><th>Tier</th><th>Added</th></tr></thead>
+<tbody>
+<tr><td colspan="3">
+<details>
+<summary><strong><code>terrakube-*</code></strong> — 4 images</summary>
+<table>
+<thead><tr><th>Image</th><th>Tier</th><th>Added</th></tr></thead>
+<tbody>
+<tr><td><a href="https://images.chainguard.dev/directory/image/terrakube-api-server/versions"><code>terrakube-api-server</code></a></td><td>application</td><td>2026-11-30</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/terrakube-executor/versions"><code>terrakube-executor</code></a></td><td>application</td><td>2026-11-30</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/terrakube-open-registry/versions"><code>terrakube-open-registry</code></a></td><td>application</td><td>2026-11-30</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/terrakube-ui/versions"><code>terrakube-ui</code></a></td><td>application</td><td>2026-11-30</td></tr>
+</tbody>
+</table>
+</details>
+</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/activemq-artemis-operator/versions"><code>activemq-artemis-operator</code></a></td><td>application +fips</td><td>2026-11-30</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/ascender-operator/versions"><code>ascender-operator</code></a></td><td>application +fips</td><td>2026-11-30</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/envoy-openssl/versions"><code>envoy-openssl</code></a></td><td>application +fips</td><td>2026-11-30</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/escalator/versions"><code>escalator</code></a></td><td>application +fips</td><td>2026-11-30</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/md2conf/versions"><code>md2conf</code></a></td><td>application</td><td>2026-11-30</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/modelexpress/versions"><code>modelexpress</code></a></td><td>application</td><td>2026-11-30</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/newrelic-dotnet-agent/versions"><code>newrelic-dotnet-agent</code></a></td><td>application</td><td>2026-11-30</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/nvidia-container-toolkit-fips/versions"><code>nvidia-container-toolkit-fips</code></a></td><td>fips</td><td>2026-11-30</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/pyptp/versions"><code>pyptp</code></a></td><td>application</td><td>2026-11-30</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/strimzi-maven-builder/versions"><code>strimzi-maven-builder</code></a></td><td>application +fips</td><td>2026-11-30</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/tippecanoe/versions"><code>tippecanoe</code></a></td><td>application +fips</td><td>2026-11-30</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/trivy-ui/versions"><code>trivy-ui</code></a></td><td>application +fips</td><td>2026-11-30</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/trust-pkg-debian-trixie/versions"><code>trust-pkg-debian-trixie</code></a></td><td>application</td><td>2026-11-30</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/wait4x-fips/versions"><code>wait4x-fips</code></a></td><td>fips</td><td>2026-11-30</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/crossplane-function-aws-query/versions"><code>crossplane-function-aws-query</code></a></td><td>application +fips</td><td>2026-12-01</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/openstack-ironic-oshelm-fips/versions"><code>openstack-ironic-oshelm-fips</code></a></td><td>fips</td><td>2026-12-01</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/redis-theseus/versions"><code>redis-theseus</code></a></td><td>application</td><td>2026-12-01</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/sveltos-addon-controller/versions"><code>sveltos-addon-controller</code></a></td><td>application</td><td>2026-12-01</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/valkey-theseus/versions"><code>valkey-theseus</code></a></td><td>application</td><td>2026-12-01</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/adb/versions"><code>adb</code></a></td><td>application</td><td>2026-12-02</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/klipper-lb/versions"><code>klipper-lb</code></a></td><td>application +fips</td><td>2026-12-02</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/strimzi-buildah/versions"><code>strimzi-buildah</code></a></td><td>application +fips</td><td>2026-12-02</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/sveltos-event-manager/versions"><code>sveltos-event-manager</code></a></td><td>application +fips</td><td>2026-12-02</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/valkey-operator/versions"><code>valkey-operator</code></a></td><td>application +fips</td><td>2026-12-02</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/datahub-mce-consumer/versions"><code>datahub-mce-consumer</code></a></td><td>application +fips</td><td>2026-12-03</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/datahub-upgrade/versions"><code>datahub-upgrade</code></a></td><td>application +fips</td><td>2026-12-03</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/fluent-plugin-kafka/versions"><code>fluent-plugin-kafka</code></a></td><td>application</td><td>2026-12-03</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/hadoop/versions"><code>hadoop</code></a></td><td>application +fips</td><td>2026-12-03</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/openbao-snapshot-agent/versions"><code>openbao-snapshot-agent</code></a></td><td>application +fips</td><td>2026-12-03</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/openmetadata-server/versions"><code>openmetadata-server</code></a></td><td>application +fips</td><td>2026-12-03</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/openmpi/versions"><code>openmpi</code></a></td><td>application +fips</td><td>2026-12-03</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/openstack-cinder-csi-plugin/versions"><code>openstack-cinder-csi-plugin</code></a></td><td>application +fips</td><td>2026-12-03</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/openstack-ovn-oshelm/versions"><code>openstack-ovn-oshelm</code></a></td><td>application +fips</td><td>2026-12-03</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/angie/versions"><code>angie</code></a></td><td>application +fips</td><td>2026-12-04</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/cyberchef/versions"><code>cyberchef</code></a></td><td>application</td><td>2026-12-04</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/harvester-csi-driver/versions"><code>harvester-csi-driver</code></a></td><td>application</td><td>2026-12-04</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/openbao-csi-provider/versions"><code>openbao-csi-provider</code></a></td><td>application +fips</td><td>2026-12-04</td></tr>
+</tbody>
+</table>
 
 ## Week of 2026-11-30
 
@@ -259,6 +344,17 @@ _Launched November 24, 2026._
 Thwart is the second Guarded Component in Project Theseus: an experimental template engine for Spring web applications. It compiles templates to Java at build time, so nothing interprets a template at runtime and server-side template injection can't happen.
 
 Thwart replaces Thymeleaf, JSP, FreeMarker, and Velocity on Java 8 and later. Migrating changes your templates, so Thwart ships tooling that a coding agent can use to move an existing app onto it. The source is on [GitHub](https://github.com/chainguard-project-theseus/thwart) under the Apache 2.0 license. For details, read [Project Theseus: Thwart removes template injection from Java web apps](https://www.chainguard.dev/unchained/project-theseus-thwart-removes-template-injection-from-java-web-apps).
+
+{{< changelog-label "Breaking Changes" >}}
+
+### chainctl moves from a Homebrew formula to a cask
+
+_Effective November 24, 2026._
+
+Chainguard's Homebrew tap, `chainguard-dev/tap`, now ships `chainctl` as a cask instead of a formula. The formula stays at version 0.2.407 and gets no further updates. New installations with `brew install chainguard-dev/tap/chainctl` get the cask and need no extra steps.
+
+- **Affected:** anyone who installed `chainctl` with Homebrew before November 24, 2026. Homebrew moves these installations to the cask only if the cask is trusted, and the documented install command trusted only the formula. As a result, `brew update` prints `Not automatically installing chainguard-dev/tap/chainctl because the migration target is not trusted` one time, and `chainctl` then stays at 0.2.407 without further warnings.
+- **Action:** run `brew list --formula chainctl`. If it lists files, follow [Move a formula installation to the cask](/platform/chainctl-usage/how-to-install-chainctl/#move-a-formula-installation-to-the-cask), which trusts the cask, removes the formula, and reinstalls `chainctl` from the cask.
 
 {{< changelog-label "EOL" >}}
 
@@ -4501,10 +4597,10 @@ pip install --no-cache-dir --force-reinstall [[PACKAGE]]==[[VERSION]]
 
 .NET (NuGet):
 
-Remove the cached package version from the NuGet global packages folder, then restore and regenerate `packages.lock.json`. The global packages folder is `~/.nuget/packages` unless `NUGET_PACKAGES` or `globalPackagesFolder` in `nuget.config` points somewhere else. Use the lowercase package ID in the path.
+Remove the cached package version from the NuGet global packages folder, then restore and regenerate `packages.lock.json`. Replace `[[PACKAGE_ID]]` with the package ID in lowercase and `[[VERSION]]` with the version. The global packages folder is `~/.nuget/packages` unless `NUGET_PACKAGES` or `globalPackagesFolder` in `nuget.config` points somewhere else. Use the lowercase package ID in the path.
 
 ```bash
-rm -rf ~/.nuget/packages/<package-id-lowercase>/<version>
+rm -rf ~/.nuget/packages/[[PACKAGE_ID]]/[[VERSION]]
 dotnet restore --force-evaluate
 ```
 
@@ -4679,6 +4775,8 @@ changes. Remediated artifacts are published as incremental patch versions, allow
 CVE remediation is available for a subset of [Chainguard Libraries for
 Python](/chainguard/libraries/python/overview/), [Chainguard Libraries for Java](/chainguard/libraries/java/overview/), and [Chainguard Libraries for JavaScript](/chainguard/libraries/javascript/overview/) (available in beta). If you want to request CVE
 remediation for additional libraries, reach out to your account team.
+Remediation requests have no service-level agreement (SLA), and Chainguard
+doesn't commit to a timeline for fulfilling them.
 
 ## About CVE remediation
 
@@ -4848,6 +4946,8 @@ project by Chainguard to create new libraries of older versions containing these
 newer changes. Find more details in [CVE
 Remediation](/chainguard/libraries/policies-and-security/cve-remediation/).
 
+Chainguard publishes remediation data through a [public OpenVEX feed](https://libraries.cgr.dev/openvex/v1/all.json), which supported scanners can use to identify remediated library versions and report fixed vulnerabilities accurately.
+
 This page provides an overview of vulnerability scanning for libraries and
 the use of specific scanning applications in the following sections. For more
 information on scanning containers, refer to our guide on [Working with
@@ -4901,14 +5001,15 @@ Libraries are provided in the following sections.
 
 ## Supported scanners
 
-| Scanner | Python | Java |
-| --- | --- | --- |
-| Amazon Inspector | ✓ | ✓ |
-| Anchore Enterprise | ✓ | ✓ |
-| Grype | ✓ | ✓ |
-| Trivy | ✓ | ✓ |
-| Upwind | ✓ | ✓ |
-| Wiz | ✓ | ✓ |
+| Scanner | Python | Java | JavaScript |
+| --- | --- | --- | --- |
+| Amazon Inspector | ✓ | ✓ | ✓ |
+| Anchore Enterprise | ✓ | ✓ | ✓ |
+| Apiiro | ✓ | ✓ | ✓ |
+| Grype | ✓ | ✓ | ✓ |
+| Trivy | ✓ | ✓ | ✓ |
+| Upwind | ✓ | ✓ | ✓ |
+| Wiz | ✓ | ✓ | ✓ |
 
 ### Amazon Inspector
 
@@ -4929,6 +5030,12 @@ To ensure remediated CVEs are filtered out by default, disable CPE matching for
 the ecosystem in which you are using Chainguard Libraries. Instructions for
 disabling CPE matching are available in the [Anchore
 documentation](https://docs.anchore.com/current/docs/vulnerability_management/).
+
+### Apiiro
+
+Apiiro supports the recognition of remediated Chainguard Libraries for Java and Python when scanning applications and images. Apiiro identifies remediated versions using Chainguard's ecosystem-specific version suffixes and distinguishes them from non-remediated package versions.
+
+Apiiro uses Chainguard's public VEX feed to identify vulnerabilities fixed in remediated library versions. Vulnerabilities not covered by a Chainguard remediation remain active findings.
 
 ### Grype
 
@@ -5134,7 +5241,7 @@ ecosystem:
 | Java | JAR, WAR, and EAR files; archives that contain them; container images; `remote:` URLs | Not supported. Verify the JAR files. |
 | JavaScript | npm tarballs (`.tgz`), npm cache, pnpm store, Yarn Classic cache, `node_modules` directories, container images | `package-lock.json`, `npm-shrinkwrap.json`, `pnpm-lock.yaml`, `yarn.lock`, `bun.lock` |
 | Python | Wheel files, installed virtual environments, `remote:` wheel URLs | Not supported. Verify the installed environment or the wheel files. |
-| .NET | `.nupkg` files, directories of them, the NuGet global packages folder, `remote:` and `jfrog:` URLs | Not supported. Verify the `.nupkg` files or the global packages folder. |
+| .NET | `.nupkg` files, directories of them, the NuGet global packages folder, a published app's `*.deps.json` or its directory, container images, `remote:` and `jfrog:` URLs | `packages.lock.json` |
 | Go | Not supported | Not supported |
 
 For Go, `go mod verify` checks downloaded modules against `go.sum`. It doesn't
@@ -5176,6 +5283,13 @@ installed and available on your path:
 trust root, the command needs network access to `tuf-repo-cdn.sigstore.dev`.
 Refer to [network requirements](/chainguard/libraries/introduction/network-requirements/) for
 the full list of domains.
+
+Local .NET inputs are an exception. A run that checks only local `.nupkg`
+files, NuGet packages folders, NuGet lockfiles, or .NET deps files needs no
+token, no entitlement, and no network access, because the Chainguard signature
+is inside each package. This holds only without `--fetch-missing` and
+`--output-attestations`. For details, refer to [Analyze .NET
+packages](#analyze-net-packages).
 
 You also need:
 
@@ -5259,31 +5373,33 @@ export CHAINCTL_AUTH_TOKEN="$(chainctl auth token --audience=libraries.cgr.dev)"
 chainctl libraries verify [[ARTIFACT_PATH]]
 ```
 
-Without `CHAINCTL_AUTH_TOKEN`, a `pull` role reports 0% coverage, even after you
-sign in with the libraries audience. Because this method creates no pull token,
+Without `CHAINCTL_AUTH_TOKEN`, a `pull` role reports no packages built by
+Chainguard, even after you sign in with the libraries audience. Because this method creates no pull token,
 it also keeps repeated runs, such as CI/CD jobs, from adding a pull token to
 your organization each time.
 
 ## Verification results
 
-`chainctl libraries verify` reports coverage: the share of the inspected
-artifacts that Chainguard built from source. It doesn't report
-vulnerabilities, policy decisions, or whether an artifact is safe to deploy. A
-package that your organization received through [upstream
+`chainctl libraries verify` reports how many of the inspected packages
+Chainguard built from source, as `Packages built by Chainguard: N of M`. JSON
+and YAML output, and chainctl releases before this wording, report the same
+result as coverage: a percentage. It doesn't report vulnerabilities, policy
+decisions, or whether an artifact is safe to deploy. A package that your
+organization received through [upstream
 fallback](/chainguard/libraries/introduction/overview/#upstream-fallback-and-controls)
-counts as not verified, so coverage below 100% is expected when upstream
-fallback is on.
+counts as not built by Chainguard, so a count below the total is expected
+when upstream fallback is on.
 
 The report is informational. Keep the following in mind when you run the
 command in CI/CD:
 
-- The command exits with status 0 whatever the coverage, so the exit status
-  can't gate a build. Gating a build on the coverage percentage isn't the
-  intended use either.
+- The command exits with status 0 whatever the result, so the exit status
+  can't gate a build. Gating a build on the count or the coverage percentage
+  isn't the intended use either.
 - If the command can't obtain credentials, for example because the identity
-  lacks the [required role](#requirements), it prints an error, reports 0%
-  coverage, and still exits with status 0. With `-o json`, the JSON report
-  doesn't include the error. Before you trust a 0% result, check the command's
+  lacks the [required role](#requirements), it prints an error, reports no
+  packages built by Chainguard, and still exits with status 0. With `-o json`, the JSON report
+  doesn't include the error. Before you trust a zero result, check the command's
   error output.
 - For JavaScript lockfiles, entries that the registry couldn't answer for,
   because of an outage or rejected credentials, are reported as unchecked
@@ -5292,7 +5408,8 @@ command in CI/CD:
 ## File analysis
 
 To save available Software Bills of Materials (SBOMs) and attestations while
-verifying Java artifacts, JavaScript packages, or Python wheels, add
+verifying Java artifacts, JavaScript packages, Python wheels, or NuGet
+packages, add
 `--output-attestations`. Use `--output-dir` to choose the base directory, which
 defaults to `attestations` in the current directory. Only packages verified as
 Chainguard builds produce companion files. The verification report lists the
@@ -5394,7 +5511,7 @@ chainctl libraries verify example-application.tar.gz
 ```
 
 Note that if your deployment archive is a fat JAR, uber JAR, or shaded JAR,
-verification returns 0% coverage. This is expected behavior; refer to [Java fat JAR limitations](#java-fat-jar-limitations) for the recommended verification
+verification reports no packages built by Chainguard. This is expected behavior; refer to [Java fat JAR limitations](#java-fat-jar-limitations) for the recommended verification
 approach.
 
 For other archive types such as tarballs that contain individual unmodified JAR
@@ -5470,7 +5587,7 @@ lost.
 Because `chainctl libraries verify` identifies libraries by checking checksums
 and provenance information against individual JAR files, it cannot trace merged
 class files back to their source JARs. As a result, running `chainctl libraries
-verify` against a fat JAR returns 0% coverage, even if the
+verify` against a fat JAR reports no packages built by Chainguard, even if the
 dependencies inside it were sourced from Chainguard Libraries.
 
 #### Recommended verification approach for fat JARs
@@ -5635,7 +5752,7 @@ An entry counts as verified only when the lockfile binds it to the tarball that 
 
 By default, `chainctl libraries update-hashes` adds the Chainguard hash alongside the original registry hash, which produces multi-hash entries. Those entries verify only while they resolve from the Chainguard built route, so behind a repository manager or a custom `--registry-url` they're reported as not bound. To record a single Chainguard hash per entry, run `chainctl libraries update-hashes --replace`. Entries bound this way verify regardless of where they resolve from.
 
-Entries with no usable digest, such as linked dependencies, git dependencies, and Yarn Berry checksums, are reported at zero coverage.
+Entries with no usable digest, such as linked dependencies, git dependencies, and Yarn Berry checksums, are never counted as built by Chainguard.
 
 #### Download JavaScript SBOMs and attestations
 
@@ -5684,9 +5801,271 @@ Verify JavaScript packages inside a container image, replacing `[[IMAGE]]` and `
 chainctl libraries verify [[IMAGE]]:[[TAG]]
 ```
 
-Coverage is reported as the percentage of JavaScript packages in the image that are confirmed Chainguard-rebuilt libraries.
+The result counts the JavaScript packages in the image that are confirmed Chainguard-rebuilt libraries.
 
 Images built with npm versions earlier than v7, or where `.package-lock.json` was removed during the build, cannot be verified this way.
+
+### Analyze .NET packages
+
+> **Note**: .NET package verification requires `chainctl` v0.2.397 or later.
+> Lockfile, published app, and container image verification require v0.2.409
+> or later. The provenance check and the downloads in [Download .NET SBOMs and
+> attestations](#download-net-sboms-and-attestations) require v0.2.408 or
+> later.
+
+`chainctl libraries verify` checks a NuGet package (`.nupkg`) by the Chainguard
+package signature inside it. Each .NET package that Chainguard builds carries an
+author signature, made with the Chainguard code-signing certificate and
+timestamped. `chainctl` checks this signature against the certificate that it
+pins. The check reads only the package, so it needs no token, no network
+access, and no Sigstore trust root.
+
+#### Verify a NuGet package
+
+Verify a `.nupkg` file:
+
+```sh
+chainctl libraries verify Newtonsoft.Json.13.0.3.nupkg
+```
+
+For a package to verify, all of the following conditions must be true:
+
+- The package carries an author signature under the Chainguard code-signing
+  certificate that `chainctl` pins.
+- The signature was made for this package. A Chainguard signature copied from
+  another package does not verify.
+- The signature carries an RFC 3161 timestamp that chains to a timestamp root
+  that `chainctl` pins. Because of the timestamp, a signature stays valid after
+  the signing certificate expires.
+
+A verified package reports `Packages built by Chainguard: 1 of 1`. Its details
+are `Fully verified by Chainguard (package signature verified)`. With `-o json --detailed`, the
+verification method names the signer, the SHA-256 fingerprint of its
+certificate, and the time of the timestamp. A package that fails a condition,
+such as a package from nuget.org that Chainguard did not build, reports
+`Packages built by Chainguard: 0 of 1`.
+
+Chainguard can sign a package with a new certificate that your `chainctl`
+release does not pin yet. The result is then indeterminate, and the details tell
+you to upgrade `chainctl`. Upgrade, then run the command again.
+
+`chainctl` also verifies a NuGet package in a remote repository. It downloads
+the package and checks it the same way. The download never uses your Chainguard
+token. If the repository needs an API key, `chainctl` uses that key. For a JFrog
+repository, `chainctl` reads the key from `ARTIFACT_API_KEY`. If
+`ARTIFACT_API_KEY` is not set, it reads `JFROG_API_KEY`:
+
+```sh
+chainctl libraries verify jfrog:example.jfrog.io/artifactory/nuget-remote/polysharp.1.15.0.nupkg
+```
+
+#### Verify the global packages folder
+
+When NuGet restores a project, it keeps each package in the global packages
+folder, `~/.nuget/packages` by default. Verify all of the packages in the
+folder:
+
+```sh
+chainctl libraries verify ~/.nuget/packages
+```
+
+For each package, `chainctl` verifies the signature of the `.nupkg` that NuGet
+keeps. It then makes sure that the package id and version match the directory.
+Last, it compares the files that NuGet extracted beside the package with the
+contents of the signed package. Your build reads the extracted files, not the
+`.nupkg`. So a file that is missing, changed, or not in the package makes the
+package not verified. A verified package reports `Fully verified by Chainguard
+(package signature verified, and the extracted files match the package)`.
+
+`chainctl` does not compare NuGet's own files, `.nupkg.metadata` and the
+`.sha512` hash. A nuspec or IntelliSense XML file that the restore left out does
+not count as missing. A package with no `.nupkg` kept, such as a package
+restored from a fallback folder, is reported as unchecked.
+
+The global packages folder holds every package that the machine restored, from
+every source and for every project. To verify only what one project uses,
+restore the project into an empty folder and verify that folder. The
+`NUGET_PACKAGES` environment variable sets the global packages folder for one
+restore:
+
+```sh
+NUGET_PACKAGES="$PWD/chainguard-verify" dotnet restore
+chainctl libraries verify --detailed ./chainguard-verify
+```
+
+A folder that also holds files outside its package directories is checked as a
+plain directory, so that every artifact in it is checked.
+
+#### Verify a NuGet lockfile
+
+If your project uses a NuGet lockfile, restore the project, then verify the
+lockfile:
+
+```sh
+dotnet restore
+chainctl libraries verify packages.lock.json
+```
+
+`chainctl` also accepts a per-project lockfile name, such as
+`packages.MyApp.lock.json`. It reads every target framework and runtime section
+of the lockfile and skips project references. The report counts the package
+entries that the lockfile declares, and gives the number of entries that are
+Chainguard packages.
+
+`chainctl` reads the package of each entry from the global packages folder. It
+uses the folder that `--packages-dir` names. If you do not set
+`--packages-dir`, it uses `NUGET_PACKAGES`, or `~/.nuget/packages` if that
+variable is not set. `chainctl` does not read a `globalPackagesFolder` from
+`nuget.config`. If your configuration sets one, pass that folder with
+`--packages-dir`.
+
+An entry verifies in two steps. First, its package must verify as in a global
+packages folder. Second, the package must match the entry's `contentHash`. The
+`contentHash` is the SHA-512 digest of the package without its signature.
+NuGet refuses to restore a package that does not match it, so the match ties
+the entry to the package whose signature verified. A verified entry reports
+`Fully verified by Chainguard (package signature verified, the lockfile's
+contentHash matches, and the extracted files match the package)`.
+
+An entry whose package is not in the folder is reported as unchecked, not as
+not verified. To check those entries too, add `--fetch-missing`. `chainctl` then
+fetches each missing package from the Chainguard feed and checks its signature,
+its id and version, and the entry's `contentHash`. A fetched package has no
+extracted files to compare, and its details say that it was fetched. With
+`--fetch-missing`, you can verify a lockfile with no restore:
+
+```sh
+chainctl libraries verify --fetch-missing --parent [[ORGANIZATION]] packages.lock.json
+```
+
+An entry for a package that the feed does not serve reports `Not verified: the
+Chainguard feed does not serve the package`. If the feed cannot answer for an
+entry, the entry is reported as unchecked.
+
+Like a `.nupkg`, a lockfile needs no token and no network access. The exception
+is a run with `--fetch-missing` or `--output-attestations`. Both flags need a
+token for an organization entitled to Chainguard Libraries for .NET. If the
+registry rejects the credentials, `chainctl` fetches nothing more. It reports the
+entries that it did not fetch as unchecked, and it prints the rejection after
+the results.
+
+#### Regenerate `packages.lock.json` after you move to Chainguard
+
+If your project uses a NuGet lockfile, regenerate `packages.lock.json` when
+the project starts to restore from Chainguard Libraries. A Chainguard build of a
+package has a different content hash than the nuget.org package of the same
+version. NuGet checks every package against the hash in the lockfile, with or
+without `--locked-mode`. So a lockfile written against nuget.org makes the
+restore stop with `NU1403` ("Package content hash validation failed").
+
+To regenerate the lockfile, restore once against the Chainguard source with
+`--force-evaluate`, or delete `packages.lock.json` and restore:
+
+```sh
+dotnet restore --force-evaluate
+```
+
+Then commit the new `packages.lock.json`. A lockfile written against nuget.org
+also does not match the packages restored from Chainguard, so `chainctl
+libraries verify` reports its entries as not verified.
+
+#### Verify a published app or a container image
+
+A published .NET app holds DLL files, not `.nupkg` files. Its deps file is
+`[[APP_NAME]].deps.json`. For each NuGet package that the app uses, the deps file
+names the version, the SHA-512 digest, and the files from the package that the
+app holds. Verify the deps file, or the publish directory that holds it:
+
+```sh
+dotnet publish -o out
+chainctl libraries verify out/MyApp.deps.json
+```
+
+The deps file alone is a claim, so `chainctl` compares the app's files with the
+package. For a package to verify, all of the following conditions must be true:
+
+- Its `.nupkg` carries a Chainguard package signature.
+- The `.nupkg` matches the SHA-512 digest in the deps file.
+- Every file that the deps file lists for the package is in the app, byte for
+  byte as the package has it.
+
+When the global packages folder holds that exact package, `chainctl` reads
+the `.nupkg` from it. It finds the folder as for a lockfile. A package that is
+not there is unchecked. To fetch it from the Chainguard feed, add
+`--fetch-missing`.
+Without `--fetch-missing`, a deps file needs no token.
+
+The report gives the number of packages that are Chainguard packages. It counts
+packages, not files. It lists the app's own assemblies, the .NET runtime, and
+packages with no file in the app, but does not count them. A file that differs
+from the package leaves the package not verified, with the details `Modified at
+publish (ReadyToRun or trimming)`. A ReadyToRun or trimmed publish changes the
+files, so verify an app that you publish without these options. A file that is
+missing from the app leaves the package unchecked. Single-file apps, whose deps
+file is inside the executable, are not supported.
+
+To verify the .NET packages of an app in a container image, pass the image:
+
+```sh
+chainctl libraries verify --parent [[ORGANIZATION]] registry.example.com/my-app:latest
+```
+
+An image has no packages folder, so `chainctl` always fetches the packages from
+the Chainguard feed, and the check needs a token. In an image, `chainctl` reads
+each file from the top layer that holds it. A file that a later layer deletes
+counts as missing. `chainctl` does not check the deps files of the .NET
+installation itself, because they describe Microsoft's tools and frameworks,
+not your app.
+
+#### Download .NET SBOMs and attestations
+
+Add `--output-attestations` to also check the SLSA provenance that the
+Chainguard feed serves for each package, and to save the provenance and the SPDX
+SBOM:
+
+```sh
+chainctl libraries verify Semver.3.0.0.nupkg --output-attestations
+```
+
+The provenance is a Sigstore bundle with a signed SLSA statement. `chainctl`
+verifies the bundle and makes sure that the Chainguard .NET signing identity
+signed it. It also makes sure that the statement names the SHA-256 digest of
+the `.nupkg`. Either the package signature or the provenance verifies a package,
+and the report records both.
+
+The provenance check is not offline. It needs a token for an organization
+entitled to Chainguard Libraries for .NET. It also needs network access to
+`libraries.cgr.dev` and `tuf-repo-cdn.sigstore.dev`. For the roles, refer to
+[Requirements](#requirements).
+
+Files are saved under `--output-dir`, which defaults to `attestations`, in a
+directory named `[[PACKAGE_ID]]/[[VERSION]]/`, both in lowercase, as the feed names them.
+For the preceding command, the directory is `attestations/semver/3.0.0/`. When
+they are available, it holds these files:
+
+- `semver.3.0.0.nupkg.provenance.sigstore.json`: The exact Sigstore bundle that
+  `chainctl` verified, saved as trusted.
+- `semver.3.0.0.nupkg.sbom.spdx.json`: The SPDX SBOM. The verified
+  provenance names the SBOM with its SHA-256 digest. When the digest of the
+  SBOM is equal to that digest, `chainctl` saves the SBOM as trusted. If the
+  digests are different, `chainctl` does not save the SBOM and prints a note on
+  stderr.
+
+The JSON output lists each saved file in `downloadedAttestations`, with its
+`kind`, `path`, `url`, and `trusted` fields.
+
+Downloads also work for the packages of a global packages folder, a lockfile,
+and a published app. `chainctl` saves files only for a package that is fully
+verified. In a global packages folder, that includes its extracted files.
+
+The provenance step can fail for a package whose signature verified. The
+package then stays verified, but `chainctl` saves no files for it:
+
+- If the feed serves no provenance for the package, `chainctl` prints a warning
+  on stderr. A package that came from nuget.org through upstream fallback has no
+  provenance.
+- If the registry rejects your credentials, `chainctl` prints the report and
+  then the rejection on stderr. The exit status does not change.
 
 ### Other bundled artifact formats
 
@@ -5802,7 +6181,7 @@ chainctl help libraries verify
 
 ### Why might I see 0% coverage when verifying Java artifacts?
 
-A 0% coverage result is expected when verifying a fat JAR, uber JAR, or shaded JAR. Those packaging formats merge dependency contents into a single archive, so `chainctl libraries verify` cannot trace merged classes back to the original JARs.
+A result of no packages built by Chainguard (0% coverage in JSON output and older releases) is expected when verifying a fat JAR, uber JAR, or shaded JAR. Those packaging formats merge dependency contents into a single archive, so `chainctl libraries verify` cannot trace merged classes back to the original JARs.
 
 ## Resources
 
@@ -5867,6 +6246,21 @@ The following errors indicate problems with authentication, entitlements, or a n
 | Not authenticated (`401`) | Your pull token is missing or expired. | Reconfigure access. See [Access Chainguard Libraries](/chainguard/libraries/introduction/access/). |
 | Missing entitlement (`403`) | Your organization is not entitled to the specific ecosystem. | Confirm your [entitlements](/chainguard/libraries/introduction/access/#manage-library-entitlements), or contact your Chainguard account team to add the ecosystem. |
 | Package does not exist (`404`) | The requested package or version does not exist. | Confirm that the package name and version exist on the public upstream registry. |
+
+## Identity and token errors
+
+`chainctl` returns the following errors when it can't exchange a CI/CD
+platform's OIDC token for a Chainguard token, or when the identity lacks a role.
+In a GitHub Actions workflow, they appear in the output of the step that runs
+`setup-chainctl` or `chainctl`. The exact text varies with the identity, the
+subject, and the organization involved.
+
+| Error contains | Meaning | Next steps |
+| -- | -- | -- |
+| `unable to exchange tokens: ... token has invalid subject: [[SUBJECT]]` | The subject of the workflow's OIDC token doesn't match the subject or subject pattern of the [assumable identity](/platform/administration/assumable-ids/assumable-ids/). For example, a `pull_request` workflow presents a subject ending in `:pull_request`, which doesn't match an identity created for `:ref:refs/heads/main`. | Compare the subject in the error with the identity's subject. Update the identity's subject pattern to match every repository, branch, and event that needs access. See [Create an assumable identity for a GitHub Actions workflow](/platform/administration/assumable-ids/identity-examples/github-identity/). |
+| `unable to exchange tokens: ... verifying token: oidc: token is expired` | The OIDC token expired before `chainctl` exchanged it. | Request a new OIDC token by rerunning the authentication step in the same job, shortly before the step that downloads packages. |
+| `caller does not have the required capabilities at "[[SCOPE]]", missing: [[CAPABILITY]]` | The identity has no role that grants the capability, at the organization or folder that the error names. | Bind the role for the ecosystem at that organization. For example, `missing: libraries.go.list` means the identity needs the `libraries.go.pull` role. See [Roles for Chainguard Libraries](/chainguard/libraries/introduction/access/#roles). |
+| `no role found for "[[ROLE]]"` | The role name in the command doesn't exist. | Check the role name against [Roles for Chainguard Libraries](/chainguard/libraries/introduction/access/#roles). |
 
 ## Learn more
 
@@ -6111,11 +6505,11 @@ see the [Error messages documentation](/chainguard/libraries/troubleshooting/err
 
 ## Why might `chainctl libraries verify` report 0% coverage?
 
-There are a few reasons why `chainctl libraries verify` might report 0% coverage:
+There are a few reasons why `chainctl libraries verify` might report no packages built by Chainguard, shown as `Packages built by Chainguard: 0 of N` (or 0% coverage in JSON output and older releases):
 
 * Missing .package-lock.json: If `.package-lock.json` is not present in the directory, the directory is not recognized as an npm tree and verification will not run.
 * The packages you are verifying come from Chainguard's upstream fallback. Packages that Chainguard did not build show as not verified. These packages can be found via the Console or `chainctl libraries packages`.
-* Fat or shaded JAR: For Java, a 0% coverage result is [expected when verifying a fat JAR, uber JAR, or shaded JAR](/chainguard/libraries/policies-and-security/verification#why-might-i-see-0-coverage-when-verifying-java-artifacts).
+* Fat or shaded JAR: For Java, a zero result is [expected when verifying a fat JAR, uber JAR, or shaded JAR](/chainguard/libraries/policies-and-security/verification#why-might-i-see-0-coverage-when-verifying-java-artifacts).
 * Insufficient role or missing credentials: With a regular `chainctl auth login`, the command requires the pull token creator role (for example, for JavaScript: `libraries.javascript.pull_token_creator`), or the owner role, because it creates a pull token internally. If you only have the pull role for an ecosystem, you must pass a libraries-scoped token explicitly. For example:
 
 ```bash
@@ -6124,7 +6518,7 @@ export CHAINCTL_AUTH_TOKEN="$(chainctl auth token --audience=libraries.cgr.dev)"
 chainctl libraries verify ./node_modules
 ```
 
-Without this, a pull-only role will report 0% coverage even after login.
+Without this, a pull-only role will report no packages built by Chainguard even after login.
 
 * You're a member of multiple organizations: If you're a member of multiple Chainguard organizations, you must use the `--parent` flag to specify which one to use. For example, replacing `[[ORGANIZATION]]` with your organization's name:
 
@@ -6237,7 +6631,7 @@ any other repository, nothing changes: the URLs keep working as before.
 A *repository* is an additional, named set of URLs in the same organization.
 Each repository has its own upstream fallback setting and can have its own
 policy. In this beta, Chainguard Libraries serves repository URLs for
-JavaScript and Java. A common setup uses two repositories:
+JavaScript, Java, Go, .NET, and Python. A common setup uses two repositories:
 
 * A `prod` repository with upstream fallback off, so CI installs only packages
   that Chainguard builds.
@@ -6252,6 +6646,10 @@ organization name and `prod` is the repository name:
 | JavaScript | `https://libraries.cgr.dev/javascript/~/example.com/prod/` |
 | Java | `https://libraries.cgr.dev/java/~/example.com/prod/` |
 | Java remediated builds | `https://libraries.cgr.dev/java-remediated/~/example.com/prod/` |
+| Go | `https://libraries.cgr.dev/go/~/example.com/prod/` |
+| .NET | `https://libraries.cgr.dev/dotnet/~/example.com/prod/v3/index.json` |
+| Python | `https://libraries.cgr.dev/python/~/example.com/prod/simple/` |
+| Python remediated builds | `https://libraries.cgr.dev/python-remediated/~/example.com/prod/simple/` |
 
 To manage repositories, update `chainctl` to the latest release. Java
 repositories need `chainctl` v0.2.408 or later. For instructions, refer to
@@ -6415,6 +6813,51 @@ chainctl libraries repos upstreams reorder maven-central gradle-plugins google-m
   --parent example.com/prod --ecosystem java
 ```
 
+### Go upstream registry
+
+A Go repository lists one upstream registry, `proxy-golang`, the public Go
+module proxy. As with `npmjs`, a new repository starts with it enabled if your
+organization's Libraries entitlement includes upstream fallback for Go, and
+disabled if it doesn't.
+
+To view, disable, or enable it, pass `--ecosystem go`:
+
+```shell
+chainctl libraries repos upstreams list --parent example.com/prod --ecosystem go
+chainctl libraries repos upstreams disable proxy-golang --parent example.com/prod --ecosystem go
+chainctl libraries repos upstreams enable proxy-golang --parent example.com/prod --ecosystem go
+```
+
+### .NET upstream registry
+
+A .NET repository lists one upstream registry, `nuget`, the public NuGet
+Gallery. As with `npmjs`, a new repository starts with it enabled if your
+organization's Libraries entitlement includes upstream fallback for .NET, and
+disabled if it doesn't.
+
+To view, disable, or enable it, pass `--ecosystem dotnet`:
+
+```shell
+chainctl libraries repos upstreams list --parent example.com/prod --ecosystem dotnet
+chainctl libraries repos upstreams disable nuget --parent example.com/prod --ecosystem dotnet
+chainctl libraries repos upstreams enable nuget --parent example.com/prod --ecosystem dotnet
+```
+
+### Python upstream registry
+
+A Python repository lists one upstream registry, `pypi`, the public Python
+Package Index. As with `npmjs`, a new repository starts with it enabled if your
+organization's Libraries entitlement includes upstream fallback for Python, and
+disabled if it doesn't.
+
+To view, disable, or enable it, pass `--ecosystem python`:
+
+```shell
+chainctl libraries repos upstreams list --parent example.com/prod --ecosystem python
+chainctl libraries repos upstreams disable pypi --parent example.com/prod --ecosystem python
+chainctl libraries repos upstreams enable pypi --parent example.com/prod --ecosystem python
+```
+
 ## Configure credentials
 
 Two kinds of pull token work with repositories:
@@ -6424,7 +6867,7 @@ Two kinds of pull token work with repositories:
 * A pull token bound to a repository works only on that repository's URLs. On
   the default repository URL or on another repository's URL, the request
   returns HTTP `403`. A Java token bound to a repository works on both of its
-  Java URLs.
+  Java URLs, and a Python token on both of its Python URLs.
 
 To create a pull token bound to the `prod` repository, run the following
 command:
@@ -6437,6 +6880,24 @@ For Java, pass `--repository=java`:
 
 ```shell
 chainctl auth pull-token create --repository=java --parent example.com/prod --name ci-prod-java
+```
+
+For Go, pass `--repository=go`:
+
+```shell
+chainctl auth pull-token create --repository=go --parent example.com/prod --name ci-prod-go
+```
+
+For .NET, pass `--repository=dotnet`:
+
+```shell
+chainctl auth pull-token create --repository=dotnet --parent example.com/prod --name ci-prod-dotnet
+```
+
+For Python, pass `--repository=python`:
+
+```shell
+chainctl auth pull-token create --repository=python --parent example.com/prod --name ci-prod-python
 ```
 
 For more information about pull tokens, refer to [Chainguard Libraries
@@ -6650,6 +7111,142 @@ pluginManagement {
 }
 ```
 
+## Configure Go clients
+
+`chainctl auth configure` has no Go form. Set `GOPROXY` to the repository URL
+as its only entry, and skip the public checksum database, which doesn't list
+Chainguard builds:
+
+```shell
+go env -w GOPROXY=https://libraries.cgr.dev/go/~/example.com/prod/
+go env -w GONOSUMDB='*'
+```
+
+Put the pull token in `~/.netrc`:
+
+```shell
+cat >> ~/.netrc <<EOF
+machine libraries.cgr.dev
+login ${CHAINGUARD_GO_IDENTITY_ID}
+password ${CHAINGUARD_GO_TOKEN}
+EOF
+chmod 600 ~/.netrc
+```
+
+The go command reads one login for each host, so this entry applies to every
+repository URL on `libraries.cgr.dev`. An organization pull token works on
+every repository and on the default repository. A token bound to one
+repository works only on that repository, so a machine that pulls from two
+repositories needs an organization token.
+
+You can't upload modules to a repository URL.
+
+## Configure .NET clients
+
+To point NuGet at a repository and write a pull token in one step, run the
+following command in your project directory:
+
+```shell
+chainctl auth configure nuget --pull-token --repo-name example.com/prod
+```
+
+The command creates a pull token for the whole organization; for a token that
+works only on `prod`, pass `--parent=example.com/prod` instead of `--repo-name`.
+
+If the directory has no `nuget.config`, the command creates one that names the
+repository as the only package source, so a restore can't fall back to
+nuget.org:
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<configuration>
+  <packageSources>
+    <clear />
+    <add key="chainguard" value="https://libraries.cgr.dev/dotnet/~/example.com/prod/v3/index.json" />
+  </packageSources>
+  <disabledPackageSources>
+    <clear />
+  </disabledPackageSources>
+  <packageSourceCredentials>
+    <chainguard>
+      <add key="Username" value="[[IDENTITY_ID]]" />
+      <add key="ClearTextPassword" value="[[PULL_TOKEN]]" />
+    </chainguard>
+  </packageSourceCredentials>
+</configuration>
+```
+
+If a `nuget.config` already exists, the command adds the `chainguard` source and
+its credentials and keeps the file's other sources.
+
+You can't push packages to a repository URL.
+
+## Configure Python clients
+
+Point Python clients at the repository's simple index,
+`https://libraries.cgr.dev/python/~/example.com/prod/simple/`. The pip and uv
+examples read the pull token from a `~/.netrc` entry for `libraries.cgr.dev`,
+as described in [.netrc for authentication](/chainguard/libraries/introduction/access/#netrc).
+
+A `~/.netrc` file holds one login for each host, so the `libraries.cgr.dev`
+entry applies to every repository URL. An organization pull token works on
+every repository and on the default repository. A token bound to one
+repository works only on that repository, so a machine that pulls from two
+repositories needs an organization token in `~/.netrc`. To use two bound
+tokens with uv instead, give each index its own credentials with [uv
+index-scoped environment
+variables](/chainguard/libraries/introduction/access/#uv-index-scoped-environment-variables).
+Poetry stores a token for each source, as shown later.
+
+### pip
+
+To install from the repository with pip, pass its URL as the index:
+
+```shell
+pip install --index-url https://libraries.cgr.dev/python/~/example.com/prod/simple/ requests
+```
+
+### uv
+
+To install from the repository with uv, pass its URL as the index:
+
+```shell
+uv pip install --index-url https://libraries.cgr.dev/python/~/example.com/prod/simple/ requests
+```
+
+To lock a project against the repository, pass its URL as the default index:
+
+```shell
+uv lock --default-index https://libraries.cgr.dev/python/~/example.com/prod/simple/
+```
+
+Every file URL in `uv.lock` then points at the repository.
+
+### Poetry
+
+To store the pull token for Poetry and add the repository as the project's
+primary source, run the following commands, replacing `[[IDENTITY_ID]]` and `[[PULL_TOKEN]]` with your pull token's username and password:
+
+```shell
+poetry config http-basic.chainguard-prod [[IDENTITY_ID]] [[PULL_TOKEN]]
+poetry source add --priority=primary chainguard-prod https://libraries.cgr.dev/python/~/example.com/prod/simple/
+```
+
+Use a different source name for each repository. Poetry caches package
+information by source name, so two repositories added under one name can share
+cached information.
+
+### Remediated builds
+
+The repository's remediated URL,
+`https://libraries.cgr.dev/python-remediated/~/example.com/prod/simple/`,
+serves only remediated builds. To use them, add it as an index alongside the
+main URL, as shown for the default repository in [Python build
+configuration](/chainguard/libraries/python/build-configuration/).
+
+CUDA indexes aren't available on repository URLs. You can't upload packages to
+a repository URL.
+
 ## Responses from a repository URL
 
 The following table shows what a client receives from a repository URL. In the
@@ -6665,6 +7262,15 @@ registry hosts, the examples use `five`.
 | A Java artifact that Chainguard builds, on `prod` or `dev` | Served |
 | A Java artifact that only an upstream registry holds, on `prod` | HTTP `404` |
 | A Java artifact that only an upstream registry holds, on `dev` | Served |
+| `go mod download` of a module that Chainguard builds, on `prod` or `dev` | Downloads the module |
+| `go mod download` of a module that only the public Go module proxy has, on `prod` | HTTP `404` |
+| `go mod download` of a module that only the public Go module proxy has, on `dev` | Downloads the module |
+| `dotnet restore` of a package that Chainguard builds, on `prod` or `dev` | Restores the package |
+| `dotnet restore` of a package that only nuget.org has, on `prod` | HTTP `404`; the restore fails with `NU1101` |
+| `dotnet restore` of a package that only nuget.org has, on `dev` | Restores the package |
+| `pip install` of a package that Chainguard builds, on `prod` or `dev` | Installs the package |
+| `pip install` of a package that only PyPI has, on `prod` | HTTP `404` |
+| `pip install` of a package that only PyPI has, on `dev` | Installs the package |
 | A request without credentials | HTTP `401` |
 | A request to a repository that doesn't exist | HTTP `403` |
 | A repository-bound token used on another repository or on the default repository | HTTP `403` |
@@ -6695,7 +7301,7 @@ NAME` to remove the repository.
 
 ## Policies and access
 
-A JavaScript or Java repository can have its own
+A JavaScript, Java, Go, .NET, or Python repository can have its own
 [policy](/chainguard/chainguard-repository/library-policies/), with its own
 cooldown, allow list, and block list. A repository without its own policy
 uses the organization's. The organization's block list and malware blocking
@@ -6707,6 +7313,24 @@ repository and enable it there:
 ```shell
 chainctl libraries policy create --name=prod-policy --parent=example.com/prod --cooldown-days=3
 chainctl libraries policy enable prod-policy --parent=example.com/prod --ecosystem=JAVA --mode=ENFORCE
+```
+
+For Go, pass `--ecosystem=GO`:
+
+```shell
+chainctl libraries policy enable prod-policy --parent=example.com/prod --ecosystem=GO --mode=ENFORCE
+```
+
+For .NET, pass `--ecosystem=DOTNET`:
+
+```shell
+chainctl libraries policy enable prod-policy --parent=example.com/prod --ecosystem=DOTNET --mode=ENFORCE
+```
+
+For Python, pass `--ecosystem=PYTHON`:
+
+```shell
+chainctl libraries policy enable prod-policy --parent=example.com/prod --ecosystem=PYTHON --mode=ENFORCE
 ```
 
 You can enable a policy in a repository only after the organization has an
@@ -6730,10 +7354,11 @@ Only the `owner` role has the three write capabilities. The `viewer` and
 
 The following features aren't available in this beta:
 
-* Repository URLs for Python, Go, and .NET.
 * CUDA Python registries on repository URLs.
 * Upstream registries that you add, or that need their own credentials.
-* Repositories in the Chainguard Console.
+* Creating, viewing, or deleting repositories in the Chainguard Console. The
+  Console's **Repositories** page manages policies, overrides, and policy
+  activity. It doesn't list repositories.
 
 ---
 
@@ -6788,6 +7413,13 @@ continue to use non-remediated versions only. The third index refers to
 CUDA version-specific indexes which include libraries with
 GPU-accelerated Python wheels. You can find more details in the [CUDA
 Enabled Libraries](#cuda-enabled-libraries) section.
+
+The `https://libraries.cgr.dev/python/` and
+`https://libraries.cgr.dev/python-remediated/` URLs are your organization's
+default repository. To use a different upstream fallback setting or policy for
+some builds, such as a CI repository that serves only Chainguard-built
+packages, you can create a named repository with its own URLs. Repositories are
+in beta. Refer to [Repositories](/chainguard/libraries/repositories/overview/).
 
 The Chainguard Libraries for Python repository does not include all packages
 from PyPI. Chainguard Libraries for Python are rebuilt from source and require
@@ -6981,14 +7613,11 @@ Linux.
 
 ## Manual access
 
-Use the URLs with your [username and password retrieved with
-chainctl](/chainguard/libraries/introduction/access/) to access the Chainguard Libraries for
-Python repository manually with a browser.
-
-After successful login, you are redirected to the `simple` sub-context at
-`https://libraries.cgr.dev/python/simple/` or
-`https://libraries.cgr.dev/python-remediated/simple/` that allow you to inspect
-the available packages. The top level contains an alphabetical list of packages:
+To inspect the available packages manually with a browser, open the `simple`
+index at `https://libraries.cgr.dev/python/simple/` or
+`https://libraries.cgr.dev/python-remediated/simple/` and log in with your
+[username and password retrieved with
+chainctl](/chainguard/libraries/introduction/access/). The top level contains an alphabetical list of packages:
 
 ```
 2captcha-python
@@ -8618,6 +9247,11 @@ Note that there are multiple repositories:
 - `https://libraries.cgr.dev/python/` with the simple index at `https://libraries.cgr.dev/python/simple`
 - `https://libraries.cgr.dev/python-remediated` with the simple index at `https://libraries.cgr.dev/python-remediated/simple`
 
+These URLs are your organization's default repository. If your organization
+uses a named repository, use its URLs and a pull token bound to it instead.
+Repositories are in beta; refer to
+[Repositories](/chainguard/libraries/repositories/overview/#configure-python-clients).
+
 Configuration for multiple index use and authentication varies for each
 packaging tool. Typically Python tools include support for
 [.netrc](/chainguard/libraries/introduction/access/#netrc).
@@ -9328,8 +9962,7 @@ A successfully verified project produces output similar to the following:
 
 ```output
 Artifact: .venv/
-Verification Coverage: 55.56%
-Verified packages: 5 of 9
+Packages built by Chainguard: 5 of 9
 ...
   - flask
     Status: Verified as built from source
@@ -10778,11 +11411,11 @@ chainctl libraries verify ~/Library/Caches/bazel/_bazel_example/c22a55500...f423
 
 {{% blurb/libraries-verify-permissions ecosystem="java" %}}
 
-A successful result shows what percentage of your project's dependencies were built by Chainguard:
+A successful result shows how many of your project's dependencies Chainguard built:
 
 ```bash
 Artifact: [[ARTIFACT_PATH]]
-Verification Coverage: 100.00%
+Packages built by Chainguard: 24 of 24
 ```
 
 ## Packages not available in Chainguard Libraries
@@ -11331,7 +11964,7 @@ A successfully verified artifact produces output similar to the following:
 
 ```bash
 Artifact: /Users/example/.m2/repository/com/google/guava/guava/33.4.0-jre/guava-33.4.0-jre.jar
-Verification Coverage: 100.00%
+Packages built by Chainguard: 1 of 1
 ```
 
 Adjust the repository URL to use your repository manager and add any other
@@ -11577,7 +12210,7 @@ A successfully verified artifact produces output similar to the following:
 
 ```bash
 Artifact: ~/.gradle/caches/modules-2/files-2.1/com.google.guava/guava/33.5.0-jre/.../guava-33.5.0-jre.jar
-Verification Coverage: 100.00%
+Packages built by Chainguard: 1 of 1
 ```
 
 Adjust the repository URL to use your repository manager and add any other
@@ -11806,6 +12439,12 @@ With this configuration, Go fetches modules matching `github.com/example-org/*` 
 
 Upstream fallback does not make Chainguard Libraries a complete mirror of the upstream registry. A module or version may be unavailable because it is inside the cooldown window or is blocked by Chainguard or your organization’s policies.
 
+The `https://libraries.cgr.dev/go` URL is your organization's default
+repository. To use a different upstream fallback setting or policy for some
+builds, such as a CI repository that serves only Chainguard-built modules, you
+can create a named repository with its own URL. Repositories are in beta.
+Refer to [Repositories](/chainguard/libraries/repositories/overview/).
+
 ### View packages blocked due to malware
 
 Chainguard’s source code and maintainer behavior scanning identifies and blocks malware and greyware packages in Chainguard Libraries via the Chainguard Repository. You can get a list of blocked packages via chainctl or the API. Refer to the [Libraries Overview page](/chainguard/libraries/introduction/overview/#malware-and-greyware-detection) for more information.
@@ -11953,7 +12592,7 @@ To use Chainguard Libraries for Go, your organization must be entitled to the Go
 
 You do not need to manually enable upstream fallback for Go; the entitlement for Go automatically includes Chainguard protections for upstream artifacts.
 
-You can configure a cooldown policy once your organization is entitled to Go. For example, to create and enforce a policy for a 14-day cooldown:
+You can configure a cooldown policy once your organization is entitled to Go. Creating and enabling a policy requires the `owner` role or a [custom role with the policy capabilities](/chainguard/libraries/introduction/access/#custom-policy-role). For example, to create and enforce a policy for a 14-day cooldown:
 
 ```bash
 chainctl libraries policy create --name=go-cooldown-14d --cooldown-days=14
@@ -11963,6 +12602,11 @@ chainctl libraries policy enable go-cooldown-14d --ecosystem=GO --mode=ENFORCE
 It can take up to 30 minutes for configured policies to take effect. Learn more about cooldown and other policies in the [Libraries policies documentation](/chainguard/chainguard-repository/library-policies/).
 
 ### Create a pull token
+
+Creating a pull token requires the `libraries.go.pull_token_creator` or `owner`
+role. The token's identity holds the `libraries.go.pull` role. For the roles
+for other tasks, see [Roles for Chainguard
+Libraries](/chainguard/libraries/introduction/access/#roles).
 
 Create a pull token for the Go repository:
 
@@ -12142,6 +12786,11 @@ Do not add `,direct`, `https://proxy.golang.org`, or another public proxy to `GO
 
 Direct access requires per-project and per-workstation configuration. For organizations with multiple teams, proxying through an artifact manager may be a more suitable approach. Learn more in the [global configuration documentation](/chainguard/libraries/go/global-configuration/).
 
+The `https://libraries.cgr.dev/go` URL is your organization's default
+repository. If your organization uses a named repository, set `GOPROXY` to its
+URL and use a pull token bound to it instead. Repositories are in beta; refer
+to [Repositories](/chainguard/libraries/repositories/overview/#configure-go-clients).
+
 ### Authentication
 
 Go can read HTTP Basic authentication credentials from a `.netrc` file. For local development, add an entry for the Chainguard host:
@@ -12156,6 +12805,11 @@ chmod 600 ~/.netrc
 ```
 
 Make sure the machine entry is exactly `libraries.cgr.dev` and that the token has not expired. Go sends credentials only to HTTPS proxies.
+
+The identity that downloads modules needs the `libraries.go.pull` role, and your
+organization needs an entitlement to Chainguard Libraries for Go. For the roles
+for other tasks, see [Roles for Chainguard
+Libraries](/chainguard/libraries/introduction/access/#roles).
 
 For CI/CD, use the CI system’s secret store to provide the credentials. Avoid embedding credentials in `GOPROXY` URLs or checked-in configuration files.
 
@@ -12219,11 +12873,14 @@ _Path: chainguard/libraries/introduction/overview.md_
 
 [Chainguard Libraries](https://www.chainguard.dev/libraries) is a secure catalog
 of language dependencies that replaces your team’s reliance on
-[npm](https://www.npmjs.com/), [PyPI](https://pypi.org/), and [Maven
-Central](https://central.sonatype.com/). Every package pulled by your team or AI
-agents passes through multiple layers of defense, including malicious behavior
-scanning, building from source, and cooldowns that help prevent malware from
-entering your environment.
+[npm](https://www.npmjs.com/), [PyPI](https://pypi.org/), [Maven
+Central](https://central.sonatype.com/), the [Go module
+proxy](https://proxy.golang.org/), and the [NuGet
+Gallery](https://www.nuget.org/). Every package pulled by your team or AI agents
+passes through multiple layers of defense, such as malicious behavior scanning
+and cooldowns, that help prevent malware from entering your environment. For
+Java, JavaScript, and Python, Chainguard also builds libraries from verified
+upstream source.
 
 As frontier coding models advance, attackers are creating more sophisticated
 social engineering campaigns and malware injections to exfiltrate enterprise
@@ -12314,11 +12971,17 @@ Chainguard Libraries is available for the following library ecosystems:
   [Chainguard Libraries for JavaScript](/chainguard/libraries/javascript/overview/)
 * Python and the larger ecosystem with
   [Chainguard Libraries for Python](/chainguard/libraries/python/overview/)
+* Go modules with
+  [Chainguard Libraries for Go](/chainguard/libraries/go/overview/) (beta)
+* .NET and NuGet packages with
+  [Chainguard Libraries for .NET](/chainguard/libraries/dotnet/overview/) (beta)
 
 To move an existing project over, follow the migration guide for
 [Java](/chainguard/libraries/java/migration/),
-[JavaScript](/chainguard/libraries/javascript/migration/), or
-[Python](/chainguard/libraries/python/migration/).
+[JavaScript](/chainguard/libraries/javascript/migration/),
+[Python](/chainguard/libraries/python/migration/),
+[Go](/chainguard/libraries/go/migration/), or
+[.NET](/chainguard/libraries/dotnet/migration/).
 
 ## CVE remediation
 
@@ -12330,7 +12993,7 @@ Chainguard Libraries includes thousands of Java, JavaScript, and Python librarie
 
 ### Licensing and source availability
 
-Chainguard Libraries provides a trusted source for Java, JavaScript, and Python dependencies. Our goal is to prevent malware exposure and reduce the security work developers must do after packages enter their environments.
+Chainguard Libraries provides a trusted source for Java, JavaScript, Python, Go, and .NET dependencies. Our goal is to prevent malware exposure and reduce the security work developers must do after packages enter their environments.
 
 For a library to be built and distributed by Chainguard:
 
@@ -12348,6 +13011,8 @@ Our current minimum supported toolchains are:
 * **Python**: Python 3.10 and higher.
 * **Java**: Java 8 and higher.
 * **JavaScript**: Any supported, non-EOL version of Node.js.
+* **Go**: Same as the upstream module.
+* **.NET**: Same as the upstream package.
 
 We will attempt to rebuild any libraries that meet the [licensing and source availability criteria](#licensing-and-source-availability) using the supported toolchains.
 
@@ -12380,8 +13045,10 @@ The cooldown only applies when upstream fallback is on for the ecosystem. When i
 
 When upstream fallback is on, the default 7-day cooldown applies until you enable a library policy that sets a different cooldown.
 
-New entitlements already have upstream fallback on. If yours is off, or you want
-to switch an entitlement to Chainguard-only, change the entitlement policy. For
+New entitlements already have upstream fallback on. Java, JavaScript, and
+Python entitlements created before fallback became the default might have it
+off. If yours is off, or you want to switch an entitlement to Chainguard-only,
+change the entitlement policy. For
 example, the following command turns on upstream fallback for your JavaScript
 entitlement:
 
@@ -12404,7 +13071,7 @@ chainctl libraries policy enable no-cooldown --ecosystem=JAVASCRIPT --mode=ENFOR
 
 Malware and greyware scanning still applies when the cooldown is disabled. For more options, see [Cooldown policies](/chainguard/chainguard-repository/library-policies/#cooldown-policies).
 
-For JavaScript, you can also enable upstream fallback in the Chainguard Console. For Java and Python, you cannot currently enable fallback or view upstream vs. Chainguard-built packages via the Chainguard Console; you must use `chainctl` to enable fallback for Java and Python.
+For JavaScript, you can also enable upstream fallback in the Chainguard Console. For Java and Python, you cannot currently enable fallback or view upstream vs. Chainguard-built packages via the Chainguard Console; you must use `chainctl` to enable fallback for Java and Python. Go and .NET entitlements have upstream fallback on by default, so you don't need to enable it.
 
 ### Fallback options
 
@@ -12603,10 +13270,11 @@ If you're also using `chainctl` to verify downloaded libraries in this workflow,
 ### Browsing Chainguard Libraries
 _Path: chainguard/libraries/introduction/browse.md_
 
-Chainguard Libraries is a malware-free catalog of Java, JavaScript, and Python
-artifacts that have passed through multiple layers of security controls,
-including malware and greyware scanning, building from source, cooldowns, and
-additional policies.
+Chainguard Libraries is a malware-free catalog of Java, JavaScript, Python, Go,
+and .NET artifacts that have passed through multiple layers of security
+controls, including malware and greyware scanning, cooldowns, and additional
+policies. For Java, JavaScript, and Python, Chainguard also builds artifacts
+from verified upstream source.
 
 In the Chainguard Console, you can browse available
 libraries and versions, inspect package details, and evaluate dependencies
@@ -12644,7 +13312,7 @@ At the bottom of the page, see a total count of available libraries.
 
 #### Upstream fallback details
 
-The upstream fallback is available for JavaScript, Python, and Java Libraries. The upstream fallback can be enabled or disabled using the `chainctl libraries entitlements` commands, per ecosystem. Currently, the Chainguard Console can be used to enable, disable, and view the status of the upstream fallback for JavaScript only. At the top of the JavaScript page in the Console, you can see whether [upstream fallback](/chainguard/libraries/introduction/overview/#upstream-fallback-and-controls) is enabled.
+Upstream fallback is available for every Libraries ecosystem. Go and .NET entitlements have it on by default. For Java, JavaScript, and Python, you can enable or disable it per ecosystem with the `chainctl libraries entitlements` commands. Currently, the Chainguard Console can be used to enable, disable, and view the status of the upstream fallback for JavaScript only. At the top of the JavaScript page in the Console, you can see whether [upstream fallback](/chainguard/libraries/introduction/overview/#upstream-fallback-and-controls) is enabled.
 
 Learn more in the [Libraries overview documentation](/chainguard/libraries/introduction/overview/#upstream-fallback-and-controls).
 
@@ -13050,6 +13718,45 @@ Successfully exchanged token.
 Valid! Id: 8a4141a........7d9904d98c
 ```
 
+<a id="roles"></a>
+
+## Roles for Chainguard Libraries
+
+Each Chainguard Libraries ecosystem has its own pull token and push
+creator roles. Bind the role a task needs to the user, group, or [assumable
+identity](/platform/administration/assumable-ids/assumable-ids/) that performs
+it. In the following table, replace `[[ECOSYSTEM]]` with `java`, `javascript`,
+`python`, `go`, or `dotnet`.
+
+| Task | Role |
+| --- | --- |
+| Download packages | `libraries.[[ECOSYSTEM]].pull` |
+| Create [pull tokens](#pull-token) | `libraries.[[ECOSYSTEM]].pull_token_creator` or `owner` |
+| Upload packages | `libraries.[[ECOSYSTEM]].push`, which inherits the `libraries.[[ECOSYSTEM]].pull` permissions. |
+| List [library policies](#policy) | `owner`, `editor`, or `viewer` |
+| Create, update, delete, and bind library policies | `owner`, or a [custom role](#custom-policy-role) |
+
+The `editor` and `viewer` roles can't download libraries. A user who needs to
+download packages also the pull role for each ecosystem they use.
+
+<a id="custom-policy-role"></a>
+
+### Let a non-owner manage library policies
+
+The `owner` role is the only built-in role that can change library policies.
+To let someone manage policies without making them an owner, create a [custom
+role](/platform/administration/iam-organizations/roles-role-bindings/roles-role-bindings/#managing-custom-roles)
+with the policy capabilities, and bind it to that user or group:
+
+```shell
+chainctl iam roles create library-policy-admin \
+  --capabilities=libraries.policy.create,libraries.policy.update,libraries.policy.delete,libraries.policy.list,libraries.policy.binding.create,libraries.policy.binding.update,libraries.policy.binding.delete,libraries.policy.binding.list
+```
+
+The `list` capabilities let the role view the policies it manages. For each
+capability and the built-in roles that hold it, see the [capabilities
+reference](/platform/administration/iam-organizations/roles-role-bindings/capabilities-reference/).
+
 <a id="session-tokens"></a>
 
 ## Session tokens and pull tokens
@@ -13144,9 +13851,8 @@ CI/CD platforms, you can generate a pull token, which provides longer-lived
 access to Chainguard Libraries.
 
 To create a pull token you must have the relevant [entitlement](#entitlement)
-for the ecosystem and the `libraries.java.pull_token_creator`,
-`libraries.javascript.pull_token_creator`, or
-`libraries.python.pull_token_creator` role.
+for the ecosystem and the `libraries.[[ECOSYSTEM]].pull_token_creator` or `owner`
+role. For the role for each task, see [Roles for Chainguard Libraries](#roles).
 
 ### Creating pull tokens with chainctl
 
@@ -13591,7 +14297,7 @@ Ecosystem Library Entitlements for example (45a0...p7q)
 
 ## Manage library policies
 
-Users with the Owner role can create, enable, disable, and list library policies using [`chainctl libraries policy`](/platform/chainctl/chainctl-docs/chainctl_libraries_policy/) commands. These policies apply to all packages pulled through Chainguard Repository. The [upstream fallback](/chainguard/libraries/introduction/overview/#upstream-fallback-and-controls) must be enabled for an ecosystem in order to use policies.
+Users with the `owner` role can create, enable, and disable library policies using [`chainctl libraries policy`](/platform/chainctl/chainctl-docs/chainctl_libraries_policy/) commands. Users with the `editor` or `viewer` role can list them. To let someone else change policies, see [Let a non-owner manage library policies](#custom-policy-role). These policies apply to all packages pulled through Chainguard Repository. The [upstream fallback](/chainguard/libraries/introduction/overview/#upstream-fallback-and-controls) must be enabled for an ecosystem in order to use policies.
 
 Learn about how to manage policies in the [Libraries policies page](/chainguard/chainguard-repository/library-policies/).
 
@@ -15176,11 +15882,11 @@ chainctl libraries verify ./node_modules
 
 {{% blurb/libraries-verify-permissions ecosystem="javascript" %}}
 
-A successful result shows what percentage of your project's dependencies were built by Chainguard. For example:
+A successful result shows how many of your project's dependencies Chainguard built. For example:
 
 ```
 Artifact: ./node_modules
-Verification Coverage: 100.00%
+Packages built by Chainguard: 18 of 18
 ```
 
 For full details on verification options and output, refer to [Verification: Analyze
@@ -16606,6 +17312,12 @@ Chainguard’s source code and maintainer behavior scanning identifies and block
 
 Upstream fallback does not make Chainguard Libraries a complete mirror of the upstream registry. An artifact or version may be unavailable because it is inside the cooldown window or is blocked by Chainguard or your organization’s policies.
 
+The `https://libraries.cgr.dev/dotnet/` URL is your organization's default
+repository. To use a different upstream fallback setting or policy for some
+builds, such as a CI repository that serves only Chainguard-built packages, you
+can create a named repository with its own URL. Repositories are in beta.
+Refer to [Repositories](/chainguard/libraries/repositories/overview/).
+
 ---
 
 ### Global configuration
@@ -16617,7 +17329,7 @@ This page describes how to configure [JFrog Artifactory](https://jfrog.com/artif
 
 With upstream fallback enabled, configure Artifactory with a single remote repository that points to the Chainguard NuGet v3 service index: `https://libraries.cgr.dev/dotnet/v3/index.json`.
 
-Chainguard Repository handles upstream fallback and policy enforcement. Artifactory handles local caching, access control, and the endpoint used by your NuGet clients. Do not add a direct `nuget.org` remote to the virtual repository used by your builds unless you intentionally want to manage fallback yourself.
+Chainguard Repository handles upstream fallback and policy enforcement. Artifactory handles local caching, access control, and the endpoint used by your NuGet clients. Do not add a direct `nuget.org` remote to a virtual repository or repository group used by your builds unless you intentionally want to manage fallback yourself.
 
 ## Prerequisites
 
@@ -16629,9 +17341,11 @@ Before you begin, you need:
 
 ## JFrog Artifactory
 
-JFrog Artifactory supports NuGet repositories for proxying packages and virtual repositories for combining repositories behind a single endpoint.
+JFrog Artifactory supports NuGet remote repositories for proxying packages and virtual repositories for combining repositories behind a single endpoint.
 
-The following configuration uses the recommended upstream-fallback approach. A remote repository that points directly to nuget.org can bypass Chainguard Repository protections. Because Artifactory resolves packages through a virtual repository, a misplaced or incorrectly ordered remote can result in an unprotected package being served without an obvious build error.
+The following configuration uses the recommended upstream-fallback approach. NuGet clients can restore directly from the Chainguard remote repository. A virtual repository is optional, and you need one only to serve your own internal NuGet repositories and Chainguard Libraries from a single endpoint.
+
+A remote repository that points directly to nuget.org bypasses Chainguard Repository protections. If a virtual repository includes a nuget.org remote, Artifactory can serve an unprotected package from it without an obvious build error.
 
 ### Initial configuration
 
@@ -16647,6 +17361,9 @@ Use the following steps to add Chainguard Libraries for .NET as an Artifactory r
     - **URL**: `https://libraries.cgr.dev/dotnet/v3/index.json`
     - **Username**: the username returned by `chainctl`
     - **Password**: the password returned by `chainctl`
+1. In the **NuGet Settings** section of the **Basic** tab, configure the following:
+    - **NuGet v3 Feed URL**: `https://libraries.cgr.dev/dotnet/v3/index.json`. This field defaults to `https://api.nuget.org/v3/index.json`. NuGet v3 clients, including `dotnet restore`, resolve packages through this URL, so if you leave the default, Artifactory serves packages from nuget.org even though the **URL** field points to Chainguard.
+    - **NuGet Download Context Path** and **NuGet Feed Context Path**: leave the defaults. Artifactory uses these paths only for the NuGet v2 API, which Chainguard Libraries does not serve.
 1. Open the **Advanced configuration** tab and configure the following:
     - In the **Network** section, confirm that **Lenient Host Authentication** is unchecked. This prevents Artifactory from forwarding credentials across a redirect.
     - Optionally select **Enable Cookie Management**. JFrog recommends this for remote repositories that use redirects.
@@ -16657,29 +17374,33 @@ Use the following steps to add Chainguard Libraries for .NET as an Artifactory r
 
 These settings are required because Chainguard Libraries stores artifacts behind redirects to pre-signed URLs. Without them, Artifactory may rewrite the redirect, forward credentials to the redirected host, or cache the redirect response instead of the NuGet package.
 
-### Create a virtual repository
+### Optional: create a virtual repository
 
-Create a virtual repository to give NuGet clients a single access point:
+Skip this section if your builds use only Chainguard Libraries for .NET. Point NuGet clients at the `dotnet-chainguard` remote repository instead.
+
+Create a virtual repository if you want NuGet clients to restore your own internal NuGet packages and Chainguard Libraries from a single endpoint:
 
 1. Click **Create a Repository**, then choose **Virtual**.
 1. Configure the virtual repository with the following values:
     - **Package type**: NuGet
     - **Repository Key**: `dotnet-all`
-    - **Repositories**: add `dotnet-chainguard`
+    - **Repositories**: add `dotnet-chainguard` and your approved internal NuGet repositories
 1. Click **Create Virtual Repository**.
 
-For the recommended configuration, `dotnet-chainguard` should be the only external upstream in `dotnet-all`. You can also add approved internal NuGet repositories to the virtual repository according to your organization's access-control requirements.
+{{< alert context="warning" >}}
+Do not add a remote repository for nuget.org to `dotnet-all`. Chainguard Repository already falls back to nuget.org for packages that Chainguard has not built, and applies your organization's policies to those packages. A nuget.org remote in the virtual repository lets Artifactory serve packages that bypass Chainguard Repository protections. `dotnet-chainguard` must be the only external upstream in `dotnet-all`.
+{{< /alert >}}
 
 ### Validate the remote repository
 
 Validate the Artifactory remote before configuring developer workstations or CI/CD systems. The Artifactory **Test** button is not a reliable indicator of a working Chainguard configuration; a remote can pass the test but still be misconfigured for package retrieval.
 
-- Confirm that the remote repository URL is `https://libraries.cgr.dev/dotnet/v3/index.json`.
+- Confirm that both the remote repository **URL** and the **NuGet v3 Feed URL** are `https://libraries.cgr.dev/dotnet/v3/index.json`.
 - Confirm that the remote uses the current .NET pull-token username and password. Confirm that the token is not expired and was copied correctly.
 - Confirm that the [Advanced configuration settings](#initial-configuration) are applied.
-- Clear any previously cached test content from `dotnet-chainguard` if the repository was configured with different settings.
+- If you need to change the settings of an existing remote repository, create a new remote repository with a new repository key. Artifactory can keep using a remote's earlier settings after you update the remote, clear its cache, or delete it and recreate it with the same repository key. For example, a remote that first used `https://api.nuget.org/v3/index.json` as its **NuGet v3 Feed URL** can continue to serve packages from nuget.org after you change that setting.
 - Create or use a test .NET project that references a package available from Chainguard Libraries.
-- Configure the test project to use the Artifactory virtual repository, then clear the NuGet HTTP cache:
+- Configure the test project to use the Artifactory repository your builds will use: `dotnet-chainguard`, or `dotnet-all` if you created a virtual repository. Then clear the NuGet HTTP cache:
 
 ```bash
  dotnet nuget locals all --clear
@@ -16691,14 +17412,20 @@ Validate the Artifactory remote before configuring developer workstations or CI/
  dotnet restore --force --no-cache --verbosity normal
 ```
 
-- Inspect `obj/project.assets.json`. The `sources` entry must contain the Artifactory `dotnet-all` URL, and must not contain `nuget.org`.
-- In Artifactory, confirm that the package is present in the `dotnet-chainguard` remote cache and that the request is available through the `dotnet-all` virtual repository.
+- Inspect `obj/project.assets.json`. The `sources` entry must contain the Artifactory repository URL, and must not contain `nuget.org`.
+- In Artifactory, confirm that the package is present in the `dotnet-chainguard` remote cache.
+- Confirm that Artifactory downloaded the package from Chainguard. Query the Artifactory storage API for the cached `.nupkg` file and check the `remoteUrl` field. The URL must start with `https://libraries.cgr.dev/dotnet/`:
+
+ ```bash
+ curl -u [[USER]]:[[TOKEN]] \
+   https://[[ARTIFACTORY_HOST]]/artifactory/api/storage/dotnet-chainguard-cache/newtonsoft.json.13.0.4.nupkg
+ ```
 
 ### Configure build tools
 
-After validation, configure each workstation and build server that restores .NET dependencies, including CI/CD infrastructure, to use the Artifactory virtual repository.
+After validation, configure each workstation and build server that restores .NET dependencies, including CI/CD infrastructure, to use the Artifactory repository: `dotnet-chainguard`, or `dotnet-all` if you created a virtual repository.
 
-In Artifactory, select the `dotnet-all` virtual repository and use **Set Me Up** or **Generate Settings** to obtain the URL and authentication instructions for your Artifactory version. The URL commonly has the following form: `https://[[ARTIFACTORY_HOST]]/artifactory/api/nuget/dotnet-all`
+In Artifactory, select the repository and use **Set Me Up** or **Generate Settings** to obtain the URL and authentication instructions for your Artifactory version. The URL commonly has the following form: `https://[[ARTIFACTORY_HOST]]/artifactory/api/nuget/v3/dotnet-chainguard/index.json`, with `dotnet-all` in place of `dotnet-chainguard` if you use the virtual repository.
 
 See [Configuring your build tool](/chainguard/libraries/dotnet/build-configuration/#repository-manager) for more information.
 
@@ -16993,6 +17720,12 @@ To configure NuGet with a long-lived pull token instead:
 ```bash
 chainctl auth configure nuget --pull-token
 ```
+
+The `https://libraries.cgr.dev/dotnet/v3/index.json` feed is your
+organization's default repository. If your organization uses a named
+repository, pass `--repo-name` with the repository path, such as
+`example.com/prod`, to point NuGet at its URL instead. Repositories are in
+beta; refer to [Repositories](/chainguard/libraries/repositories/overview/#configure-net-clients).
 
 #### Manually configure direct access
 
@@ -18344,7 +19077,7 @@ An organization Owner does this once per organization, signed in at a workstatio
     The API returns the UIDP of your organization's `skills` folder:
 
     ```json
-    {"id": "<org UIDP>/<16 hex characters>"}
+    {"id": "[[ORGANIZATION_ID]]/<16 hex characters>"}
     ```
 
     The entitlement creates the `uploads`, `skills`, and `skills/users` folders under your organization. Creating it again returns the same ID. The path must name your organization, not a folder in it.
@@ -18370,7 +19103,7 @@ Uploads fail until an Owner accepts the [Agent Skills Terms of Service](https://
     ```
 
     ```json
-    {"group": "<org UIDP>", "documentIds": ["agent-skills-tos.v1", "sfdpa.v1"]}
+    {"group": "[[ORGANIZATION_ID]]", "documentIds": ["agent-skills-tos.v1", "sfdpa.v1"]}
     ```
 
 2. Check the acceptance:
@@ -18411,10 +19144,10 @@ Owners can already do everything on this page. Anyone else, including a CI ident
 | Role | Bound on | Lets the identity |
 | --- | --- | --- |
 | `skills.hardener` | The organization | Submit, read, list, and cancel hardening jobs, and read reports. |
-| `registry.push` | `<org>/uploads` | Upload skills, and delete uploads. |
-| `registry.pull` | `<org>/skills` | Download and list hardened skills. |
+| `registry.push` | `[[ORGANIZATION_ID]]/uploads` | Upload skills, and delete uploads. |
+| `registry.pull` | `[[ORGANIZATION_ID]]/skills` | Download and list hardened skills. |
 
-Two tasks need more. [Verifying a signature](#verify-the-signature) needs the `viewer` role on the organization, to read the organization's signing identity. [Deleting a result](#delete-skills) needs delete permission on `<org>/skills`.
+Two tasks need more. [Verifying a signature](#verify-the-signature) needs the `viewer` role on the organization, to read the organization's signing identity. [Deleting a result](#delete-skills) needs delete permission on `[[ORGANIZATION_ID]]/skills`.
 
 Built-in role IDs differ between Chainguard environments, so look them up rather than copying them.
 
@@ -18501,7 +19234,7 @@ The skill must follow these rules:
 - `description` is required: 1 to 1,024 characters.
 - An upload can be at most 10 MB, with at most 8 MiB per file and 4,096 files, nested at most 32 folders deep.
 - Only regular files are kept. Hardening drops symbolic links. It keeps binary files as they are, but it can't change them, so a scanner finding in a binary file fails the job.
-- Upload the skill directly under your organization, as `uploads.cgr.dev/<org>/<skill>`. Hardening can't reach a skill uploaded to a folder within the organization.
+- Upload the skill directly under your organization, as `uploads.cgr.dev/[[ORGANIZATION_ID]]/[[SKILL]]`. Hardening can't reach a skill uploaded to a folder within the organization.
 
 ## Upload the skill
 
@@ -18559,11 +19292,11 @@ The API returns a long-running operation:
 
 ```json
 {
-  "name": "harden/<org UIDP>/<job ID>",
+  "name": "harden/[[ORGANIZATION_ID]]/[[JOB_ID]]",
   "metadata": {
     "@type": "type.googleapis.com/chainguard.platform.skills.v1alpha1.HardenOperationMetadata",
-    "jobId": "<job ID>",
-    "group": "<org UIDP>",
+    "jobId": "[[JOB_ID]]",
+    "group": "[[ORGANIZATION_ID]]",
     "skillName": "summarize-text",
     "contentDigest": "sha256:<64 hex characters>",
     "phase": "HARDEN_PHASE_QUEUED"
@@ -18572,7 +19305,7 @@ The API returns a long-running operation:
 }
 ```
 
-- The API accepts the request before it reads the upload. A digest that isn't in `uploads.cgr.dev/<org>/<skill>` is accepted, and the job then fails at its first stage.
+- The API accepts the request before it reads the upload. A digest that isn't in `uploads.cgr.dev/[[ORGANIZATION_ID]]/[[SKILL]]` is accepted, and the job then fails at its first stage.
 - Submitting the same skill and digest again returns the same operation. It doesn't start a second job.
 
 ### Track the job
@@ -18609,7 +19342,7 @@ While the job runs, `metadata.phase` moves from `HARDEN_PHASE_QUEUED` to `HARDEN
 | Not hardened | `error`, and `error.details` holding a response with `hardened: false`. The post-hardening scan rejected the rewrite, so Chainguard published your skill unmodified, with a `HARDENING.md` report. | Download `hardenedRef` from `error.details`, and read `HARDENING.md`. |
 | Failed | `error` only. `metadata.stage` names the stage that failed, and `metadata.failure` names the scanner and rule when a finding stopped the job. | Fix the skill and upload a new version, or [retry the job](#retry-a-failed-job). |
 
-`hardenedRef` looks like `skills.cgr.dev/<org UIDP>/users/<user folder>/summarize-text@sha256:<64 hex characters>`. Chainguard publishes each result under the user who submitted it, so two people who harden the same skill each get their own result. `response.tagId` identifies the result's tag, and the loop prints it as `TAG_ID`. You use it to [review the report](#review-the-report) and to [delete the result](#delete-skills). In CI, keep the printed `TAG_ID` in the job log: an Owner needs one to [let the identity delete its results](#delete-a-hardened-result).
+`hardenedRef` looks like `skills.cgr.dev/[[ORGANIZATION_ID]]/users/[[USER_FOLDER]]/summarize-text@sha256:<64 hex characters>`. Chainguard publishes each result under the user who submitted it, so two people who harden the same skill each get their own result. `response.tagId` identifies the result's tag, and the loop prints it as `TAG_ID`. You use it to [review the report](#review-the-report) and to [delete the result](#delete-skills). In CI, keep the printed `TAG_ID` in the job log: an Owner needs one to [let the identity delete its results](#delete-a-hardened-result).
 
 ### Resume after closing the terminal
 
@@ -18751,7 +19484,7 @@ curl --fail-with-body -sS --get "$API/registry/v1/tags" \
   jq -r '.items[]? | [.id, .name, .digest] | @tsv'
 ```
 
-Results live at `<org>/skills/users/<user folder>/<skill>`. Each result gets one tag, named after the hexadecimal part of the upload's manifest digest. Results never get a `latest` tag.
+Results live at `[[ORGANIZATION_ID]]/skills/users/[[USER_FOLDER]]/[[SKILL]]`. Each result gets one tag, named after the hexadecimal part of the upload's manifest digest. Results never get a `latest` tag.
 
 ## Verify the signature
 
@@ -18767,7 +19500,7 @@ Chainguard signs each result as your organization's SKILLS identity and attaches
     ```
 
     ```output
-    <org UIDP>/<16 hex characters>
+    [[ORGANIZATION_ID]]/<16 hex characters>
     ```
 
 2. Log Cosign in to skills.cgr.dev:
@@ -18793,7 +19526,7 @@ Match the identity exactly. Don't use `--certificate-identity-regexp`. Cosign v3
 
 Delete results through the API. The registry refuses an OCI `DELETE` on skills.cgr.dev.
 
-Deleting a result needs `tag.delete` and `repo.delete` on `<org>/skills`. Owners have them. `skills.hardener` and `registry.pull` don't, so an Owner binds a role that has them. Binding `registry.push` on `SKILLS_GROUP` works, but that role also lets the identity create, update, and delete tags for every user's results in `<org>/skills`.
+Deleting a result needs `tag.delete` and `repo.delete` on `[[ORGANIZATION_ID]]/skills`. Owners have them. `skills.hardener` and `registry.pull` don't, so an Owner binds a role that has them. Binding `registry.push` on `SKILLS_GROUP` works, but that role also lets the identity create, update, and delete tags for every user's results in `[[ORGANIZATION_ID]]/skills`.
 
 For a CI identity, a narrower binding is safer: bind `registry.push` on the identity's own user folder only, which reaches only that identity's results. The folder exists once the identity's first result is published, and its UIDP is the tag ID without its last two `/` segments. Run this as an Owner. Set `IDENTITY_ID` to the CI identity. Set `CI_TAG_ID` to a `TAG_ID` that the CI identity's job printed in [Track the job](#track-the-job). Don't use a tag ID from your own jobs: that would grant the identity your user folder.
 
@@ -18818,7 +19551,7 @@ bind_role "${CI_TAG_ID%/*/*}" "$(role_id registry.push)"
 
 ### Delete an upload
 
-Delete the upload you hardened from uploads.cgr.dev with ORAS, by its digest. Deleting by the `latest` tag would delete whatever you pushed last. `registry.push` on `<org>/uploads` allows this:
+Delete the upload you hardened from uploads.cgr.dev with ORAS, by its digest. Deleting by the `latest` tag would delete whatever you pushed last. `registry.push` on `[[ORGANIZATION_ID]]/uploads` allows this:
 
 ```shell
 oras manifest delete --force --registry-config "$STATE/registry.json" \
@@ -18834,7 +19567,7 @@ oras manifest delete --force --registry-config "$STATE/registry.json" \
 | `400` | Unknown terms document ID. | Send exactly `agent-skills-tos.v1` and `sfdpa.v1`. |
 | `400` | `FAILED_PRECONDITION`: `retryOf` names a job that didn't fail, or one that a newer attempt replaced. | Poll the existing job, or retry the newest failed attempt. |
 | `401` | The token is missing, malformed, or expired, or it has the wrong audience. | Sign in again for that service. |
-| `401` from the STS | The OIDC token isn't sent as `Authorization: Bearer <token>`. | Send the OIDC token in the `Authorization` header. It has no body field. |
+| `401` from the STS | The OIDC token isn't sent as `Authorization: Bearer [[TOKEN]]`. | Send the OIDC token in the `Authorization` header. It has no body field. |
 | `403` on upload | "org is not entitled to use uploads.cgr.dev": the organization has no Skills entitlement. | An Owner [enables Agent Skills](#enable-agent-skills). |
 | `403` on upload | "registry terms of service not accepted". | An Owner [accepts the terms](#accept-the-terms). |
 | `403` on upload | The configuration's `name` doesn't match the repository name, or its media type is wrong. | Use the skill name in both places, and the media types from [Upload the skill](#upload-the-skill). |
@@ -18850,7 +19583,7 @@ A job that fails after the API accepts it reports the failure in the operation, 
 
 The Python client signs in, uploads a skill, submits and polls a hardening job, and downloads its result. It needs Python 3.10 or later, PyYAML, and ORAS. It doesn't check signatures; use Cosign as described in [Verify the signature](#verify-the-signature).
 
-The script stores the tokens and the state of one job in `~/.cache/skills-api-example`. To keep another job's state separate, pass `--state <folder>` before the subcommand. Keep each state folder private.
+The script stores the tokens and the state of one job in `~/.cache/skills-api-example`. To keep another job's state separate, pass `--state [[FOLDER]]` before the subcommand. Keep each state folder private.
 
 1. Save the script as `skills_api.py`, and install PyYAML in a virtual environment:
 
@@ -18878,7 +19611,7 @@ The script stores the tokens and the state of one job in `~/.cache/skills-api-ex
     python skills_api.py push ./summarize-text --org '[[ORGANIZATION]]'
     ```
 
-4. Harden the skill. The script submits the upload and prints the phase and stage every 10 seconds. It stops waiting after 20 minutes, and `--timeout <seconds>` changes that limit. The job keeps running, and `harden --resume` resumes polling it without submitting another job. When the job finishes, the script prints the result's reference and tag ID, and saves both in `result.json`:
+4. Harden the skill. The script submits the upload and prints the phase and stage every 10 seconds. It stops waiting after 20 minutes, and `--timeout [[SECONDS]]` changes that limit. The job keeps running, and `harden --resume` resumes polling it without submitting another job. When the job finishes, the script prints the result's reference and tag ID, and saves both in `result.json`:
 
     ```shell
     python skills_api.py harden
@@ -19842,6 +20575,229 @@ Some package mirroring tools support this functionality, but we recommend using 
 
 ---
 
+### Test Guarded Components with experimental -theseus images
+_Path: chainguard/containers/guarded-components.md_
+
+{{< beta feature="Custom Assembly Overlays" >}}
+
+A *Guarded Component* is a replacement for a core open source component, built so that a whole class of bugs, such as memory-safety bugs, can't occur in it. Guarded Components come from Chainguard Project Theseus, an effort to rebuild core open source components one at a time, in the open.
+
+Chainguard ships Guarded Components in experimental `-theseus` images. Each `-theseus` image is the standard image with every applicable Guarded Component swapped in. For example, `nginx-theseus` uses cg-pcre2 in place of PCRE2, and `redis-theseus` uses challoc in place of jemalloc.
+
+{{< note >}}
+`-theseus` images are experimental. Run them in test or staging environments, not production.
+{{< /note >}}
+
+`-theseus` images are free, but your organization needs an entitlement for the matching standard image: to get `nginx-theseus`, you need `nginx`. You get `-theseus` images only by opting in with Custom Assembly, as this page describes.
+
+The following Guarded Components are available in `-theseus` images:
+
+| Guarded Component | Replaces | Source |
+| --- | --- | --- |
+| challoc | glibc malloc, jemalloc, tcmalloc, mimalloc | [challoc](https://github.com/chainguard-project-theseus/challoc) |
+| cg-pcre2 | PCRE2 | [cg-pcre2](https://github.com/chainguard-project-theseus/cg-pcre2) |
+
+For the full list of components, refer to the [Chainguard Project Theseus repositories](https://github.com/chainguard-project-theseus).
+
+## How the opt-in works
+
+You turn on `-theseus` images with a Custom Assembly overlay that sets `guarded_components`. When you attach the overlay to a repository, Chainguard syncs that repository's `-theseus` sibling into your organization. For example, attaching the overlay to `nginx` adds `nginx-theseus`. The sibling's name is always the repository's name with `-theseus` appended, such as `redis-theseus` or `mariadb-operator-theseus`.
+
+A `-theseus` image doesn't always carry every tag or variant of the standard image. For example, a sibling may have only recent versions, or only some variants. Check the sibling's tags in the [Chainguard Containers Directory](https://images.chainguard.dev/) before you switch a workload to it.
+
+The sync can take 5 to 10 minutes. The `-theseus` repository appears in your organization first, and its tags follow.
+
+Only some images have a `-theseus` sibling so far. If you turn on the setting for a repository that doesn't have one, nothing happens. When Chainguard starts building a sibling for that image, it syncs into your organization automatically.
+
+The setting applies to a whole repository, not to individual tags, so you attach the overlay with `--all-tags`. When several bindings set `guarded_components`, the most specific one wins: the repository's own binding, then the deepest folder, then the organization.
+
+## Prerequisites
+
+Before you start, you need the following:
+
+* Custom Assembly turned on for your organization. `guarded_components` doesn't work without it. To turn it on, contact your Chainguard account team.
+* An entitlement for each standard image whose `-theseus` sibling you want, such as `nginx` for `nginx-theseus`.
+* [`chainctl`](/platform/chainctl-usage/how-to-install-chainctl/) version 0.2.424 or later. Run `chainctl update` to update it.
+* A role with the `registry.overlays.edit` capability, such as the built-in `editor` or `owner` role.
+
+The examples on this page use the following environment variable. Set it to your organization's name:
+
+```shell
+export ORGANIZATION=example.com
+```
+
+## Create the overlay
+
+1. Create a file named `guarded.yaml` with the following contents:
+
+   ```yaml
+   guarded_components:
+     enabled: true
+   ```
+
+2. Create an overlay from the file:
+
+   ```shell
+   chainctl images overlays create guarded \
+     --parent $ORGANIZATION \
+     --file guarded.yaml
+   ```
+
+Creating the overlay doesn't change any image. The overlay takes effect when you attach it.
+
+## Turn on -theseus images for one repository
+
+To add the `-theseus` sibling of one repository, attach the overlay to that repository. Repeat the command for each repository you want:
+
+```shell
+chainctl images overlays attach \
+  --overlay guarded \
+  --repo nginx \
+  --parent $ORGANIZATION \
+  --all-tags
+```
+
+## Turn on -theseus images for every repository
+
+To add the `-theseus` sibling of every repository that has one, attach the overlay with `--all-repos`:
+
+```shell
+chainctl images overlays attach \
+  --overlay guarded \
+  --all-repos \
+  --parent $ORGANIZATION \
+  --all-tags
+```
+
+The binding also covers repositories you add later. Repositories without a `-theseus` sibling are skipped until Chainguard builds one. To cover one folder instead of the whole organization, name the folder in `--parent`.
+
+## Exclude a repository
+
+To keep a repository's `-theseus` sibling out while the organization turns them on, attach an overlay that sets `enabled: false` to that repository.
+
+1. Create a file named `guarded-off.yaml`:
+
+   ```yaml
+   guarded_components:
+     enabled: false
+   ```
+
+2. Create the overlay and attach it to the repository:
+
+   ```shell
+   chainctl images overlays create guarded-off \
+     --parent $ORGANIZATION \
+     --file guarded-off.yaml
+
+   chainctl images overlays attach \
+     --overlay guarded-off \
+     --repo redis \
+     --parent $ORGANIZATION \
+     --all-tags
+   ```
+
+## Repositories that use standard Custom Assembly
+
+A repository that uses standard Custom Assembly can have a `-theseus` sibling too, but the overlay rules differ for it:
+
+* You can't attach an overlay to that repository on its own. As with any overlay, `attach --repo` is refused for a repository with standard Custom Assembly.
+* An `--all-repos` binding that sets `guarded_components` does cover it, unlike all-repos bindings for build customizations such as packages.
+* To set it for that repository alone, add `guarded_components` to the repository's standard Custom Assembly configuration, next to its packages. That setting takes precedence over any overlay, so `enabled: false` there also keeps the repository out of an org-wide binding.
+
+For example, a configuration file for `chainctl images repos build apply` might look like the following:
+
+```yaml
+contents:
+  packages:
+    - curl
+guarded_components:
+  enabled: true
+```
+
+The packages in this configuration, such as `curl`, go into the standard image only. The `-theseus` sibling doesn't get them.
+
+For how to edit and apply that configuration, refer to [Using chainctl to manage Custom Assembly resources](/chainguard/containers/custom-assembly/custom-assembly-chainctl/).
+
+## Pull a -theseus image
+
+After the sync finishes, the `-theseus` repository appears in your organization:
+
+```shell
+chainctl images repos list --parent $ORGANIZATION | grep theseus
+```
+
+Pull it from the Chainguard Registry as you would any other image:
+
+```shell
+docker pull cgr.dev/$ORGANIZATION/nginx-theseus:latest
+```
+
+If the repository is listed but the pull fails with `MANIFEST_UNKNOWN`, the tags haven't finished syncing. Wait a few minutes and try again.
+
+## Check which Guarded Components an image uses
+
+Each image's SBOM lists its packages, and a Guarded Component replaces a package in the standard image. Drop-in rewrites such as cg-pcre2 use a `cg-` prefix, and new designs such as challoc keep their own names. The following command downloads the SBOM for one platform and lists the cg-pcre2 packages:
+
+```shell
+cosign download attestation \
+  --platform linux/amd64 \
+  --predicate-type=https://spdx.dev/Document \
+  cgr.dev/$ORGANIZATION/nginx-theseus:latest \
+  | jq -r '.payload // .dsseEnvelope.payload' | base64 -d \
+  | jq -r '.predicate.packages[] | "\(.name) \(.versionInfo)"' | grep '^cg-pcre2' | sort -u
+```
+
+In `nginx-theseus`, the output shows the cg-pcre2 source, its build file, and the `cg-pcre2-libpcre2-8-0` package, which replaces `libpcre2-8-0` from the standard `nginx` image. The version and commit values change as new builds land:
+
+```output
+cg-pcre2 6b766be1972c778117d1bad033313f81fd4adfc0
+cg-pcre2-libpcre2-8-0 0.1.0-r0
+cg-pcre2.yaml cb59427a036d27044c499935fa2c67c376a52ab8
+```
+
+The `--platform` flag matters because `latest` points to a multi-platform image index, and the index's own SBOM lists only the per-platform images. For an image that uses challoc, such as `redis-theseus`, replace `grep '^cg-pcre2'` with `grep '^challoc'`.
+
+To find how a `-theseus` image differs from the standard image, read the **Compatibility Notes** section of the image's page in the [Chainguard Containers Directory](https://images.chainguard.dev/).
+
+## Turn off -theseus images
+
+To stop syncing, detach the overlay by deleting its binding. The `attach` command prints the binding's UID, and the following command lists the bindings under each overlay:
+
+```shell
+chainctl images overlays list --parent $ORGANIZATION
+```
+
+Then detach the binding. Detaching keeps the overlay, so you can attach it again later:
+
+```shell
+chainctl images overlays detach <binding-uid>
+```
+
+Detaching doesn't remove the `-theseus` repository, and neither does deleting the overlay. The repository stays in your organization with the tags it already has, but it stops getting updates, so its images go stale. Delete it:
+
+```shell
+chainctl images repos delete nginx-theseus --parent $ORGANIZATION
+```
+
+## Troubleshooting
+
+Every organization can use `guarded_components`. If the `chainctl images overlays create` command still fails with the following error, contact your Chainguard account team:
+
+```output
+Error: creating overlay: rpc error: code = PermissionDenied desc = config.guarded_components is not available for your org yet
+```
+
+## Report a problem
+
+If a `-theseus` image breaks or behaves differently from the standard image, open an issue in [chainguard-project-theseus/feedback](https://github.com/chainguard-project-theseus/feedback/issues).
+
+## Learn more
+
+* [Overview of Custom Assembly Overlays](/chainguard/containers/custom-assembly/overlays/overview/)
+* [Manage Custom Assembly Overlays with chainctl](/chainguard/containers/custom-assembly/overlays/chainctl/)
+
+---
+
 ### Quickstart for Chainguard Containers
 _Path: chainguard/containers/quickstart.md_
 
@@ -20115,7 +21071,7 @@ Chainguard containers are [OCI](https://opencontainers.org/) containers. eBPF op
 ### Chainguard Containers on Chainguard Starter
 _Path: chainguard/containers/reference/catalog-starter.md_
 
-Chainguard Starter is a way to try production-grade Chainguard Containers for free, without committing to a full subscription. It lets you choose a set of five container images from the broader Chainguard catalog so you can validate security, performance, and operational fit in your own environment before you buy.
+Chainguard Starter is a way to try production-grade Chainguard Containers for free, without committing to a full subscription. It lets you choose a set of five container images from the broader Chainguard catalog so you can validate security, performance, and operational fit in your own environment.
 
 {{< beta feature="Chainguard Starter" >}}
 
@@ -20137,12 +21093,12 @@ Starter is designed as a standalone free plan, separate from paid Catalog or per
 
 1. Go to [console.chainguard.dev/signup](https://console.chainguard.dev/signup).
 2. Sign up with an email address, or click **Continue with Google**, **Continue with GitHub**, or **Continue with GitLab**. A work email address, including a Google account on your company's domain, creates a verified organization named after your email domain. A personal email address, such as a Gmail address, or a GitHub or GitLab sign-in, creates an unverified organization. You can't verify it later, so use a work email address if you want a [verified organization](/platform/administration/iam-organizations/verified-orgs/#how-an-organization-gets-verified).
-3. Click **Set up an organization**, then click **Set up Starter organization**.
-4. Complete the form, which asks for your name and job title, and for an organization name if your organization is unverified.
-5. Click **Create Chainguard Starter organization**.
-6. Click **Select images**, choose between one and five images, and confirm your selection. You can also go to the **Images** page later to add images until you have five. Once you confirm an image, it can't be swapped or replaced for the life of the free plan.
+3. On the **Welcome to Chainguard Starter** page, click **Create organization**.
+4. Complete the form, which asks for your legal name and job title. If your organization is unverified, it also asks for an organization name, which the Console saves in lowercase.
+5. Click **Create Chainguard Starter organization**. The Console opens your organization's **Overview** page while Chainguard sets up the organization's access to images, which usually takes a few minutes.
+6. Once the organization is ready, click **Select images** on the **Overview** page, choose between one and five images, and confirm your selection. You can also go to the **Images** page later to add images until you have five. Once you confirm an image, it can't be swapped or replaced for the life of the free plan.
 
-Once you've added all five images, a prompt directs you to contact Chainguard if you need access to additional images.
+Once you've added all five images, the **Images** page offers **Contact us for more images**. To get more images yourself, [upgrade to Chainguard Team](/get-started/self-serve/upgrade-team/).
 
 ### 2. Integrate with your registry and pipelines
 
@@ -20188,7 +21144,7 @@ Pull tokens expire. The default lifetime is 30 days and the maximum is one year 
 
 ### 3. Upgrade when you’re ready
 
-After trying out Chainguard Containers with Starter, you can upgrade to the paid Chainguard Team plan yourself, with `chainctl`. Team raises the Starter limits and lets you swap images. Refer to [Upgrade to Chainguard Team](/get-started/self-serve/upgrade-team/).
+After trying out Chainguard Containers with Starter, you can upgrade to the paid Chainguard Team plan yourself, in the Console or with `chainctl`. Team raises the Starter limits and lets you swap images. Refer to [Upgrade to Chainguard Team](/get-started/self-serve/upgrade-team/).
 
 For more images or features such as FIPS images, reach out to our sales team about one of Chainguard's other paid plans:
 
@@ -20220,7 +21176,7 @@ This requires selection of a valid authentication option:
     GitLab
 ```
 
-Use the arrow keys and press **Enter** to select an option, which launches a browser window to the Chainguard Console to complete sign-up. A GitHub or GitLab sign-in uses the account's verified primary email address. A personal address creates an unverified organization, which you name yourself.
+Use the arrow keys and press **Enter** to select an option, which opens a browser window where you sign in. After you sign in and answer a few questions, `chainctl` creates your organization. A GitHub or GitLab sign-in uses the account's verified primary email address. A personal address creates an unverified organization, which you name yourself.
 
 ### Request access with `chainctl`
 
@@ -20238,7 +21194,7 @@ You can find which images are available [using the Chainguard Directory](/chaing
 chainctl starter add-images [[IMAGE1]] [[[IMAGE2]] ...]
 ```
 
-After the Chainguard system has processed your request, the images become accessible. This can take up to a few hours. When available, you can pull the images like this, replacing `[[ORGANIZATION]]` with your organization's name, or with its ID if you created it with a personal email address, and `[[IMAGE]]` with the desired image's name:
+The images are usually ready to pull within a few minutes. Once they are, you can pull them like this, replacing `[[ORGANIZATION]]` with your organization's name, or with its ID if you created it with a personal email address, and `[[IMAGE]]` with the desired image's name:
 
 ```shell
 docker pull cgr.dev/[[ORGANIZATION]]/[[IMAGE]]:latest
@@ -20265,7 +21221,7 @@ Starter allows users to try out Chainguard Containers, but it comes with certain
     * Starter users will still have access to Chainguard resources like our [documentation](/), [courses](https://courses.chainguard.dev/), the [Community Slack channel](https://www.chainguard.dev/unchained/the-chainguard-slack-community-is-here), and the [public support knowledge base](https://support.chainguard.dev/hc/en-us).
 * [Chainguard's CVE SLA](https://www.chainguard.dev/legal/cve-policy) does not apply to container images obtained through Starter.
 * If your organization uses [Chainguard Libraries](/chainguard/libraries/introduction/overview/), its [cooldown period](/chainguard/chainguard-repository/library-policies/#cooldown-limits-by-plan) is fixed at 7 days. You can't change it, and you can't add an override that lets a package version skip the cooldown.
-* User management is limited. An organization created with a personal email address can't invite anyone yet. Otherwise, you can invite colleagues and remove members, but you can't create role-bindings, so you can't grant custom roles. An invite can give only a role whose permissions you also have. Everyone in your organization uses the same five images.
+* User management is limited. You can invite colleagues and remove members, but you can't create role-bindings, so you can't grant custom roles. An invite can give only a role whose permissions you also have. An organization created with a personal email address can have up to 5 members, including you. Everyone in your organization uses the same five images.
 * The user who creates a Starter organization gets the `limited_owner` role, which lets them browse the Console, pull images, create pull tokens, invite colleagues whose email address is in your organization's domain or one of its subdomains, and remove members. It doesn't include access to features like [Custom Assembly](/chainguard/containers/custom-assembly/).
 * You can create pull tokens, but not [assumable identities](/platform/administration/assumable-ids/assumable-ids/). A pull token is the only credential a Starter organization can issue for automation. If you try to create any other identity, the request fails with `starter organizations are not allowed to create identities`.
 * The [`setup-chainctl`](https://github.com/chainguard-dev/setup-chainctl) GitHub Action doesn't work with Starter. It authenticates by assuming a Chainguard identity with the OIDC token GitHub issues to the workflow, and it has no pull token mode. The same applies to the OIDC federation examples for GitLab, CircleCI, Buildkite, Jenkins, and Kubernetes. Authenticate your pipelines with a pull token instead, as described in [Authenticate CI pipelines with a pull token](#authenticate-ci-pipelines-with-a-pull-token).
@@ -20295,7 +21251,7 @@ No. The [`setup-chainctl`](https://github.com/chainguard-dev/setup-chainctl) act
 
 Yes. Everyone in a Starter organization uses the same five images, and no one can swap them.
 
-Anyone with the `limited_owner` role can invite a colleague whose email address is in the organization's domain or one of its subdomains. The `viewer` role is enough to pull images. Replace `[[ORGANIZATION]]` with your organization's name and `[[EMAIL]]` with your colleague's email address:
+Anyone with the `limited_owner` role can invite a colleague whose email address is in the organization's domain or one of its subdomains. An organization created with a personal email address has no domain, so you can invite people at most email addresses instead, up to 5 members in all, and each invite works once. The `viewer` role is enough to pull images. Replace `[[ORGANIZATION]]` with your organization's name and `[[EMAIL]]` with your colleague's email address:
 
 ```shell
 chainctl iam invite create [[ORGANIZATION]] --role viewer --email [[EMAIL]]
@@ -20979,10 +21935,10 @@ Many of the endpoints for Chainguard products require support for the encrypted 
 
 ---
 
-### Chainguard Lockers (lockers.cgruser.dev)
+### Chainguard Temporary Registry (tmp.cgruser.dev)
 _Path: chainguard/containers/registry/temporary-registry.md_
 
-Chainguard Lockers (`lockers.cgruser.dev`) is a free, anonymous, ephemeral OCI registry run by Chainguard. Push an image with no account, no login, and no configuration, hand the reference to a teammate or a test cluster, and it works until it expires. It is handy for sharing a quick build, testing CI pipelines, or pulling into a Kubernetes cluster without configuring pull secrets.
+Chainguard Temporary Registry (`tmp.cgruser.dev`) is a free, anonymous, ephemeral OCI registry run by Chainguard. Push an image with no account, no login, and no configuration, hand the reference to a teammate or a test cluster, and it works until it expires. It is handy for sharing a quick build, testing CI pipelines, or pulling into a Kubernetes cluster without configuring pull secrets.
 
 > **This service is experimental.** It has no SLA, its hostname may change, and anything on it can disappear at any time. Never use it for production images, and never push anything secret: everything on this registry is publicly readable and writable by anyone.
 
@@ -20994,11 +21950,11 @@ Standard OCI clients just work, because there is no auth to configure:
 # Something to push
 cat > Dockerfile <<'DOCKERFILE'
 FROM cgr.dev/chainguard/busybox:latest
-CMD ["echo", "hello from Lockers"]
+CMD ["echo", "hello from the temporary registry"]
 DOCKERFILE
 
 # Pick a random name once so build, push, and pull all agree
-IMAGE="lockers.cgruser.dev/$(uuidgen | tr 'A-F' 'a-f')/demo:1h"
+IMAGE="tmp.cgruser.dev/$(uuidgen | tr 'A-F' 'a-f')/demo:1h"
 
 docker build -t "$IMAGE" .
 docker push "$IMAGE"
@@ -21011,7 +21967,7 @@ Or skip the build entirely and copy an existing image with [crane](https://githu
 
 ```sh
 crane copy cgr.dev/chainguard/busybox:latest \
-  "lockers.cgruser.dev/$(uuidgen | tr 'A-F' 'a-f')/busybox:30m"
+  "tmp.cgruser.dev/$(uuidgen | tr 'A-F' 'a-f')/busybox:30m"
 ```
 
 ## The tag is the time-to-live
@@ -21040,33 +21996,37 @@ Because pulls are anonymous, a cluster needs no `imagePullSecrets` and no regist
 
 ```sh
 # Push something to a random repository name
-IMAGE="lockers.cgruser.dev/$(uuidgen | tr 'A-F' 'a-f')/hello:1h"
+IMAGE="tmp.cgruser.dev/$(uuidgen | tr 'A-F' 'a-f')/hello:1h"
 crane copy cgr.dev/chainguard/busybox:latest "$IMAGE"
 
 # A fresh local cluster, no registry configuration anywhere
-kind create cluster --name lockers-demo
+kind create cluster --name tmp-registry-demo
+
+# Wait until the new cluster is ready to accept pods
+kubectl wait --for=create serviceaccount/default --timeout=60s
 
 # A pod that pulls it; note: no imagePullSecrets
 kubectl apply -f - <<EOF
 apiVersion: v1
 kind: Pod
 metadata:
-  name: lockers-demo
+  name: tmp-registry-demo
 spec:
   restartPolicy: Never
   containers:
     - name: hello
       image: ${IMAGE}
+      command: ["echo", "hello from the temporary registry"]
 EOF
 ```
 
 The kubelet pulls the image anonymously and the pod runs:
 
 ```
-$ kubectl describe pod lockers-demo | grep Pulled
-  Normal  Pulled  1s  kubelet  Successfully pulled image "lockers.cgruser.dev/.../hello:1h" in 1.722s
+$ kubectl describe pod tmp-registry-demo | grep Pulled
+  Normal  Pulled  1s  kubelet  Successfully pulled image "tmp.cgruser.dev/.../hello:1h" in 1.722s
 
-$ kubectl delete pod lockers-demo && kind delete cluster --name lockers-demo
+$ kubectl delete pod tmp-registry-demo && kind delete cluster --name tmp-registry-demo
 ```
 
 The same applies to any cluster that can reach the internet: hand it the image reference and it pulls, no secrets required.
@@ -21076,7 +22036,7 @@ The same applies to any cluster that can reach the internet: hand it the image r
 - **Everything is public and anonymous.** Anyone can pull or overwrite any tag. Nobody can delete a tag or an image, including the person who pushed it; content is removed when it expires. Use a long random repository name (the `uuidgen` trick above) and pull by digest when integrity matters, replacing `[[NAME]]` with your repository's random name and `[[DIGEST]]` with the digest that `docker push` printed:
 
   ```sh
-  docker pull lockers.cgruser.dev/[[NAME]]/demo@sha256:[[DIGEST]]
+  docker pull tmp.cgruser.dev/[[NAME]]/demo@sha256:[[DIGEST]]
   ```
 
 - **Repositories cannot be listed.** There is no catalog endpoint, so content is only reachable by someone who knows the name. Tag listing works within a repository you already know.
@@ -21084,9 +22044,9 @@ The same applies to any cluster that can reach the internet: hand it the image r
 - **Every response carries a warning.** The registry sends an [OCI `Warning` header](https://github.com/opencontainers/distribution-spec/blob/main/spec.md#warnings) reminding you that content is anonymous and unreviewed; clients like crane display it on every push and pull.
 - **Content is not scanned or endorsed by Chainguard.** Treat anything you pull from this registry exactly as you would a file from an unknown stranger, because that is what it is.
 
-## What Lockers is not
+## What Chainguard Temporary Registry is not
 
-Lockers is entirely separate from [Chainguard's main registry](/chainguard/containers/registry/overview/) at `cgr.dev`, and has no connection to Chainguard accounts or images. If you need secure, minimal, signed images with real support, that is what [Chainguard Containers](/chainguard/containers/overview/) are for.
+Chainguard Temporary Registry is entirely separate from [Chainguard's main registry](/chainguard/containers/registry/overview/) at `cgr.dev`, and has no connection to Chainguard accounts or images. If you need secure, minimal, signed images with real support, that is what [Chainguard Containers](/chainguard/containers/overview/) are for.
 
 ---
 
@@ -23255,7 +24215,7 @@ The following video walks through both routes:
 ### Troubleshoot container and version availability
 _Path: chainguard/containers/troubleshooting/container-version-troubleshooting.md_
 
-You need a container image, or a particular version of one, and you can't pull it. The right next step depends on why it's missing, and there are five distinct reasons. This guide helps you tell them apart and resolve each one.
+You need a container image, or a particular version of one, and you can't pull it. The right next step depends on why it's missing, and there are six distinct reasons. This guide helps you tell them apart and resolve each one.
 
 First, distinguish between the public container registry and your organization's registry:
 
@@ -23275,6 +24235,7 @@ Look up the image in the Directory, then match what you see to the following tab
 | The image is in the Directory, but the Console shows **Unavailable to organization**, **Add to organization for access**, or **Request image for access** | [The container isn't in your organization's catalog](#the-container-isnt-in-your-organizations-catalog) |
 | The image isn't in the Directory at all | [Chainguard doesn't build the container](#chainguard-doesnt-build-the-container) |
 | The version is listed and the Console shows **Available in organization**, but the pull fails | [The version shows as available but won't pull](#the-version-shows-as-available-but-wont-pull) |
+| The Directory shows a newer build or tag than your organization's registry has | [A new build hasn't reached your organization yet](#a-new-build-hasnt-reached-your-organization-yet) |
 | The image is in the Directory, but not the version you need | [The version you need isn't listed](#the-version-you-need-isnt-listed) |
 | The version is listed with a pause icon, an **Expired** status, or an end-of-life date that has passed | [The version has reached end of life](#the-version-has-reached-end-of-life) |
 
@@ -23327,12 +24288,38 @@ So check against the active tags. This command reads your default organization. 
 chainctl images tags list --repo=[[IMAGE]] --active-only
 ```
 
-If the tag you want isn't in that output, treat it as unavailable, whatever the Directory or the Console shows for it. Drop `--active-only` to see everything your organization holds, including tags that are no longer maintained. Some of those will fail to pull.
+If the tag you want isn't in that output, treat it as unavailable, whatever the Directory or the Console shows for it. Drop `--active-only` to see everything your organization holds, including tags that are no longer maintained. Some of those fail to pull.
 
 What you do next depends on which kind of tag it is:
 
 * The tag is actively maintained and missing from your organization. [Open a support request](#open-a-support-request).
 * The tag has been superseded within its stream. Use that stream's current tag, or pin the exact build you need by digest, as described in [The version you need isn't listed](#the-version-you-need-isnt-listed).
+
+## A new build hasn't reached your organization yet
+
+The Directory shows a newer build of an image, or a new version tag, but your organization's registry still serves the previous build.
+
+Chainguard doesn't deliver a new build to every organization at the same moment. Chainguard publishes each build to its own catalog first. A sync service then copies the build separately into the registry of each organization that has the image. Until that copy reaches your organization, the Directory can show a build that your registry doesn't have yet.
+
+When Chainguard rebuilds many images at once, such as when it fixes a vulnerability that affects a whole family of images, the sync queue can back up, and delivery to your organization can take longer than usual.
+
+### Check whether the new build has arrived
+
+To check for a new version tag, list the active tags in your organization. Replace `[[IMAGE]]` with the image's name:
+
+```shell
+chainctl images tags list --repo=[[IMAGE]] --active-only
+```
+
+To check whether a tag you already use points to the new build, compare package versions rather than digests. Chainguard builds images customized with [Custom Assembly](/chainguard/containers/custom-assembly/overview/) for your organization, so their digests differ from the digests in the Directory. To find a package's version, open the image in the Console, select the tag, and then select the **SBOM** tab.
+
+A sync updates only the tags your organization actively receives. Tags from an end-of-life version stream, and superseded tags, keep their old contents after a sync. If you're on one of those tags, move to a supported tag as described in [The tag isn't in your organization's registry](#the-tag-isnt-in-your-organizations-registry) and [The version has reached end of life](#the-version-has-reached-end-of-life).
+
+### Get the new build sooner
+
+If you need a build urgently, for example because it fixes a vulnerability, [open a support request](#open-a-support-request). Support can move your organization's copy of the image ahead in the sync queue. Include the image name, the tag, and the package version or build you expect.
+
+Support can move a build ahead only after Chainguard has published it.
 
 ## The version you need isn't listed
 
@@ -23344,7 +24331,7 @@ Chainguard actively maintains the latest patch release of each supported upstrea
 
 Chainguard's container images also use *floating tags*. A tag points at the most recent build within its version stream rather than at a fixed image, so a tag's contents change as Chainguard rebuilds it. No tag stays pinned to one specific upstream patch release.
 
-That combination explains most missing-version reports. If you need `7.79.2` and the stream has moved on to `7.80.1`, the supported path is the stream tag, which gives you that stream's latest patch with current security fixes applied. Requesting the older patch tag gets you an image that is no longer rebuilt and will accumulate CVEs.
+That combination explains most missing-version reports. If you need `7.79.2` and the stream has moved on to `7.80.1`, the supported path is the stream tag, which gives you that stream's latest patch with current security fixes applied. Requesting the older patch tag gets you an image that's no longer rebuilt and accumulates CVEs over time.
 
 Two related points follow from how tags float:
 
@@ -23418,6 +24405,7 @@ For these cases, the End-of-Life Grace Period gives eligible containers up to si
 Open a support request when:
 
 * An actively maintained tag appears in the Directory but is missing from your organization.
+* You need a new build that the Directory shows but your organization's registry doesn't have yet.
 * A version isn't end of life upstream but doesn't appear in the Directory. Chainguard may not have it in the build matrix yet, or it may be a recent upstream release still moving through the build pipeline. Support can confirm whether a build is planned.
 * A tag that used to be available in your organization has disappeared unexpectedly.
 
@@ -29687,7 +30675,7 @@ docker run --rm cgr.dev/chainguard/jre:latest -version
 
 This will display the Java version information from the image:
 
-```
+```output
 openjdk version "25" 2025-09-16
 OpenJDK Runtime Environment (build 25+-wolfi-r1)
 OpenJDK 64-Bit Server VM (build 25+-wolfi-r1, mixed mode, sharing)
@@ -29754,7 +30742,7 @@ The application is bootstrapped, but still needs build details for Maven. The
 following command will create the pom.xml file with basic build settings for
 Java 21:
 
-```xml
+```shell
 cat > pom.xml <<EOF
 <?xml version="1.0" encoding="UTF-8"?>
 <project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0           http://maven.apache.org/xsd/maven-4.0.0.xsd">
@@ -29767,7 +30755,6 @@ cat > pom.xml <<EOF
     <maven.compiler.release>21</maven.compiler.release>
     <maven.compiler.target>21</maven.compiler.target>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-    <maven.build.timestamp.format>yyyyMMddHHmmss</maven.build.timestamp.format>
   </properties>
   <dependencies>
     <dependency>
@@ -29804,7 +30791,7 @@ mvn clean install
 
 Observe the output indicating that the build was successful:
 
-```
+```output
 ...
 [INFO] ------------------------------------------------------------------------
 [INFO] BUILD SUCCESS
@@ -29829,7 +30816,7 @@ curl localhost:8080
 
 You should get output like the following:
 
-```
+```output
 Hello from Jib and Chainguard!
 ```
 
@@ -29849,7 +30836,7 @@ definition like this:
       <plugin>
         <groupId>com.google.cloud.tools</groupId>
         <artifactId>jib-maven-plugin</artifactId>
-        <version>3.4.6</version>
+        <version>3.5.2</version>
         <executions>
           <execution>
             <phase>package</phase>
@@ -29908,7 +30895,7 @@ mvn clean install
 
 You’ll get output like the following:
 
-```
+```output
 ...
 [WARNING] Detected multi-platform configuration, only building image that matches the local Docker Engine's os and architecture (linux/arm64) or the first platform specified
 [INFO]
@@ -29923,18 +30910,21 @@ You’ll get output like the following:
 This command has compiled the application, built the container, and loaded it
 into the local Docker instance.
 
-To verify that the image was built:
+To verify that Jib built the image, list it:
 
 ```sh
-docker images linky
+docker images linky:latest
 ```
 
-Which will provide details on the new image:
+Docker shows the image's ID and size:
 
+```output
+IMAGE          ID             DISK USAGE   CONTENT SIZE   EXTRA
+linky:latest   23e20a911821        395MB          110MB
 ```
-REPOSITORY   TAG       IMAGE ID       CREATED         SIZE
-linky        latest    43171844f68e   3 minutes ago   466MB
-```
+
+This output comes from Docker 29. Earlier Docker versions show different
+columns, and your image's ID and size differ from this example.
 
 You should also scan the image for CVEs. This example uses
 [grype](https://github.com/anchore/grype), but you can use your preferred
@@ -29946,7 +30936,7 @@ grype linky
 
 This should give you output similar to the following:
 
-```
+```output
  ✔ Vulnerability DB                [updated]
  ✔ Loaded image                                                  linky:latest
  ✔ Parsed image                    sha256:bf2e8781db85416a96815753aa5dce19f9d8
@@ -29980,7 +30970,7 @@ curl http://localhost:8080/
 
 This should return:
 
-```
+```output
 Hello from Jib and Chainguard!
 ```
 
@@ -29992,7 +30982,7 @@ curl http://localhost:8080/health
 
 Expected output:
 
-```
+```output
 Application is healthy
 ```
 
@@ -30004,7 +30994,7 @@ One of the strongest points of jib is that you don't need Docker installed to
 build and distribute container images. In this step we will change `pom.xml` to
 push the image directly to a container registry.
 
-This example uses `ttl.sh`, which is a free-to-use Docker registry for short-lived hosting of images. You can also change the code to use your own registry such as a local one or the Docker Hub.
+This example uses [Chainguard Temporary Registry](/chainguard/containers/registry/temporary-registry/) (`tmp.cgruser.dev`), a free, anonymous registry whose images expire automatically. The registry is experimental and meant only for testing, so don't push production images or anything secret to it. You can also change the code to use your own registry such as a local one or the Docker Hub.
 
 Replace the previous plugin definition with this one (or add this one if you skipped Stage 3):
 
@@ -30012,7 +31002,7 @@ Replace the previous plugin definition with this one (or add this one if you ski
       <plugin>
         <groupId>com.google.cloud.tools</groupId>
         <artifactId>jib-maven-plugin</artifactId>
-        <version>3.4.6</version>
+        <version>3.5.2</version>
         <executions>
           <execution>
             <phase>package</phase>
@@ -30036,7 +31026,7 @@ Replace the previous plugin definition with this one (or add this one if you ski
             </platforms>
           </from>
           <to>
-            <image>ttl.sh/jib-demo-${maven.build.timestamp}:20m</image>
+            <image>${image}</image>
           </to>
           <container>
             <ports>
@@ -30052,44 +31042,45 @@ This contains a couple of changes:
 
 - The execution goal is now `build`. This will push to the registry rather than the
 local Docker instance.
-- The image name now refers to the `ttl.sh` registry and includes a timestamp for uniqueness.
+- The image name comes from the `image` property, which you set when you run
+the build.
 
-Run the build again:
-
-```sh
-mvn clean install
-```
-
-You’ll get output like this:
-
-```
-...
-[INFO] Using base image with digest: sha256:60a6d264537fbad2f5d37a01cf6222f2f172415f686bf59afe3b1043f79323f0
-[INFO]
-[INFO]
-[INFO] Container entrypoint set to [java, -cp, @/app/jib-classpath-file, com.example.demo.DemoApplication]
-[INFO] Container entrypoint set to [java, -cp, @/app/jib-classpath-file, com.example.demo.DemoApplication]
-[INFO]
-[INFO] Built and pushed image as ttl.sh/jib-demo-20250925104449:20m
-...
-```
-
-The image name is parameterised with a timestamp, so yours will look different.
-The image won't be in your local Docker instance, but you can pull it as
-normal (remember to copy your unique image name from the output):
+Anyone can push to this registry, so use a repository name that nobody else can
+guess. The following commands store a random repository name in the `REPO`
+variable and build the image with a `20m` tag, which means the tag stops
+working after 20 minutes:
 
 ```sh
-docker pull ttl.sh/jib-demo-20250925104449:20m
+REPO="tmp.cgruser.dev/$(uuidgen | tr 'A-F' 'a-f')/jib-demo"
+mvn clean install -Dimage="$REPO:20m"
+```
+
+You’ll get output like this, where `[[UUID]]` is the random repository name
+that `uuidgen` generated:
+
+```output
+...
+[INFO] Using base image with digest: sha256:c6c5cfe7b92ead2d5a76ee09483a9c66b15e16283e8868981ccb9670ea2475fa
+[INFO] Container entrypoint set to [java, -cp, @/app/jib-classpath-file, com.example.demo.DemoApplication]
+[INFO] Container entrypoint set to [java, -cp, @/app/jib-classpath-file, com.example.demo.DemoApplication]
+[INFO] Built and pushed image as tmp.cgruser.dev/[[UUID]]/jib-demo:20m
+...
+```
+
+The image won't be in your local Docker instance. Anyone can also overwrite a
+tag on this registry, so pull the image by the digest of your own build rather
+than by its tag. Jib writes that digest to `target/jib-image.digest`:
+
+```sh
+DIGEST=$(cat target/jib-image.digest)
+docker pull "$REPO@$DIGEST"
 ```
 
 And run it as before:
 
 ```sh
-docker run -p 8080:8080 ttl.sh/jib-demo-20250925104449:20m
+docker run -p 8080:8080 "$REPO@$DIGEST"
 ```
-
-The `ttl.sh` registry is only for temporary testing of images and your image
-will be deleted in 20 minutes.
 
 This time the built image is a multi-platform image -- if you pull the image
 from an `amd64` host you will get the `amd64` version and if you pull from an
@@ -30097,7 +31088,7 @@ from an `amd64` host you will get the `amd64` version and if you pull from an
 when pulling:
 
 ```sh
-docker pull --platform amd64 ttl.sh/jib-demo-20250925104449:20m
+docker pull --platform linux/arm64 "$REPO@$DIGEST"
 ```
 
 ## Other features
@@ -30118,7 +31109,7 @@ The following plugin definition will build a tarball for the `amd64` platform:
       <plugin>
         <groupId>com.google.cloud.tools</groupId>
         <artifactId>jib-maven-plugin</artifactId>
-        <version>3.4.6</version>
+        <version>3.5.2</version>
         <executions>
           <execution>
             <phase>package</phase>
@@ -30158,7 +31149,7 @@ mvn clean install
 
 And the output should give you the location of the built tarball:
 
-```
+```output
 ...
 [INFO]
 [INFO] Built image tarball at /Users/amouat/proj/jib-demo/target/jib-image.tar
@@ -30173,7 +31164,7 @@ docker load < target/jib-image.tar
 
 This should respond with the name of the built image:
 
-```
+```output
 Loaded image: linky:latest
 ```
 
@@ -30760,6 +31751,118 @@ Be aware that you can use private APK repositories to install packages within co
 
 ---
 
+### Post-quantum cryptography in Chainguard Containers
+_Path: chainguard/containers/security-and-compliance/post-quantum-cryptography.md_
+
+Chainguard Containers use post-quantum key exchange for TLS 1.3 by default. When your application connects to a server that also supports it, post-quantum key exchange protects the connection against "harvest now, decrypt later" attacks, in which an attacker records encrypted traffic today to decrypt it once quantum computers can break classical cryptography.
+
+Post-quantum key exchange is on in Chainguard Containers on every plan, including the [Chainguard Starter and Chainguard Team](/get-started/self-serve/plans/) plans. You don't need a FIPS container image to get post-quantum key exchange. Choose a FIPS container image only when a framework such as FedRAMP requires a validated cryptographic module. For more on FIPS container images and post-quantum cryptography, refer to [Verify that Chainguard FIPS containers are configured to use FIPS modules](/platform/fips/verify-fips/).
+
+## How post-quantum key exchange works in Chainguard Containers
+
+NIST standardized three post-quantum algorithms in 2024:
+
+* ML-KEM ([FIPS 203](https://csrc.nist.gov/pubs/fips/203/final)), for key exchange
+* ML-DSA ([FIPS 204](https://csrc.nist.gov/pubs/fips/204/final)), for digital signatures
+* SLH-DSA ([FIPS 205](https://csrc.nist.gov/pubs/fips/205/final)), for hash-based digital signatures
+
+Chainguard Containers use ML-KEM for TLS 1.3 key exchange by default. Most connections use a *hybrid* key exchange, which pairs a classical algorithm with ML-KEM as defined in [RFC 10024](https://www.rfc-editor.org/info/rfc10024/). A hybrid connection stays secure as long as either algorithm holds.
+
+The OpenSSL configuration in Chainguard Containers lists key exchange groups in this order of preference:
+
+1. Hybrid groups: `X25519MLKEM768` and `SecP256r1MLKEM768`
+1. Pure ML-KEM and the CNSA 2.0 hybrid: `MLKEM1024` and `SecP384r1MLKEM1024`
+1. Classical elliptic curves, such as `x25519` and `secp256r1`
+
+During the TLS handshake, the client and server agree on the most preferred group they both support. If the server supports post-quantum key exchange, the connection uses it. If it doesn't, the connection falls back to a classical elliptic curve, so it keeps working.
+
+Post-quantum key exchange requires TLS 1.3. A connection that negotiates TLS 1.2 uses classical key exchange.
+
+For the full list of groups, cipher suites, and signature schemes, refer to the [OpenSSL 4.0 configuration](/chainguard/chainguard-os/openssl-4.0/) reference.
+
+## Software that uses post-quantum key exchange by default
+
+The following runtimes and TLS libraries in Chainguard Containers use `X25519MLKEM768` for TLS 1.3 key exchange by default:
+
+* OpenSSL 3.5 and later, and software linked against it, such as Python and Node.js
+* Go 1.24 and later
+* Java 27 and later
+* BoringSSL, used by software such as Envoy and Bun
+* rustls, used by software such as Deno
+
+OpenSSH 10 and later uses the hybrid `mlkem768x25519-sha256` key exchange for SSH by default.
+
+OpenSSL also supports ML-DSA and SLH-DSA, but TLS connections use them only if you configure certificates and keys that use those algorithms.
+
+## Check whether a connection uses post-quantum key exchange
+
+To find out which key exchange group a TLS connection negotiates, connect to the server with `openssl s_client`. The following command runs `openssl` in the public `wolfi-base` container image. The `openssl` client in `wolfi-base` supports post-quantum key exchange, so this command shows whether the server you connect to supports it too. Replace `[[HOST]]` with the hostname of the server you want to check:
+
+```shell
+docker run --rm cgr.dev/chainguard/wolfi-base sh -c \
+  'apk add -q openssl && openssl s_client -connect [[HOST]]:443 </dev/null 2>/dev/null | grep -E "Negotiated TLS1.3 group|Peer Temp Key"'
+```
+
+If the connection uses post-quantum key exchange, the output names a group that includes ML-KEM:
+
+```output
+Negotiated TLS1.3 group: X25519MLKEM768
+```
+
+If the connection uses classical key exchange, the output names a classical key type instead:
+
+```output
+Peer Temp Key: X25519, 253 bits
+```
+
+This output means the server doesn't support post-quantum key exchange, or the connection used TLS 1.2.
+
+To check which key exchange OpenSSH in Chainguard Containers tries first, print the client's default configuration with `ssh -G`. This command doesn't connect to anything, so the hostname `localhost` is only a stand-in:
+
+```shell
+docker run --rm cgr.dev/chainguard/wolfi-base sh -c \
+  'apk add -q openssh-client && ssh -G localhost 2>/dev/null | grep -i "^kexalgorithms"'
+```
+
+The output lists key exchange algorithms in order of preference:
+
+```output
+kexalgorithms mlkem768x25519-sha256,sntrup761x25519-sha512,...
+```
+
+The first algorithm, `mlkem768x25519-sha256`, is the post-quantum hybrid. When you connect to an SSH server that also supports it, the connection uses it. Otherwise, the connection uses the first algorithm in the list that the server supports.
+
+## Keep post-quantum key exchange working
+
+Post-quantum key exchange is on by default in Chainguard Containers, so applications that use the TLS defaults of their runtime get it without configuration. A few things can still keep a connection from using it:
+
+* **Application TLS settings.** An application that sets its own list of key exchange groups or curves overrides the container image's defaults. Remove the override, or add the post-quantum groups to it.
+* **Older TLS versions.** An application or server limited to TLS 1.2 can't use post-quantum key exchange, so make sure both sides of the connection allow TLS 1.3. For example, Envoy limits its connections to upstream servers to TLS 1.2 by default. To use post-quantum key exchange on those connections, set `common_tls_context.tls_params.tls_maximum_protocol_version` to `TLSv1_3` in the cluster's `UpstreamTlsContext`.
+* **The other side of the connection.** The server or client you connect to must also support post-quantum key exchange.
+* **Network appliances.** Firewalls, proxies, and other appliances that inspect TLS traffic often support only classical algorithms. Some force the connection to fall back to classical key exchange. Others drop the connection, because the post-quantum key share makes the first handshake message larger than they expect. If connections fail after you start using post-quantum key exchange, check these appliances, and ask your vendor about post-quantum support.
+
+To pick up the latest cryptography updates, pull new builds of your container images regularly.
+
+## What Chainguard Containers don't cover
+
+Post-quantum key exchange protects data in transit. A full post-quantum migration also involves parts of your system that sit outside the container image:
+
+* **Certificates and PKI.** The certificates your services present, and the certificate authorities that issue them, still use classical signatures unless you replace them with ML-DSA certificates.
+* **Code and artifact signing.** Signatures on your own software use whatever algorithm your signing tools use.
+* **Data at rest.** Key exchange for TLS doesn't change how stored data is encrypted.
+
+{{< note >}}
+If your systems must meet the CNSA 2.0 suite, use `MLKEM1024` for key exchange, or `SecP384r1MLKEM1024` if you need a hybrid, and `mldsa87` for signatures. Chainguard Containers support these algorithms, but meeting CNSA 2.0 also depends on how you configure and deploy your full system.
+{{< /note >}}
+
+## Learn more
+
+* [OpenSSL 4.0 configuration](/chainguard/chainguard-os/openssl-4.0/) lists every key exchange group, cipher suite, and signature scheme, and which ones are on by default.
+* [Verify that Chainguard FIPS containers are configured to use FIPS modules](/platform/fips/verify-fips/) covers post-quantum cryptography in FIPS container images.
+* [NIST's post-quantum cryptography project](https://csrc.nist.gov/projects/post-quantum-cryptography) explains the standards and NIST's migration guidance.
+
+---
+
 ### STIGs for Chainguard Containers
 _Path: chainguard/containers/security-and-compliance/stigs.md_
 
@@ -30948,7 +32051,7 @@ The following examples require [Cosign](/open-source/sigstore/cosign/how-to-inst
 Attestations are provided per image build, so you'll need to specify the correct tag and registry when pulling attestations from an image with `cosign`. This guide works with Chainguard's public and private registries:
 
 - `cgr.dev/chainguard`: The public registry contains Chainguard's **Free container images**, which only include the `:latest` versions of an image.
-- `cgr.dev/YOUR-ORGANIZATION`: A private/dedicated registry contains your organization's **Production container images**, which include all versioned tags of an image and special images that are not available in the public registry (including FIPS images and other custom builds).
+- `cgr.dev/[[ORGANIZATION]]`: A private/dedicated registry contains your organization's **Production container images**, which include all versioned tags of an image and special images that are not available in the public registry (including FIPS images and other custom builds).
 
 The commands listed on this page default to the `:latest` tag, but you can specify a different tag to fetch attestations for.
 
@@ -31996,6 +33099,107 @@ This is worth knowing if you also use Dependabot, which [leaves an open pull req
 ### Commit signing
 
 Digestabot signs its commits with [gitsign](https://github.com/sigstore/gitsign) by default, which is why the job needs the `id-token: write` permission. GitHub labels these commits as unverified. Refer to [Digestabot's commits show as unverified](#digestabots-commits-show-as-unverified) if a branch protection rule in your repository requires signed commits.
+
+## Share Digestabot across an organization
+
+An identity per repository is manageable for a few repositories, but across an organization it means each team creates an identity before Digestabot can read a private image. Instead, a platform team can run Digestabot from a [reusable workflow](https://docs.github.com/en/actions/how-tos/reuse-automations/reuse-workflows) in a repository it owns, authenticated as one identity that only that workflow can assume. Other repositories call the workflow with a few lines of YAML and need no identity of their own.
+
+This works because the OIDC token for a job in a reusable workflow carries two different claims. The `sub` claim names the calling repository, while the `job_workflow_ref` claim names the reusable workflow file and the ref it ran from, such as `my-org/shared-workflows/.github/workflows/digestabot.yaml@refs/heads/main`. An identity that matches `job_workflow_ref` can be assumed by any repository that calls the workflow, and by no other workflow — including one in a calling repository that passes the same identity ID to `setup-chainctl` directly.
+
+### Create an identity for the shared workflow
+
+Replace `[[GITHUB_ORG]]` with your GitHub organization, `[[GITHUB_OWNER_ID]]` with its numeric ID, and `[[SHARED_REPO]]` with the repository that holds the shared workflow. Run `gh api orgs/[[GITHUB_ORG]] --jq .id` to retrieve the numeric ID.
+
+```shell
+chainctl iam identities create digestabot-shared \
+  --identity-issuer=https://token.actions.githubusercontent.com \
+  --subject-pattern='.+' \
+  --claim-pattern='repository_owner_id:^[[GITHUB_OWNER_ID]]$' \
+  --claim-pattern='job_workflow_ref:^[[GITHUB_ORG]]/[[SHARED_REPO]]/\.github/workflows/digestabot\.yaml@refs/heads/main$' \
+  --role=registry.pull
+```
+
+The `job_workflow_ref` pattern limits the identity to the shared workflow on `main`, and the `repository_owner_id` pattern limits callers to repositories in your organization. Don't drop the second pattern: any repository on GitHub can call a reusable workflow in a public repository, and its token carries the same `job_workflow_ref`. Pass each claim in its own `--claim-pattern` flag; `chainctl` reads a comma-separated value as a single pattern.
+
+The subject pattern accepts any calling repository. To limit which repositories or branches can use the identity, replace `.+` with a pattern for the `sub` claim, which carries the calling repository and its ref in the form described in [Finding your repository's numeric identifiers](/platform/administration/assumable-ids/identity-examples/github-identity/#finding-your-repositorys-numeric-identifiers).
+
+### Create the shared workflow
+
+In `[[SHARED_REPO]]`, create `.github/workflows/digestabot.yaml` with the following content, replacing `[[SHARED_IDENTITY_ID]]` with the ID of the identity you created for the shared workflow:
+
+```yaml
+name: Digestabot
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  digestabot:
+    name: Digestabot
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: write      # Push the branch holding the digest updates
+      pull-requests: write # Open the pull request
+      id-token: write      # Assume the Chainguard identity and sign commits
+
+    steps:
+    - uses: step-security/harden-runner@e14015d583714f6e62063499dc959a02595150a1 # v2.21.1
+      with:
+        egress-policy: audit
+
+    - uses: chainguard-dev/setup-chainctl@2cddd35a2f120d9973e58094dc6878c93cf58c28 # v0.5.1
+      with:
+        identity: "[[SHARED_IDENTITY_ID]]"
+
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+    - uses: chainguard-dev/digestabot@33d0b78e580aa0c83fe188eb3dfad6611b662479 # v1.3.2
+      with:
+        token: ${{ secrets.GITHUB_TOKEN }}
+        labels-for-pr: ''
+```
+
+Commit this file to the `main` branch of `[[SHARED_REPO]]`. To let callers set Digestabot options such as `include-files`, declare them as `inputs` under `workflow_call` and pass them through.
+
+The workflow runs in the context of the calling repository: `actions/checkout` checks out the caller's code, and Digestabot opens the pull request there with the caller's `GITHUB_TOKEN`. Every step in the job can use the identity, so don't add a step that runs code from the checkout, such as a build or test script. That would let anyone who can push to a calling repository act as the identity.
+
+If `[[SHARED_REPO]]` is private or internal, go to **Settings > Actions > General** in that repository and, under **Access**, select **Accessible from repositories in the '[[GITHUB_ORG]]' organization**. Otherwise other repositories can't call the workflow.
+
+### Call the shared workflow
+
+In each repository that uses Digestabot, create `.github/workflows/digestabot.yaml` with the following content:
+
+```yaml
+name: Digestabot
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 1 * * *"
+
+permissions:
+  contents: read
+
+jobs:
+  digestabot:
+    permissions:
+      contents: write
+      pull-requests: write
+      id-token: write
+    uses: [[GITHUB_ORG]]/[[SHARED_REPO]]/.github/workflows/digestabot.yaml@main
+```
+
+The calling job has to grant the permissions the shared workflow uses, because a reusable workflow can't raise them. The calling repository also needs **Allow GitHub Actions to create and approve pull requests** selected, as described in [Prerequisites](#prerequisites).
+
+Reference the shared workflow by branch, not by commit SHA. The `job_workflow_ref` claim carries the ref as the caller writes it, so a caller that pins the workflow to a SHA presents `digestabot.yaml@[[COMMIT_SHA]]`, which doesn't match `refs/heads/main`. Widening the pattern to accept SHAs would accept any commit in `[[SHARED_REPO]]`, including commits on branches nobody has reviewed. If you'd rather callers pin to release tags, match `refs/tags/` in the pattern and protect the tags with a ruleset so they can't be moved.
+
+When `setup-chainctl` can't assume the identity, the job log reports the value the workflow presented, as in `token has invalid "job_workflow_ref": [[JOB_WORKFLOW_REF]]`. Compare that value with the pattern on the identity.
+
+The [`digestabot-examples`](https://github.com/chainguard-demo/digestabot-examples) repository holds a working version of this setup in `.github/workflows/digestabot-shared.yaml` and `.github/workflows/shared-workflow.yaml`.
 
 ## Choose which files to scan
 
@@ -35128,7 +36332,7 @@ pod/nginx-disallowed created
 
 This gives the user a signal that they should update their configuration without disrupting their deployment.
 
-You can also find non-compliant resources that exist in the cluster by reviewing the [`PolicyReport` resources](https://kyverno.io/docs/policy-reports/) created by Kyverno:
+You can also find non-compliant resources that exist in the cluster by reviewing the [`PolicyReport` resources](https://kyverno.io/docs/guides/reports/) created by Kyverno:
 
 ```shell
 kubectl get policyreport -o json | jq -r '.items[] | .metadata.ownerReferences as $resource | .results[] | select(.result == "fail") | {resource: $resource, result: .}'
@@ -36061,7 +37265,7 @@ Here we include the hostname we specified previously (`www.example.com`) as well
 
 This command will return a warning that self-signed certificates are insecure. This is the expected behavior for `cfssl`, and since we are only using these certificates to demonstrate how `incert` works there won't be any security concerns.
 
-```
+```output
 . . .
 
 *** WARNING ***
@@ -36081,7 +37285,7 @@ Following that, if you check the contents of your working directory you will fin
 ls
 ```
 
-```
+```output
 csr.json  selfsigned.csr  selfsigned-key.pem  selfsigned.pem
 ```
 
@@ -36112,6 +37316,14 @@ server {
 EOF
 ```
 
+The Chainguard nginx image runs as a non-root user, but `cfssljson` saves `selfsigned-key.pem` so that only your user can read it. If nginx can't read the key, the container exits as soon as it starts. Make the key readable by all users:
+
+```sh
+chmod 644 selfsigned-key.pem
+```
+
+This key exists only for this tutorial. Don't loosen the permissions on a private key that you use for anything else.
+
 Then run the following command to create the nginx container. This command uses Chainguard's public nginx image and mounts the `cert.pem`, `key.pem`, and `nginx.default.conf` files we've created into the `/etc/nginx/conf.d` directory within the container. It also includes the `-p` option, allowing you to forward requests on your host's port `8443` to the container's port `8443`.
 
 ```sh
@@ -36122,26 +37334,26 @@ docker run -p 8443:8443 -d \
 cgr.dev/chainguard/nginx
 ```
 
-> **Note**: You may encounter permissions errors relating to the `selfsigned.pem` and `selfsigned-key.pem` files after running this command. In these cases, you can update their permissions by running `sudo chmod 644 *.pem`.
-
 ## Test connections to the nginx service with `curl`
 
-At this point, if you tried to use `curl` to access the running nginx container, the command will fail because `curl` disallows insecure connections by default.
+At this point, if you use `curl` to access the running nginx container, the command fails. `curl` checks the server's certificate by default, and this certificate is self-signed and issued for `example.com` and `www.example.com`, not `localhost`:
 
 ```sh
 curl https://localhost:8443
 ```
 
-```
-curl: (60) SSL certificate problem: self-signed certificate
+```output
+curl: (60) SSL: no alternative certificate subject name matches target hostname 'localhost'
 More details here: https://curl.se/docs/sslcerts.html
 
 curl failed to verify the legitimacy of the server and therefore could not
 establish a secure connection to it. To learn more about this situation and
-how to fix it, please visit the web page mentioned above.
+how to fix it, please visit the webpage mentioned above.
 ```
 
-You can force `curl` to ignore the self-signed certificate by passing it the `-k` argument, as in `curl -k https://localhost:8443`. However, our goal is to connect to the service securely using the certificate infrastructure created previously.
+Depending on your version of `curl`, the error might name the self-signed certificate instead of the hostname.
+
+You can force `curl` to skip these certificate checks by passing it the `-k` argument, as in `curl -k https://localhost:8443`. However, our goal is to connect to the service securely using the certificate infrastructure created previously.
 
 In the next section we will use `incert` to create a new container image (using Chainguard's `curl` image as the foundation) with your `selfsigned.pem` certificate built into it. Before doing this, though, let's attempt to reach the nginx service with a `curl` container that does not have the certificate included.
 
@@ -36151,7 +37363,7 @@ To do this you'll need to find the nginx container's IP address. First, find the
 docker ps
 ```
 
-```
+```output
 CONTAINER ID   IMAGE                      COMMAND                  CREATED         STATUS         PORTS                                       NAMES
 9e211033635b   cgr.dev/chainguard/nginx   "/usr/sbin/nginx -c …"   2 minutes ago   Up 2 minutes   0.0.0.0:8443->8443/tcp, :::8443->8443/tcp   agitated_jones
 ```
@@ -36164,7 +37376,7 @@ docker inspect --format '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}
 
 This will return the container's IP address:
 
-```
+```output
 172.17.0.2
 ```
 
@@ -36178,7 +37390,7 @@ docker run -it --add-host example.com:172.17.0.2 cgr.dev/chainguard/curl:latest-
 
 However, the public Chainguard `curl` image doesn't have the certificate inside it, so this command will fail.
 
-```
+```output
 curl: (60) rustls_connection_process_new_packets: invalid peer certificate: UnknownIssuer
 More details here: https://curl.se/docs/sslcerts.html
 
@@ -36196,28 +37408,29 @@ The next step is to create an image that has our self-signed certificate built i
 Run the following command to build a new image using Chainguard's `curl` image as its base and insert the `selfsigned.pem` certificate into it.
 
 ```sh
-incert -ca-certs-file selfsigned.pem -platform linux/arm64 -image-url cgr.dev/chainguard/curl:latest -dest-image-url ttl.sh/curl-with-cert:1h
+IMAGE="tmp.cgruser.dev/$(uuidgen | tr 'A-F' 'a-f')/curl-with-cert:1h"
+incert -ca-certs-file selfsigned.pem -platform linux/arm64 -image-url cgr.dev/chainguard/curl:latest -dest-image-url "$IMAGE"
 ```
 
 This command uses the `-ca-certs-file` option to specify that `incert` should use the `selfisgned.pem` certificate file and the `-platform` option to specify that it wants to build an image for `linux/arm64`. Be aware that you should change the value passed to the `-platform` argument to reflect that of the host platform. It also includes the `-image-url` option to specify the image we want to build on as our base image (here we specify Chainguard's `curl` image) and the `-dest-image-url` to pass the registry where we want the resulting image to be uploaded to.
 
-For this final option, this example specifies [`ttl.sh`](http://ttl.sh/), an ephemeral Docker image registry. `ttl.sh` is free to use and does not require a login, making it useful for testing. However, it's also public, so be sure that you **do not** upload any important private certificates there.
+For this final option, this example specifies [Chainguard Temporary Registry](/chainguard/containers/registry/temporary-registry/) (`tmp.cgruser.dev`), a free, anonymous registry whose images expire automatically. The first line of the command stores a destination with a random repository name in the `IMAGE` variable, and the `1h` tag means the tag stops working after one hour. The registry doesn't require a login, which makes it useful for testing. However, it's experimental and not meant for production, so don't push production images to it. It's also public, so be sure that you **do not** upload any important private certificates there.
 
-This command will take a few moments to complete, but once it finishes you will receive output showing the image that was created and uploaded to the destination repo.
+This command will take a few moments to complete, but once it finishes you will receive output showing the image that was created and uploaded to the destination repo. In this output, `[[UUID]]` is the random repository name that `uuidgen` generated:
 
+```output
+tmp.cgruser.dev/[[UUID]]/curl-with-cert:1h@sha256:cc52dbbbc43333713ed95140b1cab12ca68e8170f2a75a7d1e9ea238b4fd2f0f
 ```
-ttl.sh/curl-with-cert:1h@sha256:877762fdd511a3df8aa24faf6a6209036370b7cfc1638e16b81098143c2a0215
-```
 
-Following that, you can re-execute the `docker run` command from the previous section, but replace the standard Chainguard `curl` image with the image you just built.
+Following that, you can re-execute the `docker run` command from the previous section, but replace the standard Chainguard `curl` image with the image you just built. Replace `[[IP_ADDRESS]]` with your nginx container's IP address:
 
 ```sh
-docker run -it --add-host example.com:[ipaddress] ttl.sh/curl-with-cert:1h https://example.com:8443
+docker run -it --add-host example.com:[[IP_ADDRESS]] "$IMAGE" https://example.com:8443
 ```
 
 This time, the `curl` container is able to reach the running nginx container.
 
-```
+```output
 . . .
 <!DOCTYPE html>
 <html>
@@ -38380,10 +39593,10 @@ Before you start, you need the following:
 * A role with the `registry.overlays.edit` capability, such as the built-in `editor` or `owner` role.
 * A repository in your organization with no standard Custom Assembly customization. A repository can't use both. To move a repository from standard Custom Assembly, contact your Chainguard account team.
 
-The examples in this guide use the following environment variables. Set them to match your organization and repository:
+The examples in this guide use the following environment variables. Set them to match your organization and repository, replacing `[[ORGANIZATION_NAME]]` with your organization's name:
 
 ```shell
-export ORGANIZATION=example.com
+export ORGANIZATION=[[ORGANIZATION_NAME]]
 export REPO=python
 ```
 
@@ -38476,7 +39689,7 @@ The `3.12` tags receive `py3.12-cryptography`, the `3.14` tags receive `py3.14-c
 
 The `--package` flag sets only packages. To set environment variables, annotations, certificates, user accounts, or runtime repositories, write the overlay as a YAML file and pass it with `-f`. The file uses the same format as [`chainctl images repos build apply`](/chainguard/containers/custom-assembly/custom-assembly-chainctl/#applying-packages-non-interactively).
 
-The following commands write an overlay that adds an internal certificate authority and an environment variable, then create the overlay from the file:
+The following commands write an overlay that adds an internal certificate authority and an environment variable, then create the overlay from the file. Replace `[[CERTIFICATE_CONTENTS]]` with the body of your certificate:
 
 ```shell
 cat > internal-ca.yaml <<EOF
@@ -38485,7 +39698,7 @@ certificates:
     - name: internal-ca
       content: |
         -----BEGIN CERTIFICATE-----
-        <certificate contents>
+        [[CERTIFICATE_CONTENTS]]
         -----END CERTIFICATE-----
 environment:
   REQUESTS_CA_BUNDLE: /etc/ssl/certs/ca-certificates.crt
@@ -38746,10 +39959,10 @@ contents:
 
 When Chainguard builds each tag, it replaces the placeholders with the major and minor version of the image's main package. The `3.12` tags of the `python` image receive `py3.12-cryptography`, and the `3.14` tags receive `py3.14-cryptography`. When a tag moves to a new version, the package follows it.
 
-Chainguard reads each image's main package from its `dev.chainguard.package.main` label. To check the label, run the following [crane](https://github.com/google/go-containerregistry/tree/main/cmd/crane) command:
+Chainguard reads each image's main package from its `dev.chainguard.package.main` label. To check the label, run the following [crane](https://github.com/google/go-containerregistry/tree/main/cmd/crane) command, replacing `[[ORGANIZATION]]` with your organization's name:
 
 ```shell
-crane config cgr.dev/$ORGANIZATION/python:3.12 | jq -r '.config.Labels["dev.chainguard.package.main"]'
+crane config cgr.dev/[[ORGANIZATION]]/python:3.12 | jq -r '.config.Labels["dev.chainguard.package.main"]'
 ```
 
 ```output
@@ -38860,7 +40073,7 @@ An all-repos binding belongs to the organization or folder it covers, and it has
 
 Folders nest, so several all-repos bindings can cover a repository at once: one on the organization and one on each folder above it. For example, an organization can bind a certificates overlay to every repository, and also bind a hardening overlay to its `golden-images` folder. Repositories in `golden-images` receive both.
 
-A repository can't opt out of an all-repos binding. To vary a setting for one repository, bind another overlay to that repository directly: the repository's own bindings take precedence, as described in the next section. All-repos bindings also don't apply to repositories that use standard Custom Assembly; those keep their standard customization.
+A repository can't opt out of an all-repos binding. To vary a setting for one repository, bind another overlay to that repository directly: the repository's own bindings take precedence, as described in the next section. All-repos bindings also don't apply to repositories that use standard Custom Assembly; those keep their standard customization. The exception is `guarded_components`: an all-repos binding that sets it covers those repositories too.
 
 ## How overlapping bindings combine
 
@@ -38945,6 +40158,7 @@ An overlay supports the same customizations as standard Custom Assembly, with th
 * [Environment variables and annotations](/chainguard/containers/custom-assembly/custom-assembly-chainctl/#adding-custom-annotations-and-environment-variables) (`environment` and `annotations`)
 * [User accounts and groups](/platform/chainctl/chainctl-docs/chainctl_images_repos_build_apply/) (`accounts`)
 * [Custom certificates](/chainguard/containers/custom-assembly/custom-assembly-certs/) (`certificates.additional`)
+* [Guarded Components](/chainguard/containers/guarded-components/) (`guarded_components`), which adds a repository's experimental `-theseus` sibling
 * [Guarded Entrypoint](/chainguard/containers/custom-assembly/guarded-entrypoint/overview/) (`guarded_entrypoint`, `fail_mode`, `preflight`, `command_override`, and `truststore`). To learn how these fields combine when several bindings match one tag, refer to [How the fields combine across bindings](/chainguard/containers/custom-assembly/guarded-entrypoint/overview/#how-the-fields-combine-across-bindings).
 
 Overlays don't support Chainguard-managed certificate bundles (`certificates.providers`). If an overlay contains a field that overlays don't support, Chainguard rejects the whole overlay instead of ignoring the field.
@@ -39304,6 +40518,17 @@ To attach several overlays in one command, separate their names with commas. Eac
 chainctl images overlays attach --overlay internal-ca,cryptography --repo $REPO --parent $ORGANIZATION --all-tags
 ```
 
+## Turn on Guarded Components
+
+An overlay can also turn on experimental `-theseus` images, which replace core open source components with memory-safe Guarded Components. Set `guarded_components` in the overlay file:
+
+```yaml
+guarded_components:
+  enabled: true
+```
+
+Attach an overlay that sets `guarded_components` with `--all-tags`, because the setting applies to a whole repository. Unlike build customizations, an all-repos binding that sets `guarded_components` also covers repositories that use standard Custom Assembly. For the prerequisites and the full procedure, refer to [Test Guarded Components with experimental -theseus images](/chainguard/containers/guarded-components/).
+
 ## Apply an overlay to every repository
 
 To apply an overlay to every repository in your organization, pass `--all-repos` instead of `--repo`:
@@ -39328,7 +40553,7 @@ chainctl images overlays attach \
   --all-tags
 ```
 
-An overlay can have one all-repos binding per organization or folder. The binding's scope is fixed: to move it, detach it and attach a new one. Repositories that use standard Custom Assembly keep their standard customization and don't receive all-repos bindings. For how all-repos bindings at several scopes combine with a repository's own bindings, refer to [How overlapping bindings combine](/chainguard/containers/custom-assembly/overlays/overview/#how-overlapping-bindings-combine).
+An overlay can have one all-repos binding per organization or folder. The binding's scope is fixed: to move it, detach it and attach a new one. Repositories that use standard Custom Assembly keep their standard customization and don't receive all-repos bindings, except for [`guarded_components`](#turn-on-guarded-components). For how all-repos bindings at several scopes combine with a repository's own bindings, refer to [How overlapping bindings combine](/chainguard/containers/custom-assembly/overlays/overview/#how-overlapping-bindings-combine).
 
 You can bind several overlays to one repository with the same kind of selector, as long as they don't set the same field to different values. For example, you can bind both `internal-ca` and `cryptography` to the `python` repository with `--all-tags`. If two overlays conflict, `attach` fails. For example, binding a second overlay that sets `REQUESTS_CA_BUNDLE` to a different value returns an error that names the existing binding and the conflicting field:
 
@@ -45034,7 +46259,14 @@ helm install --version 3-fips ...
 
 Chainguard rebuilds container images regularly to pick up the latest package versions and CVE fixes. Chart builds run in the same pipeline: whenever Chainguard builds a new image, it automatically kicks off a build for the corresponding Helm chart, which follows shortly after. This keeps your images and charts in sync.
 
-A chart tag always refers to the chart version, not to a fixed set of images. Chainguard rolls the underlying image digests forward within a tag, so even a specific tag like `10.5.13-r1` keeps pointing at the latest images for that chart version. As with image tags, you can pick a tag fidelity that matches your upgrade appetite — `latest`, a version stream, or a specific `x.y.y-r#` version — but every chart tag rolls its dependent image digests forward.
+A chart tag refers to a chart version, not to a fixed set of images. While Chainguard maintains a chart version, it rolls the underlying image digests forward within that version's tags, so even a specific tag like `10.5.13-r1` keeps pointing at the latest images for that chart version. As with image tags, you can pick a tag fidelity that matches your upgrade appetite — `latest`, a version stream, or a specific `x.y.y-r#` version.
+
+Which chart versions Chainguard maintains depends on the chart:
+
+- **Charts with a single version stream**: Most charts have one. Only the current chart version gets image digest updates. When a newer chart version ships, older chart versions stay in your registry, but they keep the image digests they had at that point and get no further image updates.
+- **Charts with multiple version streams**: A few charts, such as cert-manager, dapr, and keda, have separate version streams that follow the upstream project's release tracks. Each supported stream gets image digest updates until its end-of-life date.
+
+To keep getting image fixes from a single-stream chart, upgrade to the current chart version when it ships.
 
 Helm will not apply these updates on its own. A release picks up newer images only when something triggers a redeploy: a `helm upgrade`, or a controller such as Argo CD or Flux reconciling the release. A chart referenced by tag then pulls the current chart digest along with its newer image digests. Running a `helm upgrade` on the same tag will resolve to its newest digest the tag pins to.
 
@@ -46760,13 +47992,14 @@ apko builds are declarative: the configuration names a list of APK packages and 
 Point apko at the configuration and give it somewhere to push:
 
 ```sh
-apko publish latest.apko.json ttl.sh/nginx-repro
+IMAGE="tmp.cgruser.dev/$(uuidgen | tr 'A-F' 'a-f')/nginx-repro:1h"
+apko publish latest.apko.json "$IMAGE"
 ```
 
-apko builds one image per architecture in the `archs` list, assembles them into an index, pushes the result, and prints the digest of what it pushed as its final line:
+apko builds one image per architecture in the `archs` list, assembles them into an index, pushes the result, and prints the digest of what it pushed as its final line. In this output, `[[UUID]]` is the random repository name that `uuidgen` generated:
 
 ```output
-ttl.sh/nginx-repro@sha256:[[DIGEST]]
+tmp.cgruser.dev/[[UUID]]/nginx-repro@sha256:[[DIGEST]]
 ```
 
 That digest is the same `[[DIGEST]]` the first step recorded, which means the rebuild is byte-for-byte identical to the container Chainguard published. The registry it was pushed to has no bearing on the value: a digest covers the content, not where it lives.
@@ -46774,17 +48007,17 @@ That digest is the same `[[DIGEST]]` the first step recorded, which means the re
 To run apko from its container instead of installing it, mount the directory holding the configuration and pass the same arguments:
 
 ```shell
-docker run --rm -v "$PWD":/work -w /work cgr.dev/chainguard/apko:latest publish latest.apko.json ttl.sh/nginx-repro
+docker run --rm -v "$PWD":/work -w /work cgr.dev/chainguard/apko:latest publish latest.apko.json "$IMAGE"
 ```
 
-`apko publish` needs a registry to push to. These examples use [ttl.sh](https://ttl.sh), a free registry whose images expire after a short time, which suits a throwaway comparison. Any registry you can write to works.
+`apko publish` needs a registry to push to. These examples use [Chainguard Temporary Registry](/chainguard/containers/registry/temporary-registry/) (`tmp.cgruser.dev`), a free, anonymous registry whose images expire automatically, which suits a throwaway comparison. The registry is experimental and meant only for testing, so don't push production images or anything secret to it. The first line stores a destination with a random repository name in the `IMAGE` variable, and the `1h` tag means the tag stops working after one hour. Any registry you can write to works.
 
 ### Compare images that don't match
 
 When two digests differ, [diffoci](https://github.com/reproducible-containers/diffoci) reports the specific differences between the images rather than leaving you to compare two hashes:
 
 ```sh
-diffoci diff cgr.dev/chainguard/nginx:latest ttl.sh/nginx-repro
+diffoci diff cgr.dev/chainguard/nginx:latest "$IMAGE"
 ```
 
 On macOS, add `--platform=linux/arm64` or `--platform=linux/amd64`, because diffoci otherwise looks for an image built for macOS and stops with an error. When the images match, the command exits without reporting anything. When they differ, it lists the differing files and where they differ. Add `--ignore-timestamps` to set aside timestamp differences, or `--semantic` to ignore everything diffoci treats as non-substantive, including file ordering and redundant file mode bits.
@@ -47658,7 +48891,8 @@ As with Libraries, you can also set policies for Chainguard Containers to define
 
 Available policies include:
 
-* **cooldown**: Block newly published container image versions for a defined period before they can be pulled, giving the security community time to detect threats. The cooldown is configurable (0 to 3650 days) with a default of 7 days. It is applied globally across all packages to prevent dependency resolution errors.
+* **cooldown**: Block newly published container image versions for a defined period before they can be pulled, giving the security community time to detect threats. The cooldown is configurable (1 to 365 days on the Enterprise plan) with a default of 7 days. It is applied globally across all packages to prevent dependency resolution errors.
+    * Note that Chainguard Starter accounts cannot change the default cooldown value. Chainguard Team accounts can configure the cooldown between 0 and 7 days.
 * **no-eol**: Prevent end-of-life container images from being used.
 * **support-window**: Requires an image's primary package to have a minimum remaining support period, measured as the span between the package's release date and its EOL date. An image is allowed when that span is greater than or equal to the configured number of months, or when the package has no recorded EOL date.
 
@@ -47670,7 +48904,15 @@ Refer to [Container pull policies](/chainguard/chainguard-repository/container-p
 
 ## Management
 
-The Chainguard Console and `chainctl` can be used for configuring and managing policies across your organization. Learn more in [Using the Chainguard Console](/platform/console/images-directory/) and [Get started with chainctl](/get-started/getting-started-with-chainctl/).
+You can manage policies across your organization in the Chainguard Console or with `chainctl`. In the Console, the **Repositories** page has three tabs:
+
+* **Policies**: Create, enable, and disable policies, and change their settings.
+* **Overrides**: Create and delete overrides, which let one artifact through one policy.
+* **Activities**: Review the decisions your policies made, including what a policy in dry run or preview mode would have blocked.
+
+{{< beta feature="Managing policies in the Chainguard Console" >}}
+
+For steps in both tools, refer to [Container pull policies](/chainguard/chainguard-repository/container-policies/) and [Chainguard Libraries policies](/chainguard/chainguard-repository/library-policies/). To get started with `chainctl`, refer to [Get started with chainctl](/get-started/getting-started-with-chainctl/).
 
 Access the Console at [console.chainguard.dev](https://console.chainguard.dev).
 
@@ -47686,6 +48928,18 @@ Access the Console at [console.chainguard.dev](https://console.chainguard.dev).
 _Path: chainguard/chainguard-repository/container-policies.md_
 
 Policies enable you to filter and restrict Chainguard artifact updates. You do this by defining policies that control and restrict versions that will be pulled from Chainguard.
+
+## Manage policies in the Chainguard Console or with chainctl
+
+{{< beta feature="Managing policies in the Chainguard Console" >}}
+
+You can manage container image policies in the [Chainguard Console](https://console.chainguard.dev) or with `chainctl`. Each task on this page shows both methods, where the Console supports the task. In the Console, policies are on the **Repositories** page. To open it, click **Repositories** in the left sidebar. The page has three tabs:
+
+* **Policies**: View system and custom policies, turn them on or off, switch between dry run and enforce mode, and change parameters such as the cooldown period. Organizations on the Enterprise plan can also create, edit, and delete custom policies.
+* **Overrides**: View, create, and delete [overrides](#granting-an-exception-with-an-override).
+* **Activities**: Review the [decisions](#policy-decisions) your policies made, including the images a policy in dry run mode would have denied.
+
+The Console's **Repositories** page also lists library policies, but this docs page covers only container image policies. For library policies, refer to [Chainguard Libraries policies](/chainguard/chainguard-repository/library-policies/).
 
 ## Definitions
 
@@ -47709,7 +48963,7 @@ Every policy belongs to one of two types.
 
 **System policies** are authored and maintained by Chainguard and are available to every organization. You cannot create, edit, or delete one. You choose whether to activate it and, where the policy declares parameters, what values to give it. The `no-eol`, `cooldown`, and `support-window` policies documented on this page are all system policies.
 
-**Custom policies** are authored by you. A custom policy is a [Rego](https://www.openpolicyagent.org/docs/policy-language) expression paired with a single supported resource type and an optional parameter schema, submitted as a YAML manifest. Custom policies are visible only to the organization that owns them.
+**Custom policies** are authored by you. A custom policy is a [Rego](https://www.openpolicyagent.org/docs/policy-language) expression paired with a single supported resource type and an optional parameter schema, submitted as a YAML manifest. Custom policies are visible only to the organization that owns them. Only organizations on the Enterprise plan can create custom policies.
 
 Both types are the same kind of object. They are evaluated by the same engine, activated through the same bindings, produce the same decisions, and can be waived by the same overrides. The difference is who owns the definition, and therefore what you are allowed to do to it.
 
@@ -47717,12 +48971,12 @@ Reach for a system policy when it already expresses the guardrail you want. Writ
 
 Because policies compose this way, a custom policy cannot loosen a system policy. To let one specific image through, use an [override](#granting-an-exception-with-an-override) instead.
 
-Both types appear together in `chainctl policies list`, distinguished by a type column.
+Both types appear together on the Console's **Policies** tab and in `chainctl policies list`. On the **Policies** tab, a custom policy has a **Custom** label next to its name. In the output of `chainctl policies list`, a `TYPE` column distinguishes the two.
 
 To author and manage your own policies, see:
 
 * [Writing custom policies](#writing-custom-policies) — the `allow` rule convention, the input fields a policy can read, and the Rego subset available to it.
-* [Managing custom policies with chainctl](#managing-custom-policies-with-chainctl) — the manifest format and the `validate`, `create`, `update`, and `delete` subcommands.
+* [Managing custom policies](#managing-custom-policies) — creating, updating, and deleting custom policies in the Console or with `chainctl`.
 * [Custom policies FAQ](#custom-policies-faq) — debugging denials, write-time rejections, and testing a policy before you enforce it.
 
 ## Available policies
@@ -47761,7 +49015,15 @@ chainctl policies enable --policy=support-window --mode=DRY_RUN --param=months=1
 
 ## Usage
 
-Policies are managed using `chainctl`. System policies are shipped with the platform; to author your own, refer to [Managing custom policies with chainctl](#managing-custom-policies-with-chainctl).
+You can manage policies in the Console or with `chainctl`. System policies are shipped with the platform; to author your own, refer to [Managing custom policies](#managing-custom-policies).
+
+### View policies
+
+See which policies are available to your organization, inspect a policy's definition and parameters before you enable it, and see which policies are active.
+
+{{< tabs label="Method for viewing policies" >}}
+
+{{< tab title="chainctl" >}}
 
 See which policies are available to your organization:
 
@@ -47781,7 +49043,36 @@ See which policies are currently active:
 chainctl policies binding list
 ```
 
-Activate a policy in `DRY_RUN` mode. This example activates the "no end-of-life" artifacts policy. Chainguard recommends that you roll out policies using `DRY_RUN` mode first and track for a time to be certain it has the impact you intend before moving to `ENFORCE`.
+{{< /tab >}}
+
+{{< tab title="Chainguard Console" >}}
+
+1. On the **Repositories** page, open the **Policies** tab. The tab lists the system and custom policies available to your organization, and the mode of each active policy. To show only container image policies, filter the list by resource type and select **Container images**.
+1. To see a policy's details, click its row. The details show the policy's mode, its parameters, its resource type, the organization or folder it applies to, and when it was last updated.
+
+You can't change or delete a system policy, but you can change its binding: whether it's enabled, its mode, and its parameters. Use the three-dot menu in its row, as described in [Enable a policy](#enable-a-policy). To change or delete a custom policy, use the same menu, as described in [Updating a policy](#updating-a-policy) and [Deleting a policy](#deleting-a-policy).
+
+{{< /tab >}}
+
+{{< /tabs >}}
+
+### Enable a policy
+
+Chainguard recommends that you roll out policies using `DRY_RUN` mode first and track for a time to be certain it has the impact you intend before moving to `ENFORCE`. The following examples enable the "no end-of-life" artifacts policy.
+
+A policy's binding sets whether the policy is enabled, its mode, and its parameters. You can change the binding of both system and custom policies. The `owner` role includes every capability you need. Otherwise, each task needs these capabilities:
+
+* View policies: `policies.policy.list`
+* View bindings: `policies.binding.list`
+* Enable a policy: `policies.binding.create`
+* Change a policy's mode, such as from dry run to enforce: `policies.binding.update` and `policies.binding.delete`. Changing the mode updates the binding; it doesn't delete the policy.
+* Disable a policy: `policies.binding.delete`
+
+{{< tabs label="Method for enabling a policy" >}}
+
+{{< tab title="chainctl" >}}
+
+Activate a policy in `DRY_RUN` mode:
 
 ```shell
 chainctl policies enable --policy=no-eol --mode=DRY_RUN
@@ -47799,11 +49090,47 @@ Promote a policy to `ENFORCE`:
 chainctl policies enable --policy=no-eol --mode=ENFORCE
 ```
 
-Disable a policy:
+{{< /tab >}}
+
+{{< tab title="Chainguard Console" >}}
+
+1. On the **Repositories** page, open the **Policies** tab.
+1. In the policy's row, click the three-dot menu, then click **Edit**.
+1. Scroll down to the **Mode** drop-down, and select **Dry run**.
+1. If the policy accepts parameters, set their values.
+1. Click **Update binding**.
+
+To promote the policy to enforcement, follow the same steps and select **Enforce**.
+
+{{< /tab >}}
+
+{{< /tabs >}}
+
+### Disable a policy
+
+Disabling a policy removes its binding, so the policy no longer applies to pulls. The policy itself stays available, and you can enable it again later. To disable a policy, you need the `owner` role or the `policies.binding.delete` capability.
+
+{{< tabs label="Method for disabling a policy" >}}
+
+{{< tab title="chainctl" >}}
 
 ```shell
 chainctl policies disable --policy=no-eol
 ```
+
+{{< /tab >}}
+
+{{< tab title="Chainguard Console" >}}
+
+1. On the **Repositories** page, open the **Policies** tab.
+1. In the policy's row, click the three-dot menu, then click **Edit**.
+1. Scroll down to the **Mode** drop-down, and select **Off**.
+1. Click **Update binding**.
+1. To confirm, click **Turn off**.
+
+{{< /tab >}}
+
+{{< /tabs >}}
 
 ## Checking whether an image is allowed
 
@@ -47844,6 +49171,12 @@ Decisions are recorded for all evaluations, regardless of mode or outcome. Toget
 
 This is distinct from `chainctl policies check`, which evaluates one image against your active policies on demand. Decisions are the historical record of evaluations that already happened during real pulls.
 
+Review the decisions recorded for your organization.
+
+{{< tabs label="Method for reviewing decisions" >}}
+
+{{< tab title="chainctl" >}}
+
 List the decisions recorded for your organization:
 
 ```shell
@@ -47859,6 +49192,26 @@ chainctl policies decision list
 ```
 
 The ARTIFACT ID column shows a short form of the image digest, use `-o json` to see the full value or `chainctl policies decision list --show-artifact-ids` to list all artifact ids (see [List the unique artifacts in the current result set](#list-the-unique-artifacts-in-the-current-result-set)). The REASON column shows the first line of the policy's own denial reason, with `+ N more` appended when a decision has additional lines.
+
+To filter decisions and inspect them in more detail with `chainctl`, refer to the following sections.
+
+{{< /tab >}}
+
+{{< tab title="Chainguard Console" >}}
+
+On the **Repositories** page, open the **Activities** tab. The tab lists your organization's decisions, newest first. Each decision shows the artifact, the policy, the result, the reason, and when the decision was made. The result is one of the following:
+
+* **Blocked**: A policy in enforce mode denied the pull.
+* **Would block**: A policy in dry run mode would have denied the pull.
+* **Allowed**: The policy allowed the pull.
+
+To narrow the list, filter it by resource, mode, result, or time period.
+
+To let a denied image through, you can create an override from its row. Each row's **Actions** column shows **+ Create override**. If you don't have permission to create overrides, the button is disabled. Refer to [Granting an exception with an override](#granting-an-exception-with-an-override).
+
+{{< /tab >}}
+
+{{< /tabs >}}
 
 ### Filter decisions
 
@@ -47927,6 +49280,10 @@ JSON output is not affected by `--show-decision-details` or `--show-artifact-ids
 
 `DRY_RUN` decisions let you measure a policy's impact before it can block anything. Because a `DRY_RUN` binding records outcomes without blocking pulls, you can enable a policy, watch what it would have denied against your real traffic, and only promote it to `ENFORCE` once the results match your expectations.
 
+{{< tabs label="Method for staging a policy with dry run" >}}
+
+{{< tab title="chainctl" >}}
+
 First, enable the policy in `DRY_RUN` mode:
 
 ```shell
@@ -47945,7 +49302,23 @@ Each `DENIED` row is a pull that would have been blocked under `ENFORCE`. Inspec
 chainctl policies enable --policy=no-eol --mode=ENFORCE
 ```
 
-After promoting, keep reviewing decisions to confirm enforcement behaves as expected. The same command now returns `ENFORCE`-mode rows for the pulls the policy is actively blocking.
+The same `decision list` command now returns `ENFORCE`-mode rows for the pulls the policy is actively blocking.
+
+{{< /tab >}}
+
+{{< tab title="Chainguard Console" >}}
+
+1. On the **Policies** tab, enable the policy in **Dry run** mode, as described in [Enable a policy](#enable-a-policy).
+1. Let your normal pull traffic flow for a representative period.
+1. On the **Activities** tab, filter the list by the **Dry run** mode and the **Would block** result to see the images your dry run policies would have denied.
+1. Inspect the denied images to confirm the policy is catching what you intend and nothing critical to your workloads. If the results look wrong, adjust the policy's parameters or disable it.
+1. If the results look right, return to the **Policies** tab and set the policy's mode to **Enforce**.
+
+{{< /tab >}}
+
+{{< /tabs >}}
+
+After promoting, keep reviewing decisions to confirm enforcement behaves as expected.
 
 ## Granting an exception with an override
 
@@ -47953,7 +49326,15 @@ Once a policy is enforcing, it blocks every image that violates it. Sometimes yo
 
 An override is deliberate and attributable. It applies to exactly one policy and one image digest, requires a reason, and records who created it and when. The engine applies it after evaluation, so the recorded decision still reflects the policy's verdict while the override is what ultimately allows the pull.
 
-Creating an override requires the `policies.override.create` capability, which is typically held by organization owners.
+Creating an override requires the `policies.override.create` capability, which is typically held by organization owners. Organizations on the Starter plan can't create overrides.
+
+### Create an override
+
+An override targets a manifest digest rather than a tag, so the waiver applies to one exact artifact. When an image is rebuilt, the new build has a new digest, which the override doesn't cover. A given policy and image can carry at most one override; to change an existing one, delete it and create it again.
+
+{{< tabs label="Method for creating an override" >}}
+
+{{< tab title="chainctl" >}}
 
 Waive a policy for a specific image, identified by digest, with a reason:
 
@@ -47964,9 +49345,34 @@ chainctl policies override create \
   --reason="approved exception, ticket OPS-42"
 ```
 
-The `--artifact_id` value must be a manifest digest rather than a tag, so the waiver targets one exact artifact. A given policy and image can carry at most one override; to change an existing one, delete it and create it again. For `chainctl` versions 0.2.337 and earlier, use the `--digest` tag instead of `--artifact_id`.
+The `--artifact_id` flag requires `chainctl` 0.2.338 or later. If you have an earlier version, [update `chainctl`](/get-started/getting-started-with-chainctl/#update-chainctl-to-the-latest-release).
 
-Review the active overrides for an organization to see what has been waived, by whom, and why:
+{{< /tab >}}
+
+{{< tab title="Chainguard Console" >}}
+
+1. On the **Repositories** page, open the **Overrides** tab.
+1. Click **Create override**.
+1. Enter the artifact, which is the image's digest.
+1. Select the policy to waive.
+1. Enter a reason.
+1. Click **Create override**.
+
+You can also create an override for a denied image from the **Activities** tab. In the image's row, under **Actions**, click **+ Create override**.
+
+{{< /tab >}}
+
+{{< /tabs >}}
+
+### List and delete overrides
+
+Review the active overrides for an organization to see what has been waived, by whom, and why. When the exception is no longer needed, delete the override to restore the policy's result for that image.
+
+{{< tabs label="Method for listing and deleting overrides" >}}
+
+{{< tab title="chainctl" >}}
+
+List the overrides:
 
 ```shell
 chainctl policies override list
@@ -47978,11 +49384,23 @@ chainctl policies override list
  [[OVERRIDE_ID]]  | no-eol | image sha256:abc12… | approved exception, OPS-42 | alice@example.com | 2026-06-28 14:30:00 UTC
 ```
 
-When the exception is no longer needed, delete the override to restore the policy's result for that image. Use `chainctl policies override list` to find the ID, and replace `[[OVERRIDE_ID]]` with it:
+To delete an override, find its ID in the list, and replace `[[OVERRIDE_ID]]` with it:
 
 ```shell
 chainctl policies override delete [[OVERRIDE_ID]]
 ```
+
+{{< /tab >}}
+
+{{< tab title="Chainguard Console" >}}
+
+On the **Repositories** page, open the **Overrides** tab. Each row shows the override's ID, the resource, the artifact, the policy it waives, the reason, who created it, and when. The newest overrides appear first. To change the order, sort by the **Created** column.
+
+To delete an override, click the three-dot menu in its row, then click **Delete**.
+
+{{< /tab >}}
+
+{{< /tabs >}}
 
 Once deleted, the image is again subject to whatever the policy decides.
 
@@ -48141,13 +49559,13 @@ Everything else in the OPA standard library is available, including the namespac
 * Versions: `semver.*`, useful for comparing `input.main_package_version.version` against a floor
 * Hashing: the non-parsing parts of `crypto.*`, and `units.*`
 
-## Managing custom policies with chainctl
+## Managing custom policies
 
-Custom policies are managed with the `chainctl policies custom` command group, which provides four subcommands: `validate`, `create`, `update`, and `delete`.
+Only organizations on the Enterprise plan can create custom policies. You can create, update, and delete custom policies in the Console or with `chainctl`. With `chainctl`, custom policies are managed with the `chainctl policies custom` command group, which provides four subcommands: `validate`, `create`, `update`, and `delete`.
 
 ### The policy manifest
 
-A custom policy is defined by a YAML manifest. Because the manifest is a single file, it can be checked into git, reviewed on a pull request, and validated in CI alongside the rest of your infrastructure.
+With `chainctl`, a custom policy is defined by a YAML manifest. Because the manifest is a single file, it can be checked into git, reviewed on a pull request, and validated in CI alongside the rest of your infrastructure.
 
 ```yaml
 name: lts-only
@@ -48238,6 +49656,12 @@ line 12:5: rego_type_error: undefined ref: input.parameters.day
 
 ### Creating a policy
 
+Create a custom policy in your organization. Creating a policy doesn't enable it. A new policy has no effect until you edit it to add a binding, as described in [Enable a policy](#enable-a-policy).
+
+{{< tabs label="Method for creating a custom policy" >}}
+
+{{< tab title="chainctl" >}}
+
 `chainctl policies custom create` creates a policy in your organization. It supports two modes.
 
 **From a manifest.** This is the primary path, and the only one that supports parameters:
@@ -48258,6 +49682,22 @@ chainctl policies custom create \
 
 If a policy declares parameters, it must be created from a manifest — there is no flag equivalent for a parameter schema. In `--file` mode the manifest is authoritative.
 
+{{< /tab >}}
+
+{{< tab title="Chainguard Console" >}}
+
+1. On the **Repositories** page, open the **Policies** tab.
+1. Click **Create custom policy**.
+1. Select the resource the policy applies to.
+1. Enter a name and a description for the policy.
+1. Enter the policy expression, written in Rego.
+1. Optional: Declare the parameters the policy accepts.
+1. Click **Create policy**.
+
+{{< /tab >}}
+
+{{< /tabs >}}
+
 Creation validates the policy before storing it. A rejected policy reports one diagnostic per problem, covering both the name and the expression at once.
 
 #### Policy names
@@ -48271,7 +49711,13 @@ Names are validated on create and update. A name must:
 
 ### Updating a policy
 
-`chainctl policies custom update` modifies an existing policy, identified by `--policy` with either its name or its UIDP. Only custom policies can be updated; system policies are managed by Chainguard and are rejected with an error. It supports two modes.
+Only custom policies can be updated; system policies are managed by Chainguard.
+
+{{< tabs label="Method for updating a custom policy" >}}
+
+{{< tab title="chainctl" >}}
+
+`chainctl policies custom update` modifies an existing policy, identified by `--policy` with either its name or its UIDP. An attempt to update a system policy is rejected with an error. It supports two modes.
 
 **Full replacement from a manifest.** The manifest supplants the entire definition — the resulting policy is exactly what the manifest declares, and any field the manifest omits is cleared:
 
@@ -48294,6 +49740,22 @@ chainctl policies custom update --policy lts-only --expression new-lts-only.rego
 
 Flag mode is restricted to policies that do **not** declare parameter schemas. For a parameterized policy, use `--file`.
 
+{{< /tab >}}
+
+{{< tab title="Chainguard Console" >}}
+
+1. On the **Repositories** page, open the **Policies** tab.
+1. Find the policy. A custom policy has a **Custom** label next to its name.
+1. In the policy's row, click the three-dot menu, then click **Edit**.
+1. Change the fields you want to update. You can change every field except the resource.
+1. Click **Update policy**.
+
+If you change the policy's parameters, the Console warns you that the change can affect existing bindings. Refer to [Parameter changes and existing bindings](#parameter-changes-and-existing-bindings).
+
+{{< /tab >}}
+
+{{< /tabs >}}
+
 #### Constraints on update
 
 The supported resource type is immutable. A `--file` update whose manifest declares a resource type different from the current policy's is rejected.
@@ -48308,7 +49770,7 @@ chainctl policies custom update --policy minimum-version --resource-type Python 
 
 Because a `--file` update is a full replacement, a policy can gain, lose, or change parameters between versions. Existing bindings are **not** re-validated against the new schema — a binding created against the old parameter shape stays as it was.
 
-When an update changes the parameter schema, `chainctl` warns you:
+The Console shows a warning when you edit a policy's parameters. When an update changes the parameter schema, `chainctl` warns you:
 
 ```output
 Note: parameter_schemas changed. Existing bindings were not re-validated against the new schema; run `chainctl policies binding list` to check for stale bindings.
@@ -48316,17 +49778,25 @@ Note: parameter_schemas changed. Existing bindings were not re-validated against
 
 ### Deleting a policy
 
+Only custom policies can be deleted; system policies are managed by Chainguard.
+
+Deletion is permanent — a deleted policy cannot be recovered.
+
+Deletion also cascades. Every binding that referenced the policy is removed, and every override waiving it is removed as well.
+
+{{< tabs label="Method for deleting a custom policy" >}}
+
+{{< tab title="chainctl" >}}
+
 `chainctl policies custom delete` permanently removes a custom policy:
 
 ```shell
 chainctl policies custom delete --policy lts-only
 ```
 
-Only custom policies can be deleted; system policies are managed by Chainguard and are rejected with an error.
+An attempt to delete a system policy is rejected with an error.
 
-Deletion is permanent — a deleted policy cannot be recovered.
-
-Deletion also cascades. Every binding that referenced the policy is removed, and every override waiving it is removed as well. Before deleting, `chainctl` reports how many of each will go and asks you to confirm:
+Before deleting, `chainctl` reports how many bindings and overrides will go and asks you to confirm:
 
 ```output
 Will delete custom policy "lts-only" (720a...c81).
@@ -48345,9 +49815,22 @@ As with `update`, pass `--resource-type` when a name is shared across resource t
 chainctl policies custom delete --policy minimum-version --resource-type Python
 ```
 
-### A full custom policy lifecycle
+{{< /tab >}}
 
-The following walks a policy from authoring to enforcement and back out again.
+{{< tab title="Chainguard Console" >}}
+
+1. On the **Repositories** page, open the **Policies** tab.
+1. Find the policy. A custom policy has a **Custom** label next to its name.
+1. In the policy's row, click the three-dot menu, then click **Delete**.
+1. To confirm, click **Delete policy**.
+
+{{< /tab >}}
+
+{{< /tabs >}}
+
+### A full custom policy lifecycle with chainctl
+
+The following walks a policy from authoring to enforcement and back out again with `chainctl`.
 
 Write the manifest and validate it locally:
 
@@ -48616,7 +50099,17 @@ _Path: chainguard/chainguard-repository/library-policies.md_
 
 Chainguard Libraries policies enable you to filter and restrict package versions pulled through Chainguard Repository.
 
-Policies can delay newly published upstream packages, block specific packages or versions, and allow deliberate exceptions to an otherwise denied package. Policies apply to an ecosystem and are evaluated when packages are pulled. Users with the Owner role can create, enable, disable, and list library policies. Policies only take effect for an ecosystem when [upstream fallback](/chainguard/libraries/introduction/overview/#upstream-fallback-and-controls) is enabled for it. They then apply to all packages pulled through Chainguard Repository, Chainguard-built and upstream alike.
+Policies can delay newly published upstream packages, block specific packages or versions, and allow deliberate exceptions to an otherwise denied package. Policies apply to an ecosystem and are evaluated when packages are pulled. Users with the `owner` role can create, enable, disable, and list library policies. Policies only take effect for an ecosystem when [upstream fallback](/chainguard/libraries/introduction/overview/#upstream-fallback-and-controls) is enabled for it. They then apply to all packages pulled through Chainguard Repository, Chainguard-built and upstream alike.
+
+Enabling a policy, changing its mode, and disabling it each act on the policy's *binding*. The `owner` role includes every capability you need. Otherwise, each task needs these capabilities:
+
+* View policies: `policies.policy.list`
+* Create a policy: `policies.policy.create`
+* Delete a policy: `policies.policy.delete`
+* View bindings: `policies.binding.list`
+* Enable a policy: `policies.binding.create`
+* Change a policy's mode, such as from preview to enforce: `policies.binding.update` and `policies.binding.delete`. Changing the mode updates the binding; it doesn't delete the policy.
+* Disable a policy: `policies.binding.delete`
 
 A policy enabled for your organization applies to its default repository and
 to every named repository that has no policy of its own. A JavaScript or Java
@@ -48624,26 +50117,43 @@ repository can have its own policy, enabled with `--parent` set to the
 repository, such as `example.com/prod`. The organization's block list and
 malware blocking still apply in that repository. Named repositories are in
 beta; refer to [Repositories](/chainguard/libraries/repositories/overview/#policies-and-access).
+In the Console, you can't set a policy on a named repository. Use `chainctl`
+with `--parent` instead.
 
-One custom policy per ecosystem can be enabled at a time. This policy should include all the rules you need, which may include a cooldown period, package block rules, and any overrides.
+One custom policy per ecosystem can be enabled at a time. This policy should include all the rules you need, which may include a cooldown period, package block rules, and any allow rules.
 
 > **Note**: [Upstream fallback](/chainguard/libraries/introduction/overview/#upstream-fallback-and-controls) must be enabled for an ecosystem before you can use library policies. Library policies require `chainctl` v0.2.313 or newer; refer to the [`chainctl` documentation](/get-started/getting-started-with-chainctl/#update-chainctl-to-the-latest-release) for instructions on updating.
+
+## Manage policies in the Chainguard Console or with chainctl
+
+{{< beta feature="Managing policies in the Chainguard Console" >}}
+
+You can manage library policies in the [Chainguard Console](https://console.chainguard.dev) or with `chainctl`. Each task on this page shows both methods, where the Console supports the task. In the Console, policies are on the **Repositories** page. To open it, click **Repositories** in the left sidebar. The page has three tabs:
+
+* **Policies**: Create and view your organization's policies, turn them on or off, switch between preview and enforce mode, and change settings such as the cooldown period.
+* **Overrides**: View, create, and delete [overrides](#exceptions-to-a-policy).
+* **Activities**: Review the decisions your policies made, including the packages a policy in preview mode would have blocked.
+
+The Console's **Repositories** page also lists container image policies, but this docs page covers only library policies. For container image policies, refer to [Container pull policies](/chainguard/chainguard-repository/container-policies/).
 
 ## Policy types and definitions
 
 This page uses the following terms:
 
-* **Policy**: A reusable set of rules that determines whether a package or version is allowed.
+* **Policy**: A reusable set of rules that defines how a package or version is allowed or blocked.
 * **Ecosystem**: The package ecosystem to which a policy applies: Java, JavaScript, or Python.
-* **Preview mode**: Records what a policy would block without preventing package installs.
+* **Preview mode**: Records what a policy would block without preventing package installs. In the Console, this mode is called **Dry run**.
 * **Enforce mode**: Blocks packages that violate the policy.
+* **Override**: A standalone waiver that lets one package, or one package version, through one policy. Creating an override doesn't change the policy.
 
-Chainguard Libraries supports the following types of policies:
+Chainguard Libraries supports the following types of policy rules:
 
 * **Cooldown**: Delays newly published package versions for a set number of days after the upstream registry publish date. The cooldown only applies when upstream fallback is enabled, and then to Chainguard-built and upstream packages alike. Cooldowns end at 00:00 UTC, as described in [When a version becomes available](#when-a-version-becomes-available).
 * **Block**: Deny a package or version outright. Use a block rule when your organization never wants to allow a package or version.
-* **Override**: Permit a package or version that would otherwise be denied by a cooldown policy or malware and greyware blocking. Use an override when you need a specific, deliberate exception.
-    * An override policy takes precedence over a block policy.
+* **Allow**: Permit a package or version that would otherwise be denied by a malware policy. An allow rule is an entry in the policy's allow list.
+    * An allow rule takes precedence over a block rule.
+
+To let a package through without changing your policy, create an [override](#exceptions-to-a-policy) instead.
 
 ## Identify packages with a purl
 
@@ -48666,11 +50176,51 @@ Append `@[[VERSION]]` to target one version. For example:
 
 ## Manage policies
 
+### Create a policy
+
+When you create a policy, you give it a name and set its rules. With `chainctl`, you set a cooldown period, block rules, and allow rules with flags. In the Console, you write the rules as a policy expression. You use the name to enable the policy, to describe it, and to [create overrides](#create-an-override) for it. Creating a policy doesn't enable it. A new policy has no effect until you edit it to add a binding, as described in [Enable a policy](#enable-a-policy).
+
+{{< tabs label="Method for creating a policy" >}}
+
+{{< tab title="chainctl" >}}
+
+Use `chainctl libraries policy create`. Set the policy's name with `--name`, and its rules with `--cooldown-days`, `--block`, and `--allow`. For example, the following command creates a policy named `team-policy` with a 2-day cooldown and a block rule:
+
+```bash
+chainctl libraries policy create --name=team-policy \
+  --cooldown-days=2 \
+  --block=purl=pkg:pypi/colourama
+```
+
+For more examples, refer to [Cooldown policies](#cooldown-policies), [Block policies](#block-policies), and [Add an allow rule to a policy](#add-an-allow-rule-to-a-policy).
+
+{{< /tab >}}
+
+{{< tab title="Chainguard Console" >}}
+
+1. On the **Repositories** page, open the **Policies** tab.
+1. Click **Create custom policy**.
+1. In the resource drop-down, select the ecosystem the policy applies to: **Java**, **JavaScript**, **Python**, or **.NET**.
+1. Enter a name and a description for the policy.
+1. Enter the policy expression, written in Rego.
+1. Optional: Declare the parameters the policy accepts.
+1. Click **Create policy**.
+
+The Console uses the same form for library and container image policies. For the structure of a policy expression, refer to [Writing custom policies](/chainguard/chainguard-repository/container-policies/#writing-custom-policies).
+
+{{< /tab >}}
+
+{{< /tabs >}}
+
 ### Preview a policy
 
-To understand the impact before enforcing a policy, use `--mode=PREVIEW` with the `chainctl libraries policy enable` command. In preview mode, installs continue to succeed, but Chainguard records *what would have been blocked* over the last 30 days if the policy had been enforced.
+To understand the impact of a policy before you enforce it, enable it in preview mode. In preview mode, installs continue to succeed, but Chainguard records *what would have been blocked* over the last 30 days if the policy had been enforced.
 
-In the following example, a policy called `3day-cooldown` has already been created. To preview what would have been blocked if that policy had been enforced, run this command:
+{{< tabs label="Method for previewing a policy" >}}
+
+{{< tab title="chainctl" >}}
+
+Use `--mode=PREVIEW` with the `chainctl libraries policy enable` command. In the following example, a policy called `3day-cooldown` has already been created. To preview what would have been blocked if that policy had been enforced, run this command:
 
 ```bash
 chainctl libraries policy enable 3day-cooldown --ecosystem=JAVASCRIPT --mode=PREVIEW
@@ -48678,26 +50228,117 @@ chainctl libraries policy enable 3day-cooldown --ecosystem=JAVASCRIPT --mode=PRE
 
 This returns a list of successful installs that would have been blocked by this policy over the last 30 days.
 
+{{< /tab >}}
+
+{{< tab title="Chainguard Console" >}}
+
+1. On the **Repositories** page, open the **Policies** tab.
+1. In the policy's row, click the three-dot menu, then click **Edit**.
+1. Scroll down to the **Mode** drop-down, and select **Dry run**. The Console calls preview mode *dry run*.
+1. Click **Update binding**.
+
+To see what the policy would have blocked, refer to [Check blocked packages](#check-blocked-packages).
+
+{{< /tab >}}
+
+{{< /tabs >}}
+
 ### Enable a policy
 
-After creating a policy, use `--mode=ENFORCE` to enable it for the ecosystem where you want to apply it. For example:
+After creating a policy, enable it in enforce mode for the ecosystem where you want to apply it.
+
+{{< tabs label="Method for enabling a policy" >}}
+
+{{< tab title="chainctl" >}}
+
+Use `--mode=ENFORCE` with the `chainctl libraries policy enable` command. For example:
 
 ```bash
 chainctl libraries policy create --name=disable-cooldown --cooldown-days=0
 chainctl libraries policy enable disable-cooldown --ecosystem=JAVASCRIPT --mode=ENFORCE
 ```
 
+{{< /tab >}}
+
+{{< tab title="Chainguard Console" >}}
+
+1. On the **Repositories** page, open the **Policies** tab.
+1. In the policy's row, click the three-dot menu, then click **Edit**.
+1. Scroll down to the **Mode** drop-down, and select **Enforce**.
+1. Click **Update binding**.
+
+To move a policy from preview mode to enforce mode, follow the same steps.
+
+{{< /tab >}}
+
+{{< /tabs >}}
+
+### Disable a policy
+
+Disabling a policy deletes its binding, so the policy no longer applies to package pulls. The policy itself stays available, and you can enable it again later. To disable a policy, you need the `owner` role or the `policies.binding.delete` capability.
+
+{{< tabs label="Method for disabling a policy" >}}
+
+{{< tab title="chainctl" >}}
+
+Use `chainctl libraries policy disable`. For example, to disable a policy named `team-policy` for JavaScript:
+
+```bash
+chainctl libraries policy disable team-policy --ecosystem=JAVASCRIPT
+```
+
+If you omit `--mode`, the command deletes both the enforce and preview bindings for the ecosystem. To delete only one, add `--mode=ENFORCE` or `--mode=PREVIEW`.
+
+{{< /tab >}}
+
+{{< tab title="Chainguard Console" >}}
+
+1. On the **Repositories** page, open the **Policies** tab.
+1. In the policy's row, click the three-dot menu, then click **Edit**.
+1. Scroll down to the **Mode** drop-down, and select **Off**.
+1. Click **Update binding**.
+1. To confirm, click **Turn off**.
+
+{{< /tab >}}
+
+{{< /tabs >}}
+
 ### Describe a policy
 
-To see a policy in detail, use `describe`. For example, to see the details of a policy named `disable-cooldown`:
+To see a policy in detail, open its details in the Console or describe it with `chainctl`.
+
+{{< tabs label="Method for describing a policy" >}}
+
+{{< tab title="chainctl" >}}
+
+Use `chainctl libraries policy describe`. For example, to see the details of a policy named `disable-cooldown`:
 
 ```bash
 chainctl libraries policy describe disable-cooldown
 ```
 
-This command returns a list of what is included in the policy, such as [blocked packages](#block-a-package-or-version), [packages on your allowlist](#override-a-blocked-package), and the [cooldown policy](#create-and-enable-a-cooldown-policy).
+This command returns a list of what is included in the policy, such as [blocked packages](#block-a-package-or-version), [packages on your allow list](#add-an-allow-rule-to-a-policy), and the [cooldown policy](#create-and-enable-a-cooldown-policy).
+
+{{< /tab >}}
+
+{{< tab title="Chainguard Console" >}}
+
+1. On the **Repositories** page, open the **Policies** tab.
+1. Click the policy's row.
+
+The details show the policy's mode, its parameters, its resource type, the organization or folder it applies to, and when it was last updated.
+
+{{< /tab >}}
+
+{{< /tabs >}}
 
 ### List policies and verify bindings
+
+List your policies to see which ones are active and how each is configured.
+
+{{< tabs label="Method for listing policies" >}}
+
+{{< tab title="chainctl" >}}
 
 To verify which policy is active and its cooldown settings, run the following:
 
@@ -48711,7 +50352,50 @@ To list all available policies, including policies that are not active, run the 
 chainctl libraries policy list
 ```
 
+The list includes the Chainguard-managed cooldown policy, which sets the [default cooldown period](#cooldown-policies), and every custom policy you've created.
+
 Prior to `chainctl` version 0.2.291, cooldown policies were enabled via the `chainctl entitlements command`. Cooldown policies configured prior to this version of `chainctl` are migrated under the new `chainctl libraries policies` system.
+
+{{< /tab >}}
+
+{{< tab title="Chainguard Console" >}}
+
+On the **Repositories** page, open the **Policies** tab. The tab lists every policy for your organization and shows whether each one is enforcing or in preview mode. A policy you created has a **Custom** label next to its name.
+
+You can't change or delete a Chainguard-managed policy, but you can change its binding: whether it's enabled and its mode. To change a binding, or to change or delete a custom policy, click the three-dot menu in the policy's row, then click **Edit** or **Delete**.
+
+To show only the policies for one ecosystem, filter the list by resource type and select **Java**, **JavaScript**, **Python**, or **.NET**. To show every policy again, select **All**.
+
+{{< /tab >}}
+
+{{< /tabs >}}
+
+### Delete a policy
+
+You can delete a custom policy, but not a Chainguard-managed policy. Deleting a policy also removes its bindings and every override for it. You can't recover a deleted policy.
+
+{{< tabs label="Method for deleting a policy" >}}
+
+{{< tab title="chainctl" >}}
+
+Use `chainctl libraries policy delete`. For example, to delete a policy named `team-policy`:
+
+```bash
+chainctl libraries policy delete team-policy
+```
+
+{{< /tab >}}
+
+{{< tab title="Chainguard Console" >}}
+
+1. On the **Repositories** page, open the **Policies** tab.
+1. Find the policy. A policy you created has a **Custom** label next to its name.
+1. In the policy's row, click the three-dot menu, then click **Delete**.
+1. To confirm, click **Delete policy**.
+
+{{< /tab >}}
+
+{{< /tabs >}}
 
 ## Cooldown policies
 
@@ -48727,11 +50411,11 @@ As a result, a version can wait up to 24 hours longer than the configured number
 
 For example, with a 7-day cooldown, a version published upstream at 14:00 UTC on October 15 completes its cooldown at 14:00 UTC on October 22. It becomes available at 00:00 UTC on October 23.
 
-To check when a blocked version becomes available, see [Check blocked packages](#check-blocked-packages). To get a version sooner, [override the cooldown for that version](#override-cooldown-for-a-package-version), except on the Starter plan, which doesn't allow overrides.
+To check when a blocked version becomes available, see [Check blocked packages](#check-blocked-packages). To get a version sooner, [make an exception for that version](#exceptions-to-a-policy), except on the Starter plan, which doesn't allow overrides.
 
 ### Cooldown limits by plan
 
-Your organization's plan sets the cooldown periods you can choose and whether you can [override the cooldown](#override-cooldown-for-a-package-version) for a package version. These limits apply from November 4, 2026, to every organization on each plan, whatever its creation date.
+Your organization's plan sets the cooldown periods you can choose and whether you can [make an exception to the cooldown](#exceptions-to-a-policy) for a package version. These limits apply from November 4, 2026, to every organization on each plan, whatever its creation date.
 
 | Plan | Cooldown period | Cooldown overrides |
 | ---- | --------------- | ------------------ |
@@ -48757,7 +50441,11 @@ Starter plan allows only a library cooldown of 7 days (a cooldown bypass for pkg
 
 ### Create and enable a cooldown policy
 
-When upstream fallback is enabled, users with the Owner role can create and enable a cooldown policy with `chainctl`. The cooldown period provides an additional layer of defense on top of malware and greyware scanning, giving the broader security community time to surface threats that may not be immediately detectable.
+When upstream fallback is enabled, users with the `owner` role can set a cooldown period. The cooldown period provides an additional layer of defense on top of malware and greyware scanning, giving the broader security community time to surface threats that may not be immediately detectable.
+
+{{< tabs label="Method for setting a cooldown period" >}}
+
+{{< tab title="chainctl" >}}
 
 In the following example, a 10-day cooldown policy is created, then it is enforced on the JavaScript ecosystem:
 
@@ -48766,24 +50454,61 @@ chainctl libraries policy create --name=js-cooldown --cooldown-days=10
 chainctl libraries policy enable js-cooldown --ecosystem=JAVASCRIPT --mode=ENFORCE
 ```
 
-#### Preview a cooldown policy
+To see the effect before you enforce it, use `--mode=PREVIEW`. In preview mode, installs continue to succeed, but Chainguard records what *would have been blocked* if the policy were enforced.
 
-To understand the impact before enforcing a policy, use `--mode=PREVIEW`. In preview mode, installs continue to succeed, but Chainguard records what *would have been blocked* if the policy were enforced.
+{{< /tab >}}
+
+{{< tab title="Chainguard Console" >}}
+
+In the Console, you set a cooldown period in a custom policy's expression.
+
+1. On the **Repositories** page, open the **Policies** tab.
+1. Click **Create custom policy**.
+1. In the resource drop-down, select the ecosystem the policy applies to.
+1. Enter a name and a description for the policy.
+1. Enter a policy expression that sets the cooldown period.
+1. Click **Create policy**.
+
+To change the cooldown period of an existing policy, click the three-dot menu in the policy's row, then click **Edit**. Change the cooldown period in the policy expression, then click **Update policy**.
+
+Then [enable the policy](#enable-a-policy). To see the effect before you enforce it, set the policy's mode to **Dry run**, as described in [Preview a policy](#preview-a-policy).
+
+{{< /tab >}}
+
+{{< /tabs >}}
 
 ### Disable cooldown
 
-To disable the cooldown, set it to 0. In the following example, the policy is created, then it is enforced on the Java ecosystem:
+To disable the cooldown, set it to 0.
+
+{{< tabs label="Method for disabling the cooldown" >}}
+
+{{< tab title="chainctl" >}}
+
+In the following example, the policy is created, then it is enforced on the Java ecosystem:
 
 ```bash
 chainctl libraries policy create --name=no-cooldown --cooldown-days=0
 chainctl libraries policy enable no-cooldown --ecosystem=JAVA --mode=ENFORCE
 ```
 
+{{< /tab >}}
+
+{{< tab title="Chainguard Console" >}}
+
+Follow the steps in [Create and enable a cooldown policy](#create-and-enable-a-cooldown-policy), with a policy expression that sets the cooldown period to 0 days.
+
+{{< /tab >}}
+
+{{< /tabs >}}
+
 ## Block policies
 
 ### Block a package or version
 
-Create a custom policy with one or more `--block` entries to deny packages explicitly. Block rules are helpful if your organization has deliberately decided not to allow certain packages. To understand the impact before enforcing a block, [use `--mode=PREVIEW`](#preview-a-policy).
+Create a custom policy with one or more `--block` entries to deny packages explicitly. Block rules are helpful if your organization has deliberately decided not to allow certain packages. To understand the impact before enforcing a block, [preview the policy](#preview-a-policy).
+
+In the Console, you add block rules in the policy expression when you [create a custom policy](#create-a-policy).
 
 For example, if your organization standardizes on React and wants to prevent teams from pulling in Angular, you can add a `--block` entry for each Angular package you want to deny. In the following example, a policy called `team-policy` has previously been created, and this command is run to update the policy to add blocks of specific Angular packages:
 
@@ -48822,6 +50547,12 @@ chainctl libraries policy enable team-policy --ecosystem=PYTHON --mode=ENFORCE
 
 ### Check blocked packages
 
+Review what your organization's policies have blocked, and what a policy in preview mode would have blocked.
+
+{{< tabs label="Method for checking blocked packages" >}}
+
+{{< tab title="chainctl" >}}
+
 Use `chainctl libraries packages blocked` to review what has been blocked by your organization's policy. By default, this shows pull events that were blocked under any enforced policies. For example:
 
 ```bash
@@ -48830,7 +50561,7 @@ chainctl libraries packages blocked --ecosystem=JAVASCRIPT
 
 For versions blocked by a cooldown, the output shows when each version becomes available. The `UNBLOCKS` column in the default table output shows the date, and the `unblocksAt` field in `--output json` shows the exact time, which is 00:00 UTC on that date. Versions blocked by malware detection or a block rule show `never (flagged)` or `never (policy)`, because they don't become available on their own.
 
-If you have policies enabled in Preview mode, you can check successful pulls that *would have been blocked* in the last 30 days if the policy were to be enforced. For example:
+If you have policies enabled in preview mode, you can check successful pulls that *would have been blocked* in the last 30 days if the policy were to be enforced. For example:
 
 ```bash
 chainctl libraries policy enable example-policy --ecosystem=JAVASCRIPT --mode=PREVIEW
@@ -48839,30 +50570,135 @@ chainctl libraries packages blocked --mode=PREVIEW --ecosystem=JAVASCRIPT
 
 Replace `example-policy` with the name of the policy you want to preview.
 
+{{< /tab >}}
+
+{{< tab title="Chainguard Console" >}}
+
+On the **Repositories** page, open the **Activities** tab. The tab lists the decisions your policies made. Each decision shows the artifact, the policy, the result, the reason, and when the decision was made. The result is one of the following:
+
+* **Blocked**: A policy in enforce mode blocked the package.
+* **Would block**: A policy in preview mode would have blocked the package.
+* **Allowed**: The policy allowed the package.
+
+To narrow the list, filter it by resource, mode, result, or time period. For example, to see what your preview policies would have blocked, filter by the **Dry run** mode and the **Would block** result.
+
+To let a blocked package through, you can create an override from its row. Each row's **Actions** column shows **+ Create override**. If you don't have permission to create overrides, the button is disabled. Refer to [Create an override](#create-an-override).
+
+{{< /tab >}}
+
+{{< /tabs >}}
+
 To check packages that have been blocked by [Chainguard's global malware/greyware blocklist](/chainguard/libraries/introduction/overview/#malware-and-greyware-detection), use [`chainctl libraries packages malware list`](/platform/chainctl/chainctl-docs/chainctl_libraries_packages_malware_list/).
 
-## Override policies
+## Exceptions to a policy
 
-### Override a blocked package
+You can let a package or version through a policy that would otherwise deny it in two ways: with an override or with an allow rule. The two aren't interchangeable:
 
-Use `--allow` to permit a package that has been blocked by a policy or by malware and greyware scanning.
+| | Override | Allow rule |
+| --- | --- | --- |
+| What it is | A standalone waiver for one named policy and one package | An entry in a library policy's allow list |
+| Effect on the policy | None. The override is a separate object. | Changes the policy's rules |
+| Reason | Required | Required only for malware and greyware exceptions |
+| Managed in | The Console **Overrides** tab, or `chainctl policy override` | A custom policy's expression in the Console, or `chainctl libraries policy` |
 
-Override policies takes precedence over block policies.
+Both identify the package with a purl. A purl with a version targets that version, and a purl without a version targets all versions of the package.
 
-### Override cooldown for a package version
+Because an allow rule is part of a policy, `chainctl policy override list` doesn't list it. To see a policy's allow rules, [describe the policy](#describe-a-policy).
 
-A cooldown override is useful when a newly published version includes an urgent fix and you need it before the cooldown window expires. For example:
+If a version you let through pulls in transitive dependencies that a cooldown also blocks, those dependencies need exceptions too.
+
+Organizations on the Starter plan can't create overrides. For the cooldown limits on each plan, refer to [Cooldown limits by plan](#cooldown-limits-by-plan). 
+
+### Create an override
+
+An override lets one package, or one package version, through one policy without changing the policy. A reason is required.
+
+{{< tabs label="Method for creating an override" >}}
+
+{{< tab title="chainctl" >}}
+
+Use `chainctl policy override create`. For example, to let one version of a package through a JavaScript policy named `team-policy`:
+
+```bash
+chainctl policy override create \
+  --policy=team-policy \
+  --resource-type=Javascript \
+  --artifact-id=pkg:npm/undici@8.4.1 \
+  --reason="urgent patch, approved in SEC-1234"
+```
+
+* `--policy`: The name of the policy to waive, which you chose when you [created the policy](#create-a-policy).
+* `--resource-type`: The policy's ecosystem: `Java`, `Javascript`, or `Python`. `chainctl` uses it to identify the policy you refer to by name.
+* `--artifact-id`: The package's purl. Include a version to target one version, or omit it to target all versions.
+* `--reason`: Why you're making the exception.
+
+{{< /tab >}}
+
+{{< tab title="Chainguard Console" >}}
+
+1. On the **Repositories** page, open the **Overrides** tab.
+1. Click **Create override**.
+1. Enter the artifact, which is the package's purl.
+1. Select the policy to waive.
+1. Enter a reason.
+1. Click **Create override**.
+
+You can also create an override for a blocked package from the **Activities** tab. In the package's row, under **Actions**, click **+ Create override**.
+
+{{< /tab >}}
+
+{{< /tabs >}}
+
+### List and delete overrides
+
+Review your organization's overrides to see what has been waived, by whom, and why. Delete an override when you no longer need it, so the policy applies to that package again.
+
+{{< tabs label="Method for listing and deleting overrides" >}}
+
+{{< tab title="chainctl" >}}
+
+To list overrides:
+
+```bash
+chainctl policy override list
+```
+
+To delete an override, replace `[[OVERRIDE_ID]]` with an ID from the list:
+
+```bash
+chainctl policy override delete [[OVERRIDE_ID]]
+```
+
+{{< /tab >}}
+
+{{< tab title="Chainguard Console" >}}
+
+On the **Repositories** page, open the **Overrides** tab. Each row shows the resource, the artifact, the policy it waives, the reason, who created it, and when. The newest overrides appear first. To change the order, sort by the **Created** column.
+
+To delete an override, click the three-dot menu in its row, then click **Delete**.
+
+{{< /tab >}}
+
+{{< /tabs >}}
+
+### Add an allow rule to a policy
+
+Use `--allow` with `chainctl libraries policy update` to add an entry to a policy's allow list. The entry permits a package that a policy would otherwise block, such as a package flagged as malware. If the allow list already has an entry for the same purl, the new entry replaces it. Allow rules take precedence over block rules.
+
+In the Console, you set allow rules in the policy expression of a [custom policy](#create-a-policy).
+
+#### Allow a version during its cooldown
+
+An allow rule for the cooldown is useful when a newly published version includes an urgent fix and you need it before the cooldown window expires. For example:
 
 ```bash
 chainctl libraries policy update team-policy \
     --allow='purl=pkg:npm/undici@8.4.1,override-cooldown=true,justification="urgent patch"'
 ```
 
-If the new version pulls in transitive dependencies that are also blocked under a cooldown policy, those transitive packages must be overridden too.
+#### Allow a package flagged as malware or greyware
 
-### Override malware or greyware blocking
-
-A malware override should be used sparingly and only after your security team has explicitly reviewed the package. A justification is required when you set `override-malware=true`.
+An allow rule for malware should be used sparingly and only after your security team has explicitly reviewed the package. A justification is required when you set `override-malware=true`.
 
 ```bash
 chainctl libraries policy update team-policy \
@@ -48951,9 +50787,7 @@ The `run-ci` command runs each check in the session's own environment, which can
 
 ## Availability and limits {#availability-and-limits}
 
-{{% blurb/technology-preview product="Chainguard Checks" %}}
-
-If you turn on the [requested checks agent](/chainguard/checks/github/#what-the-agent-reads), Chainguard Checks sends pull request content to a model, so don't turn it on for a repository whose pull requests contain such data.
+Chainguard Checks is offered as a Technology Preview, as described in the [Chainguard Master Service and License Agreement](https://www.chainguard.dev/legal/master-service-and-license-agreement).
 
 During the beta, Chainguard Checks has the following limits:
 
@@ -48970,7 +50804,7 @@ During the beta, Chainguard Checks has the following limits:
 
 Chainguard counts each check's vCPUs for as long as its VM runs. A check with the [default resources](/chainguard/checks/configuration/#resources) uses 2 vCPU-hours for each hour it runs, and a `medium` check uses 4. Chainguard doesn't show your usage during the beta. When the allowance is used up, Chainguard Checks doesn't start new runs until it resets, and runs already in progress finish. Refer to [Troubleshoot Chainguard Checks](/chainguard/checks/troubleshooting/#the-summary-check-says-the-run-couldnt-be-created-or-failed) for what a pull request shows then.
 
-On the Chainguard Team plan, the allowance is 1,000 vCPU-hours of Checks each month, and Checks keeps running past it, metered, up to 2,000. For both plans' limits, refer to [Chainguard plans](/get-started/self-serve/plans/#plan-limits).
+On the Chainguard Team plan, the allowance is 1,000 vCPU-hours of Checks each month. Until January 1, 2027, Checks keeps running past it, up to 2,000. For both plans' limits, refer to [Chainguard plans](/get-started/self-serve/plans/#plan-limits).
 
 If your organization arranged access with its Chainguard account team, its allowance and limits can differ.
 
@@ -49229,6 +51063,7 @@ This page describes common problems with Chainguard Checks and how to fix them. 
 If a pull request shows no **Chainguard Checks (presubmit)** check at all, Chainguard Checks didn't start a run for it. Confirm the following:
 
 - The Chainguard App is installed on the GitHub account that owns the repository, with access to the repository, and that account is linked to your Chainguard organization. Running `chainctl develop init` links the account when you sign up. A GitHub account can be linked to only one Chainguard organization at a time.
+- If you uninstalled and reinstalled the Chainguard App, or the account owner did, wait a few minutes and push a new commit to the pull request. A reinstall gives the account a new installation, and Chainguard Checks can take up to five minutes to pick it up. Pull requests updated in that window get no checks, even when their configuration is valid.
 - The installation has accepted the Chainguard App's current permissions. When the App asks for more permissions, GitHub keeps an existing installation on its earlier ones until an owner of the account accepts the request, and Chainguard Checks may not report until then. To review a pending request, open the installation's settings page, which `chainctl guardener github status --parent` with your organization's name lists in its `SETTINGS` column.
 - The repository has a `.chainguard/ci.yaml` file or a `.chainguard/ci/` directory at its root, on the pull request's branch or its base branch. A file named `ci.yml` doesn't count.
 - The configuration has presubmit checks. Checks with only `trigger: postsubmit` run after merging, not on pull requests. A pull request that changes every check to `trigger: postsubmit` still gets a summary check, which fails with **Run creation failed**, as described in [Change checks in a pull request](/chainguard/checks/github/#change-checks-in-a-pull-request). It gets no checks only if each of the base branch's presubmit checks is limited by `when.changed` to files that no longer exist.
@@ -50512,7 +52347,7 @@ The agent is off unless your base branch sets `requested_checks_agent` to `comme
 
 The model can also read a changed file's diff and any file at the pull request's head commit, up to 15 reads each time. Chainguard Checks marks the pull request's title, description, and files as untrusted input for the model, and accepts only picks from the requestable checks. The agent's GitHub access is limited to reading the repository's contents and writing labels and comments on pull requests. It runs on pull requests from forks as well as on pull requests from branches.
 
-Before you turn on the agent, review the terms that Chainguard Checks is offered under, including the [Code Analysis Terms](https://www.chainguard.dev/legal/code-analysis-terms). Don't turn it on for a repository whose pull requests contain personal data, or any data subject to legal or regulatory compliance requirements.
+Before you turn on the agent, review the terms that Chainguard Checks is offered under, including the [Code Analysis Terms](https://www.chainguard.dev/legal/code-analysis-terms).
 
 ## Run checks after merging {#run-checks-after-merging}
 
@@ -52514,7 +54349,7 @@ By default, a session can reach the following:
 - Claude, with the same credential Claude Code uses on your laptop, or with your Claude login held by Chainguard.
 - The session's own GitHub repository, for fetch and push, and the other github.com repositories that your checkout's remotes point to, where the Chainguard App is installed. To use those, add them as remotes in the session.
 - `cgr.dev`, as the Chainguard platform rather than as you.
-- Your Chainguard identity, limited to the read, Chainguard Checks, and Model Context Protocol (MCP) capabilities you hold in the session's organization, while you're attached and for up to an hour after you detach.
+- Your Chainguard identity, with every capability you hold in the session's organization, including write capabilities, while you're attached and for up to an hour after you detach.
 
 When the session asks for anything else, such as fetching another private repository, `chainctl` asks you on your terminal. You can approve requests ahead of time, or take access back, at any point. Refer to [Manage session credentials](/chainguard/workspaces/credentials/) for details.
 
@@ -52526,7 +54361,7 @@ A session can't read your laptop's clipboard. While you're attached, text that y
 
 A session reaches the open internet by default, the same as a laptop, so package managers, `git`, and build tools work without configuration. Chainguard always blocks cloud metadata endpoints, loopback addresses, and private IP ranges.
 
-To restrict a session, open it on a check in your `.chainguard/ci.yaml` file that has a `network.egress` allowlist. A session honors the allowlist the same way a check does, and refuses connections to hosts outside it while it keeps running. Unlike Chainguard Checks, though, a session whose environment has no `network` key reaches the open internet. That includes every session that uses a `.chainguard/develop.yaml` file, which can't have a `network` key. Refer to [Network access](/chainguard/workspaces/session-environment/#network-access) for details.
+To restrict a session, give its environment a `network.egress` allowlist, in your `.chainguard/develop.yaml` file or in a check in your `.chainguard/ci.yaml` file that you open the session on. A session honors the allowlist the same way a check does, and refuses connections to hosts outside it while it keeps running. Unlike Chainguard Checks, though, a session whose environment has no `network` key reaches the open internet. Refer to [Network access](/chainguard/workspaces/session-environment/#network-access) for details.
 
 For the security model of Chainguard Workspaces and Chainguard Checks side by side, including the session lifecycle, refer to [How Chainguard Checks and Chainguard Workspaces isolate your code](/get-started/checks-and-workspaces/how-it-works/).
 
@@ -52545,7 +54380,7 @@ During the beta, Chainguard Workspaces has the following limits:
 - GitHub features, including pushing from a session, work only with repositories on github.com.
 - By default, each session has 4 vCPUs, 16 GB of memory, and a 50 GB disk. Unless Chainguard has raised your organization's limit, a session can't have more vCPUs or memory than that, but its disk can be up to 100 GB. Refer to [Resources](/chainguard/workspaces/session-environment/#resources) to change a session's size. The `/tmp` directory is held in memory and is limited to a quarter of the session's memory, 4 GB by default, so put large files under `/var/tmp` instead.
 - A session can't forward ports to your laptop.
-- `chainctl develop init` turns on a free monthly allowance, which resets on the first day of each month (UTC) and includes 500 vCPU-hours of Workspaces. Chainguard Checks has its own allowance. Each user can have one session at a time, including a parked one, and the organization can have three. On the Chainguard Team plan, the allowance is 1,000 vCPU-hours of Workspaces, and Workspaces keeps running past it, metered, up to 2,000; refer to [Chainguard plans](/get-started/self-serve/plans/#plan-limits). An allowance arranged with your Chainguard account team can differ.
+- `chainctl develop init` turns on a free monthly allowance, which resets on the first day of each month (UTC) and includes 500 vCPU-hours of Workspaces. Chainguard Checks has its own allowance. Each user can have one session at a time, including a parked one, and the organization can have three. A service account counts as one user. To raise these session limits, [contact Chainguard](https://www.chainguard.dev/contact?utm=docs). On the Chainguard Team plan, the allowance is 1,000 vCPU-hours of Workspaces, and until January 1, 2027, Workspaces keeps running past it, up to 2,000; refer to [Chainguard plans](/get-started/self-serve/plans/#plan-limits). An allowance arranged with your Chainguard account team can differ.
 
 A session counts its vCPUs against the allowance for every hour its VM runs, whether it's busy or idle. A session with the default 4 vCPUs uses 4 vCPU-hours an hour, including the time it keeps running while it's busy after you detach and the 10 idle minutes before it parks, and a parked session uses none. A 4-vCPU session created with `--keep always` and left running uses the month's allowance in about 5 days. Chainguard doesn't show your usage during the beta.
 
@@ -52587,6 +54422,7 @@ The generated [`chainctl develop` reference](/platform/chainctl/chainctl-docs/ch
 | [`chainctl develop policy`](#chainctl-develop-policy) | Shows or changes your organization's GitHub policy for sessions. |
 | [`chainctl develop init`](#chainctl-develop-init) | Signs you up and turns on Chainguard Checks and Chainguard Workspaces. |
 | [`chainctl develop accept-terms`](#chainctl-develop-accept-terms) | Accepts the terms that Chainguard Workspaces is offered under. |
+| [`chainctl develop doctor`](#chainctl-develop-doctor) | Checks what your first session needs. |
 
 ## Flags for every command
 
@@ -52758,7 +54594,7 @@ Each tool takes a session, by name or short ID, and finds it as other `chainctl 
 Shows what a session can reach, or changes it.
 
 ```
-chainctl develop creds [[SESSION]] [--revoke [[ENTRY]]]... [--source [[SERVICE]]=[[SOURCE]]]... [--forget] [-o json|table]
+chainctl develop creds [[SESSION]] [--revoke [[ENTRY]]]... [--source [[SERVICE]]=[[SOURCE]]]... [--forget] [--connectors] [-o json|table]
 ```
 
 Without flags, the command lists each service's source and bindings, what your laptop remembers approving, what serves the session's laptop credentials right now, and the latest changes to the session's credentials.
@@ -52767,7 +54603,8 @@ Without flags, the command lists each service's source and bindings, what your l
 | ---- | ----------- |
 | `--revoke` | Takes an entry back from the session and from your laptop's remembered approvals. Repeatable. |
 | `--source` | Sets where a service's credential comes from: `laptop`, `org`, `owner`, or `off`. Repeatable. |
-| `--forget` | Removes everything your laptop remembers for the session's repository, without changing the session. |
+| `--connectors` | Opens the checklist of your laptop's remote MCP servers and claude.ai connectors. `--mcp` is an alias. Refer to [Use your laptop's MCP servers and connectors](/chainguard/workspaces/coding-agents/#use-your-laptops-mcp-servers-and-connectors). |
+| `--forget` | Removes everything your laptop remembers for the session's repository, without changing the session. It keeps your remote MCP server and connector choices, which apply to every session. |
 
 To add access, run `chainctl develop [[SESSION]] --with [[ENTRY]]` instead. Refer to [Review and revoke a session's credentials](/chainguard/workspaces/credentials/#review-and-revoke-a-sessions-credentials) for the entries and sources that each service takes.
 
@@ -52865,6 +54702,29 @@ chainctl develop accept-terms
 
 If you accept only the Workspaces terms and your GitHub account isn't linked to the organization yet, link it as described in [Getting started with Guardener](/chainguard/guardener/github/getting-started/#step-2-link-your-chainguard-organization-to-github), which uses the same Chainguard App.
 
+## chainctl develop doctor {#chainctl-develop-doctor}
+
+Checks, for the organization and the checkout in the working directory, what a session needs, and prints the command that fixes each missing item. The command only reads: it changes nothing and opens no browser. It needs `chainctl` 0.2.418 or later.
+
+```
+chainctl develop doctor [--parent [[ORGANIZATION]]] [-o json]
+```
+
+Each check reports `ok`, `missing`, or `unknown`:
+
+| Check | What it checks | Required |
+| ----- | -------------- | -------- |
+| `workspaces` | Chainguard Workspaces is turned on for the organization. | Yes |
+| `terms` | The organization accepted the terms that Chainguard Workspaces is offered under. `unknown` until Workspaces is turned on. | Yes |
+| `github-login` | You connected your GitHub account with `chainctl develop github login`, and the organization's policy lets sessions use it. | No |
+| `github-app` | The [Chainguard Develop app](/chainguard/workspaces/github-as-you/#install-the-chainguard-develop-app) is installed on the GitHub accounts that the checkout's repositories need. `unknown` until you connect your GitHub account. Appears only in a checkout with a GitHub remote. | Yes |
+| `claude` | Which Claude credential a new session uses: your laptop's login, a login that Chainguard holds, or Vertex AI. | No |
+| `gcp` | You logged in to Google Cloud for `--with gcp`. | No |
+| `environment` | Which file the checkout's environment comes from. Without one, sessions use the default environment. Appears only in a Git checkout. | Only when the file can't be read |
+| `sessions` | How many sessions you have running. | No |
+
+The command exits with status `1` when a required check is `missing`, and `0` otherwise. For how to use the command before your first session, refer to [Step 1: Sign up](/chainguard/workspaces/getting-started/#step-1-sign-up).
+
 ## Output formats
 
 Each command accepts only the following output formats:
@@ -52882,6 +54742,7 @@ Each command accepts only the following output formats:
 | `claude login` | `json` | The login, in the same form as `claude status`. |
 | `claude status` | `table` (default), `json` | `supported`, `enrolled`, `email`, `organization`, `organization_uuid`, `valid`, and `expires`. |
 | `policy describe`, `policy set` | `table` (default), `json` | The policy. |
+| `doctor` | `table` (default), `json` | `group`; `checks`, with each check's `name`, `status`, `required`, `detail`, and `fix`; and `ok`, which is `false` when a required check is missing. |
 
 A session in JSON output includes its `name`, such as `app/quiet-harbor`; its `label`, the name with the repository's GitHub owner in front; its `id` and `short_id`; its `state`, `repository`, `branch`, `head`, and `directory`; how it keeps running after you detach, in `idle` (`auto_hold` or `keep_running`), `keep_running_until`, `held_until`, and `last_busy`; and timestamps such as `create_time` and `expire_time`. Fields without a value are left out.
 
@@ -52906,6 +54767,7 @@ A detached session that Chainguard keeps running because it's busy can be `attac
 | ------- | --------- |
 | `chainctl develop` | When you exit the session's shell, such as with `exit`, the shell's exit status. Otherwise, `0` when you detach and `1` when the command fails. |
 | `chainctl develop check` | `0` when every check passes, and `1` when a check fails or the checks can't run. |
+| `chainctl develop doctor` | `0` when every required check passes, and `1` when a required check is missing or the command fails. |
 | `chainctl develop exec` | The command's exit code. `124` when `--timeout` stopped the command, and `255` when `chainctl` can't tell how the command ended, such as when it can't reach the session. |
 | Every other command | `0` when the command succeeds, and `1` when it fails. |
 
@@ -52962,7 +54824,7 @@ Open a session, then run `claude` in it:
 claude
 ```
 
-Claude Code starts without asking you to log in. Your Claude credential is on the session's host, outside the VM: either `chainctl` sent it from your laptop when you attached, or Chainguard sent it from the Claude login it holds for you. Claude Code's requests go to `http://claude/` in the session, and the host sends them on with your credential. The host passes on only requests to the Claude API's messages and models endpoints, not its account or organization endpoints. For a stored Claude login, `chainctl` sends only the short-lived access token, never the refresh token. Likewise, for a login Chainguard holds, the host gets only short-lived access tokens, and the refresh token never leaves Chainguard.
+Claude Code starts without asking you to log in. Your Claude credential is on the session's host, outside the VM: either `chainctl` sent it from your laptop when you attached, or Chainguard sent it from the Claude login it holds for you. Claude Code's requests go to `http://claude/` in the session, and the host sends them on with your credential. The host passes on only requests to the Claude API's messages and models endpoints and, if you approve claude.ai connectors, requests for those connectors, as described in [Use your laptop's MCP servers and connectors](#use-your-laptops-mcp-servers-and-connectors). It doesn't pass on requests to the account or organization endpoints. For a stored Claude login, `chainctl` sends only the short-lived access token, never the refresh token. Likewise, for a login Chainguard holds, the host gets only short-lived access tokens, and the refresh token never leaves Chainguard.
 
 If Claude Code in the session reports that the token sent to the session expired, attach to the session again so that `chainctl` sends a fresh one. If `chainctl` says that the Claude login on your laptop expired, run `claude` on your laptop once to refresh it. To keep a long task from stopping when a login expires, run `chainctl develop claude login`, as described in [Let Chainguard hold your Claude login](#let-chainguard-hold-your-claude-login). For other errors, refer to [Claude Code reports an error in the session](/chainguard/workspaces/troubleshooting/#claude-code-reports-an-error-in-the-session).
 
@@ -53005,7 +54867,7 @@ Claude Code that's already running keeps the old provider, so its next request f
 
 ## Configure Claude Code in a session {#configure-claude-code-in-a-session}
 
-From your laptop, a session takes your Claude credential, the Vertex AI settings described in [Use Claude through Vertex AI](#use-claude-through-vertex-ai), and any skills and Claude Code instructions that you share with it. The rest of your Claude Code setup stays on your laptop: `chainctl` doesn't copy `~/.claude/settings.json`, your MCP servers, plugins, subagents, slash commands, or model choice.
+From your laptop, a session takes your Claude credential, the Vertex AI settings described in [Use Claude through Vertex AI](#use-claude-through-vertex-ai), and any skills and Claude Code instructions that you share with it. The rest of your Claude Code setup stays on your laptop: `chainctl` doesn't copy `~/.claude/settings.json`, plugins, subagents, slash commands, or model choice. You can share selected remote MCP servers and claude.ai connectors, as described in [Use your laptop's MCP servers and connectors](#use-your-laptops-mcp-servers-and-connectors).
 
 Instead, Claude Code in a session uses the following:
 
@@ -53031,7 +54893,7 @@ The session writes none of these files to `/work`, so they don't show up in `git
 
 ### Tell Claude Code how to work in a session {#tell-claude-code-how-to-work-in-a-session}
 
-The session's guide for agents explains `run-ci`, but rules you commit to your repository's `CLAUDE.md` apply in every session. To add rules for sessions, copy the following section into `CLAUDE.md`, or into `AGENTS.md` for other coding agents. Replace `$ORGANIZATION` with the name of your Chainguard organization. Claude Code also reads `CLAUDE.md` on your laptop, so the section starts by saying when its rules apply.
+The session's guide for agents explains `run-ci`, but rules you commit to your repository's `CLAUDE.md` apply in every session. To add rules for sessions, copy the following section into `CLAUDE.md`, or into `AGENTS.md` for other coding agents. Replace `[[ORGANIZATION]]` with the name of your Chainguard organization. Claude Code also reads `CLAUDE.md` on your laptop, so the section starts by saying when its rules apply.
 
 ```markdown {title="CLAUDE.md"}
 ## Chainguard Workspaces sessions
@@ -53041,9 +54903,9 @@ Follow these rules when the `run-ci` command exists, which means you're working 
 - Before you push, run `run-ci`. It checks the working tree in `/work` and exits with `0` when every check passes, `1` when a check fails, and `2` when the checks couldn't run. It skips checks that only a pull request can run, so list any skipped checks when you report the result.
 - Put large files, such as build output or virtual environments, under `/var/tmp` or `/work`. The `/tmp` directory is held in memory.
 - Don't run `chainctl auth login`. `chainctl` already acts as the user in the session.
-- Don't ask for credentials that the session doesn't supply, such as AWS keys or a private registry token. Tell the user what you need, so they can do that work on their laptop.
-- After you push, wait for the pull request's checks with `chainctl checks status OWNER/REPO#NUMBER --watch --parent $ORGANIZATION`.
-- If a check fails, run `chainctl checks failures OWNER/REPO#NUMBER --parent $ORGANIZATION` to see why. For more of a check's log, run `chainctl checks logs OWNER/REPO#NUMBER --check CHECK --errors --parent $ORGANIZATION`. Fix the change and push again.
+- Don't ask for credentials that the session doesn't supply, such as a private registry token. Tell the user what you need, so they can do that work on their laptop.
+- After you push, wait for the pull request's checks with `chainctl checks status OWNER/REPO#NUMBER --watch --parent [[ORGANIZATION]]`.
+- If a check fails, run `chainctl checks failures OWNER/REPO#NUMBER --parent [[ORGANIZATION]]` to see why. For more of a check's log, run `chainctl checks logs OWNER/REPO#NUMBER --check CHECK --errors --parent [[ORGANIZATION]]`. Fix the change and push again.
 ```
 
 ### Choose a model
@@ -53062,6 +54924,77 @@ The session's managed settings allow only MCP servers reached over `https://`, a
 
 The [`cg-oci`](/platform/mcp-servers/cg-oci/) MCP server doesn't work in a session, because the session's requests to `cgr.dev` reach only the container registry.
 
+### Use your laptop's MCP servers and connectors {#use-your-laptops-mcp-servers-and-connectors}
+
+You can give Claude Code in a session access to remote MCP servers configured on your laptop and connectors linked to your claude.ai account. Use `chainctl` 0.2.418 or later. For fixes since then, [update to the latest release](/platform/chainctl-usage/how-to-install-chainctl/#updating-chainctl).
+
+Two `chainctl` commands use MCP for different tasks:
+
+| Task | Command |
+| ---- | ------- |
+| Give Claude Code **inside a session** access to your laptop's servers and connectors | `chainctl develop creds [[SESSION]] --connectors` |
+| Let an agent **on your laptop** manage sessions through MCP tools | [`chainctl develop mcp`](/chainguard/workspaces/chainctl-develop-reference/#chainctl-develop-mcp) |
+
+#### Share and verify a remote MCP server
+
+The following procedure uses a server you've already configured in Claude Code on your laptop. Replace `[[SESSION]]` with an existing session's name or short ID, and `[[NAME]]` with the server's configured name.
+
+1. On your laptop, open Claude Code in your project directory and run `/mcp`. Confirm that the server is connected, and sign in if prompted. Ask Claude Code to use one of the server's read-only tools to confirm that authentication works locally.
+2. In a terminal on your laptop, from the same project directory, attach and approve the server:
+
+    ```shell
+    chainctl develop [[SESSION]] --with mcp:[[NAME]]
+    ```
+
+3. In the session, start Claude Code with `claude`. If it's already running, exit it with `/exit`, then run `claude --continue` to load the server and resume your conversation.
+4. In Claude Code in the session, run `/mcp` and confirm that the server appears and connects. Ask Claude Code to use the same read-only tool you tried on your laptop. A successful tool response confirms that the session can reach and authenticate to the server.
+
+If any step fails, refer to [MCP servers or connectors don't work in a session](/chainguard/workspaces/troubleshooting/#mcp-servers-or-connectors-dont-work-in-a-session).
+
+#### Choose servers and connectors interactively
+
+When you attach, `chainctl` shows a checklist if it finds a server or connector you haven't approved or declined yet. Select the ones you want sessions to use, then confirm. New entries start unselected. To review or change your choices, run this command on your laptop:
+
+```shell
+chainctl develop creds [[SESSION]] --connectors
+```
+
+The checklist groups entries under **Local MCPs (project: DIR)**, **User MCPs**, and **claude.ai**. It hides connectors that you turned off and that Claude Code on your laptop has never connected under **Show unused connectors**. Your choices apply to every session you use from your laptop. For a remote MCP server, an approval covers its name and URL; changing the URL requires a new approval. Some `chainctl` messages name the flag `--mcp`, which is an alias for `--connectors`.
+
+#### Supported remote MCP servers
+
+`chainctl` reads user-scope servers and the nearest project's local-scope servers from `~/.claude.json`, or the equivalent file under `CLAUDE_CONFIG_DIR`. A local-scope server takes precedence over a user-scope server with the same name. Run `chainctl` from the project directory whose local MCP configuration you want to share.
+
+Sharing supports HTTP and SSE transports over HTTPS, with a DNS hostname and port 443. It doesn't share servers that run as local commands, use a localhost or IP address, or supply static headers or a `headersHelper`. Servers in your repository's `.mcp.json` load separately, as described in [MCP servers in a session](#mcp-servers-in-a-session). You can share up to 16 remote MCP servers.
+
+#### Token renewal and revocation
+
+`chainctl` sends the server's OAuth access token to the session's host, which adds it to requests for that server. The refresh token stays on your laptop. While attached, `chainctl` rereads your credentials and uses Claude Code on your laptop to refresh tokens near expiry. A terminal that keeps serving after you detach can continue renewing them. If you close that terminal or your laptop disconnects, authenticated requests work only until the last access token expires. A Claude login held by Chainguard doesn't renew these MCP tokens.
+
+To stop sharing one server, run:
+
+```shell
+chainctl develop creds [[SESSION]] --revoke mcp:[[NAME]]
+```
+
+This turns the server off on your laptop for every session. It stops working at once in the named session and in your other sessions that use laptop MCP servers. If `chainctl` can't update one of those sessions, it prints the command to run for that session. To turn off all laptop MCP servers in the named session only, use `--revoke mcp`; your laptop's choices don't change.
+
+#### Share claude.ai connectors
+
+Connectors need your laptop's claude.ai login and a session whose `claude` credential source is `laptop`. An Anthropic API key or a Claude login held by Chainguard doesn't supply connector access. Select each connector in the checklist, or approve one by name or ID when you attach:
+
+```shell
+chainctl develop [[SESSION]] --with connector:[[NAME]]
+```
+
+The session can list and call only the connectors you approve. After you approve connectors, exit Claude Code in the session with `/exit`, then run `claude --continue` so it loads the changed settings. To take one back, run:
+
+```shell
+chainctl develop creds [[SESSION]] --revoke connector:[[NAME]]
+```
+
+This turns the connector off on your laptop for every session. It stops working at once in the named session, which also records a deny: the session refuses the connector even if another laptop still approves it, until you approve it for that session again, in the checklist or with `--with connector:[[NAME]]`.
+
 ## Choose a permission mode {#choose-a-permission-mode}
 
 Claude Code in a session starts in its default permission mode, so it asks you before it runs commands or edits files.
@@ -53074,9 +55007,9 @@ claude --dangerously-skip-permissions
 
 Before you let an agent work unattended, consider what the session can still reach. By default, it can reach the open internet and push to its own repository. It can also push to the repositories of your checkout's other github.com remotes, such as `upstream`, where the Chainguard App is installed, as described in [What a session can reach by default](/chainguard/workspaces/credentials/#what-a-session-can-reach-by-default). To narrow its internet access, give the session an `egress` list, as described in [Network access](/chainguard/workspaces/session-environment/#network-access). To keep it from pushing to one of those repositories, revoke the push, as described in [Review and revoke a session's credentials](/chainguard/workspaces/credentials/#review-and-revoke-a-sessions-credentials). Requests beyond the session's defaults still need your approval on your terminal.
 
-If you connected your GitHub account before you created the session, and your organization allows it, the session acts on GitHub as you, without asking you first. It can push, approve other people's pull requests, and merge as you, and neither an `egress` list nor `chainctl develop creds` limits it. Before you let an agent work unattended in such a session, protect your branches, as described in [Protect your branches](/chainguard/workspaces/github-as-you/#protect-your-branches).
+If you connected your GitHub account, and your organization allows it, the session acts on GitHub as you, without asking you first. It can push, approve other people's pull requests, and merge as you, and neither an `egress` list nor `chainctl develop creds` limits it. Before you let an agent work unattended in such a session, protect your branches, as described in [Protect your branches](/chainguard/workspaces/github-as-you/#protect-your-branches).
 
-A session has no credentials for services such as AWS, Azure, or a private package registry. Don't paste one into the session for the agent to use: any agent or command in the session can read it, and it stays in the session's snapshot when the session parks. Do that work on your laptop instead, as described in [Credentials a session can't supply](/chainguard/workspaces/credentials/#credentials-a-session-cant-supply).
+A session has no credentials for services such as a private package registry, and it reaches AWS and Azure only if you turn them on with `--with aws` or `--with azure`. Your Chainguard identity in the session also carries every capability you hold in the session's organization, including write capabilities, so an agent can change anything there that you can. To keep an unattended agent away from your Chainguard organization, run `chainctl develop creds` with `--source chainguard=off`. Don't paste a credential into the session for the agent to use: any agent or command in the session can read it, and it stays in the session's snapshot when the session parks. Do that work on your laptop instead, as described in [Credentials a session can't supply](/chainguard/workspaces/credentials/#credentials-a-session-cant-supply).
 
 ## Keep Claude Code working while you're away {#keep-claude-code-working-while-youre-away}
 
@@ -53198,7 +55131,7 @@ A pass predicts that the pull request's checks will pass, but only [Chainguard C
 ### Troubleshoot Chainguard Workspaces
 _Path: chainguard/workspaces/troubleshooting.md_
 
-This page describes common problems with Chainguard Workspaces sessions and how to fix them. If your problem isn't listed here, ask in the #workspaces-questions channel in the [Chainguard community Slack](https://join.slack.com/t/chainguardcommunity/shared_invite/zt-3nttdr807-V9BJHayWvsB0KbHsfZO5Rw).
+This page describes common problems with Chainguard Workspaces sessions and how to fix them. If a session won't open, run `chainctl develop doctor` in your repository's directory first. It checks what a session needs and prints the command that fixes each missing item, as described in [`chainctl develop doctor`](/chainguard/workspaces/chainctl-develop-reference/#chainctl-develop-doctor). If your problem isn't listed here, ask in the #workspaces-questions channel in the [Chainguard community Slack](https://join.slack.com/t/chainguardcommunity/shared_invite/zt-3nttdr807-V9BJHayWvsB0KbHsfZO5Rw).
 
 ## chainctl doesn't list the develop command {#chainctl-doesnt-list-the-develop-command}
 
@@ -53280,10 +55213,14 @@ From a subdirectory of a linked worktree or submodule, `chainctl` syncs only tha
 
 ## You reached the session limit {#you-reached-the-session-limit}
 
-With the free monthly allowance, each user can have one session at a time, including a parked one, and the organization can have three. A parked session counts toward both limits until you delete it or it expires. At a limit, `chainctl develop` fails with a `ResourceExhausted` error:
+With the free monthly allowance, and on the Team plan, each user can have one session at a time, including a parked one, and the organization can have three. A service account counts as one user, so scripts and agents that run under the same service account share its one session. A parked session counts toward both limits until you delete it or it expires. At a limit, `chainctl develop` fails with a `ResourceExhausted` error that names the limit, its value, and how many sessions are active:
 
-- If the error says `you are at your limit of 1 active sessions in this organization`, delete a session you no longer need with `chainctl develop delete`, or return to the one you have.
-- If the error says `this organization is at its active-session capacity (3)`, other users hold the organization's sessions. Only the user who created a session can delete it with `chainctl develop delete`, so ask your teammates to delete the sessions they no longer need. If you have the `owner` role, `chainctl develop list --all` shows every user's sessions with an `OWNER` column. In a Starter organization, no one can list other users' sessions, as described in [Roles](/chainguard/workspaces/chainctl-develop-reference/#roles).
+- If the error starts with `per-user session limit reached`, return to the session you have, or delete one you no longer need with `chainctl develop delete`.
+- If the error starts with `organization session limit reached`, other users hold the organization's sessions. Only the user who created a session can delete it with `chainctl develop delete`, so ask your teammates to delete the sessions they no longer need. If you have the `owner` role, `chainctl develop list --all` shows every user's sessions with an `OWNER` column. In a Starter organization, no one can list other users' sessions, as described in [Roles](/chainguard/workspaces/chainctl-develop-reference/#roles).
+
+A deleted session counts toward the limits until Chainguard finishes removing it, so a new session might not open right away. In a Starter or Team organization, `chainctl plans quotas list --product workspaces` shows the organization's Workspaces limits and usage, as described in [Check your usage](/get-started/self-serve/usage-and-billing/#check-your-usage).
+
+The Team plan has the same session limits as the free monthly allowance, so upgrading doesn't raise them. To raise them, [contact Chainguard](https://www.chainguard.dev/contact?utm=docs).
 
 ## A session fails to start because of a package {#a-session-fails-to-start-because-of-a-package}
 
@@ -53403,7 +55340,7 @@ If a rule requires signed commits on every branch, you can't push commits from a
 
 ## A session that acts as you can't reach a repository {#a-session-that-acts-as-you-cant-reach-a-repository}
 
-If you connected your GitHub account with `chainctl develop github login`, the sessions you create act on GitHub as you through the Chainguard Develop GitHub App, `chainguard-develop`. This app is separate from the Chainguard App. To fetch a private repository or push to any repository, a session needs Chainguard Develop installed on the account that owns the repository. For how to install it, refer to [Install the Chainguard Develop app](/chainguard/workspaces/github-as-you/#install-the-chainguard-develop-app).
+If you connected your GitHub account with `chainctl develop github login`, your sessions act on GitHub as you through the Chainguard Develop GitHub App, `chainguard-develop`. This app is separate from the Chainguard App. To fetch a private repository or push to any repository, a session needs Chainguard Develop installed on the account that owns the repository. For how to install it, refer to [Install the Chainguard Develop app](/chainguard/workspaces/github-as-you/#install-the-chainguard-develop-app).
 
 When you open a session from a repository URL, Chainguard checks that your account can reach the repository. If it can't, `chainctl develop` fails with a `FailedPrecondition` error that names one of the following causes and where to fix it:
 
@@ -53473,6 +55410,21 @@ This happens, for example, when a free trial that your organization started with
 
 `chainctl develop list` shows only your own sessions, unless you have the `owner` role and pass `--all`. If you're logged in to `chainctl` with a different account than the one that created a session, `chainctl` reports that no session matches. In some cases, it says instead that you're logged in as one identity but the session belongs to another. Only a session's owner can attach to it. Run `chainctl auth login` and choose the account that owns the session.
 
+## MCP servers or connectors don't work in a session {#mcp-servers-or-connectors-dont-work-in-a-session}
+
+For the setup procedure, refer to [Use your laptop's MCP servers and connectors](/chainguard/workspaces/coding-agents/#use-your-laptops-mcp-servers-and-connectors). Unless a row says otherwise, run these commands on your laptop, replacing `[[SESSION]]` with the session's name or short ID.
+
+| Symptom | What to check |
+| ------- | ------------- |
+| A remote server is missing from the checklist | Run `chainctl` from the project directory where you configured the server. Sharing reads user and local scopes from `~/.claude.json`, not project-scope `.mcp.json` entries. Check that the server uses HTTP or SSE over HTTPS, a DNS hostname, port 443, and no static headers or `headersHelper`. |
+| A claude.ai connector is missing from the checklist | Expand **Show unused connectors**, if present. Connectors require your laptop's claude.ai login and the session's `claude` source set to `laptop`, not an API key or a Claude login held by Chainguard. Check the source with `chainctl develop creds [[SESSION]]`. To change it, run `chainctl develop creds [[SESSION]] --source claude=laptop`. |
+| A selected server doesn't appear in Claude Code in the session | Confirm the selection with `chainctl develop creds [[SESSION]] --connectors`. In Claude Code in the session, run `/exit`, then `claude --continue`, and check `/mcp` again. If the attach output says that the session doesn't support laptop MCP servers, refer to the last row. |
+| A server appears but authentication fails | On your laptop, open Claude Code, run `/mcp`, and sign in to that server again. Confirm that a tool call works locally, then reattach to send the updated access token. |
+| A server can't connect | If the session has an `egress` list, check that it permits the server's hostname, as described in [Network access](/chainguard/workspaces/session-environment/#network-access). |
+| A remote server stops working after you disconnect | MCP access tokens stop renewing when your laptop stops serving the session. Reattach from the laptop where you approved the server. For unattended work, keep the serving terminal open and the laptop connected. A Claude login held by Chainguard doesn't renew MCP tokens. |
+| `chainctl` doesn't recognize the sharing flags | Update `chainctl` to 0.2.418 or later. |
+| `chainctl` reports that the session doesn't support laptop MCP servers | `chainctl` keeps your choices and attaches without sharing the servers. Updating the CLI alone doesn't turn on support in Chainguard. If the message appears again after you update, contact [Chainguard support](/get-started/get-support/). |
+
 ---
 
 ### Manage Chainguard Workspaces session credentials
@@ -53490,7 +55442,7 @@ When a request reaches one of these hostnames, `chainctl` on your laptop or Chai
 
 | Source | Where the credential comes from |
 | ------ | ------------------------------- |
-| `laptop` | Your laptop. For `claude` and `gcp`, `chainctl` sends the credential to the session's host, outside the VM, when you attach. For `github` and `cgr.dev`, `chainctl` answers each request from your laptop, so the credential never leaves your machine. |
+| `laptop` | Your laptop. For `claude`, `gcp`, `aws`, and `azure`, `chainctl` sends the credential to the session's host, outside the VM, when you attach. For `github` and `cgr.dev`, `chainctl` answers each request from your laptop, so the credential never leaves your machine. |
 | `org` | Your Chainguard organization, such as the Chainguard App's access to your GitHub repositories. |
 | `owner` | A login of yours that Chainguard holds. Only the `claude` service uses this source, after you run `chainctl develop claude login`, and only with the Anthropic API. Chainguard sends the session's host short-lived access tokens from the login, whether or not you're attached. Refer to [Let Chainguard hold your Claude login](/chainguard/workspaces/coding-agents/#let-chainguard-hold-your-claude-login). |
 | `seat` | Your Chainguard identity, which your laptop delegates to the session when you attach. Only the `chainguard` service uses this source. |
@@ -53509,9 +55461,9 @@ A new session can reach the following services without asking you:
 | `claude` | `laptop`, or `owner` after you run `chainctl develop claude login` | The credential Claude Code on your laptop uses, or your Claude login held by Chainguard, for the Claude API's messages and models endpoints. Refer to [Let Chainguard hold your Claude login](/chainguard/workspaces/coding-agents/#let-chainguard-hold-your-claude-login) for which sessions use `owner`. |
 | `github` | `org` | `git` fetch and push for the session's repository, and for the repositories of your checkout's other github.com remotes where the Chainguard App is installed. To use the others, add them as remotes in the session, as described in [Choose the session's repository](/chainguard/workspaces/manage-sessions/#choose-the-sessions-repository). |
 | `cgr.dev` | `org` | Pulls images and lists tags from `cgr.dev` as the Chainguard platform, not as you, so it can't pull or list your organization's private images. |
-| `chainguard` | `seat` | `chainctl` and the Chainguard Model Context Protocol (MCP) servers in the session act as you, limited to read, Chainguard Checks, and MCP capabilities in the session's organization, within the permissions you hold. Refer to [Your Chainguard identity in a session](#your-chainguard-identity-in-a-session). |
+| `chainguard` | `seat` | `chainctl` and the Chainguard Model Context Protocol (MCP) servers in the session act as you, with every capability you hold in the session's organization, including write capabilities. Refer to [Your Chainguard identity in a session](#your-chainguard-identity-in-a-session). |
 
-The GitHub API isn't covered by default. The `gh` CLI is installed in every session, but it has no credential unless you connect your GitHub account before you create the session and your organization's policy allows it, as described in [Let sessions act on GitHub as you](/chainguard/workspaces/github-as-you/).
+The GitHub API isn't covered by default. The `gh` CLI is installed in every session, but it has no credential unless you connect your GitHub account and your organization's policy allows it, as described in [Let sessions act on GitHub as you](/chainguard/workspaces/github-as-you/).
 
 ## Approve requests from a session
 
@@ -53530,7 +55482,7 @@ If no terminal is attached, a session can't ask you, so it refuses the request. 
 
 ## Allow access ahead of time {#allow-access-ahead-of-time}
 
-The `--with` flag adds access to a session when you create it or return to it. You can repeat the flag or separate entries with commas, and entries add to what the session already has. `chainctl` records each change on the session and remembers it on your laptop for the next session on the same organization and repository.
+The `--with` flag adds access to a session when you create it or return to it. You can repeat the flag or separate entries with commas, and entries add to what the session already has. `chainctl` records each change on the session and remembers it on your laptop for the next session on the same organization and repository. Remote MCP server and connector choices are the exception: `chainctl` remembers them for every session on your laptop.
 
 The `--with` flag accepts the following entries:
 
@@ -53541,8 +55493,12 @@ The `--with` flag accepts the following entries:
 | `github:[[OWNER]]/*` | Allows fetching every repository of a GitHub account or organization. |
 | `github:*` | Allows fetching any GitHub repository. |
 | `claude`, `chainguard` | Turns a default service back on. |
+| `mcp:[[NAME]]` | Shares a remote MCP server configured in Claude Code on your laptop. Refer to [Use your laptop's MCP servers and connectors](/chainguard/workspaces/coding-agents/#use-your-laptops-mcp-servers-and-connectors). |
+| `connector:[[NAME]]` | Approves a claude.ai connector by name or ID, using your laptop's claude.ai login. |
 | `cgr.dev` | Pulls from `cgr.dev` as you, with your laptop's `cgr.dev` login. |
 | `gcp` | Lets the session call Google Cloud APIs as you, with your laptop's Google Cloud application default credentials. You can add it to a new or existing session, `all` doesn't include it, and `chainctl` doesn't remember it for the next session. Refer to [Use your Google Cloud credentials in a session](#use-your-google-cloud-credentials-in-a-session). |
+| `aws` | Lets the session call AWS APIs as you, with temporary session credentials from your laptop's `AWS_PROFILE`. Like `gcp`, you can add it to a new or existing session, `all` doesn't include it, and `chainctl` doesn't remember it for the next session. |
+| `azure` | Lets the session call Azure Resource Manager and Azure Storage as you, with access tokens from your laptop's `az` login. Like `gcp`, you can add it to a new or existing session, `all` doesn't include it, and `chainctl` doesn't remember it for the next session. |
 | `all` | Restores the defaults and allows fetching any GitHub repository. |
 | `none` | Turns off `claude`, `cgr.dev`, `chainguard`, and `gcp`, and allows only the session's own repository. It can't be combined with other entries. |
 
@@ -53576,14 +55532,12 @@ Every session sets `GOOGLE_APPLICATION_CREDENTIALS` and `CLOUDSDK_AUTH_CREDENTIA
 
 ## Credentials a session can't supply {#credentials-a-session-cant-supply}
 
-A session gets credentials only for Claude, GitHub, Chainguard's `cgr.dev` and `apk.cgr.dev` registries, your Chainguard identity, and, when you turn on `gcp`, Google APIs on `*.googleapis.com`. The `--with` flag takes only the entries listed in [Allow access ahead of time](#allow-access-ahead-of-time), so you can't add another service. A session has no credential for services such as the following:
+A session gets credentials only for Claude, GitHub, Chainguard's `cgr.dev` and `apk.cgr.dev` registries, and your Chainguard identity, which also reaches Chainguard Libraries. It also gets access to the remote MCP servers and claude.ai connectors you approve, and credentials for Google APIs on `*.googleapis.com` (`gcp`), AWS APIs (`aws`), and Azure (`azure`) if you turn those on. The `--with` flag takes only the entries listed in [Allow access ahead of time](#allow-access-ahead-of-time), so you can't add another service. A session has no credential for services such as the following:
 
-- Amazon Web Services (AWS) and Microsoft Azure
-- Private npm, PyPI, and Maven registries
+- Private npm, PyPI, and Maven registries other than Chainguard Libraries
 - Container registries other than `cgr.dev`, such as `ghcr.io` and Google Artifact Registry on `*.pkg.dev`
-- Chainguard Libraries. A check in Chainguard Checks can download JavaScript and Python libraries through a [workload identity](/chainguard/checks/identity-and-trust/).
 
-If you paste one of these credentials into a session, or sign in to a tool there, such as with `aws configure` or `npm login`, the credential stays on the session's disk or in its memory. When the session parks, Chainguard saves the credential in the session's snapshot with everything else, and keeps it until you delete the session or the session expires. Any program in the session, including a coding agent, can read the credential and send it anywhere the session can reach. Do work that needs these credentials on your laptop instead.
+If you paste one of these credentials into a session, or sign in to a tool there, such as with `npm login`, the credential stays on the session's disk or in its memory. When the session parks, Chainguard saves the credential in the session's snapshot with everything else, and keeps it until you delete the session or the session expires. Any program in the session, including a coding agent, can read the credential and send it anywhere the session can reach. Do work that needs these credentials on your laptop instead.
 
 ## Review and revoke a session's credentials {#review-and-revoke-a-sessions-credentials}
 
@@ -53599,9 +55553,10 @@ To change a session's credentials, pass one or more of the following flags to `c
 
 | Flag | What it does |
 | ---- | ------------ |
-| `--revoke [[ENTRY]]` | Takes access back from the session and from your laptop's remembered approvals. `[[ENTRY]]` is `claude`, `cgr.dev`, `chainguard`, `github:[[OWNER]]/[[REPO]]`, or `github:[[OWNER]]/[[REPO]]+push`, which takes back only the push. |
-| `--source [[SERVICE]]=[[SOURCE]]` | Changes where a credential comes from. `[[SOURCE]]` is `laptop`, `org`, `owner`, or `off`. The `claude` service takes `laptop`, `owner`, or `off`, and takes `owner` only after you run `chainctl develop claude login` and only on a session that uses the Anthropic API. The `gcp` service takes only `laptop` or `off`, and `chainguard` takes only `off`. To turn `chainguard` back on, use `--with chainguard`. |
-| `--forget` | Removes everything your laptop remembers for the session's repository, without changing the session. |
+| `--revoke [[ENTRY]]` | Takes access back from the session and from your laptop's remembered approvals. `[[ENTRY]]` is `claude`, `cgr.dev`, `chainguard`, `mcp` (all laptop MCP servers, in this session only, without changing your laptop's choices), `mcp:[[NAME]]`, `connector:[[NAME]]`, `github:[[OWNER]]/[[REPO]]`, or `github:[[OWNER]]/[[REPO]]+push`, which takes back only the push. |
+| `--source [[SERVICE]]=[[SOURCE]]` | Changes where a credential comes from. `[[SOURCE]]` is `laptop`, `org`, `owner`, or `off`. The `claude` service takes `laptop`, `owner`, or `off`, and takes `owner` only after you run `chainctl develop claude login` and only on a session that uses the Anthropic API. The `gcp`, `aws`, and `azure` services take only `laptop` or `off`, and `chainguard` takes only `off`. To turn `chainguard` back on, use `--with chainguard`. |
+| `--connectors` | Opens the checklist of your laptop's remote MCP servers and claude.ai connectors. Changes apply to this session immediately, and your laptop remembers the choices for every session. `--mcp` is an alias. |
+| `--forget` | Removes everything your laptop remembers for the session's repository, without changing the session. It keeps your remote MCP server and connector choices, which apply to every session. |
 
 Changes to `github` have no effect on a session that acts on GitHub as you, as described in [Controls that don't apply to a session that acts as you](/chainguard/workspaces/github-as-you/#controls-that-dont-apply-to-a-session-that-acts-as-you).
 
@@ -53644,13 +55599,13 @@ To change the policy, you need permission to list every user's sessions in the o
 | ---- | ------ | ---------------- |
 | `--org-github` | `bound` (default), `session`, or `off` | With `bound`, the app serves the session's repository and any other repository the session's owner approved, with a token scoped to that repository and operation. With `session`, the app serves only the session's repository, and other repositories go to the session owner's laptop. With `off`, the app serves nothing. |
 | `--org-github-push-beyond-session` | `true` (default) or `false` | Whether the app can push to repositories other than the session's own, when the session's owner approved it. |
-| `--user-github` | `true` (default) or `false` | Whether sessions can act on GitHub as their owner. A session acts as its owner only if the owner connected a GitHub account before creating it. With `false`, new sessions reach GitHub through their `github` source instead, and sessions that already act as their owner have their GitHub requests refused. |
+| `--user-github` | `true` (default) or `false` | Whether sessions can act on GitHub as their owner. With `true`, every session whose owner connected a GitHub account acts as its owner, including sessions created before the owner connected it. With `false`, sessions created while their owner wasn't connected reach GitHub through their `github` source instead, and sessions created while their owner was connected have their GitHub requests refused. |
 
 Sessions pick up a policy change at their next request. The `--org-github` and `--org-github-push-beyond-session` settings don't apply to sessions that act on GitHub as their owner.
 
 ## Let sessions act on GitHub as you {#let-sessions-act-on-github-as-you}
 
-If you connect your GitHub account, the sessions you create afterward act on GitHub as you through the Chainguard Develop GitHub App, instead of through their `github` source. Such a session doesn't ask you to approve GitHub requests, and the `github` entries and sources on this page don't apply to it. Refer to [Let sessions act on GitHub as you](/chainguard/workspaces/github-as-you/).
+If you connect your GitHub account, your sessions act on GitHub as you, including sessions you created earlier, through the Chainguard Develop GitHub App, instead of through their `github` source. Such a session doesn't ask you to approve GitHub requests, and the `github` entries and sources on this page don't apply to it. Refer to [Let sessions act on GitHub as you](/chainguard/workspaces/github-as-you/).
 
 ## Your Chainguard identity in a session {#your-chainguard-identity-in-a-session}
 
@@ -53659,9 +55614,9 @@ If you connect your GitHub account, the sessions you create afterward act on Git
 - The first time you attach to a session in an organization, `chainctl` creates an identity named `chainctl-develop` there. It acts for you only through grants that your laptop issues.
 - While you're attached to the session's shell, `chainctl` on your laptop issues a grant that lasts about an hour, and renews it before it expires. After you detach, the identity keeps working until the last grant expires, for up to an hour. A terminal that keeps serving after you detach doesn't renew it.
 - Your laptop needs a live `chainctl` login to issue grants. Don't run `chainctl auth login` in the session.
-- By default, a grant carries MCP tool calls, the read-only capabilities you hold in the session's organization, and the capabilities to list, run, rerun, and cancel Chainguard Checks runs. It never carries a capability you don't hold. To ask for more capabilities or groups, open the session menu, choose **Credentials**, choose `chainguard`, and then choose **Widen…**.
+- By default, a grant carries every capability you hold in the session's organization, including write capabilities, so code in the session can do anything there that you can. It never carries a capability you don't hold, and it never reaches another organization.
 
-The identity reaches the Chainguard API, `chainctl checks`, and the `cg-apk` and `cg-versions` MCP servers that every session includes. Whatever a grant carries, the session can't change anything through the Chainguard API except Chainguard Checks runs, and it can only list packages on `apk.cgr.dev`. Other MCP servers get no credential, and pulls from `cgr.dev` use the session's `cgr.dev` credential.
+The identity reaches the Chainguard API, `chainctl checks`, Chainguard Libraries, and the Chainguard MCP servers, such as the `cg-apk` and `cg-versions` servers that every session includes. Package managers such as `pip`, `npm`, and Maven that you point at `https://libraries.cgr.dev/` authenticate as you without a token in the session. Pulls from `cgr.dev` use the session's `cgr.dev` credential. Because a coding agent in the session can act with all of your capabilities, turn off the identity for a session that doesn't need it, as described later in this section.
 
 Most `chainctl checks` commands, such as `status`, `logs`, and `rerun`, work in the session as you, within your own permissions, and a pull request records a rerun as your request. The `chainctl checks top`, `chainctl checks trends`, and `chainctl checks accept-terms` commands work only on your laptop.
 
@@ -53672,7 +55627,7 @@ To turn off a session's Chainguard identity, run `chainctl develop creds` with `
 ### Let Chainguard Workspaces sessions act on GitHub as you
 _Path: chainguard/workspaces/github-as-you.md_
 
-By default, a Chainguard Workspaces session reaches GitHub through the Chainguard App with access to specific repositories, as described in [Manage session credentials](/chainguard/workspaces/credentials/). If you connect your GitHub account, the sessions you create afterward act on GitHub as you instead, unless your organization's `user_github` policy bans it. They act through the Chainguard Develop GitHub App (`chainguard-develop`), which is separate from the Chainguard App that runs Chainguard Checks. A session that acts as you can do the following:
+By default, a Chainguard Workspaces session reaches GitHub through the Chainguard App with access to specific repositories, as described in [Manage session credentials](/chainguard/workspaces/credentials/). If you connect your GitHub account, your sessions act on GitHub as you instead, including sessions you created earlier, unless your organization's `user_github` policy bans it. They act through the Chainguard Develop GitHub App (`chainguard-develop`), which is separate from the Chainguard App that runs Chainguard Checks. A session that acts as you can do the following:
 
 - Fetch and push with `git` for any repository you can access where the Chainguard Develop app is installed.
 - Use the `gh` CLI and the GitHub API, within the app's permissions and your own access.
@@ -53681,7 +55636,7 @@ This page explains how to connect your account, where to install the app, and ho
 
 ## Connect your GitHub account
 
-Your organization's policy allows this by default, so an organization owner doesn't need to turn anything on. To have the sessions you create act on GitHub as you, connect your GitHub account once. If a GitHub organization you work in requires SAML single sign-on, sign in to it in your browser first. `chainctl` opens your browser so you can authorize the connection:
+Your organization's policy allows this by default, so an organization owner doesn't need to turn anything on. To have your sessions act on GitHub as you, connect your GitHub account once. If a GitHub organization you work in requires SAML single sign-on, sign in to it in your browser first. `chainctl` opens your browser so you can authorize the connection:
 
 ```shell
 chainctl develop github login
@@ -53689,9 +55644,12 @@ chainctl develop github login
 
 `chainctl develop init` offers the same step when you sign up, as described in [Get started with Chainguard Workspaces](/chainguard/workspaces/getting-started/).
 
-The connection applies to the sessions you create in every organization that doesn't ban it, and renews itself until you disconnect it. No GitHub token is written to your laptop. If your organization allows it and you haven't connected an account, or your connection expired or was revoked, `chainctl develop` prints a one-line reminder when it creates a session, and creates the session anyway. To disconnect, run `chainctl develop github logout`.
+The connection applies to your sessions in every organization that doesn't ban it, and renews itself until you disconnect it. No GitHub token is written to your laptop. If your organization allows it and you haven't connected an account, or your connection expired or was revoked, `chainctl develop` prints a one-line reminder when it creates a session, and creates the session anyway. To disconnect, run `chainctl develop github logout`.
 
-Each session keeps the GitHub identity it was created with, so connecting your account doesn't change the sessions you already have. After you disconnect, a session that acts as you refuses `git` and `gh` requests until you connect again, and `chainctl` offers to connect your account when you attach to it.
+Chainguard decides which GitHub account serves each request when the session makes it, so connecting your account also changes the sessions you already have, from their next request. After you disconnect, it depends on when the session was created:
+
+- A session created while you were connected refuses `git` and `gh` requests until you connect again, and `chainctl` offers to connect your account when you attach to it.
+- A session created before you connected goes back to its `github` source.
 
 ## Install the Chainguard Develop app {#install-the-chainguard-develop-app}
 
@@ -53734,7 +55692,7 @@ For a session that acts as you, `chainctl` doesn't ask you to approve GitHub req
 - `chainctl develop creds --revoke github:...` and `--source github=...`
 - Your organization's `--org-github` and `--org-github-push-beyond-session` settings
 
-`chainctl develop creds` shows that the session acts as you on GitHub, and tells you when a change to its `github` credential has no effect. To keep a new session off your GitHub account, run `chainctl develop github logout` before you create the session, or have an organization owner ban sessions from acting as their owner.
+`chainctl develop creds` shows that the session acts as you on GitHub, and tells you when a change to its `github` credential has no effect. To keep a session off your GitHub account, have an organization owner ban sessions from acting as their owner. Running `chainctl develop github logout` before you create a session also works, but only until you connect your account again.
 
 ## Ban sessions from acting as their owner
 
@@ -53744,7 +55702,7 @@ To ban sessions in an organization from acting as their owner, run the following
 chainctl develop policy set --user-github=false
 ```
 
-New sessions in the organization then reach GitHub through their `github` source, as sessions do by default. Sessions that already act as their owner refuse GitHub requests while the ban is on. To lift the ban, set `--user-github=true`. Sessions created during the ban keep reaching GitHub through their `github` source after you lift it.
+New sessions in the organization then reach GitHub through their `github` source, as sessions do by default. Sessions that already act as their owner refuse GitHub requests while the ban is on. To lift the ban, set `--user-github=true`. Every session whose owner has a GitHub account connected then acts as its owner again from its next request, including sessions created during the ban.
 
 ---
 
@@ -54033,7 +55991,7 @@ The order is the same for a session opened from a local directory and one opened
 
 If your repository has neither a `.chainguard/develop.yaml` nor a `.chainguard/ci.yaml` file and you don't pass `--env`, `chainctl` opens the session on the default environment and tells you so. When you run `chainctl develop` with `--non-interactive`, it refuses instead, so pass `--env default` explicitly in scripts.
 
-Whatever its environment, every session also gets `git`, `gh`, `chainctl`, `curl`, `bash`, `bash-completion`, `busybox`, and `gnutar`. Every session also has the `busy` command at `/usr/local/bin/busy`, which keeps a detached session running while it holds the session, as described in [Mark a session busy](/chainguard/workspaces/manage-sessions/#mark-a-session-busy). Nothing else is installed unless the environment lists it, including Claude Code (`claude`). By default, the session's shell and each terminal you open from the session menu run `bash`, with completion and a history file at `~/.bash_history`. `bash` reads `~/.bashrc` last, if you create one in the session, so your own settings take precedence.
+Whatever its environment, every session also gets `git`, `gh`, `chainctl`, `curl`, `bash`, `bash-completion`, `ripgrep`, `busybox`, and `gnutar`. Every session also has the `busy` command at `/usr/local/bin/busy`, which keeps a detached session running while it holds the session, as described in [Mark a session busy](/chainguard/workspaces/manage-sessions/#mark-a-session-busy). Nothing else is installed unless the environment lists it, including Claude Code (`claude`). By default, the session's shell and each terminal you open from the session menu run `bash`, with completion and a history file at `~/.bash_history`. `bash` reads `~/.bashrc` last, if you create one in the session, so your own settings take precedence.
 
 `chainctl` never writes to your directory. To find out which environment a session uses, read `/etc/chainguard/session.yaml` in the session. To see each session's environment from your laptop, run `chainctl develop list -o wide`.
 
@@ -54092,14 +56050,12 @@ The file accepts only the following keys:
 | --- | -------- | ----------- |
 | `version` | Yes | The format version. Must be `1`. |
 | `from` | No | A check file directly in `.chainguard/ci/`, such as `.chainguard/ci/go.yaml`, or an environment file in `.chainguard/ci/env/`, such as `.chainguard/ci/env/go.yaml`. It can't name `.chainguard/ci.yaml`, `.chainguard/ci/resources.yaml`, or `.chainguard/ci/identities.yaml`. Sessions take only the file's top-level `environment`, or the environment file that it names. They don't start that environment's `services` or mount its caches other than `gobuild`, as described in [Start with a warm Go build cache](#start-with-a-warm-go-build-cache). |
-| `environment` | Unless you set `from` | Without `from`, the session's environment, in the [same format](/chainguard/checks/configuration/#environment) as a Chainguard Checks file, except that it can't name `services` or any cache other than `gobuild`. With `from`, only `packages` to add and `vars` to set, which replace any variables with the same name. |
+| `environment` | Unless you set `from` | Without `from`, the session's environment, in the [same format](/chainguard/checks/configuration/#environment) as a Chainguard Checks file, except that it can't name `services` or any cache other than `gobuild`. With `from`, only `packages` to add, `vars` to set, which replace any variables with the same name, and `kernel` options. |
 | `resources` | No | The session's size: `cpus`, `memory`, and `disk` together, or a resource class. Refer to [Resources](#resources). |
 | `shell` | No | The shell that the session's terminals run: a program name on the session's `PATH`, such as `zsh`, or an absolute path, such as `/bin/zsh`, with no arguments. Without it, the shell is `bash`. The session's environment must include the shell's package. If the session can't find the shell, it starts `bash`. |
+| `network` | No | An `egress` allowlist for the session, such as `network: {egress: [proxy.golang.org]}`. It must list at least one host or CIDR, and it can't set `policy: destroy` or use presets. Without it, the session reaches the open internet, even if the file that `from` names has a `network` key. Refer to [Network access](#network-access). |
 
-Keep the following in mind when you write the file:
-
-- The file has no `network` key, so a session that uses it reaches the open internet. To limit a session to an `egress` list, open it with `--check` on a check that has one. In the `.chainguard/ci/` layout, do this from a repository URL. Refer to [Network access](#network-access).
-- If your repository uses Chainguard Checks, a pull request that changes the file gets an advisory check that tests it, as described in [File layouts](/chainguard/checks/configuration/#file-layouts).
+If your repository uses Chainguard Checks, a pull request that changes the file gets an advisory check that tests it, as described in [File layouts](/chainguard/checks/configuration/#file-layouts).
 
 ## Use your repository's .chainguard/ci.yaml file
 
@@ -54203,7 +56159,8 @@ A session's network access depends on its environment:
 | Environment | Network access |
 | ----------- | -------------- |
 | The default environment | The open internet |
-| A `.chainguard/develop.yaml` file | The open internet |
+| A `.chainguard/develop.yaml` file with no `network` key | The open internet |
+| A `.chainguard/develop.yaml` file with `network.egress` | Only the hosts in `egress` |
 | A file's top-level `environment`, with no check selected | The open internet |
 | A check that you pass with `--check`, or the file's check named `develop`, with no `network` key | The open internet |
 | A check that you pass with `--check`, or the file's check named `develop`, with `network.egress` | Only the hosts in `egress` |
@@ -54282,6 +56239,16 @@ You need `chainctl` 0.2.386 or later and a local clone of a GitHub repository. T
 
     If the app isn't on that account yet, `chainctl develop init` offers to open its installation page, and finishes linking the account after you install it. You can also [install the app](https://github.com/apps/chainguard/installations/new) before you sign up.
 
+1. **Check your setup**
+
+    In your repository's directory, run:
+
+    ```shell
+    chainctl develop doctor
+    ```
+
+    The command lists what a session needs and marks each item `ok`, `missing`, or `unknown`, with the command that fixes a missing one. It needs `chainctl` 0.2.418 or later. For what each check means, refer to [Step 1](#step-1-sign-up).
+
 1. **Open a session**
 
     In your repository's directory, run:
@@ -54305,6 +56272,20 @@ The following steps open a session one step at a time and explain what `chainctl
 <span id="step-1-install-or-update-chainctl"></span><span id="step-2-install-the-chainguard-app"></span><span id="step-3-sign-up-and-turn-on-checks-and-workspaces"></span>
 
 Sign up as described in [Set up Chainguard Checks and Chainguard Workspaces](/get-started/checks-and-workspaces/set-up/). You install or update `chainctl`, install the Chainguard App on the account that owns your repository, and run `chainctl develop init`, which turns on Chainguard Workspaces and Chainguard Checks together. You also need a local clone of a repository on github.com that you can push to. Claude Code is the only coding agent that sessions supply a credential for, and you can install others yourself. Optionally, install and log in to [Claude Code](https://code.claude.com/docs/en/overview) on your laptop, so you can use it in the session. Alternatively, run `chainctl develop claude login` to let Chainguard hold a Claude login for your sessions, so that Claude Code keeps working while you're detached, as described in [Let Chainguard hold your Claude login](/chainguard/workspaces/coding-agents/#let-chainguard-hold-your-claude-login).
+
+Before you open a session, check that you have everything it needs. In your repository's directory, run the following command, which needs `chainctl` 0.2.418 or later:
+
+```shell
+chainctl develop doctor
+```
+
+The command only reads: it changes nothing and opens no browser. It prints one row for each check, with its status (`ok`, `missing`, or `unknown`), the details, and the command that fixes a missing item. The following checks are required:
+
+- `workspaces`: Chainguard Workspaces is turned on for your organization.
+- `terms`: your organization accepted the terms that Chainguard Workspaces is offered under.
+- `github-app`: the [Chainguard Develop app](/chainguard/workspaces/github-as-you/#install-the-chainguard-develop-app) is installed on the GitHub accounts that your checkout's repositories need. Until you connect your GitHub account with `chainctl develop github login`, this check shows `unknown`.
+
+The other checks show what a session can use, for example which Claude credential it gets (`claude`) and which file its environment comes from (`environment`). The `environment` check is required only when `chainctl` can't read your checkout's environment file. The command exits with status `1` when a required check is missing, and `0` otherwise. For every check, refer to [`chainctl develop doctor`](/chainguard/workspaces/chainctl-develop-reference/#chainctl-develop-doctor).
 
 ### Step 2: Open a session
 
@@ -55634,7 +57615,7 @@ To pin what you pull so builds stay reproducible, reference images by digest. Re
 
 ## Chainguard Libraries
 
-Chainguard Libraries is a secure catalog of language dependencies for Java, Python, and JavaScript. Each package goes through multiple layers of defense, including malicious behavior scanning, building from source, and configurable policies. A package pulled from Chainguard is a drop-in replacement for the one you'd normally pull from Maven Central, PyPI, or npm. See the [overview](/chainguard/libraries/introduction/overview/) for how they're built and what guarantees they carry.
+Chainguard Libraries is a secure catalog of language dependencies for Java, Python, JavaScript, Go, and .NET. Each package goes through multiple layers of defense, such as malicious behavior scanning and configurable policies, and Chainguard builds Java, Python, and JavaScript packages from source. A package pulled from Chainguard is a drop-in replacement for the one you'd normally pull from Maven Central, PyPI, npm, the Go module proxy, or the NuGet Gallery. See the [overview](/chainguard/libraries/introduction/overview/) for how they're built and what guarantees they carry.
 
 ### What your organization can access
 
@@ -55779,7 +57760,7 @@ Chainguard's mission is to be the secure source for open source. Rather than lea
 Chainguard rebuilds open source software into products you can adopt directly, depending on how you consume dependencies:
 
 - **[Chainguard Containers](/chainguard/containers/overview/)** is a collection of minimal, hardened container images. Following a distroless philosophy, each image includes only your application and its essential runtime dependencies, minimizing the overall attack surface. This minimalism is a large part of why they carry [low-to-no CVEs](/chainguard/containers/concepts/zerocve/).
-- **[Chainguard Libraries](/chainguard/libraries/introduction/overview/)** bring the same approach to language dependencies. They're drop-in replacements for open source packages in the Java, Python, and JavaScript ecosystems, rebuilt from verified sources and continuously monitored.
+- **[Chainguard Libraries](/chainguard/libraries/introduction/overview/)** bring the same approach to language dependencies. They're drop-in replacements for open source packages in the Java, Python, JavaScript, Go, and .NET ecosystems, screened for malware and continuously monitored. Chainguard rebuilds the Java, Python, and JavaScript packages from verified sources.
 
 You pull Chainguard Containers and Libraries from a single, policy-aware endpoint, the [Chainguard Repository](/chainguard/chainguard-repository/overview/).
 
@@ -55955,7 +57936,7 @@ Pull and run hardened, low-CVE container images from `cgr.dev`. Work through a [
 
 ## Build with libraries
 
-Swap your existing dependencies for Chainguard Libraries — rebuilt from verified source, drop-in compatible. Currently available for Java, Python, and JavaScript. Start with the [libraries on-ramp](/get-started/libraries-examples/).
+Swap your existing dependencies for drop-in compatible Chainguard Libraries. Libraries are available for Java, Python, JavaScript, Go, and .NET, and Chainguard rebuilds the Java, Python, and JavaScript libraries from verified source. Start with the [libraries on-ramp](/get-started/libraries-examples/).
 
 ## Build with Checks and Workspaces
 
@@ -56016,7 +57997,7 @@ Before you begin, make sure you have the following:
 
 - A GitHub account that can install GitHub Apps on the personal account or organization that owns your repository. To install the app on an organization and link it, you need the owner role on that organization.
 - A local clone of a repository on github.com that you can push to.
-- An email address to sign in with. To invite teammates later, use a work email address. A personal email address, such as a Gmail address, creates an organization that can't invite anyone, as described in [Sign up with chainctl develop init](#sign-up-with-chainctl-develop-init).
+- An email address to sign in with. A work email address creates an organization named after your email domain. A personal email address, such as a Gmail address, creates an organization of up to 5 members, as described in [Sign up with chainctl develop init](#sign-up-with-chainctl-develop-init).
 - If you already belong to a Chainguard organization, the `owner` or `limited_owner` role in the organization where you turn on Chainguard Checks and Chainguard Workspaces.
 
 ## Install or update chainctl {#install-or-update-chainctl}
@@ -56051,7 +58032,7 @@ The `chainctl develop init` command signs you in, creates a free [Starter organi
 To create an organization, sign in with a Google account, a GitHub account, a GitLab account, or an email address and password. The email address you sign in with decides how the organization is named and whether you can invite teammates to it. If you sign in with GitHub or GitLab, that's the account's verified primary email address, and other addresses on the account don't count.
 
 - With a work email address, the organization is named after your email domain, and you can invite teammates whose addresses are in that domain.
-- With a personal email address, such as a Gmail address, you name the organization yourself, at a prompt or with `--name`, and the name can't contain a dot. The organization's registry and package paths use its ID instead of its name, and it can't invite anyone.
+- With a personal email address, such as a Gmail address, you name the organization yourself, at a prompt or with `--name`, and the name can't contain a dot. The organization's registry and package paths use its ID instead of its name, and it can have up to 5 members, including you.
 
 The browser page that `chainctl develop init` opens offers Google, GitHub, and GitLab, but not a password. To sign in with a password, first set `chainctl` to open Chainguard's email sign-in page instead, where you can create an account or log in to one you have. The setting also applies to later `chainctl auth login` sign-ins:
 
@@ -56082,6 +58063,8 @@ When you authorize the link, GitHub might ask you to authorize single sign-on fo
 A GitHub account can be linked to only one Chainguard organization at a time. If the account you choose is already linked to another Chainguard organization, `chainctl develop init` names the account and, in an interactive terminal, asks for a different one to link. To move the account to your organization instead, press `Ctrl+C` to stop the command, and then refer to [Moving a GitHub organization to a different Chainguard organization](/chainguard/guardener/github/app-connections/#moving-a-github-organization-to-a-different-chainguard-organization).
 
 If `chainctl develop init` stops with an error, refer to [`chainctl develop init` fails](/chainguard/workspaces/troubleshooting/#chainctl-develop-init-fails).
+
+To check what your first Workspaces session still needs, run `chainctl develop doctor` in your repository's directory. It needs `chainctl` 0.2.418 or later, changes nothing, and prints the command that fixes each missing item. For what each check means, refer to [`chainctl develop doctor`](/chainguard/workspaces/chainctl-develop-reference/#chainctl-develop-doctor).
 
 ### What a Starter organization includes {#what-a-starter-organization-includes}
 
@@ -56623,9 +58606,9 @@ Several names in `chainctl` and in the configuration don't match the product nam
 ### Libraries examples
 _Path: get-started/libraries-examples/_index.md_
 
-Point your package manager at Chainguard, reinstall, and ship — no breaking changes. Chainguard Libraries are rebuilt from verified source as drop-in replacements for the packages you already use.
+Point your package manager at Chainguard, reinstall, and ship — no breaking changes. Chainguard Libraries are drop-in replacements for the packages you already use, and Chainguard rebuilds the Java, Python, and JavaScript libraries from verified source.
 
-These on-ramp guides link to the published Chainguard Libraries documentation. Libraries are currently available for **Java**, **Python**, and **JavaScript** — a reader on another ecosystem can still build with [Chainguard Containers](/get-started/containers-examples/).
+These on-ramp guides link to the published Chainguard Libraries documentation. Libraries are currently available for **Java**, **Python**, **JavaScript**, **Go**, and **.NET** — a reader on another ecosystem can still build with [Chainguard Containers](/get-started/containers-examples/).
 
 ## On-ramp guides
 
@@ -56633,6 +58616,8 @@ These on-ramp guides link to the published Chainguard Libraries documentation. L
 - **[Migrate a Java project](/chainguard/libraries/java/migration/)** — switch an existing Maven or Gradle project over to Chainguard Libraries.
 - **[Migrate a JavaScript project](/chainguard/libraries/javascript/migration/)** — switch an existing npm project over to Chainguard Libraries.
 - **[Migrate a Python project](/chainguard/libraries/python/migration/)** — switch an existing pip, uv, or Poetry project over to Chainguard Libraries.
+- **[Migrate a Go project](/chainguard/libraries/go/migration/)** — switch an existing Go module project over to Chainguard Libraries.
+- **[Migrate a .NET project](/chainguard/libraries/dotnet/migration/)** — switch an existing NuGet project over to Chainguard Libraries.
 
 ## Example projects
 
@@ -56662,13 +58647,15 @@ Replace the base images in your Dockerfiles with Chainguard Containers. Because 
 
 ## Migrate to Chainguard Libraries
 
-Point your package manager at Chainguard Libraries and reinstall. Libraries are rebuilt from verified source as drop-in replacements, so migration is a configuration change rather than a code change.
+Point your package manager at Chainguard Libraries and reinstall. Libraries are drop-in replacements, so migration is a configuration change rather than a code change.
 
 - **[Java](/chainguard/libraries/java/migration/)** — switch an existing Maven or Gradle project over.
 - **[JavaScript](/chainguard/libraries/javascript/migration/)** — switch an existing npm project over.
 - **[Python](/chainguard/libraries/python/migration/)** — switch an existing pip, uv, or Poetry project over.
+- **[Go](/chainguard/libraries/go/migration/)** — switch an existing Go module project over.
+- **[.NET](/chainguard/libraries/dotnet/migration/)** — switch an existing NuGet project over.
 
-Libraries are currently available for Java, Python, and JavaScript. For background on how access and configuration work, refer to the [Chainguard Libraries overview](/chainguard/libraries/introduction/overview/).
+Libraries are currently available for Java, Python, JavaScript, Go, and .NET. For background on how access and configuration work, refer to the [Chainguard Libraries overview](/chainguard/libraries/introduction/overview/).
 
 ## Migrate an API integration
 
@@ -56818,7 +58805,7 @@ This is where most teams start. Point your builds at Chainguard for the three ki
   chainctl auth configure-docker
   ```
 
-- **Language dependencies.** [Chainguard Libraries](/chainguard/libraries/introduction/overview/) rebuilds Java, Python, and JavaScript packages from source, and they're drop-in replacements for what you'd pull from Maven Central, PyPI, or npm. Configure your package manager with `chainctl auth configure-npm` or the equivalent for your ecosystem, then follow the [quickstart](/chainguard/libraries/introduction/quickstart/).
+- **Language dependencies.** [Chainguard Libraries](/chainguard/libraries/introduction/overview/) provides drop-in replacements for the Java, Python, JavaScript, Go, and .NET packages you'd pull from Maven Central, PyPI, npm, the Go module proxy, or the NuGet Gallery, and rebuilds the Java, Python, and JavaScript packages from source. Configure your package manager with `chainctl auth configure-npm` or the equivalent for your ecosystem, then follow the [quickstart](/chainguard/libraries/introduction/quickstart/).
 
 - **System packages.** [Chainguard OS Packages](/chainguard/chainguard-os/chainguard-os-packages/) are the APK packages the container images are assembled from, available when you need to install something at build time.
 
@@ -56990,7 +58977,7 @@ After provisioning completes, authenticate and deploy your charts by following [
 ### Upgrade to Chainguard Team
 _Path: get-started/self-serve/upgrade-team.md_
 
-[Chainguard Team](/get-started/self-serve/plans/) is Chainguard's paid self-serve plan. You upgrade a Chainguard Starter organization to Team with `chainctl` and pay by card, and Team limits apply as soon as the first payment succeeds. This page covers upgrading, what changes afterward, how billing works, and how to change your card or cancel.
+[Chainguard Team](/get-started/self-serve/plans/) is Chainguard's paid self-serve plan. You upgrade a Chainguard Starter organization to Team in the Chainguard Console or with `chainctl` and pay by card, and Team limits apply as soon as the first payment succeeds. This page covers upgrading, what changes afterward, how billing works, and how to change your card or cancel.
 
 ## Before you begin
 
@@ -56998,12 +58985,12 @@ You need the following:
 
 * A Chainguard Starter organization. To create one, refer to [Sign up for Chainguard Starter](/get-started/self-serve/sign-up-starter/).
 * The `limited_owner` or `owner` role in that organization. The person who created a Starter organization has the `limited_owner` role.
-* `chainctl` 0.2.394 or later. To update it, run `sudo chainctl update`, or `brew upgrade chainctl` if you installed it with Homebrew.
+* To upgrade with `chainctl`, `chainctl` 0.2.410 or later. To update it, run `sudo chainctl update`, or `brew upgrade chainctl` if you installed it with Homebrew.
 * A credit or debit card and its billing address.
 
 ## Upgrade your organization
 
-To upgrade to Team, complete the following steps:
+To upgrade to Team with `chainctl`, complete the following steps:
 
 1. Run `chainctl plans update` with `--plan team`:
 
@@ -57011,10 +58998,12 @@ To upgrade to Team, complete the following steps:
     chainctl plans update --plan team
     ```
 
+    `chainctl` prints Team's terms and asks whether you accept them. If you don't, it exits without buying anything. To accept the terms without the prompt, such as in a script, add `--yes`.
+
     If you belong to more than one organization, add `--parent` with the name of the organization to upgrade.
 
 1. In the checkout page that opens in your browser, enter your card and billing address, select the checkbox to accept the terms, then save your card. If the page shows **I'm purchasing as a business**, which depends on your billing country, you can select it and enter a business tax ID, such as a VAT number. Saving the card doesn't charge it.
-1. Wait for the first payment. Chainguard charges the card for the first month, and your organization moves to Team once the charge succeeds. That usually takes a few minutes.
+1. Wait for the first payment. Chainguard charges the card for the first month, and your organization moves to Team once the charge succeeds. That usually happens within a minute but can take up to an hour. While you wait, `chainctl` checks for the upgrade, then refreshes your credentials so they carry the `owner` role that the upgrade gives you. When it's done, it prints `The organization is on Team, and your local token carries its owner role.`
 1. Confirm the upgrade:
 
     ```shell
@@ -57023,13 +59012,26 @@ To upgrade to Team, complete the following steps:
 
     The output names the Team plan. Until the payment succeeds, it still reads Starter.
 
-1. Sign in again, so your credentials carry the `owner` role that the upgrade gives you:
+1. If `chainctl` stopped waiting before your credentials carried the `owner` role, sign in again once the organization is on Team. `chainctl` stops waiting after 15 minutes, or at once if you passed `--no-wait` or `--output json`. Until you sign in again, commands that need the `owner` role are refused:
 
     ```shell
     chainctl auth login
     ```
 
 If you're working on a machine without a browser, such as over SSH, add `--no-browser`. The command prints the checkout page's URL, which you can open on another device.
+
+### Upgrade in the Console
+
+To upgrade to Team in the [Chainguard Console](https://console.chainguard.dev) instead, complete the following steps:
+
+1. Go to **Settings** > **Plan and Subscription**, then click **Upgrade to Team**. The **Upgrade to Chainguard Team** card in the navigation menu has the same button.
+1. In the checkout page that opens in a new tab, enter your card and billing address, select the checkbox to accept the terms, then save your card. Saving the card doesn't charge it.
+1. Wait for the first payment. Your organization moves to Team once the charge succeeds, which usually happens within a minute but can take up to an hour.
+1. If you use `chainctl`, sign in again once the organization is on Team, so your credentials carry the `owner` role that the upgrade gives you:
+
+    ```shell
+    chainctl auth login
+    ```
 
 ## What changes when you upgrade
 
@@ -57043,11 +59045,9 @@ Your organization keeps its name, members, and images, and gets the following:
 * **CVE-remediated Chainguard Libraries versions.**
 * **Ticket support** during business hours. Refer to [Get support](/get-started/get-support/).
 
-After the upgrade, `chainctl starter status` and `chainctl starter add-images` work as they did on Starter. They need `chainctl` 0.2.399 or later; earlier releases report that no Starter organization exists.
+After the upgrade, `chainctl starter status` and `chainctl starter add-images` work as they did on Starter.
 
-Team pull tokens are limited to 7 days, a limit Chainguard doesn't enforce yet. For CI pipelines, use a CI identity instead; refer to [Chainguard plans](/get-started/self-serve/plans/#plan-limits).
-
-If you created your organization with a personal email address, its Checks and Workspaces compute stops at the included amount rather than being metered past it.
+Chainguard starts enforcing Team limits on January 1, 2027. Until then, Team storage and Checks and Workspaces compute keep running past their included amounts. Compute stops at 2,000 vCPU-hours a month, or at the included amount if you created your organization with a personal email address. From January 1, Team pull tokens last at most 7 days, so use a CI identity for CI pipelines. Refer to [Chainguard plans](/get-started/self-serve/plans/#plan-limits).
 
 ## Add a catalog image outside your picks
 
@@ -57079,9 +59079,9 @@ DENIED: Team plan does not include earlier builds of catalog images outside your
 
 ## How Team is billed
 
-Team is billed monthly, in advance, to the card you saved. The first month starts on the day you upgrade. Applicable tax is added. For the current price, refer to the [Chainguard pricing page](https://www.chainguard.dev/pricing).
+Team is billed monthly, in advance, on the 1st of each month (UTC), to the card you saved. Your first payment covers the rest of the month you upgrade in, prorated by the hour, and the full monthly fee follows on the 1st. Applicable tax is added. For the current price, refer to the [Chainguard pricing page](https://www.chainguard.dev/pricing).
 
-Storage above Team's included 500 GiB is metered, and Chainguard starts charging for it on January 1, 2027. Checks and Workspaces compute past the included amount is metered, up to 2,000 vCPU-hours a month. To check your usage, refer to [Usage, limits, and billing](/get-started/self-serve/usage-and-billing/).
+Chainguard doesn't charge for usage past Team's included amounts. From January 1, 2027, Team stops at each limit instead, and you can buy Chainguard Credits to go past one. To check your usage, refer to [Usage, limits, and billing](/get-started/self-serve/usage-and-billing/).
 
 ## Change your card
 
@@ -57110,10 +59110,10 @@ _Path: get-started/self-serve/sign-up-starter.md_
 
 You need the following:
 
-* `chainctl` 0.2.394 or later. To install it, refer to [How to install chainctl](/platform/chainctl-usage/how-to-install-chainctl/). To update an existing installation, run `sudo chainctl update`, or `brew upgrade chainctl` if you installed it with Homebrew.
+* `chainctl` 0.2.400 or later. To install it, refer to [How to install chainctl](/platform/chainctl-usage/how-to-install-chainctl/). To update an existing installation, run `sudo chainctl update`, or `brew upgrade chainctl` if you installed it with Homebrew.
 * A verified email address on one of these accounts: GitHub, GitLab, Google, or an email-and-password account. For GitHub and GitLab, Chainguard uses the account's primary email address.
 
-Use a business email address if you plan to invite colleagues. With a business address, Chainguard names your organization after your email domain, and you can invite people whose addresses are in that domain. A personal email address, such as a Gmail address, creates an organization that isn't tied to any domain and can't invite anyone until it upgrades to Chainguard Team. Only an organization created with a business address is a [verified organization](/platform/administration/iam-organizations/verified-orgs/#how-an-organization-gets-verified), and you can't verify an organization after you create it.
+Your email address decides what kind of organization you get. With a business address, Chainguard names your organization after your email domain, and you can invite people whose addresses are in that domain. A personal email address, such as a Gmail address, creates an organization that isn't tied to any domain. It can have up to 5 members, including you, and you can invite people at most email addresses. Only an organization created with a business address is a [verified organization](/platform/administration/iam-organizations/verified-orgs/#how-an-organization-gets-verified), and you can't verify an organization after you create it.
 
 ## Sign up
 
@@ -57128,7 +59128,7 @@ To create a Starter organization, complete the following steps:
 1. Choose an identity provider from the menu. `chainctl` offers to save your choice for later `chainctl auth login` runs. `chainctl starter init` shows the menu each time unless you add `--social-login`.
 1. Sign in using the browser window that opens. You have 5 minutes to finish.
 1. Answer the questions about your name, company, job title, and whether you want updates from Chainguard. Before the questions, `chainctl` prints the terms and privacy notice that you agree to by continuing.
-1. If you signed in with a personal email address, enter a name for your organization. The name can't look like a domain name.
+1. If you signed in with a personal email address, enter a name for your organization. The name can contain letters, numbers, spaces, hyphens (`-`), and underscores (`_`), but not a dot, so it can't look like a domain name. `chainctl` saves the name in lowercase. To rename the organization later, run `chainctl iam organizations update [[ORGANIZATION_ID]] --name [[NEW_NAME]]`, replacing `[[ORGANIZATION_ID]]` with the organization's ID and `[[NEW_NAME]]` with a name that follows the same rules.
 
 `chainctl` creates your organization and prints its name and ID. Chainguard then sets up the organization's access to images, which usually takes a few minutes.
 
@@ -57145,6 +59145,8 @@ A Starter organization can access up to five images. To find image names, browse
 ```shell
 chainctl starter add-images nginx redis
 ```
+
+You can also add images in the [Chainguard Console](https://console.chainguard.dev): go to the **Images** page, click **Select images**, choose your images, and confirm your selection. This works for any Starter organization, including one created with a personal email address.
 
 Once you add an image, you can't swap it for another one. When all five slots are used, `chainctl starter status` says so and suggests upgrading to Chainguard Team with `chainctl plans update --plan team`. To add a Helm chart, use `chainctl images helm add-chart`. Each image the chart needs that your organization doesn't already have uses one of the five slots. Refer to [Self-serve Helm charts](/get-started/self-serve/helm-charts/#chainguard-starter-and-chainguard-team-organizations).
 
@@ -57213,7 +59215,7 @@ The command exits with one of the following codes:
 
 ### Have a person accept the terms
 
-When a coding agent signs up for you, add `--terms-step` so that you, not the agent, accept the terms. This flag needs `chainctl` 0.2.397 or later.
+When a coding agent signs up for you, add `--terms-step` so that you, not the agent, accept the terms.
 
 With `--terms-step` and `--output json`, the JSON object also includes the following fields:
 
@@ -57221,7 +59223,7 @@ With `--terms-step` and `--output json`, the JSON object also includes the follo
 * `plan`: what the Starter plan includes and excludes. The list can include limits that Chainguard doesn't enforce yet. For the current limits, refer to [Chainguard plans](/get-started/self-serve/plans/).
 * `human_step`: the step that only a person can take. Its `command` field holds the command that accepts the terms.
 
-Once the organization exists, `human_step` names the command that accepts the terms, and `next` is empty, so the agent has nothing to run. With `chainctl` releases before 0.2.399, `next` names the command instead. An owner of the organization reads the terms and runs the command. Replace `[[ORGANIZATION_ID]]` with the ID from the JSON's `organization` field:
+Once the organization exists, `human_step` names the command that accepts the terms, and `next` is empty, so the agent has nothing to run. An owner of the organization reads the terms and runs the command. Replace `[[ORGANIZATION_ID]]` with the ID from the JSON's `organization` field:
 
 ```shell
 chainctl starter accept-terms --parent [[ORGANIZATION_ID]]
@@ -57261,9 +59263,7 @@ The following options narrow the list:
 * `--product` shows only the products you name, separated by commas, such as `images`, `libraries`, `checks`, `workspaces`, and `platform`.
 * `--parent` names the organization to check, if you belong to more than one.
 
-Usage figures include anything above an included amount. On Team, storage shows as unlimited, because storage past the included 500 GiB is metered, not refused. Image egress is shown in bytes. If Chainguard can't measure a figure yet, the list shows a dash; for a new organization, that's usually the case until Chainguard's next hourly usage count. Both commands accept `--output json`.
-
-On Starter, the rows for application, base, and AI images each show a limit of 5, but those images share one total of 5, which the catalog images row shows.
+Usage figures include anything above an included amount. Until Chainguard enforces Team's storage limit on January 1, 2027, Team storage shows as unlimited. Image egress is shown in bytes. If Chainguard can't measure a figure yet, the list shows a dash. Both commands accept `--output json`.
 
 ### Check usage from a script
 
@@ -57287,16 +59287,14 @@ To respond to a refusal, do one of the following:
 
 * **Stay within the limit.** For example, if you're at the pull-token limit, revoke a token you no longer use before you create another one.
 * **Wait for the monthly reset.** Monthly limits, such as image egress and package pulls, reset at the start of each calendar month, in UTC.
-* **Upgrade.** On Starter, [upgrade to Chainguard Team](/get-started/self-serve/upgrade-team/). On Team, [contact Chainguard](https://www.chainguard.dev/contact) about an Enterprise plan.
+* **Upgrade.** On Starter, [upgrade to Chainguard Team](/get-started/self-serve/upgrade-team/). Team doesn't raise every limit, so check [Plan limits](/get-started/self-serve/plans/#plan-limits) first. For example, Team has the same Workspaces session limits as Starter. On Team, [contact Chainguard](https://www.chainguard.dev/contact) about an Enterprise plan.
+* **Ask Chainguard.** On either plan, to have more Workspaces sessions at a time, [contact Chainguard](https://www.chainguard.dev/contact).
 
 A refusal stops only the next request. Work that's already running, such as an image pull, finishes.
 
 ## What Chainguard charges for
 
-Chainguard charges the following to the card you save:
-
-* **The Team plan fee**, monthly in advance. Refer to [How Team is billed](/get-started/self-serve/upgrade-team/#how-team-is-billed).
-* **Storage above Team's included 500 GiB**, starting January 1, 2027.
+Chainguard charges the Team plan fee to the card you save, monthly in advance. Refer to [How Team is billed](/get-started/self-serve/upgrade-team/#how-team-is-billed).
 
 Starter is free. Applicable tax is added to every charge. For prices, refer to the [Chainguard pricing page](https://www.chainguard.dev/pricing).
 
@@ -57308,7 +59306,7 @@ _Path: get-started/self-serve/plans.md_
 Chainguard offers two self-serve plans, which you can sign up for, use, and upgrade without involving anyone at Chainguard:
 
 * **Chainguard Starter** is free. It gives a small team access to Chainguard Containers, Chainguard Libraries, Chainguard Checks, Chainguard Workspaces, and Guardener. To start, refer to [Sign up for Chainguard Starter](/get-started/self-serve/sign-up-starter/).
-* **Chainguard Team** is a paid plan for teams that outgrow Starter. It raises most Starter limits, removes the caps on members and CI identities, and includes ticket support. A Starter organization [upgrades to Team](/get-started/self-serve/upgrade-team/) with `chainctl` and pays by card.
+* **Chainguard Team** is a paid plan for teams that outgrow Starter. It raises most Starter limits, removes the caps on members and CI identities, and includes ticket support. A Starter organization [upgrades to Team](/get-started/self-serve/upgrade-team/) in the Console or with `chainctl` and pays by card.
 
 Enterprise plans, which cover features such as FIPS images, SSO, and custom policies, are set by contract. To discuss one, [contact Chainguard](https://www.chainguard.dev/contact). For prices, refer to the [Chainguard pricing page](https://www.chainguard.dev/pricing).
 
@@ -57323,16 +59321,18 @@ The following table lists what each self-serve plan includes:
 | Image swaps | None | 1 per rolling 30 days |
 | Helm charts | Charts for your images | Charts for your images |
 | Image egress | 100 GiB a month | 1 TiB a month |
-| Storage | 100 GiB | 500 GiB included, then metered |
+| Storage | 100 GiB | 500 GiB |
 | **Chainguard Libraries** | | |
 | Ecosystems | Java, Python, JavaScript, .NET, and Go | Java, Python, JavaScript, .NET, and Go |
 | CVE-remediated versions | Not included | Included |
 | Package pulls | 50,000 a month | 1,000,000 a month |
 | Cooldown period | Fixed at 7 days, no per-package override | 0 to 7 days |
 | **Chainguard Checks and Chainguard Workspaces** | | |
-| Checks compute | 500 vCPU-hours a month | 1,000 vCPU-hours a month included, then metered up to 2,000 |
-| Workspaces compute | 500 vCPU-hours a month | 1,000 vCPU-hours a month included, then metered up to 2,000 |
+| Checks compute | 500 vCPU-hours a month | 1,000 vCPU-hours a month |
+| Workspaces compute | 500 vCPU-hours a month | 1,000 vCPU-hours a month |
 | Workspaces sessions | 3 per organization, 1 per member | 3 per organization, 1 per member |
+| **Guardener** | | |
+| Model tokens | 1,000,000 a month | 5,000,000 a month |
 | **Organization and access** | | |
 | Members | Up to 5, from your email domain | Unlimited |
 | CI identities | 3 | Unlimited |
@@ -57345,7 +59345,9 @@ Monthly limits reset at the start of each calendar month, in UTC. GiB and TiB ar
 
 Chainguard counts Starter usage against the limits for image egress and package pulls now, and starts refusing requests past them on January 1, 2027. The storage limit already applies: a push that would take your organization past 100 GiB is refused. The CI-identity and pull-token limits also start on January 1, 2027. Until then, a Starter organization can't create CI identities, and its pull tokens follow the lifetimes in [Authenticate CI pipelines with a pull token](/chainguard/containers/reference/catalog-starter/#authenticate-ci-pipelines-with-a-pull-token). To find which limits you're approaching, run `chainctl plans quotas list --near`.
 
-Chainguard doesn't yet refuse Team requests past the image egress, package pull, and pull-token limits.
+Chainguard starts refusing Team requests past the limits on January 1, 2027. Until then, it doesn't refuse Team requests past the image egress, package pull, and pull-token limits, and Team storage and compute keep running past their included amounts, as [What happens at a limit](#what-happens-at-a-limit) describes.
+
+Chainguard doesn't yet count Guardener tokens against either plan's allowance.
 
 FIPS, developer-tool, and commercial images need an Enterprise plan.
 
@@ -57353,25 +59355,28 @@ On Team, the 5 images you pick come with every build. Every other application, b
 
 On Starter, a newly published package version stays unavailable for 7 days, and you can't override the cooldown for a package. For how the Libraries cooldown limits work, refer to [Cooldown limits by plan](/chainguard/chainguard-repository/library-policies/#cooldown-limits-by-plan).
 
-A Starter organization created with a personal email address can't invite anyone until it upgrades to Team.
+A Starter organization created with a personal email address can have up to 5 members, including you. You can invite people at most email addresses, but not at some refused domains, such as disposable email services. Each invite works once, and a pending invite takes one of the 5 places until someone accepts it or it expires.
 
-Once Chainguard enforces Team's pull-token limit, Team pull tokens last at most 7 days. To authenticate CI pipelines on Team without replacing a secret every week, use a CI identity, which Team doesn't cap. Refer to [Overview of assumable identities in Chainguard](/platform/administration/assumable-ids/assumable-ids/).
+From January 1, 2027, Team pull tokens last at most 7 days. To authenticate CI pipelines on Team without replacing a secret every week, use a CI identity, which Team doesn't cap. Refer to [Overview of assumable identities in Chainguard](/platform/administration/assumable-ids/assumable-ids/).
 
 ### What the limits count
 
-* **Image egress** counts the image layers you download. Manifests don't count.
+* **Image egress** counts the full size of each image layer every time you download it. Manifests don't count.
 * **Package pulls** count one download of one package version, however many files the download includes. A version served from the upstream registry counts the same as one Chainguard built.
 * **Storage** counts the images, uploads, and skills your organization pushes, and the Libraries packages it uploads. The Chainguard images you pull don't count.
+* **Guardener tokens** count the model tokens Guardener uses for your organization: input and output tokens, including cached ones.
 
 ## What happens at a limit
 
 A plan limit is a cap, an included amount, or a feature the plan doesn't include:
 
 * **A cap** refuses the next request that would go past it. Work that's already running, such as an image pull, finishes.
-* **An included amount** keeps serving you past the limit and meters the extra usage. On Team, storage and Checks and Workspaces compute are included amounts. On Team, compute past 2,000 vCPU-hours a month is refused.
+* **An included amount** keeps serving you past the limit. Until January 1, 2027, Team storage and Checks and Workspaces compute are included amounts, and Team compute past 2,000 vCPU-hours a month is refused. From January 1, they're caps.
 * **A feature the plan doesn't include**, such as SSO, is refused whenever you try to use it.
 
-A Team organization created with a personal email address, rather than a business email domain, can't go past its included compute.
+Until January 1, 2027, a Team organization created with a personal email address, rather than a business email domain, can't go past its included compute.
+
+From January 1, 2027, when a Starter or Team organization reaches its limit for image egress, storage, package pulls, or Checks or Workspaces compute, you can buy Chainguard Credits to go past it.
 
 A refused request returns an error that names your plan and the limit, and what you've used or what you asked for, followed by a link to the pricing page and a `chainctl plans update` command for the next plan. For example:
 
@@ -57608,43 +59613,91 @@ You’ll need to ensure that you keep Cosign up to date if you install via binar
 ### An introduction to Cosign
 _Path: open-source/sigstore/cosign/an-introduction-to-cosign.md_
 
-_An earlier version of this material was published in the [Cosign chapter](https://learning.edx.org/course/course-v1:LinuxFoundationX+LFS182x+2T2022/block-v1:LinuxFoundationX+LFS182x+2T2022+type@sequential+block@204b98f35bca48c194d1868e0356bef1/block-v1:LinuxFoundationX+LFS182x+2T2022+type@vertical+block@2f0ad9cb8f124a39ab555ac8bf1a114c) of the Linux Foundation [Sigstore course](https://learning.edx.org/course/course-v1:LinuxFoundationX+LFS182x+2T2022/home)._
+Cosign is an open source tool from the [Sigstore](https://www.sigstore.dev/) project that signs and verifies software artifacts. It stores signatures in an OCI (Open Container Initiative) registry alongside the artifacts they sign. Cosign was built with container images in mind, but it can also sign SBOMs (software bills of materials), blobs, Helm charts, and other files.
 
-Cosign supports software artifact signing, verification, and storage in an OCI (Open Container Initiative) registry. While Cosign was developed with containers and container-related artifacts in mind, it can also be used for open source software packages and other file types. Cosign can therefore be used to sign blobs (binary large objects), files like READMEs, SBOMs (software bills of materials), Kubernetes Helm Charts, Tekton bundles (an OCI artifact containing Tekton CI/CD resources like tasks), and more.
+Chainguard signs every Chainguard Container, along with its attestations, with Sigstore. Cosign is the tool you use to check those signatures. A valid signature confirms that a container image came from Chainguard and that no one changed it after Chainguard built it.
 
-By signing software, you can authenticate that you are who you say you are, which can in turn enable a trust root so that developers and consumers who leverage your software can verify that you created the software artifact that you have said you’ve created. They can also ensure that the artifact was not tampered with by a third party. As someone who may use software libraries, containers, or other artifacts as part of your development lifecycle, a signed artifact can give you greater assurance that the code or container you are incorporating is from a trusted source.
+This page explains how Chainguard signs its container images, shows you how to verify one with Cosign, and shows you how to sign your own artifacts.
 
-## Code signing with Cosign
+## Why Chainguard signs its container images
 
-Software artifacts are distributed widely, can be incorporated into the software of other individuals and organizations, and are often updated throughout their life spans. End users and developers who build upon existing software are increasingly aware of the possibility of threats and vulnerabilities in packages, containers, and other artifacts. How can users and developers decide whether to use software created by others? One answer that has been increasingly gaining traction is _code signing_.
+A container image passes through many hands before it runs in your cluster: registries, mirrors, CI pipelines, and caches. Attacks such as the [SolarWinds](https://www.businessinsider.com/solarwinds-hack-explained-government-agencies-cyber-security-2020-12) and [Codecov](https://www.reuters.com/technology/codecov-hackers-breached-hundreds-restricted-customer-sites-sources-2021-04-19/) breaches showed how attackers can tamper with software on its way to users.
 
-While code signing is not new technology, the growing prevalence of software in our everyday lives coupled with a rising number of attacks like [SolarWinds](https://www.businessinsider.com/solarwinds-hack-explained-government-agencies-cyber-security-2020-12) and [Codecov](https://www.reuters.com/technology/codecov-hackers-breached-hundreds-restricted-customer-sites-sources-2021-04-19/) has created a more pressing need for solutions that build trust, prevent forgery and tampering, and ultimately lead to a more secure software supply chain.
+A signature answers two questions about a container image:
 
-Similar in concept to a signature on a document that was signed in the presence of a notary or other professional who can certify your identity, a signature on a software artifact attests that you are who you say you are and that the code was not altered after signing. Instead of a recognized notary when you sign software, it is a recognized **certificate authority** (CA) that validates your identity. These checks that go through recognized bodies able to establish a developer’s identity support the root of trust that security relies on so that bad actors cannot compromise software.
+* **Who built it?** The signature ties the container image to a verified identity, such as Chainguard's release workflow.
+* **Has it changed since?** The signature covers the container image's digest, so any change to the image breaks the signature.
 
-Code signing involves a developer, software publisher, or entity (like an automated workload) digitally signing a software artifact to confirm their identity and ensure that the artifact was not tampered with since having been signed. Code signing has several implementations, and Cosign is one such implementation, but all code signing technology follows a similar process as Cosign.
+Chainguard also signs *attestations* for each container image. An attestation is signed metadata about an artifact, such as an SBOM or a record of how the image was built. Because the attestations are signed, you can trust that an SBOM describes the container image it's attached to.
 
-The recommended practice for a developer (or organization) looking to sign their code with Cosign is to use _keyless signing_. This process will first generate an ephemeral key pair which will then be used to create a digital signature for a given software artifact. A _key pair_ is a combination of a signing key to sign data, and a verification key that is used to verify data signed with the corresponding signing key. With the `cosign sign` command, the developer will sign their software artifact, and that signature will be stored in the registry (if applicable). This signature can later be verified by others through searching for an artifact, finding its signature, and then verifying it.
+## How keyless signing works
 
-## Keyless signing
+Chainguard signs its container images with *keyless signing*, the signing method that Sigstore recommends. Despite the name, keyless signing still uses keys. The difference is that the keys are short-lived, so there's no long-lived private key to store, rotate, or leak.
 
-Code signing is a solution for many use cases related to attestation and verification with the goal of a more secure software supply chain. While key pairs are a technology standard that have a long history in technology (SSH keys, for instance), they create their own challenges for developers and engineering teams. The contents of a public key are very opaque; humans cannot readily discern who the owner of a given key is. Traditional public key infrastructure, or PKI, has done the work to create, manage, and distribute public-key encryption and digital certificates. A new form of PKI is keyless signing, which prevents the challenges of long-lived and opaque signing keys.
+Keyless signing works in these steps:
 
-In keyless signing, short-lived certificates are generated and linked into the chain of trust through completing an identity challenge that confirms the identity of the signer. Because these keys persist only long enough for signing to take place, signature verification ensures that the certificate was valid at the time of signing. Policy enforcement is supported through an encoding of the identity information onto the certificate, allowing others to verify the identity of the developer who signed.
+1. The signer, such as a CI workflow, proves its identity with an OpenID Connect (OIDC) token.
+1. Sigstore's certificate authority, [Fulcio](https://www.chainguard.dev/supply-chain-security-101/what-is-sigstore-fulcio), issues a short-lived certificate that binds a new, temporary key pair to that identity.
+1. Cosign signs the artifact with the temporary private key and then discards the key.
+1. Sigstore's transparency log, [Rekor](https://www.chainguard.dev/supply-chain-security-101/what-is-sigstore-rekor), records the signature. The record proves that the signature was made while the certificate was valid.
 
-Through offering short-lived credentials, keyless signing can support the recommended practice of operating your build environment like a production environment. This prevents the opportunity for long-lived keys to be stolen and used to sign malicious artifacts. Even if these short-lived keys used in keyless signing were stolen, they’d be useless!
+When you verify a keyless signature, you don't check it against a public key. Instead, you tell Cosign which identity and OIDC issuer you expect, and Cosign confirms that the certificate matches them.
 
-While keyless signing can be used by individuals in the same manner as long-lived key pairs, it is also well suited for continuous integration and continuous deployment workloads. Keyless signing works by sending an OpenID Connect (OIDC) token to a certificate authority like [Fulcio](/open-source/sigstore/fulcio/) to be signed by a workload’s authenticated OIDC identity. This allows the developer to cryptographically demonstrate that the software artifact was built by the continuous integration pipeline of a given repository, for example.
+Chainguard signs container images with these identities:
 
-Cosign uses ephemeral keys and certificates, gets them signed automatically by the Fulcio root certificate authority, and stores these signatures in the [Rekor](/open-source/sigstore/rekor/) transparency log, which automatically provides an attestation at the time of creation.
+* In the public registry, `cgr.dev/chainguard`, a GitHub Actions release workflow in the `chainguard-images/images` repository signs each Free container image.
+* In your organization's private registry, Chainguard signs each Production container image with one of two Chainguard identities in your organization. The `image-syncer` identity signs container images imported from the Chainguard Containers catalog, and the `custom-image-builder` identity signs container images customized for your organization, such as those built with [Custom Assembly](/chainguard/containers/custom-assembly/overview/).
 
-You can manually create a keyless signature with the following `cosign` command. In our example, we’ll use [Docker Hub](https://hub.docker.com/) to store the signature. If you would like to follow along, ensure you are logged into Docker Hub on your local machine and that you have a Docker repository with an image available. The following example assumes a username of `docker-username` and a repository name of `demo-container`:
+## Verify a Chainguard Container with Cosign
+
+To follow this example, [install Cosign](/open-source/sigstore/cosign/how-to-install-cosign/) and [jq](https://jqlang.org/).
+
+The following command verifies the signature on the Free `go` container image. The `--certificate-oidc-issuer` and `--certificate-identity` flags tell Cosign to accept only signatures made by Chainguard's release workflow:
+
+```shell
+cosign verify \
+  --certificate-oidc-issuer=https://token.actions.githubusercontent.com \
+  --certificate-identity=https://github.com/chainguard-images/images/.github/workflows/release.yaml@refs/heads/main \
+  cgr.dev/chainguard/go | jq
+```
+
+If the signature is valid, Cosign lists the checks it performed, followed by the signature details as JSON:
+
+```output
+Verification for cgr.dev/chainguard/go --
+The following checks were performed on each of these signatures:
+  - The cosign claims were validated
+  - Existence of the claims in the transparency log was verified offline
+  - The code-signing certificate was verified using trusted certificate authority certificates
+```
+
+If the container image wasn't signed by that identity, or if it changed after signing, the command fails with an error.
+
+You can verify a container image's SBOM attestation the same way. The `--type` flag selects the SPDX SBOM attestation:
+
+```shell
+cosign verify-attestation \
+  --type https://spdx.dev/Document \
+  --certificate-oidc-issuer=https://token.actions.githubusercontent.com \
+  --certificate-identity=https://github.com/chainguard-images/images/.github/workflows/release.yaml@refs/heads/main \
+  cgr.dev/chainguard/go | jq
+```
+
+Container images in your organization's private registry use a different issuer and identities. For the commands to verify them, and to download attestations, refer to [Verifying Chainguard Containers and metadata signatures with Cosign](/chainguard/containers/security-and-compliance/verifying-chainguard-images-and-metadata-signatures-with-cosign/).
+
+## Sign your own container images
+
+You can also use Cosign to sign the container images you build, such as images built on top of a Chainguard Container. The examples in this section use [Docker Hub](https://hub.docker.com/) to store the signature. They assume a Docker Hub username of `docker-username` and a repository named `demo-container` that holds a container image. To follow along, log in to Docker Hub on your machine.
+
+### Sign with keyless signing
+
+Run `cosign sign` with the container image's name:
 
 ```sh
 cosign sign docker-username/demo-container
 ```
 
-You'll be taken through a workflow that requests you to grant permission to have your information stored permanently in transparency logs, and moves to a workflow with an OIDC provider:
+Cosign asks you to agree to have your information stored permanently in the public transparency log:
 
 ```output
     The sigstore service, hosted by sigstore a Series of LF Projects, LLC, is provided pursuant to the Hosted Project Tools Terms of Use, available at https://lfprojects.org/policies/hosted-project-tools-terms-of-use/.
@@ -57658,11 +59711,13 @@ Your browser will now be opened to:
 ...
 ```
 
-At this point, a browser window will open and you will be directed to a page that asks you to log in to Sigstore. You can authenticate with GitHub, Google, or Microsoft. Note that the email address that is tied to these credentials will be permanently visible in the Rekor transparency log. This makes it publicly visible that you are the one who signed the given artifact, and helps others trust the given artifact. That said, it is worth keeping this in mind when choosing your authentication method. Once you log in and are authenticated, you’ll receive feedback of “`Sigstore Authentication Successful!`”, and you may now safely close the window.
+After you type `y`, a browser window opens and asks you to log in to Sigstore with GitHub, Google, or Microsoft. When the browser shows `Sigstore Authentication Successful!`, you can close the window. Cosign then pushes the signature to your repository.
 
-If you followed along with Docker Hub, you can check the user interface of your repository and verify that you pushed a signature.
+{{< note >}}
+The email address tied to the account you log in with becomes permanently and publicly visible in the Rekor transparency log. This tells others that you signed the artifact, so choose your login account with that in mind.
+{{< /note >}}
 
-You can then further verify that the keyless signature was successful by using `cosign verify` to check. You will need to know some information in order to verify the entry. You'll need to use the identity flags `--certificate-identity` which corresponds to the email address of the signer, and `--certificate-oidc-issuer` which corresponds to the OIDC provider that the signer used. For example, a Gmail account using Google as the OIDC issuer, will be able to be verified with the following command:
+To verify the signature, pass the signer's email address to `--certificate-identity` and the OIDC provider they logged in with to `--certificate-oidc-issuer`. For example, this command verifies a signature made with a Google account:
 
 ```sh
 cosign verify \
@@ -57681,11 +59736,11 @@ The following checks were performed on each of these signatures:
 [{"critical":{"identity":{"docker-reference":"index.docker.io/docker-username/demo-container"},"image":{"docker-manifest-digest":"sha256:e..."},"type":"cosign container image signature"},"optional":{"1.3.6.1.4.1.57264.1.1":"https://accounts.google.com","Bundle":{"SignedEntryTimestamp":"...","Payload":{"body":"eyJhcGlWZX...X19","integratedTime":...,"logIndex":...,"logID":"..."}},"Issuer":"https://accounts.google.com","Subject":"username@gmail.com"}}]
 ```
 
-As part of the JSON output, you should get feedback on the issuer that you used and the email address associated with it. For example, if you used Google as your OIDC provider, you will have `"Issuer":"https://accounts.google.com","Subject":"username@gmail.com"}}]` as the last part of your output.
+The end of the JSON output shows the issuer and the signer's email address, in this case `"Issuer":"https://accounts.google.com","Subject":"username@gmail.com"`.
 
-## Cosign with keys
+### Sign with a key pair
 
-You can also use Cosign with long-lived key pairs. If you would like to follow along, please first [install Cosign](/open-source/sigstore/cosign/how-to-install-cosign/):
+You can also sign with a long-lived key pair. First, generate the key pair:
 
 ```sh
 cosign generate-key-pair
@@ -57698,7 +59753,7 @@ Private key written to cosign.key
 Public key written to cosign.pub
 ```
 
-You can sign a container and store the signature in the registry with the cosign sign command:
+Sign the container image with the private key. Cosign stores the signature in the registry:
 
 ```sh
 cosign sign --key cosign.key docker-username/demo-container
@@ -57709,7 +59764,7 @@ Enter password for private key:
 Pushing signature to: index.docker.io/sigstore-course/demo:sha256-87ef60f558bad79beea6425a3b28989f01dd417164150ab3baab98dcbf04def8.sig
 ```
 
-Finally, you can verify a software artifact against a public key with the cosign verify command. This command will return 0 if at least one Cosign formatted signature for the given artifact is found that matches the public key. Any valid formats are printed to standard output in a JSON format:
+Verify the signature with the public key. The command returns `0` if it finds at least one Cosign signature on the artifact that matches the key, and it prints each valid signature as JSON:
 
 ```sh
 cosign verify --key cosign.pub docker-username/demo-container
@@ -57722,9 +59777,16 @@ The following checks were performed on these signatures:
 {"Critical":{"Identity":{"docker-reference":""},"Image":{"Docker-manifest-digest":"sha256:87ef60f558bad79beea6425a3b28989f01dd417164150ab3baab98dcbf04def8"},"Type":"cosign container image signature"},"Optional":null}
 ```
 
-You should now have some familiarity with the process of signing and verifying code in Cosign. For a more thorough tutorial, please review [How to sign a container with Cosign](/open-source/sigstore/cosign/how-to-sign-a-container-with-cosign/).
+## Next steps
 
-Code signing provides developers and others who release code a way to attest to their identity, and in turn, those who are consumers (whether end users or developers who incorporate existing code) can verify those signatures to ensure that the code is originating from where it is said to have originated, and check that that particular developer (or vendor) is trusted.
+To learn more about verifying Chainguard Containers and signing your own artifacts, read these guides:
+
+* [Verifying Chainguard Containers and metadata signatures with Cosign](/chainguard/containers/security-and-compliance/verifying-chainguard-images-and-metadata-signatures-with-cosign/) covers the private registry, attestations, and scripting.
+* [How to retrieve attestations and SBOMs for Chainguard Containers](/chainguard/containers/security-and-compliance/retrieve-image-sboms/) shows how to download and inspect SBOMs.
+* [Verifying signatures in air-gapped environments](/open-source/sigstore/cosign/verifying-in-air-gapped-environments/) explains how to verify Chainguard Containers without access to the public Sigstore infrastructure.
+* [How to sign a container with Cosign](/open-source/sigstore/cosign/how-to-sign-a-container-with-cosign/) is a longer tutorial on signing container images.
+
+*An earlier version of this material was published in the [Cosign chapter](https://learning.edx.org/course/course-v1:LinuxFoundationX+LFS182x+2T2022/block-v1:LinuxFoundationX+LFS182x+2T2022+type@sequential+block@204b98f35bca48c194d1868e0356bef1/block-v1:LinuxFoundationX+LFS182x+2T2022+type@vertical+block@2f0ad9cb8f124a39ab555ac8bf1a114c) of the Linux Foundation [Sigstore course](https://learning.edx.org/course/course-v1:LinuxFoundationX+LFS182x+2T2022/home).*
 
 ---
 
@@ -57774,449 +59836,6 @@ error during command execution: searching log query: [POST /api/v1/log/entries/r
 ```
 
 If you receive an error while verifying a binary with Cosign, then you know that there was a problem with creating the artifact, or that the file that you are verifying is corrupted or invalid. If that is the case, you should download a fresh copy and verify it again, or try a different version of the software with a working signature.
-
----
-
-### Cosign: The manual way
-_Path: open-source/sigstore/cosign/cosign-manual-way.md_
-
-> **Note:** This tutorial is no longer actively maintained and may reference outdated versions of Cosign and related tools. While the underlying cryptographic concepts remain relevant, we recommend consulting the [current Cosign documentation](https://docs.sigstore.dev/cosign/signing/overview/) for up-to-date usage guidance. This content is preserved for educational purposes and may still provide value for those interested in understanding the mechanics of software signing.
-
-When I first used [Cosign](https://github.com/sigstore/cosign), the software artifact signing CLI from the [Sigstore](https://www.sigstore.dev/) project, I was amazed at how painless signing and verifying could be.
-
-For example, in the three commands below we create a public/private key pair, sign the text file, upload it to the [Rekor](https://github.com/sigstore/rekor) transparency log, and verify the signature of the message.
-
-```bash
-# create public/private keys
-$ cosign generate-key-pair
-Enter password for private key:
-Enter password for private key again:
-Private key written to cosign.key
-Public key written to cosign.pub
-
-# sign an artifact and output the signature
-$ cosign sign-blob --key cosign.key --output-signature sig message.txt
-Using payload from: message.txt
-Enter password for private key:
-tlog entry created with index: 2014997
-Signature wrote in the file sig
-
-# verify the signature
-$ cosign verify-blob --key cosign.pub --signature sig message.txt
-tlog entry verified with uuid: 7e53fd5d089af142b7909598d214e13ca76001cc575fddaad3210adbee86363e index: 7155742
-Verified OK
-```
-
-These quick commands show how easily Sigstore can be integrated into software security practices for any developer. I am the kind of person who always wants to know what's going on under the hood. In this tutorial, I will walk you through doing Cosign the manual way so you too can understand the ins and outs of Cosign.
-
-## Tools
-
-If you want to follow along you’ll need the following installed from your package manager of choice. I’ve noted the version used in this post but different minor versions should be fine. However, keep in mind that OpenSSL can drastically vary per system.
-
-* [openssl](https://www.openssl.org/source/) (3.0.8) Note: macOS uses libressl but it should still work
-* [jq](https://stedolan.github.io/jq/download/) (jq-1.6)
-* [curl](https://curl.se/download.html) (7.88.1)
-* xxd (2022-01-14) Note: macOS requires [coreutils installed via Homebrew](https://formulae.brew.sh/formula/coreutils)
-* [go](https://go.dev/doc/install) (go1.20.2)
-* [cosign](/open-source/sigstore/cosign/how-to-install-cosign/) ([v2.0.0](https://github.com/sigstore/cosign/releases/tag/v2.0.0))
-* [rekor-cli](/open-source/sigstore/rekor/how-to-install-rekor/) ([v1.0.1](https://github.com/sigstore/rekor/releases/tag/v1.0.1))
-
-## The blob
-
-A blob is an arbitrary collection of raw data like a picture or the executable binary that your source code produces. Cosign is capable of signing and verifying blobs.
-
-In our case, we’ll be signing a spooky message. Let’s write that message to a file.
-
-```bash
-echo 'Beware The Blob!' > message.txt
-```
-
-We’ll be using Cosign to sign this `.txt` file blob.
-
-## Keys
-
-Before we can sign our message we need to generate a key pair. A key pair is a set of two keys, one private and one public, that can both sign/verify and encrypt/decrypt data. The private key is generated by some algorithm and the public key is derived from the private.
-
-There are a handful of [different algorithms](https://youtu.be/T-Ncf628ZGQ) in use today, but the most common are RSA, ECDSA, and Ed25519. I fell deep down the rabbit hole learning about the differences between these algorithms, [potential NSA backdoors](https://youtu.be/nybVFJVXbww) and which versions of OpenSSL support a given algorithm. To keep things simple, we'll use RSA but I encourage you to chase the rabbit on your own.
-
-The RSA algorithm in use today is defined by the Public Key Cryptography Standards #1 (PKCS1) specification. Let's generate a 4096 bit RSA private key with OpenSSL.
-
-```bash
-$ openssl genrsa -out key.pem 4096
-Generating RSA private key, 4096 bit long modulus (2 primes)
-......................................................................................................................
-.............++++
-.................++++
-e is 65537 (0x010001)
-```
-
-And from that private key we can output the public key.
-
-```
-$ openssl rsa -in key.pem -pubout -out pub.pem
-writing RSA key
-```
-
-```bash
-$ cat key.pem
------BEGIN RSA PRIVATE KEY-----
-MIIJKgIBAAKCAgEA…
------END RSA PRIVATE KEY-----
-
-$ cat pub.pem
------BEGIN PUBLIC KEY-----
-MIICIjANBgkqhkiG9w0BAQEFAAOCAg8A…
------END PUBLIC KEY-----
-```
-
-We now have our keys but this is still a bit of magic. What is a PEM and what is this syntax? To answer that, let's look at doing the same thing we just did in Go (omitting errors for brevity).
-
-```go
-// main.go
-package main
-
-import (
- "crypto/rand"
- "crypto/rsa"
- "crypto/x509"
- "encoding/pem"
- "os"
-)
-
-func main() {
- key, _ := rsa.GenerateKey(rand.Reader, 4096)
- b := x509.MarshalPKCS1PrivateKey(key)
- priv := pem.EncodeToMemory(&pem.Block{
-  Type:  "RSA PRIVATE KEY",
-  Bytes: b,
- })
- os.WriteFile("key.pem", priv, 0600)
-
- b, _ = x509.MarshalPKIXPublicKey(key.Public())
- pub := pem.EncodeToMemory(&pem.Block{
-  Type:  "PUBLIC KEY",
-  Bytes: b,
- })
- os.WriteFile("pub.pem", pub, 0600)
-}
-```
-
-Go's crypto library is a joy to work with and the [implementation for `rsa.GenerateKey`](https://github.com/golang/go/blob/df08c9a82152fd6f2b2811db03b40fea8b6e5e9e/src/crypto/rsa/rsa.go#L239-L346) is worth peeking at. After calling it to generate our private key, we have a bunch of mathy bits that we need to represent somehow — enter Abstract Syntax Notation number One (ASN.1) and Distinguished Encoding Rules (DER).
-
-ASN.1 is the syntax we express our key in (think a .proto file) and DER is how we encode it (think Protobuf wire format). For a more detailed explanation, [Let's Encrypt has a great article](https://letsencrypt.org/docs/a-warm-welcome-to-asn1-and-der/). After calling `x509.MarshalPKCS1PrivateKey` our private key is an ASN.1 DER encoded PKCS1 byte array 😅.
-
-We still have one last step, however. Byte arrays aren't human readable and are difficult to copypasta. As we often do when transmitting binary data we need to Base64 encode our bytes. Slapping on a header (`-----BEGIN RSA PRIVATE KEY------`) and footer (`-----END RSA PRIVATE KEY-----`) to help parsers identify our content finally leaves us with our Privacy-Enhanced Mail (PEM) file. PEM is a standard container for certificates and keys and was created to send binary data over email without messing with their contents.
-
-Since PKCS1 is specific to RSA our public key is serialized to Public Key Infrastructure X.509 (PKIX) which is a generic public key representation that includes information like the key algorithm. X.509 is the standard that defines the format for public key certificates like those used in your web browser. You can see above that the header is the generic `-----BEGIN PUBLIC KEY-----`.
-
-## Time to sign
-
-With our keys created, we are ready to use them to sign our message. We could sign the file in its entirety, but that would require the full file when verifying the signature. This is fine for small text files but when signing and uploading 3 gigabyte containers, it's much more efficient to hash the payload and sign the digest. That way all that's needed to verify a signature is the public key and the hash value. SHA-256 is most commonly used today for computing a message digest.
-
-```bash
-openssl dgst -sha256 -sign key.pem -out message.txt.sig message.txt
-```
-
-We can confirm our signing was successful by verifying the signature with the public key.
-
-```bash
-openssl dgst -sha256 -verify pub.pem -signature message.txt.sig message.txt
-Verified OK
-```
-
-## Get transparent
-
-Now that we have our signature, we can upload everything to the Rekor transparency log so others can find and verify it. Rekor supports a handful of [different distinct](https://github.com/sigstore/rekor/tree/main/pkg/types) types including Java JARs and RPM packages. The basic type is known as a [Rekord](https://github.com/sigstore/rekor/blob/b14714fb19061381159abf1858af2f43aeb4112e/pkg/types/rekord/v0.0.1/rekord_v0_0_1_schema.json) but since we signed the hash of our file we'll use a [Hashed Rekord](https://github.com/sigstore/rekor/blob/b14714fb19061381159abf1858af2f43aeb4112e/pkg/types/hashedrekord/v0.0.1/hashedrekord_v0_0_1_schema.json).
-
-Most of the fields in Rekor's types require Base64 encoding, so let's store these values in environment variables to make writing the payload easier.
-
-```bash
-SIGSTORE_SIG_CONTENT=$(cat message.txt.sig | base64 | tr -d '\n')
-SIGSTORE_PUBLIC_KEY=$(cat pub.pem | base64 | tr -d '\n')
-SIGSTORE_HASH_CONTENT=$(shasum -a 256 message.txt | cut -d " " -f 1)
-```
-
-Next, we'll write out the payload to a file to make it easier to inspect and use in a request.
-
-```bash
-$ cat <<EOF > hashedrekord.json
-{
-  "apiVersion": "0.0.1",
-  "kind": "hashedrekord",
-  "spec": {
-    "data": {
-      "hash": {
-        "algorithm": "sha256",
-        "value": "$SIGSTORE_HASH_CONTENT"
-      }
-    },
-    "signature": {
-      "content": "$SIGSTORE_SIG_CONTENT",
-      "publicKey": {
-        "content": "$SIGSTORE_PUBLIC_KEY"
-      }
-    }
-  }
-}
-EOF
-```
-
-Do a quick sanity check that our payload was created successfully.
-
-```bash
-$ cat hashedrekord.json
-{
-  "apiVersion": "0.0.1",
-  "kind": "hashedrekord",
-  "spec": {
-    "data": {
-      "hash": {
-        "algorithm": "sha256",
-        "value": "d8d321
-…
-```
-
-We're now ready to send our data off to Rekor. Let's save the response to a file so we can poke around.
-
-```bash
-curl -X POST -H "Content-Type: application/json" --data-binary @hashedrekord.json https://rekor.sigstore.dev/api/v1/log/entries > response.json
-```
-
-The top-level key of the response will be the database shard ID (16 characters) + entry UUID (64 characters) in the transparency log.
-
-```bash
-# top level key
-$ jq -r 'keys[0]' response.json
-24296fb24b8ad77a7e53fd5d089af142b7909598d214e13ca76001cc575fddaad3210adbee86363e
-
-# shard id
-$ jq -r 'keys[0]' response.json | cut -c -16
-24296fb24b8ad77a
-
-# entry uuid
-$ jq -r 'keys[0]' response.json | cut -c 17-
-7e53fd5d089af142b7909598d214e13ca76001cc575fddaad3210adbee86363e
-```
-
-The entry UUID is actually the hash of the [Merkle Tree](https://en.wikipedia.org/wiki/Merkle_tree) leaf node for our entry. I won't attempt to explain Merkle Trees in depth, but the basic idea is that inclusion of a node can be cryptographically verified all the way up to the root hash of the tree. [RFC 6962](https://datatracker.ietf.org/doc/html/rfc6962) explains how this works and we'll step through this verification in a bit. For now, let's see where this hash comes from.
-
-The RFC states that the hash of a leaf node is SHA-256(0x00 || d(n)). That is, the SHA 256 sum of the hex byte 0x00 concatenated to the contents of the entry, which in our case is the Hashed Rekord. We can do this in bash with process substitution.
-
-```bash
-$ shasum -a 256 <(cat <(printf '\x00') <(jq -rcj '.' hashedrekord.json )) | cut -d ' ' -f 1
-7e53fd5d089af142b7909598d214e13ca76001cc575fddaad3210adbee86363e
-```
-
-Now let's retrieve the entry from Rekor using this ID and save it to a file. If you inspect the contents, you'll notice a handful of new fields.
-
-```bash
-curl https://rekor.sigstore.dev/api/v1/log/entries/24296fb24b8ad77a7e53fd5d089af142b7909598d214e13ca76001cc575fddaad3210adbee86363e > entry.json
-```
-
-First, let's check that our Hashed Rekord is in the body.
-
-```bash
-diff <(jq -rc '.[].body' entry.json | base64 -d) <(jq -rcj '.' hashedrekord.json)
-```
-
-The body matches, which confirms that our entry was created, but how would the recipient of our message go about verifying and proving that for themselves? That’s where our next step comes in.
-
-## Trust but verify
-
-Well, there are a few important things they must check:
-
-* That the message digest matches the signature for the public key inside the Hashed Rekord. (We'll leave this as an exercise for you, dear reader: you can reverse the steps from earlier.)
-* That we were in possession of the key when the message was signed. (You could check AWS/GCP KMS access logs)
-* That the entry is indeed included in the transparency log. (RFC 6962)
-
-The next thing that we can verify in the entry is the Signed Entry Timestamp. I'll leave this explanation to our friend Hayden Blauzvern:
-
-> As a transparency log, Rekor provides cryptographic proofs of inclusion in a log. Fetching an inclusion proof requires querying the log. The log returns a checkpoint (signed tree head) as a commitment to the current state of the log and the inclusion proof.
->
-> Requiring an online lookup for every entry that you're verifying could cause a lot of increased latency in a verifier, and requires that the log have very high availability. Ideally, Rekor could provide an inclusion proof that could be verified offline – Rekor does this with a "signed entry timestamp" (SET).
->
-> An SET is a structure signed with the same private key that signs Rekor's checkpoints. It is a "promise" of inclusion. It does not contain cryptographic proof, but since it is signed by the log, the log is committing to including the entry. A verifier that trusts Rekor can verify the SET without needing to do an online lookup. Asynchronously, for additional assurances, a log monitor can verify that an entry is truly present in the log for each SET a verifier views.
-
-We can start by fetching Rekor's current public key.
-
-```bash
-curl https://rekor.sigstore.dev/api/v1/log/publicKey > rekor.pub
-```
-
-Next we can pull the SET out of the entry into its own file.
-
-```bash
-jq -r '.[].verification.signedEntryTimestamp' entry.json | base64 -d > set.sig
-```
-
-The attestation and verification fields in the entry are not included in what is signed by the timestamping authority, so let's remove them.
-
-```bash
-jq -cj '.[] | del(.attestation, .verification)' entry.json > set.json
-```
-
-Finally, we can verify the SET.
-
-```bash
-$ openssl dgst -sha256 -verify rekor.pub -signature set.sig set.json
-Verified OK
-```
-
-The last thing we need to verify is that our entry was actually included in the Merkle tree. As mentioned earlier, this is defined in [RFC 6962](https://www.rfc-editor.org/rfc/rfc6962). [RFC 9162](https://www.rfc-editor.org/rfc/rfc9162) will eventually replace 6962 and the [pseudocode](https://datatracker.ietf.org/doc/rfc9162/#:~:text=2.1.3.2.%20%20Verifying%20an%20Inclusion%20Proof) is easier to follow (read through it first).
-
-What follows is a bash implementation of this algorithm that I am equally proud of and upset by. It builds on everything we've covered so far with the addition of the `xxd` tool. `xxd` is used to convert between binary and hex and we use it to build up the binary representation of our tree nodes from the hashes in our entry. These hashes should eventually compute to the `rootHash`.
-
-```bash
-#!/usr/bin/env bash
-
-set -euo pipefail
-
-# https://datatracker.ietf.org/doc/rfc9162/#:~:text=2.1.3.2.%20%20Verifying%20an%20Inclusion%20Proof
-
-entry=$(cat entry.json)
-mapfile -t hashes < <(jq -rc '.[].verification.inclusionProof.hashes | .[]' <<< "$entry")
-rootHash=$(jq -r '.[].verification.inclusionProof.rootHash' <<< "$entry")
-startHash=$(shasum -a 256 <(cat <(printf '\x00') <(jq -r '.[].body' <<< "$entry" | base64 -d)) | cut -d ' ' -f 1)
-logIndex=$(jq -r '.[].verification.inclusionProof.logIndex' <<< "$entry")
-treeSize=$(jq -r '.[].verification.inclusionProof.treeSize' <<< "$entry")
-
-if [[ $logIndex -ge $treeSize ]]; then
-  echo "verification failed! log index larger than tree size"
-  exit 1
-fi
-
-echo -e "0x00 || leaf\nstart: ${startHash}\n\n"
-echo -e "want: ${rootHash}\n\n"
-
-r="${startHash}"
-fn="${logIndex}"
-sn=$(( treeSize - 1 ))
-
-for i in "${!hashes[@]}"
-do
-  if [[ $sn -eq 0 ]]; then
-    echo "verification failed! tree is incomplete"
-    exit 1
-  fi
-
-  lsb=$(( fn & 1 ))
-
-  if [[ ($lsb -eq 1) || ($fn -eq $sn) ]]; then
-    echo "0x01 || ${hashes[i]} || ${r}"
-    r=$(shasum -a 256 <(cat <(printf '\x01') <(xxd -r -p <<< "${hashes[i]}") <(xxd -r -p <<< "${r}")) | cut -d ' ' -f 1)
-    while [[ ($lsb -eq 0) || $fn -eq 0 ]]; do
-      fn=$(( fn >> 1 ))
-      sn=$(( sn >> 1))
-      lsb=$(( fn & 1 ))
-    done
-  else
-    echo "0x01 || ${r} || ${hashes[i]}"
-    r=$(shasum -a 256 <(cat <(printf '\x01') <(xxd -r -p <<< "${r}") <(xxd -r -p <<< "${hashes[i]}")) | cut -d ' ' -f 1)
-  fi
-  fn=$(( fn >> 1 ))
-  sn=$(( sn >> 1))
-  echo -e "${r}\n\n"
-done
-
-if [[ "${r}" == "${rootHash}" ]]; then
-  echo "verification successful! got: ${r} want: ${rootHash}"
-  exit 0
-else
-  echo "verification failed! got: ${r} want: ${rootHash}"
-  exit 1
-fi
-```
-
-Running this monstrosity, we can see that verification was successful!
-
-```
-$ ./verify.sh
-./verify.sh
-0x00 || leaf
-start: 7e53fd5d089af142b7909598d214e13ca76001cc575fddaad3210adbee86363e
-
-want: b054e63c475d8751b14b51a54255918e4ae0aa26e0ee60c9c7ee3e333396c4ad
-
-0x01 || 2fb6c414fe3710a0ca820e20a352d827e920ef94de1a62cf032f0b508583d343 || 7e53fd5d089af142b7909598d214e13ca76001cc575fddaad3210adbee86363e
-16e4d477cd081846cd410daf07299d17056dc5b31f77c40a716e8520a0457b1c
-
-0x01 || af8df402b3a2f95a2e11e693d0401237c23ab1ef29844ff5b122ef7b868eb802 || 16e4d477cd081846cd410daf07299d17056dc5b31f77c40a716e8520a0457b1c
-6e76df3263704eccc1c047bbc1704bbf8071a817a0c5626a2308da7d9bf3cae9
-
-0x01 || 54b4fb9c6af94d6c8c9361176de175cb26334f26cf0c2238c8dda23ca256f7b1 || 6e76df3263704eccc1c047bbc1704bbf8071a817a0c5626a2308da7d9bf3cae9
-dff1cbc7728565c69328b8618b14fe7033baa5e8936098ec8933009c3988104e
-
-0x01 || dff1cbc7728565c69328b8618b14fe7033baa5e8936098ec8933009c3988104e || 7e12ab8d4338713ca3a427db4eb41ecdbe3e6ae15fd490716409d8c89c63ae1d
-6ad77f4dcac7a5d47d3087283129429d50cd2d9a4410f5d4900afd78e33ad40a
-
-0x01 || 94cc41349e90789f7f80dce5df0339373749400539d41c8a3ecca485e3c92603 || 6ad77f4dcac7a5d47d3087283129429d50cd2d9a4410f5d4900afd78e33ad40a
-4fdd278ae02e4cbae8dbc0650e4d3282e208ffec9603c68f73bcafe328488ac7
-
-0x01 || a50a2b2e4a506dd075f59dab6db168164eb52e437756f53162f04be6ce0b5c3b || 4fdd278ae02e4cbae8dbc0650e4d3282e208ffec9603c68f73bcafe328488ac7
-65cfed18ce41b642653912e86402b45d5df0109de29edbf0cb20c62f3444fdc0
-
-0x01 || 65cfed18ce41b642653912e86402b45d5df0109de29edbf0cb20c62f3444fdc0 || 52f10e8d704883a11ed3f157d079afffd814f563d5c013d5752ea81744aac4b5
-749a1795a60841356d1928b78af94814b127b7fea9aede093eb39b410e166f27
-
-0x01 || a0441f106e6bb9ec4acc5f3126beea2ae60b721648c3c7ba741368458cef89c6 || 749a1795a60841356d1928b78af94814b127b7fea9aede093eb39b410e166f27
-5d0ebe394bc76ddf46868b03466d3042b4efcb70760f997731ee6758c272208f
-
-0x01 || 5d0ebe394bc76ddf46868b03466d3042b4efcb70760f997731ee6758c272208f || df2f19f10ed0def555c68cda80b4fdd8f535ba929c1cfc36d9c789732d20e305
-9138f73ed31973bab8e005465ee04bec1cfb2a56e0f6eb9f316d964127c9877e
-
-0x01 || 9138f73ed31973bab8e005465ee04bec1cfb2a56e0f6eb9f316d964127c9877e || 93663301e472c817961f75499d26844b246665d275538e5a24e16b065cda7afe
-874589aee5388025c078a59e1f6e66ac65d185cdc766620860ba0680cfbd26bc
-
-0x01 || c2ed30483aafe58267a6740c2fb76408eb6366ceb48c9f0509c0f2c04b101f05 || 874589aee5388025c078a59e1f6e66ac65d185cdc766620860ba0680cfbd26bc
-0926480781b8d7bc2790d7e63972846bf98b79b47a1968a47f9c0992f319da44
-
-0x01 || b593f43b0ca6048ca4e1564817b0381f25f66d6c6b205673d6e6bc1c582a02bd || 0926480781b8d7bc2790d7e63972846bf98b79b47a1968a47f9c0992f319da44
-1af9b80f354a6c824fe9893f7278ce192dea39f4cb800707681947408b9f8c60
-
-0x01 || b8f5ef19b43c82a6deee74a4b36c41a4b7f030d46f9862913ae5ab74177d7a34 || 1af9b80f354a6c824fe9893f7278ce192dea39f4cb800707681947408b9f8c60
-b76bf4a5ee7dbf09372243c01c86d620fc3581e8c4b5659ce549b397ec9608bc
-
-0x01 || 0b4e9c3dce66ce4f393b3b3ae5f141a0d20902538d5fc99bd030348672b69b81 || b76bf4a5ee7dbf09372243c01c86d620fc3581e8c4b5659ce549b397ec9608bc
-31fcf995aaadf0cc7ce249b3ae06fb73653648c6279dd8401a75e59538a85718
-
-0x01 || 9a991dc567e6dd4fa21d6235df691252ca81eab5e1301c849c8aa2151363e6a7 || 31fcf995aaadf0cc7ce249b3ae06fb73653648c6279dd8401a75e59538a85718
-36a05fd84e2e4f497a41a3e6e633b59a49873d731e1d4e2e5c91ecb5ece28091
-
-0x01 || 732af72ebcc0c8a16dbdba657c7b755d2097691d08882f308dbc5b133372c170 || 36a05fd84e2e4f497a41a3e6e633b59a49873d731e1d4e2e5c91ecb5ece28091
-5219998b60322aa7e1aa3c02cf15bedc67d89876dfc46f1b89937c8e496aa947
-
-0x01 || 2747468d0ed5e5b1138bba7b7968367a9842437d9004b3166391f115cb867d1e || 5219998b60322aa7e1aa3c02cf15bedc67d89876dfc46f1b89937c8e496aa947
-b054e63c475d8751b14b51a54255918e4ae0aa26e0ee60c9c7ee3e333396c4ad
-
-verification successful! got: b054e63c475d8751b14b51a54255918e4ae0aa26e0ee60c9c7ee3e333396c4ad want: b054e63c475d8751b14b51a54255918e4ae0aa26e0ee60c9c7ee3e333396c4ad
-```
-
-This is the same flow that the Rekor CLI will step through.
-
-```
-$ rekor-cli verify --uuid 24296fb24b8ad77a7e53fd5d089af142b7909598d214e13ca76001cc575fddaad3210adbee86363e
-
-Current Root Hash: f0e0de7e6b03385bc086c46703b7a2abbbd16ae10fc28b3f480125b1898536fb
-Entry Hash: 24296fb24b8ad77a7e53fd5d089af142b7909598d214e13ca76001cc575fddaad3210adbee86363e
-Entry Index: 7155742
-Current Tree Size: 2995354
-Checkpoint:
-rekor.sigstore.dev - 2605736670972794746
-2995354
-8ODefmsDOFvAhsRnA7eiq7vRauEPwos/SAElsYmFNvs=
-Timestamp: 1668548431487913062
-
-— rekor.sigstore.dev wNI9ajBEAiB/Lcxmn82//9QIwqVPbVSgzEAfACmAnZNLD9RuIH9QiAIgLToW3Bd8Y26Wwz3JuuZBsC1/IhUExSbu1NET/nzoajc=
-
-Inclusion Proof:
-SHA256(0x01 | 24296fb24b8ad77a7e53fd5d089af142b7909598d214e13ca76001cc575fddaad3210adbee86363e | 2fb6c414fe3710a0ca820e20a352d827e920ef94de1a62cf032f0b508583d343) =
-        768fdb04aac9d523a34adbfeecd3268f920ff250ffc809867bae28bd10eb5f15
-…
-```
-
-Stay spooky…
-
-_Special thanks to [Appu Goundan](https://github.com/loosebazooka) and Hayden Blauzvern._
 
 ---
 
@@ -58820,213 +60439,6 @@ A Kubernetes admission controller used to validate signatures and attestations o
 
 ---
 
-### How to install Sigstore Policy Controller
-_Path: open-source/sigstore/policy-controller/how-to-install-policy-controller.md_
-
-The [Sigstore Policy Controller](https://docs.sigstore.dev/policy-controller/overview/) is a Kubernetes [admission controller](https://kubernetes.io/docs/reference/access-authn-authz/admission-controllers/) that can verify image signatures and policies. You can define policies using the [CUE](https://cuelang.org/) or [Rego](https://www.openpolicyagent.org/docs/latest/policy-language/) policy languages.
-
-This guide will demonstrate how to install the Policy Controller in your Kubernetes cluster and enable policy enforcement.
-
-## Prerequisites
-
-To follow along with this guide, you will need the following:
-
-* A Kubernetes cluster with administrative access. You can set up a local cluster using [**kind**](https://kind.sigs.k8s.io/docs/user/quick-start/#installation) or use an existing cluster.
-* **kubectl** — to work with your cluster. Install `kubectl` for your operating system by following the official [Kubernetes kubectl documentation](https://kubernetes.io/docs/tasks/tools/#kubectl).
-* The [Helm](https://helm.sh) command line tool to install the Policy Controller.
-
-Once you have everything in place you can continue to the next step and install the Policy Controller.
-
-## Step 1 — Creating the `cosign-system` Kubernetes namespace
-
-The first step that you need to complete is to create a Kubernetes `namespace` for the Policy Controller to run in. Call it `cosign-system` and run the following command to create it:
-
-```bash
-kubectl create namespace cosign-system
-```
-
-Now you can move on to the next step, which is installing the Policy Controller into the namespace you just created.
-
-## Step 2 — Installing the Policy Controller
-
-In this step we'll use the `helm` command line tool to install the Policy Controller.
-
-First, add the [Sigstore Helm Repository](https://sigstore.github.io/helm-charts) to your system with the following command:
-
-```bash
-helm repo add sigstore https://sigstore.github.io/helm-charts
-```
-
-You should receive output like this:
-
-```output
-"sigstore" has been added to your repositories
-```
-
-Next, update your local Helm repository information using the `helm repo update` command:
-
-```bash
-helm repo update
-```
-
-You'll receive output like the following:
-
-```output
-Hang tight while we grab the latest from your chart repositories...
-...Successfully got an update from the "sigstore" chart repository
-Update Complete. ⎈Happy Helming!⎈
-```
-
-Now install the Policy Controller into the `cosign-system` namespace that you created in the first step of this guide:
-
-```bash
-helm install policy-controller -n cosign-system sigstore/policy-controller --devel
-```
-
-The `--devel` flag will include any alpha, beta, or release candidate versions of a chart. You can specify a particular version with the `--version` flag if you prefer.
-
-It may take a few minutes for your cluster to deploy all of the manifests needed for the Policy Controller. Check the status of your cluster using the `kubectl wait` command like this:
-
-```bash
-kubectl -n cosign-system wait --for=condition=Available deployment/policy-controller-webhook && \
-kubectl -n cosign-system wait --for=condition=Available deployment/policy-controller-policy-webhook
-```
-
-Once the Policy Controller deployments are done you will receive output like the following:
-
-```output
-deployment.apps/policy-controller-webhook condition met
-deployment.apps/policy-controller-policy-webhook condition met
-```
-
-A full list of the resources that the Policy Controller deploys into your cluster is available at the end of this guide in [Appendix — Resource types](#appendix--resource-types).
-
-You have now deployed the Policy Controller into your cluster. The next step is to enable it for the namespaces that you want to enforce policies in.
-
-## Step 3 — Enabling the Policy Controller
-
-Now that you have the Policy Controller installed into your cluster, the next step is to decide which namespaces should use it. By default, namespaces must enroll into enforcement, so you will need to label any namespace that you will use with the Policy Controller.
-
-Run the following command to include the `default` namespace in image validation and policy enforcement:
-
-```bash
-kubectl label namespace default policy.sigstore.dev/include=true
-```
-
-Apply the same label to any other namespace that you want to use with the Policy Controller.
-
-Now you can test enforcement by running a sample pod:
-
-```bash
-kubectl run --image cgr.dev/chainguard/nginx:latest nginx
-```
-
-The Policy Controller will deny the admission request with a message like the following:
-
-```output
-Error from server (BadRequest): admission webhook "policy.sigstore.dev" denied the request: validation failed: no matching policies: spec.containers[0].image
-cgr.dev/chainguard/nginx@sha256:628a01724b84d7db2dc3866f645708c25fab8cce30b98d3e5b76696291d65c4a
-```
-
-The image is not admitted into the cluster because there are no `ClusterImagePolicy` (CIP) definitions that match it. In the next step you will define a policy that allows specific images and apply it to your cluster.
-
-## Step 4 — Defining a `ClusterImagePolicy`
-
-Now that you have the Policy Controller running in your cluster, and have the `default` namespace configured to use it, you can now define a `ClusterImagePolicy` to admit images.
-
-The following policy will allow any [Chainguard Image](https://www.chainguard.dev/chainguard-images) hosted on the `cgr.dev/chainguard` registry to run on a cluster, while denying any other images.
-
-Open a new file with `nano` or your preferred editor:
-
-```shell
-nano /tmp/cip.yaml
-```
-
-Copy the following policy to the `/tmp/cip.yaml` file:
-
-```yaml
-apiVersion: policy.sigstore.dev/v1beta1
-kind: ClusterImagePolicy
-metadata:
-  name: chainguard-image-policy
-spec:
-  images:
-    - glob: "cgr.dev/chainguard/**"
-  authorities:
-    - static:
-        action: pass
-```
-
-The `glob: "cgr.dev/chainguard/**"` line in combination with the `action: pass` portion of the `authorities` section will allow any image in the `cgr.dev/chainguard` image registry to be admitted into your cluster.
-
-Save the file and then apply the policy:
-
-```bash
-kubectl apply -f /tmp/cip.yaml
-```
-
-You will receive output showing the policy is created:
-
-```output
-clusterimagepolicy.policy.sigstore.dev/chainguard-image-policy created
-```
-
-Now run the `cgr.dev/chainguard/nginx:latest` image again:
-
-```bash
-kubectl run --image cgr.dev/chainguard/nginx:latest nginx
-```
-
-Since the image matches the policy, you will receive a message that the pod was created successfully:
-
-```output
-pod/nginx created
-```
-
-Delete the pod once you're done experimenting with it:
-
-```shell
-kubectl delete pod nginx
-```
-
-To learn more about how the Policy Controller admits images, review the [Admission of images page](https://docs.sigstore.dev/policy-controller/overview/#admission-of-images) Sigstore documentation.
-
-## Appendix — Resource types
-
-A complete Policy Controller installation consists of the following resources in a cluster:
-
-| Type | Name |
-| ---------- | ----- |
-| ClusterRole | `policy-controller-policy-webhook` |
-| | `policy-controller-webhook` |
-| ClusterRoleBinding | `policy-controller-policy-webhook` |
-| | `policy-controller-webhook` |
-| ConfigMap | `config-image-policies` |
-| | `config-policy-controller` |
-| | `policy-controller-policy-webhook-logging` |
-| | `policy-controller-webhook-logging` |
-| CustomResourceDefinition | `clusterimagepolicies.policy.sigstore.dev` |
-| Deployment | `policy-controller-policy-webhook` |
-| | `policy-controller-webhook` |
-| MutatingWebhookConfiguration | `defaulting.clusterimagepolicy.sigstore.dev` |
-| | `policy.sigstore.dev` |
-| Role | `policy-controller-policy-webhook` |
-| | `policy-controller-webhook` |
-| RoleBinding | `policy-controller-policy-webhook` |
-| | `policy-controller-webhook` |
-| Secret | `policy-webhook-certs` |
-| | `webhook-certs` |
-| Service | `policy-webhook` |
-| | `policy-controller-policy-webhook-metrics` |
-| | `policy-controller-webhook-metrics` |
-| | `webhook` |
-| ServiceAccount | `policy-controller-policy-webhook` |
-| | `policy-controller-webhook` |
-| ValidatingWebhookConfiguration | `validating.clusterimagepolicy.sigstore.dev` |
-| | `policy.sigstore.dev` |
-
----
-
 ### Maximum container image age
 _Path: open-source/sigstore/policy-controller/policies/maximum-image-age-policy-controller.md_
 
@@ -59038,7 +60450,7 @@ To follow along with this guide, you will need the following:
 
 * A Kubernetes cluster with administrative access. You can set up a local cluster using [**kind**](https://kind.sigs.k8s.io/docs/user/quick-start/#installation) or use an existing cluster.
 * **kubectl** — to work with your cluster. Install `kubectl` for your operating system by following the official [Kubernetes kubectl documentation](https://kubernetes.io/docs/tasks/tools/#kubectl).
-* [Sigstore Policy Controller](https://docs.sigstore.dev/policy-controller/overview/) installed in your cluster. Follow our [How to install Sigstore Policy Controller](/open-source/sigstore/policy-controller/how-to-install-policy-controller/) guide if you do not have it installed, and be sure to label any namespace that you intend to use with the `policy.sigstore.dev/include=true` label.
+* [Sigstore Policy Controller](https://docs.sigstore.dev/policy-controller/overview/) installed in your cluster. To install it, follow the [Policy Controller installation guide](https://docs.sigstore.dev/policy-controller/installation/) in the Sigstore docs, and be sure to label any namespace that you intend to use with the `policy.sigstore.dev/include=true` label.
 
 Once you have everything in place you can continue to the first step and confirm that the Policy Controller is working as expected.
 
@@ -59182,625 +60594,6 @@ To learn more about how the Policy Controller uses Cosign to verify and admit im
 
 ---
 
-### Disallowing run as root user
-_Path: open-source/sigstore/policy-controller/policies/disallowing-run-as-root-user-with-policy-controller.md_
-
-This guide demonstrates how to use the [Sigstore Policy Controller](https://docs.sigstore.dev/policy-controller/overview/) to prevent running containers as the `root` user in a Kubernetes cluster. You will create a `ClusterImagePolicy` that uses the [CUE](https://cuelang.org/) language to examine a pod spec, and only allow admission into a cluster if the pod is running as a non-root user.
-
-## Prerequisites
-
-To follow along with this guide, you will need the following:
-
-* A Kubernetes cluster with administrative access. You can set up a local cluster using [**kind**](https://kind.sigs.k8s.io/docs/user/quick-start/#installation) or use an existing cluster.
-* **kubectl** — to work with your cluster. Install `kubectl` for your operating system by following the official [Kubernetes kubectl documentation](https://kubernetes.io/docs/tasks/tools/#kubectl).
-* [Sigstore Policy Controller](https://docs.sigstore.dev/policy-controller/overview/) installed in your cluster. Follow our [How to install Sigstore Policy Controller](/open-source/sigstore/policy-controller/how-to-install-policy-controller/) guide if you do not have it installed, and be sure to label any namespace that you intend to use with the `policy.sigstore.dev/include=true` label.
-
-Once you have everything in place you can continue to the first step and confirm that the Policy Controller is working as expected.
-
-## Step 1 - Checking the Policy Controller is denying admission
-
-Before creating a `ClusterImagePolicy`, check that the Policy Controller is deployed and that your `default` namespace is labeled correctly. Run the following to check that the deployment is complete:
-
-```bash
-kubectl -n cosign-system wait --for=condition=Available deployment/policy-controller-webhook && \
-kubectl -n cosign-system wait --for=condition=Available deployment/policy-controller-policy-webhook
-```
-
-When both deployments are finished, verify the `default` namespace is using the Policy Controller:
-
-```
-kubectl get ns -l policy.sigstore.dev/include=true
-```
-
-You should receive output like the following:
-
-```
-NAME      STATUS   AGE
-default   Active   24s
-```
-
-Once you are sure that the Policy Controller is deployed and your `default` namespace is configured to use it, run a pod to make sure admission requests are handled and denied by default:
-
-```bash
-kubectl run --image cgr.dev/chainguard/nginx:latest nginx
-```
-
-Since there is no `ClusterImagePolicy` defined yet, the Policy Controller will deny the admission request with a message like the following:
-
-```
-Error from server (BadRequest): admission webhook "policy.sigstore.dev" denied the request: validation failed: no matching policies: spec.containers[0].image
-cgr.dev/chainguard/nginx@sha256:628a01724b84d7db2dc3866f645708c25fab8cce30b98d3e5b76696291d65c4a
-```
-
-In the next step, you will define a policy that ensures pods do not run as the root user and apply it to your cluster.
-
-## Step 2 — Creating a `ClusterImagePolicy`
-
-Now that you have the Policy Controller running in your cluster, and have the `default` namespace configured to use it, you can now define a `ClusterImagePolicy` to admit images.
-
-Open a new file with `nano` or your preferred editor:
-
-```shell
-nano /tmp/cip.yaml
-```
-
-Copy the following policy to the `/tmp/cip.yaml` file:
-
-```
-apiVersion: policy.sigstore.dev/v1beta1
-kind: ClusterImagePolicy
-metadata:
-  name: disallow-runasuser-root-cue
-spec:
-  match:
-  - version: "v1"
-    resource: "pods"
-  images: [glob: '**']
-  authorities: [static: {action: pass}]
-  mode: enforce
-  policy:
-    includeSpec: true
-    type: "cue"
-    data: |
-      spec: {
-        initContainers: [...{
-          securityContext: {
-            runAsUser: != 0
-          }
-        }]
-        containers: [...{
-          securityContext: {
-            runAsUser: != 0
-          }
-        }]
-        ephemeralContainers: [...{
-          securityContext: {
-            runAsUser: != 0
-          }
-        }]
-      }
-```
-
-This policy will ensure that any kind of container in a pod spec will only be admitted if the user is not root.
-
-Save the file and then apply the policy:
-
-```bash
-kubectl apply -f /tmp/cip.yaml
-```
-
-You will receive output showing the policy is created:
-
-```
-clusterimagepolicy.policy.sigstore.dev/disallow-runasuser-root-cue
-```
-
-Next you will test the policy with a failing pod spec. Once you have confirmed that the admission controller is rejecting pods running as root, you'll create a pod that runs as a non-root user and admit it into your cluster.
-
-## Step 3 — Testing a `ClusterImagePolicy`
-
-Now that you have a policy defined, you can test that it successfully rejects or accepts admission requests.
-
-Use `nano` or your preferred editor to create a new file `/tmp/pod.yaml` and copy in the following pod spec that runs as root:
-
-```
-apiVersion: v1
-kind: Pod
-metadata:
-  name: yolo
-spec:
-  containers:
-  - name: "app"
-    image: docker.io/ubuntu
-    securityContext:
-      # Violates restricted-capabilities
-      runAsUser: 0
-```
-
-Apply the pod spec and check for the Policy Controller admission denied message:
-
-```
-kubectl apply -f /tmp/pod.yaml
-```
-
-```
-Error from server (BadRequest): error when creating "/tmp/pod.yaml": admission webhook "policy.sigstore.dev" denied the request: validation failed: failed policy: disallow-runasuser-root-cue: spec.containers[0].image
-index.docker.io/library/ubuntu@sha256:2adf22367284330af9f832ffefb717c78239f6251d9d0f58de50b86229ed1427 failed evaluating cue policy for ClusterImagePolicy: failed to evaluate the policy with error: spec.containers.0.securityContext.runAsUser: invalid value 0 (out of bound !=0)
-```
-
-The first line shows the error message and the failing `ClusterImagePolicy` name. The second line contains the image ID, along with the specific CUE error message showing the policy violation.
-
-Edit the `/tmp/pod.yaml` file and change the `runAsUser` setting to use a non-root user:
-
-```
-    - runAsUser: 65532
-```
-
-Save and apply the spec:
-
-```
-kubectl apply -f /tmp/pod.yaml
-```
-
-The pod will be admitted into the cluster with the following message:
-
-```
-pod/yolo created
-```
-
-Since the pod spec now uses a non-root user to run its processes, the Policy Controller evaluates the pod spec against the CUE policy and admits the pod into the cluster.
-
-Delete the pod once you're done experimenting with it:
-
-```
-kubectl delete pod yolo
-```
-
----
-
-### Example policies
-_Path: open-source/sigstore/policy-controller/policies/chainguard-enforce-policy-examples.md_
-
-The [Sigstore Policy Controller](https://docs.sigstore.dev/policy-controller/overview/) allows users to create their own security policies that they can be enforced on Kubernetes clusters. Here are a few example policies to help you get started.
-
-You may also review the [Sigstore Policy Controller documentation](https://docs.sigstore.dev/policy-controller/overview). In particular, we encourage you to review the Policy Controller documentation relating to the [Admission of images](https://docs.sigstore.dev/policy-controller/overview/#admission-of-images) to learn how to admit images through the cluster image policy.
-
-## Policy enforcing signed containers
-
-```
-apiVersion: policy.sigstore.dev/v1beta1
-kind: ClusterImagePolicy
-metadata:
-  name: signed-keyless
-spec:
-  images:
-    # All images
-    - glob: "**"
-  authorities:
-    - keyless:
-        url: https://fulcio.sigstore.dev
-      ctlog:
-        url: https://rekor.sigstore.dev
-```
-
-Example using Chainguard Containers from Chainguard's registry:
-
-```
-...
-  images:
-    - glob: cgr.dev/chainguard/**
-...
-```
-
-An example using Docker Hub images:
-
-```
-...
-  images:
-    - glob: "index.docker.io/*"
-    - glob: "index.docker.io/*/*"
-...
-```
-
-An example using Google Cloud Registry:
-
-```
-...
-  images:
-    - glob: gcr.io/your-image-here/*
-...
-```
-
-## Policy enforcing signer identity through an OIDC provider and subject
-
-```
-apiVersion: policy.sigstore.dev/v1beta1
-kind: ClusterImagePolicy
-metadata:
-  name: enforce-signer-oidc
-spec:
-  images:
-    - glob: "**"
-  authorities:
-    - keyless:
-        identities: # <<<-- REPLACE the following with your OIDC provider & subject --> #
-          - issuer: https://token.actions.githubusercontent.com
-            subject: https://github.com/chainguard-dev/gke-demo/.github/workflows/release.yaml@refs/heads/main
-```
-
-An alternate issuer and subject:
-
-```
-...
-      - issuer: https://accounts.google.com
-        subject: your-gmail@gmail.com
-```
-
-## Policy enforcing that images have a signed SPDX SBOM attestation from a custom key
-
-This policy asserts that all images must have a signed SPDX SBOM attestation from a custom key.
-
-```
-apiVersion: policy.sigstore.dev/v1beta1
-kind: ClusterImagePolicy
-metadata:
-  name: custom-key-attestation-sbom-spdxjson
-spec:
-  images:
-    - glob: gcr.io/your-image-here/*
-  authorities:
-    - name: custom-key
-      key:
-        data: |
-          -----BEGIN PUBLIC KEY-----
-          ...
-          -----END PUBLIC KEY-----
-      attestations:
-        - name: must-have-spdxjson
-          predicateType: spdxjson
-          policy:
-            type: cue
-            data: |
-              predicateType: "https://spdx.dev/Document"
-```
-
-Set the `POLICY` and `IMAGES` environment variables appropriately, pointing to the sample policy and the image you would like to test.
-
-```sh
-POLICY="policies/custom-key-attestation-sbom-spdxjson.yaml"
-```
-
-Generate an SPDX SBOM, then attach the SBOM to your image:
-
-```sh
-cosign attest --type spdxjson
-```
-
-Next, sign it with a private key (for example, one located in a keys directory as in `keys/cosign.key`).
-
-```sh
-export COSIGN_PASSWORD=""
-
-cosign attest --yes --type spdxjson \
-  --predicate sboms/example.spdx.json \
-  --key keys/cosign.key \
-  "${IMAGE}"
-```
-
-## Policy enforcing that releases are signed by GitHub Actions
-
-```
-apiVersion: policy.sigstore.dev/v1beta1
-kind: ClusterImagePolicy
-metadata:
-  name: image-is-signed-by-github-actions
-spec:
-  images:
-    # This is the release v0.3.0
-    - glob: "gcr.io/projectsigstore/policy-webhook@sha256:d1e7af59381793687db4673277005276eb73a06cf555503138dd18eaa1ca47d6"
-  authorities:
-    - keyless:
-        # Signed by Fulcio
-        url: https://fulcio.sigstore.dev
-        identities:
-          # Matches the Github Actions OIDC issuer
-          - issuer: https://token.actions.githubusercontent.com
-            # Matches a specific GitHub workflow on main branch. Here we use the
-            # Sigstore policy controller example testing workflow as an example.
-            subject: "https://github.com/sigstore/policy-controller/.github/workflows/release.yaml@refs/tags/v0.3.0"
-```
-
-## Policy allowing trusted GKE images
-
-```
-apiVersion: policy.sigstore.dev/v1beta1
-kind: ClusterImagePolicy
-metadata:
-  name: gke-trusted
-spec:
-  images:
-    - glob: gke.gcr.io/**
-    - glob: gcr.io/gke-release/*
-  authorities:
-    - static:
-        action: pass
-```
-
-## Enforce that cert-manager is signed
-
-```
-apiVersion: policy.sigstore.dev/v1beta1
-kind: ClusterImagePolicy
-metadata:
-  name: certmanager-signed
-spec:
-  images:
-    - glob: quay.io/jetstack/cert-manager-*
-  authorities:
-    - key:
-        data: |
-          -----BEGIN PUBLIC KEY-----
-          MIICIjANBgkqhkiG9w0BAQEFAAOCAg8AMIICCgKCAgEAsZZKaaIRjOpzbiWYIDKO
-          yry9XGBqAfve1iOGmt5VO1jpjNoEseT6zewozHfWTM7osxayy2WjN8G+QV39MlT3
-          Vxo91/31g+Zcq8KcvxG+iB8GRaD9pNgLmghorv+eYDiPYMO/+fhsLImyG5WEoPct
-          MeCBD7umZ/A2t96U9DQxVDqQbTHlsNludno1p1wsgRnfUM3QHexNljDvJg5FcDMo
-          dCpVLpRNvbw0lbJVfybJ4siJ5o/MmXzy0QCJpw+yMIqvqMc8qgKJ1yooJtuTVF4t
-          4/luP+EG/oVIiSWCFeRMqYdbJ3R+CJi+4LN7vFNYQM1Q/NwOB52RteaR7wnqmcBz
-          qSYK32MM8xdPCQ5tioWwnPTRbPZuzsZsRmJsKBO9JUrBYdDntZX1xY5g4QNSufxi
-          QgJgJSU7E4VGMvagEzB1JzvOr6A/qNFCO1Z6JsA3jw3cJLV1rSHfxqfSXBACTLDf
-          6bOPWRILRKydTJA6uLKNKmo1/nFm3jvd5tHKOjy4VAQLJ/Vx9wBsAAiLa+06veun
-          Oz3AJ9sNh3wLp21RL11u9TuOKRBipE/TYsBYp8jpIyWPXDSV+JcD/TZqoT8y0Z6S
-          0damfUmspuK9DTQFL2crpeaqJSG9RA+OuPZLxGD1IMURTsPJB7kXhPtmceeirBnw
-          sVcRHHDitVt8oO/x4Wus1c0CAwEAAQ==
-          -----END PUBLIC KEY-----
-        hashAlgorithm: sha512
-```
-
-## Enforce that Chainguard agent is signed
-
-```
-apiVersion: policy.sigstore.dev/v1beta1
-kind: ClusterImagePolicy
-metadata:
-  name: chainguard-agent-is-signed
-spec:
-  images:
-    - glob: us.gcr.io/prod-enforce-fabc/**
-  authorities:
-    - ctlog:
-        url: https://rekor.sigstore.dev
-      keyless:
-        identities:
-          - issuer: https://token.actions.githubusercontent.com
-            subject: https://github.com/chainguard-dev/mono/.github/workflows/.release-drop.yaml@refs/heads/main
-          - issuer: https://token.actions.githubusercontent.com
-            subject: https://github.com/chainguard-dev/mono/.github/workflows/.build-drop.yaml@refs/heads/main
-        url: https://fulcio.sigstore.dev
-```
-
-## Enforce that Google's distroless images are signed
-
-```
-apiVersion: policy.sigstore.dev/v1beta1
-kind: ClusterImagePolicy
-metadata:
-  name: google-distroless-signed
-spec:
-  images:
-    - glob: gcr.io/distroless/static*
-  authorities:
-    - ctlog:
-        url: https://rekor.sigstore.dev
-      keyless:
-        identities:
-          - issuer: https://accounts.google.com
-            subject: keyless@distroless.iam.gserviceaccount.com
-        url: https://fulcio.sigstore.dev
-```
-
-## Enforce that Istio images are signed
-
-```
-apiVersion: policy.sigstore.dev/v1beta1
-kind: ClusterImagePolicy
-metadata:
-  name: istio-signed
-spec:
-  images:
-    - glob: index.docker.io/istio/*
-  authorities:
-    - key:
-        data: |
-          -----BEGIN PUBLIC KEY-----
-          MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEej5bv2n2vOecKineYGWwq1WaQa7C
-          7HTEVN+BkNI4D1+66ufzn1eGTrbaC9dceJqCAkhp37vMxhWOrGufpBUokg==
-          -----END PUBLIC KEY-----
-```
-
----
-
-### Disallowing unsafe sysctls
-_Path: open-source/sigstore/policy-controller/policies/disallowing-unsafe-sysctls-with-policy-controller.md_
-
-This guide demonstrates how to use the [Sigstore Policy Controller](https://docs.sigstore.dev/policy-controller/overview/) to only allow pods that use `sysctls` to modify kernel behaviour to run with the [safe set](https://kubernetes.io/docs/tasks/administer-cluster/sysctl-cluster/#safe-and-unsafe-sysctls) of parameters. You will create a `ClusterImagePolicy` that uses the [CUE](https://cuelang.org/) language to examine a pod spec that uses sysctls, and only allow admission into a cluster if the pod is running a safe set parameters.
-
-## Prerequisites
-
-To follow along with this guide, you will need the following:
-
-* A Kubernetes cluster with administrative access. You can set up a local cluster using [**kind**](https://kind.sigs.k8s.io/docs/user/quick-start/#installation) or use an existing cluster.
-* **kubectl** — to work with your cluster. Install `kubectl` for your operating system by following the official [Kubernetes kubectl documentation](https://kubernetes.io/docs/tasks/tools/#kubectl).
-* [Sigstore Policy Controller](https://docs.sigstore.dev/policy-controller/overview/) installed in your cluster. Follow our [How to install Sigstore Policy Controller](/open-source/sigstore/policy-controller/how-to-install-policy-controller/) guide if you do not have it installed, and be sure to label any namespace that you intend to use with the `policy.sigstore.dev/include=true` label.
-
-Once you have everything in place you can continue to the first step and confirm that the Policy Controller is working as expected.
-
-## Step 1 - Checking the Policy Controller is denying admission
-
-Before creating a `ClusterImagePolicy`, check that the Policy Controller is deployed and that your `default` namespace is labeled correctly. Run the following to check that the deployment is complete:
-
-```bash
-kubectl -n cosign-system wait --for=condition=Available deployment/policy-controller-webhook && \
-kubectl -n cosign-system wait --for=condition=Available deployment/policy-controller-policy-webhook
-```
-
-When both deployments are finished, verify the `default` namespace is using the Policy Controller:
-
-```
-kubectl get ns -l policy.sigstore.dev/include=true
-```
-
-You should receive output like the following:
-
-```
-NAME      STATUS   AGE
-default   Active   24s
-```
-
-Once you are sure that the Policy Controller is deployed and your `default` namespace is configured to use it, run a pod to make sure admission requests are handled and denied by default:
-
-```bash
-kubectl run --image docker.io/ubuntu ubuntu
-```
-
-Since there is no `ClusterImagePolicy` defined yet, the Policy Controller will deny the admission request with a message like the following:
-
-```
-Error from server (BadRequest): admission webhook "policy.sigstore.dev" denied the request: validation failed: no matching policies: spec.containers[0].image
-index.docker.io/library/ubuntu@sha256:854037bf6521e9c321c101c269272f756e481fb5f167ae032cb53da08aebcd5a
-```
-
-In the next step, you will define a `ClusterImagePolicy` that verifies a pod spec is using safe sysctl parameters.
-
-## Step 2 — Creating a `ClusterImagePolicy`
-
-Now that you have the Policy Controller running in your cluster, and have the `default` namespace configured to use it, you can now define a `ClusterImagePolicy` to admit images.
-
-Open a new file with `nano` or your preferred editor:
-
-```shell
-nano /tmp/cip.yaml
-```
-
-Copy the following policy to the `/tmp/cip.yaml` file:
-
-```
-apiVersion: policy.sigstore.dev/v1beta1
-kind: ClusterImagePolicy
-metadata:
-  name: unsafe-sysctls-mask-cue
-spec:
-  match:
-  - version: "v1"
-    resource: "pods"
-  images: [glob: '**']
-  authorities: [static: {action: pass}]
-  mode: enforce
-  policy:
-    includeSpec: true
-    type: "cue"
-    data: |
-      spec: {
-        securityContext:
-          sysctls: [...{
-            name: "kernel.shm_rmid_forced" |
-                  "net.ipv4.ip_local_port_range" |
-                  "net.ipv4.ip_unprivileged_port_start" |
-                  "net.ipv4.tcp_syncookies" |
-                  "net.ipv4.ping_group_range"
-          }]
-      }
-```
-
-This policy will ensure that any pod that has a sysctl defined in its spec will only be admitted if it matches a parameter from the list.
-
-Save the file and then apply the policy:
-
-```bash
-kubectl apply -f /tmp/cip.yaml
-```
-
-You will receive output showing the policy is created:
-
-```
-clusterimagepolicy.policy.sigstore.dev/unsafe-sysctls-mask-cue
-```
-
-Next, you will test the policy with a failing pod spec. Once you have confirmed that the admission controller is rejecting pods using unsafe sysctls, you'll create a pod with a safe parameter and admit it into your cluster.
-
-## Step 3 — Testing the `ClusterImagePolicy`
-
-Now that you have a policy defined, you can test that it successfully rejects or accepts admission requests.
-
-Use `nano` or your preferred editor to create a new file `/tmp/pod.yaml` and copy in the following pod spec that uses an unsafe sysctl:
-
-```
-apiVersion: v1
-kind: Pod
-metadata:
-  name: yolo
-spec:
-  securityContext:
-    sysctls:
-    - name: kernel.msgmax
-      value: "65536"
-  containers:
-  - name: "app"
-    image: docker.io/ubuntu
-```
-
-Apply the pod spec and check for the Policy Controller admission denied message:
-
-```
-kubectl apply -f /tmp/pod.yaml
-```
-
-```
-Error from server (BadRequest): error when creating "/tmp/pod.yaml": admission webhook "policy.sigstore.dev" denied the request: validation failed: failed policy: unsafe-sysctls-mask-cue: spec.containers[0].image
-index.docker.io/library/ubuntu@sha256:854037bf6521e9c321c101c269272f756e481fb5f167ae032cb53da08aebcd5a failed evaluating cue policy for ClusterImagePolicy: failed to evaluate the policy with error: spec.securityContext.sysctls.0.name: 5 errors in empty disjunction: (and 5 more errors)
-```
-
-The first line shows the error message and the failing `ClusterImagePolicy` name. The second line contains the image ID, along with the specific CUE error message showing the policy violation.
-
-Edit the `/tmp/pod.yaml` file and change the `sysctls` section to use the following safe parameter:
-
-```yaml
-sysctls:
-- name: net.ipv4.tcp_syncookies
-  value: "1"
-- name: net.ipv4.tcp_syncookies
-  value: "1"
-```
-
-```
-
-Save and apply the spec:
-
-```
-
-kubectl apply -f /tmp/pod.yaml
-
-```
-
-The pod will be admitted into the cluster with the following message:
-
-```
-
-pod/yolo created
-
-```
-
-Since the `net.ipv4.tcp_syncookies` sysctl is considered safe and only runs in specific Kubernetes namespaces, the Policy Controller evaluates the pod spec against the CUE policy and admits the pod into the cluster.
-
-Delete the pod once you're done experimenting with it:
-
-```
-
-kubectl delete pod yolo
-
-```
-
----
-
 ### Limit high or critical CVEs in your images workloads
 _Path: open-source/sigstore/policy-controller/policies/critical-cve-policy.md_
 
@@ -59810,7 +60603,7 @@ For engineers and security professionals working in these contexts, it’s essen
 
 ## Policy solution: vulnerability attestation with no high or critical CVEs
 
-One way of addressing this concern is to use Chainguard’s policy that checks an image’s attestation to determine whether the image has any high or critical CVEs. Used with an admissions controller or the open source [Sigstore policy-controller](/open-source/sigstore/policy-controller/how-to-install-policy-controller/)), this policy enables you to restrict images or receive a warning whenever an image fails to meet the policy’s requirements.
+One way of addressing this concern is to use Chainguard’s policy that checks an image’s attestation to determine whether the image has any high or critical CVEs. Used with an admissions controller or the open source [Sigstore Policy Controller](https://docs.sigstore.dev/policy-controller/overview/), this policy enables you to restrict images or receive a warning whenever an image fails to meet the policy’s requirements.
 
 For this policy to work, the image under inspection must have an attached attestation containing output from its vulnerability scan. These vulnerability attestations are typically generated by the upstream maintainer who inserts the output of an image’s vulnerability scan into a vulnerability attestation and then signs the attestation to assure downstream users of its integrity. If the image doesn’t have a vulnerability attestation or you want to double check the attestation, you can also create a vulnerability attestation yourself using a scanner like [Trivy](https://trivy.dev/). In either case, the vulnerability attestation is checked by this policy to determine whether the image contains any high or critical vulnerabilities.
 
@@ -59868,617 +60661,7 @@ spec:
 
 ## Implementing this policy
 
-You can use this policy freely with the open source [Sigstore policy-controller](/open-source/sigstore/policy-controller/how-to-install-policy-controller/) to block new deployments of images that don’t meet the policy’s requirements.
-
----
-
-### Rego policies
-_Path: open-source/sigstore/policy-controller/policies/chainguard-enforce-rego-policies.md_
-
-The [Sigstore Policy Controller](https://docs.sigstore.dev/policy-controller/overview/) supports the [Rego Policy Language](https://www.openpolicyagent.org/docs/latest/policy-language/), which is a declarative policy language that is used to evaluate structured input data such as Kubernetes manifests and JSON documents. This feature enables users to apply policies that can evaluate Kubernetes admission requests and object metadata to make comprehensive decisions about the workloads that are admitted to their clusters. Rego support also enables users to enhance existing cloud-native policies by adding additional software supply chain security checks.
-
-If you would like to write a Rego policy from scratch, or learn more about how to use this format, you can follow this guide.
-
-## Rego policy template
-
-```bash
-# Copyright 2022 Chainguard, Inc.
-# SPDX-License-Identifier: Apache-2.0
-
-apiVersion: policy.sigstore.dev/v1beta1
-kind: ClusterImagePolicy
-metadata:
-  name: my-rego-policy
-
-spec:
-  images: [glob: '**']
-  authorities: [static: {action: pass}]
-  mode: warn
-  policy:
-    includeSpec: true
-    type: rego
-    data: |
-      package sigstore
-      default isCompliant = false
-      isCompliant {
-
-        # Rego logic goes here; must evaluate to true for policy to pass
-
-      }
-```
-
-In this policy, you should change the `name` to be meaningful to you. The `spec` fields are defined at [ClusterImagePolicySpec](https://github.com/sigstore/policy-controller/blob/main/docs/api-types/index.md#clusterimagepolicyspec). By default, this policy will apply to all images, as noted with the `glob: '**'` parameter. If we keep this as is, this means that we are evaluating everything running in our cluster.
-
-The `authorities` field is used in evaluating image signatures. Since we aren’t using signatures in this policy, we will set it to pass. This will be a common setting in Rego-based policies unless you are also evaluating signatures simultaneously.
-
-The policy is being implemented in `warn` mode, which can generate an alert through `CloudEvents` to notify administrators of violations without blocking deployments. You can alternatively use `mode: enforce` to block deployments that violate the policy.
-
-The Rego policy itself is defined within the `policy` section. The first requirement is to include the input data that is to be evaluated. By default, the image in the registry is available. To include additional metadata, one of more of the following should be set:
-
-* `includeSpec:` allows you to access the fields in the `spec` portion of the Kubernetes manifest, including the container configuration, image names, replicas, resources, and more.
-* `includeObjectMeta:` allows you to access the fields in the `metadata:` portion of the manifest, including the object’s name and labels.
-* `includeTypeMeta:` allows access to the top level fields in the manifest, such as the `kind` and `apiVersion`.
-* `fetchConfigFile:` fetches the OCI config file from the registry, which contains metadata about the image in the registry.
-
-Rego policies must specify `type: rego` and the `data` field must contain `package sigstore`.
-
-For the policy to pass, the `isCompliant` field must evaluate to `true` within the curly braces. The `isCompliant` Boolean is set to `false` by default, and the logic in the braces must flip the boolean to `true` for the policy to pass.
-
-If you define multiple conditions within the `isCompliant` braces, these can be combined using the `AND` keyword to the Boolean logic, meaning that each condition must pass for `isCompliant` to resolve to `true`. You can also define multiple evaluations (meaning, multiple sets of `isCompliant` braces) in the same policy. You would combine these in your policy with the `OR` keyword, meaning that if _any_ of the stated conditions evaluate to `true`, then the `isCompliant` Boolean will _also_ be `true`.
-
-This same structure must be present in all Rego-based policies.
-
-## Rego policy to check metadata labels
-
-You can set a Rego policy to ensure that it is compliant with certain labels within your metadata.
-
-For example, within the production environment (with the "production" label) you can ensure that the compliance team is the approver.
-
-```sh
-      isCompliant {
-
-        input.metadata.labels.env == "production"
-        input.metadata.labels.approved-by == "compliance-team"
-      }
-```
-
-Here, the policy is requiring and checking that the labels exist in the `ObjectMeta` data. This policy will evaluate to true only if both labels exist in the metadata portion of the manifest.
-
-## Rego policy to check Kubernetes pod security
-
-As a cluster-level resource, a Kubernetes Pod Security Policy allows a cluster administrator to control security-sensitive aspects of a Pod's specification. This defines a set of conditions that a Pod must meet so that it can be allowed into the cluster. You can think of it as a built-in admission controller which enforces security policies on Pods across a cluster.
-
-This policy checks to make sure our Pod security specifications are properly set.
-
- ```sh
-       isCompliant {
-
-        input.spec.hostNetwork == "false"
-        input.spec.hostPID == "false"
-        input.spec.hostIPC == "false"
-      }
-```
-
-Here, `hostNetwork` refers to the host's networking namespace, `hostPID` refers to the host process ID namespace, and `hostPIC` refers to the IPC (interprocess communication) namespace.
-
-This policy will pass if all the restricted values are set to `false`.
-
-## Rego Policy that Disallows Specified Images
-
-In some cases, you may want to evaluate an item elsewhere in the manifest, such as an image source that is included within the container specs of the same manifest. For example, a manifest may have a snippet with a disallowed NGINX image from Docker Hub:
-
-```sh
-spec:
-  containers:
-  - name: "your-container-name"
-    image: nginx:latest
-  - name: "another-container-name"
-    image: nginx
-```
-
-In this case, within the `policy` section of your Rego policy, you’ll need to iterate over the image array and check all the relevant fields for the restricted value. You can use the `[_]` syntax to iterate through the array. You can use the `not` keyword in conjunction with the `contains()` built-in function to evaluate all the items within the array.
-
-```sh
-      isCompliant {
-
-        result:= input.spec.containers.image[_]
-        not contains(result,"docker.io")
-
-      }
-```
-
-This policy will not admit Pods that come from docker.io.
-
-## Rego Policy that Disallows Privilege Escalation in Pods
-
-This example Rego policy will disallow privilege escalation in Pods following the [Kubernetes Pod Security Baseline](https://kubernetes.io/docs/concepts/security/pod-security-standards/) Standard. The Baseline Standard is a minimally restrictive policy which prevents known privilege escalations and allows the default and minimally specified Pod configuration.
-
-```sh
-      isCompliant {
-
-        filteredContainers = [c | c := input.spec.containers[_]; c.securityContext.allowPrivilegeEscalation == true ]
-        filteredInitContainers = [c | c := input.spec.initContainers[_]; c.securityContext.allowPrivilegeEscalation == true ]
-        filteredEphemeralContainers = [c | c := input.spec.ephemeralContainers[_]; c.securityContext.allowPrivilegeEscalation == true ]
-        (count(filteredContainers) + count(filteredInitContainers) + count(filteredEphemeralContainers)) == 0
-
-      }
-```
-
-Setting the `allowPrivilegeEscalation` Boolean controls whether a process can gain more privileges than its parent process. This value will evaluate to `true` when the container is run as privileged. You can review more information about [how to configure a security context for a Pod or Container](https://kubernetes.io/docs/tasks/configure-pod-container/security-context/) on the Kubernetes docs.
-
-This Rego policy shows a method of declaring a variable and using it to count up all the instances of privilege escalation across Pod types, and evaluate that the final count is `0` in order for the policy to pass.
-
-## Rego Policy that Checks Maximum Age of Images
-
-This example Rego policy checks the maximum age (in days) allowed for an image running in your cluster. Policy Controller measures this through the `created` field of a container image's configuration. This ensures that your images are regularly updated and maintained.
-
-Note that some build tools may fail this check due to using a fixed time (like the Unix epoch) for creation in their reproducible builds. However, many of these tools support specifying `SOURCE_DATE_EPOCH`, which aligns creation time with the date of the source commit.
-
-```sh
-  policy:
-    fetchConfigFile: true
-    type: "rego"
-    data: |
-      package sigstore
-
-      nanosecs_per_second = 1000 * 1000 * 1000
-      nanosecs_per_day = 24 * 60 * 60 * nanosecs_per_second
-
-      # Change this to the maximum number of days you would like to allow
-      maximum_age = 30 * nanosecs_per_day
-
-      default isCompliant = false
-      isCompliant {
-        created := time.parse_rfc3339_ns(input.config[_].created)
-        time.now_ns() < created + maximum_age
-      }
-```
-
-Here, the policy defines a variable for the `maximum_age`, in this case set to `30`, which you can change to the number of days old you would permit an image to be.
-
-Within the `isCompliant` braces, the Rego policy leverages `time` to evaluate whether the current time is less than the maximum allowed age. To review the different methods of implementing `time` within Rego, review the [Time reference documentation](https://www.openpolicyagent.org/docs/latest/policy-reference/#time).
-
-## Rego Policies that Define Custom Error and Warning Messages
-
-Rego policies have the added benefit of allowing you to define custom error and warning messages.
-
-This example `attestations` block requires clusters to have a vulnerability report in order to be deemed compliant. Notice, though, that it also defines an `errorMsg` string.
-
-```
-  attestations:
-    - name: must-have-vuln-report
-      predicateType: vuln
-      policy:
-        type: rego
-        data: |
-          package sigstore
-          isCompliant[response] {
-            result = (input.predicateType == "chainguard.dev/attestation/vuln/v1")
-            errorMsg = "Not found expected predicate type 'chainguard.dev/attestation/vuln/v1'"
-            warnMsg = ""
-            response := {
-              "result" : result,
-              "error" : errorMsg,
-              "warning" : warnMsg
-            }
-          }
-```
-
-Here, the custom error message reads `Not found expected predicate type 'chainguard.dev/attestation/vuln/v1'`. Rather than returning the default error, Policy Controller will return this string as a custom error message.
-
-Notice, too, that the previous example defines a `warnMsg` variable. Policy Controller will only return a warning message to the caller if the policy in question is in `warn` mode, so in that case it was left as an empty string.
-
-The following `attestations` block is similar to the previous one, but this time it defines the `warnMsg` variable to be used as a custom warning message.
-
-```
-  attestations:
-    - name: must-have-vuln-report
-      predicateType: vuln
-      policy:
-        type: rego
-        data: |
-          package sigstore
-          isCompliant[response] {
-            result = (input.predicateType == "cosign.sigstore.dev/attestation/vuln/v1")
-            errorMsg = ""
-            warnMsg = "WARNING: Found an attestation with predicate type 'cosign.sigstore.dev/attestation/vuln/v1'"
-            response := {
-              "result" : result,
-              "error" : errorMsg,
-              "warning" : warnMsg
-            }
-          }
-```
-
-Defining custom error and warning messages with Rego can help with troubleshooting, as they can explain specific policy issues that otherwise may not be clearly understandable.
-
-## Learn More
-
-To understand more about the Rego policy format, you can review the [Rego Policy Reference](https://www.openpolicyagent.org/docs/latest/policy-reference/) which includes details on assignment and equality, arrays, objects, sets, and rules.
-
----
-
-### Disallowing non-default capabilities
-_Path: open-source/sigstore/policy-controller/policies/disallowing-non-default-capabilities-with-policy-controller.md_
-
-This guide demonstrates how to use the [Sigstore Policy Controller](https://docs.sigstore.dev/policy-controller/overview/) to prevent running containers with extra capabilities. You will create a `ClusterImagePolicy` that uses the [CUE](https://cuelang.org/) language to examine a pod spec, and only allow admission into a cluster if the pod is running with one or many [Linux capabilities](https://kubernetes.io/docs/tasks/configure-pod-container/security-context/#set-capabilities-for-a-container) from defined set of safe capabilities flags.
-
-## Prerequisites
-
-To follow along with this guide, you will need the following:
-
-* A Kubernetes cluster with administrative access. You can set up a local cluster using [**kind**](https://kind.sigs.k8s.io/docs/user/quick-start/#installation) or use an existing cluster.
-* **kubectl** — to work with your cluster. Install `kubectl` for your operating system by following the official [Kubernetes kubectl documentation](https://kubernetes.io/docs/tasks/tools/#kubectl).
-* [Sigstore Policy Controller](https://docs.sigstore.dev/policy-controller/overview/) installed in your cluster. Follow our [How to install Sigstore Policy Controller](/open-source/sigstore/policy-controller/how-to-install-policy-controller/) guide if you do not have it installed, and be sure to label any namespace that you intend to use with the `policy.sigstore.dev/include=true` label.
-
-Once you have everything in place you can continue to the first step and confirm that the Policy Controller is working as expected.
-
-## Step 1 - Checking the Policy Controller is denying admission
-
-Before creating a `ClusterImagePolicy`, check that the Policy Controller is deployed and that your `default` namespace is labeled correctly. Run the following to check that the deployment is complete:
-
-```bash
-kubectl -n cosign-system wait --for=condition=Available deployment/policy-controller-webhook && \
-kubectl -n cosign-system wait --for=condition=Available deployment/policy-controller-policy-webhook
-```
-
-When both deployments are finished, verify the `default` namespace is using the Policy Controller:
-
-```shell
-kubectl get ns -l policy.sigstore.dev/include=true
-```
-
-You should receive output like the following:
-
-```output
-NAME      STATUS   AGE
-default   Active   24s
-```
-
-Once you are sure that the Policy Controller is deployed and your `default` namespace is configured to use it, run a pod to make sure admission requests are handled and denied by default:
-
-```bash
-kubectl run --image cgr.dev/chainguard/nginx:latest nginx
-```
-
-Since there is no `ClusterImagePolicy` defined yet, the Policy Controller will deny the admission request with a message like the following:
-
-```
-Error from server (BadRequest): admission webhook "policy.sigstore.dev" denied the request: validation failed: no matching policies: spec.containers[0].image
-cgr.dev/chainguard/nginx@sha256:628a01724b84d7db2dc3866f645708c25fab8cce30b98d3e5b76696291d65c4a
-```
-
-In the next step, you will define a policy that ensures pods only run with safe capabilities and apply it to your cluster.
-
-## Step 2 — Creating a `ClusterImagePolicy`
-
-Now that you have the Policy Controller running in your cluster, and have the `default` namespace configured to use it, you can now define a `ClusterImagePolicy` to admit images.
-
-Open a new file with `nano` or your preferred editor:
-
-```shell
-nano /tmp/cip.yaml
-```
-
-Copy the following policy to the `/tmp/cip.yaml` file:
-
-```
-apiVersion: policy.sigstore.dev/v1beta1
-kind: ClusterImagePolicy
-metadata:
-  name: non-default-capabilities-cue
-spec:
-  match:
-  - version: "v1"
-    resource: "pods"
-  images: [glob: '**']
-  authorities: [static: {action: pass}]
-  mode: enforce
-  policy:
-    includeSpec: true
-    type: "cue"
-    data: |
-      #Allowed: "AUDIT_WRITE" |
-                "CHOWN" |
-                "DAC_OVERRIDE" |
-                "FOWNER" |
-                "FSETID" |
-                "KILL" |
-                "MKNOD" |
-                "NET_BIND_SERVICE" |
-                "SETFCAP" |
-                "SETGID" |
-                "SETPCAP" |
-                "SETUID" |
-                "SYS_CHROOT"
-      spec: {
-        initContainers: [...{
-          securityContext: {
-            capabilities: {
-              add: [...#Allowed]
-            }
-          }
-        }]
-        containers: [...{
-          securityContext: {
-            capabilities: {
-              add: [...#Allowed]
-            }
-          }
-        }]
-        ephemeralContainers: [...{
-          securityContext: {
-            capabilities: {
-              add: [...#Allowed]
-            }
-          }
-        }]
-      }
-```
-
-The Policy Controller will check each type of container's definition (`initContainers`, `containers`, and `ephemeralContainers`) in a pod spec for any added capabilities. The controller will only admit a pod if the added capabilities are in the `#Allowed` set.
-
-The set of allowed capabilities is defined in this portion of the CUE policy and can be added to or changed to match your specific workload's needs:
-
-```
-#Allowed: "AUDIT_WRITE" |
-                "CHOWN" |
-. . .
-```
-
-Save the file and then apply the policy:
-
-```bash
-kubectl apply -f /tmp/cip.yaml
-```
-
-You will receive output showing the policy is created:
-
-```
-clusterimagepolicy.policy.sigstore.dev/non-default-capabilities-cue
-```
-
-Next you will test the policy with a failing pod spec. Once you have confirmed that the admission controller is rejecting pods running with privileges, you'll create a pod that runs without unnecessary capabilities and admit it into your cluster.
-
-## Step 3 — Testing a `ClusterImagePolicy`
-
-Now that you have a policy defined, you can test that it successfully rejects or accepts admission requests.
-
-Use `nano` or your preferred editor to create a new file `/tmp/pod.yaml` and copy in the following pod spec that runs with elevated privileges:
-
-```
-apiVersion: v1
-kind: Pod
-metadata:
-  name: yolo
-spec:
-  containers:
-  - name: "app"
-    image: docker.io/ubuntu
-    securityContext:
-      capabilities:
-        add:
-        # Violates restricted-capabilities
-        - NET_ADMIN
-        drop:
-        - ALL
-```
-
-Apply the pod spec and check for the Policy Controller admission denied message:
-
-```
-kubectl apply -f /tmp/pod.yaml
-```
-
-```
-Error from server (BadRequest): error when creating "pod.yaml": admission webhook "policy.sigstore.dev" denied the request: validation failed: failed policy: non-default-capabilities-cue: spec.containers[0].image
-index.docker.io/library/ubuntu@sha256:2adf22367284330af9f832ffefb717c78239f6251d9d0f58de50b86229ed1427 failed evaluating cue policy for ClusterImagePolicy: failed to evaluate the policy with error: spec.containers.0.securityContext.capabilities.add.0: 12 errors in empty disjunction: (and 12 more errors)
-```
-
-The first line shows the error message and the failing `ClusterImagePolicy` name. The second line contains the image ID, along with the specific CUE error message showing the policy violation.
-
-Edit the `/tmp/pod.yaml` file and remove or edit the `add` portion of the `capabilities` section. If there are no extra capabilities then the section should look like the following:
-
-```
-    capabilities:
-        drop:
-        - ALL
-```
-
-Save and apply the spec:
-
-```
-kubectl apply -f /tmp/pod.yaml
-```
-
-The pod will be admitted into the cluster with the following message:
-
-```
-pod/yolo created
-```
-
-Since the pod spec now ensures the container does not have and extra capabilities, or only those from the `#Allowed` set, the Policy Controller evaluates the pod spec against the CUE policy and admits the pod into the cluster.
-
-Delete the pod once you're done experimenting with it:
-
-```
-kubectl delete pod yolo
-```
-
----
-
-### Disallowing privileged pods
-_Path: open-source/sigstore/policy-controller/policies/disallowing-privileged-containers-with-policy-controller.md_
-
-This guide demonstrates how to use the [Sigstore Policy Controller](https://docs.sigstore.dev/policy-controller/overview/) to prevent running containers with elevated privileges. You will create a `ClusterImagePolicy` that uses the [CUE](https://cuelang.org/) language to examine a pod spec, and only allow admission into a cluster if the pod is running without the `privileged: true` setting.
-
-## Prerequisites
-
-To follow along with this guide, you will need the following:
-
-* A Kubernetes cluster with administrative access. You can set up a local cluster using [**kind**](https://kind.sigs.k8s.io/docs/user/quick-start/#installation) or use an existing cluster.
-* **kubectl** — to work with your cluster. Install `kubectl` for your operating system by following the official [Kubernetes kubectl documentation](https://kubernetes.io/docs/tasks/tools/#kubectl).
-* [Sigstore Policy Controller](https://docs.sigstore.dev/policy-controller/overview/) installed in your cluster. Follow our [How to install Sigstore Policy Controller](/open-source/sigstore/policy-controller/how-to-install-policy-controller/) guide if you do not have it installed, and be sure to label any namespace that you intend to use with the `policy.sigstore.dev/include=true` label.
-
-Once you have everything in place you can continue to the first step and confirm that the Policy Controller is working as expected.
-
-## Step 1 - Checking the Policy Controller is denying admission
-
-Before creating a `ClusterImagePolicy`, check that the Policy Controller is deployed and that your `default` namespace is labeled correctly. Run the following to check that the deployment is complete:
-
-```bash
-kubectl -n cosign-system wait --for=condition=Available deployment/policy-controller-webhook && \
-kubectl -n cosign-system wait --for=condition=Available deployment/policy-controller-policy-webhook
-```
-
-When both deployments are finished, verify the `default` namespace is using the Policy Controller:
-
-```shell
-kubectl get ns -l policy.sigstore.dev/include=true
-```
-
-You should receive output like the following:
-
-```output
-NAME      STATUS   AGE
-default   Active   24s
-```
-
-Once you are sure that the Policy Controller is deployed and your `default` namespace is configured to use it, run a pod to make sure admission requests are handled and denied by default:
-
-```bash
-kubectl run --image cgr.dev/chainguard/nginx:latest nginx
-```
-
-Since there is no `ClusterImagePolicy` defined yet, the Policy Controller will deny the admission request with a message like the following:
-
-```output
-Error from server (BadRequest): admission webhook "policy.sigstore.dev" denied the request: validation failed: no matching policies: spec.containers[0].image
-cgr.dev/chainguard/nginx@sha256:628a01724b84d7db2dc3866f645708c25fab8cce30b98d3e5b76696291d65c4a
-```
-
-In the next step, you will define a policy that only admits unprivileged pods and apply it to your cluster.
-
-## Step 2 — Creating a `ClusterImagePolicy`
-
-Now that you have the Policy Controller running in your cluster, and have the `default` namespace configured to use it, you can now define a `ClusterImagePolicy` to admit images.
-
-Open a new file with `nano` or your preferred editor:
-
-```shell
-nano /tmp/cip.yaml
-```
-
-Copy the following policy to the `/tmp/cip.yaml` file:
-
-```
-apiVersion: policy.sigstore.dev/v1beta1
-kind: ClusterImagePolicy
-metadata:
-  name: privileged-containers-cue
-spec:
-  match:
-  - version: "v1"
-    resource: "pods"
-  images: [glob: '**']
-  authorities: [static: {action: pass}]
-  mode: enforce
-  policy:
-    includeSpec: true
-    type: "cue"
-    data: |
-      spec: {
-        initContainers: [...{
-          securityContext: {
-            privileged: false
-          }
-        }]
-        containers: [...{
-          securityContext: {
-            privileged: false
-          }
-        }]
-        ephemeralContainers: [...{
-          securityContext: {
-            privileged: false
-          }
-        }]
-      }
-```
-
-This policy will ensure that any kind of container in a pod spec will only be admitted if the `privileged` setting is not set, or is set to `false`.
-
-Save the file and then apply the policy:
-
-```bash
-kubectl apply -f /tmp/cip.yaml
-```
-
-You will receive output showing the policy is created:
-
-```
-clusterimagepolicy.policy.sigstore.dev/privileged-containers-cue
-```
-
-Next you will test the policy with a failing pod spec. Once you have confirmed that the admission controller is rejecting pods running with privileges, you'll create a pod that runs without elevated privileges and admit it into your cluster.
-
-## Step 3 — Testing a `ClusterImagePolicy`
-
-Now that you have a policy defined, you can test that it successfully rejects or accepts admission requests.
-
-Use `nano` or your preferred editor to create a new file `/tmp/pod.yaml` and copy in the following pod spec that runs with elevated privileges:
-
-```
-apiVersion: v1
-kind: Pod
-metadata:
-  name: yolo
-spec:
-  containers:
-  - name: "app"
-    image: docker.io/ubuntu
-    securityContext:
-      privileged: true
-```
-
-Apply the pod spec and check for the Policy Controller admission denied message:
-
-```
-kubectl apply -f /tmp/pod.yaml
-```
-
-```
-Error from server (BadRequest): error when creating "pod.yaml": admission webhook "policy.sigstore.dev" denied the request: validation failed: failed policy: privileged-containers-cue: spec.containers[0].image
-index.docker.io/library/ubuntu@sha256:2adf22367284330af9f832ffefb717c78239f6251d9d0f58de50b86229ed1427 failed evaluating cue policy for ClusterImagePolicy: failed to evaluate the policy with error: spec.containers.0.securityContext.privileged: conflicting values false and true
-```
-
-The first line shows the error message and the failing `ClusterImagePolicy` name. The second line contains the image ID, along with the specific CUE error message showing the policy violation.
-
-Edit the `/tmp/pod.yaml` file and change the `privileged` setting to `false`:
-
-```
-    privileged: false
-```
-
-Save and apply the spec:
-
-```
-kubectl apply -f /tmp/pod.yaml
-```
-
-The pod will be admitted into the cluster with the following message:
-
-```
-pod/yolo created
-```
-
-Since the pod spec now ensures the container does not have elevated privileges, the Policy Controller evaluates the pod spec against the CUE policy and admits the pod into the cluster.
-
-Delete the pod once you're done experimenting with it:
-
-```
-kubectl delete pod yolo
-```
+You can use this policy freely with the open source [Sigstore Policy Controller](https://docs.sigstore.dev/policy-controller/overview/) to block new deployments of images that don’t meet the policy’s requirements.
 
 ---
 
@@ -60493,7 +60676,7 @@ To follow along with this guide, you will need the following:
 
 * A Kubernetes cluster with administrative access. You can set up a local cluster using [**kind**](https://kind.sigs.k8s.io/docs/user/quick-start/#installation) or use an existing cluster.
 * **kubectl** — to work with your cluster. Install `kubectl` for your operating system by following the official [Kubernetes kubectl documentation](https://kubernetes.io/docs/tasks/tools/#kubectl).
-* [Sigstore Policy Controller](https://docs.sigstore.dev/policy-controller/overview/) installed in your cluster. Follow our [How to install Sigstore Policy Controller](/open-source/sigstore/policy-controller/how-to-install-policy-controller/) guide if you do not have it installed, and be sure to label any namespace that you intend to use with the `policy.sigstore.dev/include=true` label.
+* [Sigstore Policy Controller](https://docs.sigstore.dev/policy-controller/overview/) installed in your cluster. To install it, follow the [Policy Controller installation guide](https://docs.sigstore.dev/policy-controller/installation/) in the Sigstore docs, and be sure to label any namespace that you intend to use with the `policy.sigstore.dev/include=true` label.
 
 Once you have everything in place you can continue to the first step and confirm that the Policy Controller is working as expected.
 
@@ -60614,148 +60797,6 @@ To learn more about how the Policy Controller uses Cosign to verify and admit im
 
 ---
 
-### Enforce SBOM attestation with Policy Controller
-_Path: open-source/sigstore/policy-controller/policies/enforce-sbom-attestation-with-policy-controller.md_
-
-This guide demonstrates how to use the [Sigstore Policy Controller](https://docs.sigstore.dev/policy-controller/overview/) to verify image attestations before admitting an image into a Kubernetes cluster. In this guide, you will create a `ClusterImagePolicy` that checks the existence of a SBOM attestation attached to a container image, and then test the admission controller by running a `registry.enforce.dev/chainguard/node` image with SBOM attestations.
-
-## Prerequisites
-
-To follow along with this guide, you will need the following:
-
-* A Kubernetes cluster with administrative access. You can set up a local cluster using [**kind**](https://kind.sigs.k8s.io/docs/user/quick-start/#installation) or use an existing cluster.
-* **kubectl** — to work with your cluster. Install `kubectl` for your operating system by following the official [Kubernetes kubectl documentation](https://kubernetes.io/docs/tasks/tools/#kubectl).
-* [Sigstore Policy Controller](https://docs.sigstore.dev/policy-controller/overview/) installed in your cluster. Follow our [How to install Sigstore Policy Controller](/open-source/sigstore/policy-controller/how-to-install-policy-controller/) guide if you do not have it installed, and be sure to label any namespace that you intend to use with the `policy.sigstore.dev/include=true` label.
-
-Once you have everything in place you can continue to the first step and confirm that the Policy Controller is working as expected.
-
-## Step 1 - Checking the Policy Controller is denying admission
-
-Before creating a `ClusterImagePolicy`, check that the Policy Controller is deployed and that your `default` namespace is labeled correctly. Run the following to check that the deployment is complete:
-
-```bash
-kubectl -n cosign-system wait --for=condition=Available deployment/policy-controller-webhook && \
-kubectl -n cosign-system wait --for=condition=Available deployment/policy-controller-policy-webhook
-```
-
-When both deployments are finished, verify the `default` namespace is using the Policy Controller:
-
-```
-kubectl get ns -l policy.sigstore.dev/include=true
-```
-
-You should receive output like the following:
-
-```
-NAME      STATUS   AGE
-default   Active   24s
-```
-
-Once you are sure that the Policy Controller is deployed and your `default` namespace is configured to use it, run a pod to make sure admission requests are handled and denied by default:
-
-```bash
-kubectl run --image k8s.gcr.io/pause:3.9 test
-```
-
-Since there is no `ClusterImagePolicy` defined yet, the Policy Controller will deny the admission request with a message like the following:
-
-```
-Error from server (BadRequest): admission webhook "policy.sigstore.dev" denied the request: validation failed: no matching policies: spec.containers[0].image
-k8s.gcr.io/pause@sha256:7031c1b283388d2c2e09b57badb803c05ebed362dc88d84b480cc47f72a21097
-```
-
-In the next step, you will define a policy that verifies Chainguard's container images have a SBOM attestation and apply it to your cluster.
-
-## Step 2 — Creating a `ClusterImagePolicy`
-
-Now that you have the Policy Controller running in your cluster, and have the `default` namespace configured to use it, you can now define a `ClusterImagePolicy` to admit images.
-
-Open a new file with `nano` or your preferred editor:
-
-```shell
-nano /tmp/cip.yaml
-```
-
-Copy the following policy to the `/tmp/cip.yaml` file:
-
-```yaml
-# Copyright 2022 Chainguard, Inc.
-# SPDX-License-Identifier: Apache-2.0
-apiVersion: policy.sigstore.dev/v1beta1
-kind: ClusterImagePolicy
-metadata:
-  name: must-have-spdx-cue
-  annotations:
-    catalog.chainguard.dev/title: Enforce SBOM attestation
-    catalog.chainguard.dev/description: Enforce a signed SPDX SBOM attestation from a custom key
-    catalog.chainguard.dev/labels: attestation,cue
-spec:
-  images:
-    - glob: "**"
-  authorities:
-    - name: my-authority
-      keyless:
-        identities:
-          - issuer: "https://token.actions.githubusercontent.com"
-            subject: "https://github.com/chainguard-images/images/.github/workflows/release.yaml@refs/heads/main"
-      attestations:
-        - name: must-have-spdx-attestation
-          predicateType: https://spdx.dev/Document
-          policy:
-            type: cue
-            data: |
-              predicateType: "https://spdx.dev/Document"
-```
-
-The `glob: **` line, working in combination with the `authorities` and `policy` sections, will allow any image that has at least a SBOM attestation with predicate type `https://spdx.dev/Document` to be admitted into your cluster.
-
-Save the file and then apply the policy:
-
-```bash
-kubectl apply -f /tmp/cip.yaml
-```
-
-You will receive output showing the policy is created:
-
-```
-clusterimagepolicy.policy.sigstore.dev/must-have-spdx-cue created
-```
-
-Now run the `k8s.gcr.io/pause:3.9` image which does not have a SBOM attestation:
-
-```bash
-kubectl run --image k8s.gcr.io/pause:3.9 noattestedimage
-```
-
-Since the image does not contain any attached SBOM, you will receive a message that the pod was rejected:
-
-```
-Error from server (BadRequest): admission webhook "policy.sigstore.dev" denied the request: validation failed: failed policy: demo: spec.containers[0].image
-k8s.gcr.io/pause:3.9 no matching attestations with type https://spdx.dev/Document
-```
-
-Finally, we run `registry.enforce.dev/chainguard/node` image which contains a SBOM attestation of type `https://spdx.dev/Document`:
-
-```bash
-kubectl run --image registry.enforce.dev/chainguard/node mysbomattestedimage
-```
-
-Since the image has now a SBOM attestation, you will receive a message that the pod was created successfully:
-
-```
-pod/mysbomattestedimage created
-```
-
-Delete the pod once you're done experimenting with it:
-
-```
-kubectl delete pod mysbomattestedimage
-```
-
-To learn more about how the Policy Controller uses Cosign to verify and admit images, review the [Cosign](https://docs.sigstore.dev/cosign/signing/overview/) Sigstore documentation.
-
----
-
 ### Sigstore Policy Controller policies
 _Path: open-source/sigstore/policy-controller/policies/_index.md_
 
@@ -60776,7 +60817,7 @@ You should have the following in place before continuing:
 
 * The latest version of [Docker](https://docs.docker.com/get-docker/) and [Docker Compose](https://docs.docker.com/compose/install/) installed, and an account on Docker Hub. At the time of writing (June 2022), Docker Engine should be version 20.10 and Docker Compose should be version 2.6. If you are on macOS, you will need to use [Docker Desktop; refer to the official documentation](https://docs.docker.com/desktop/) for your operating system to ensure that your system meets the necessary requirements. Docker Desktop should be version 4.8 or higher.
 * Cosign installed, follow [How to install Cosign](/open-source/sigstore/cosign/how-to-install-cosign/).
-* The Rekor CLI installed, follow the [installation guide](/open-source/sigstore/rekor/how-to-install-rekor/)
+* The Rekor CLI installed. To install it, follow the [Rekor installation guide](https://docs.sigstore.dev/logging/installation/) in the Sigstore docs.
 * Familiarity with Git, GitHub, and GitHub Actions is helpful, but we'll provide some context and also walk you through setting up a GitHub account.
 
 With these prerequisites in place, let's begin.
@@ -61292,632 +61333,6 @@ Body: {
 ```
 
 Congratulations! You have signed a container with Cosign through GitHub Actions by using OIDC through Fulcio, and can verify this on the Rekor log.
-
----
-
-### How to install the Rekor CLI
-_Path: open-source/sigstore/rekor/how-to-install-rekor.md_
-
-_An earlier version of this material was published in the [Rekor chapter](https://learning.edx.org/course/course-v1:LinuxFoundationX+LFS182x+2T2022/block-v1:LinuxFoundationX+LFS182x+2T2022+type@sequential+block@e785fae1be184e2c929db62dbe7444fa/block-v1:LinuxFoundationX+LFS182x+2T2022+type@vertical+block@a48c33126e2c4ee6ad3bfa6b7bc9c957) of the Linux Foundation [Sigstore course](https://learning.edx.org/course/course-v1:LinuxFoundationX+LFS182x+2T2022/home)._
-
-Follow this tutorial for an overview of how to install `rekor-cli`.
-
-To install the Rekor command line interface (rekor-cli) with Go, you will need Go version 1.16 or greater. For Go installation instructions, refer to the [official Go documentation](https://go.dev/doc/install). If you have Go installed already, you can check your Go version via this command.
-
-```sh
-go version
-```
-
-If Go is installed, you'll receive output similar to the following.
-
-```
-go version go1.13.8 linux/amd64
-```
-
-You will also need to set your `$GOPATH`, the location of your Go workspace.
-
-```sh
-export GOPATH=$(go env GOPATH)
-```
-
-You can then install `rekor-cli`:
-
-```sh
-go install -v github.com/sigstore/rekor/cmd/rekor-cli@latest
-```
-
-Check that the installation of `rekor-cli` was successful using the following command:
-
-```sh
-rekor-cli version
-```
-
-You should receive output similar to that of below:
-
-```
-GitVersion:    v0.4.0-59-g2025bf8
-GitCommit:     2025bf8aa50b368fc3972bb276dfeae8b604d435
-GitTreeState:  clean
-BuildDate:     '2022-01-26T00:20:33Z'
-GoVersion:     go1.17.6
-Compiler:      gc
-Platform:      darwin/arm64
-```
-
-Now that you have the Rekor CLI tool successfully installed, you can start working with it.
-
----
-
-### How to sign and upload metadata to Rekor
-_Path: open-source/sigstore/rekor/how-to-sign-and-upload-metadata-to-rekor.md_
-
-_An earlier version of this material was published in the [Rekor chapter](https://learning.edx.org/course/course-v1:LinuxFoundationX+LFS182x+2T2022/block-v1:LinuxFoundationX+LFS182x+2T2022+type@sequential+block@e785fae1be184e2c929db62dbe7444fa/block-v1:LinuxFoundationX+LFS182x+2T2022+type@vertical+block@a48c33126e2c4ee6ad3bfa6b7bc9c957) of the Linux Foundation [Sigstore course](https://learning.edx.org/course/course-v1:LinuxFoundationX+LFS182x+2T2022/home)._
-
-This tutorial will walk you through signing and uploading metadata to the Rekor transparency log, which is a project of Sigstore. In order to follow along, you'll need the `rekor-cli` installed, which you can accomplish by following the "[How to install the Rekor CLI](/open-source/sigstore/rekor/how-to-install-rekor/)" tutorial.
-
-We will use SSH to sign a text document. SSH is often used to communicate securely over an unsecured network and can also be used to generate public and private keys appropriate for signing an artifact.
-
-First, generate a key pair. This command will generate a public key and a private key file. You'll be able to easily identify the public key because it uses  the .pub extension. The command below will create a new file in ~/.ssh called id_ed25519 but you may want to call it something else; you can do that by passing a different filename after the -f flag.
-
-```sh
-ssh-keygen -t ed25519 -f id_ed25519
-```
-
-Then, create a text file called README.txt with your favorite text editor. You can enter as little or as much text in that file as you would like.
-
-For example, we can use nano:
-
-```sh
-nano README.txt
-```
-
-Then within the file, we can type some text into it, such as the following.
-
-```
-[label README.txt]
-
-Hello, Rekor!
-```
-
-Save and close the file.
-
-Next, sign this file with the following command. This command produces a signature file ending in the .sig extension.
-
-```sh
-ssh-keygen -Y sign -n file -f id_ed25519 README.txt
-```
-
-You should receive the following output.
-
-```
-Signing file README.txt
-Write signature to README.txt.sig
-```
-
-Then, upload this artifact to the public instance of the Rekor log.
-
-```sh
-rekor-cli upload --artifact README.txt --signature README.txt.sig --pki-format=ssh --public-key=id_ed25519.pub
-```
-
-The returned value will include a string similar to:
-
-https://rekor.sigstore.dev/api/v1/log/entries/83140d699ebc33dc84b702d2f95b209dc71f47a3dce5cce19a197a401852ee97
-
-Save the UUID returned after using this command. In this example, the UUID is `83140d699ebc33dc84b702d2f95b209dc71f47a3dce5cce19a197a401852ee97`.
-
-Now you can query Rekor for your recently saved entry. Run the following command, replacing UUID with the UUID number obtained in the previous command.
-
-```sh
-rekor-cli get --uuid UUID
-```
-
-Once you receive output formatted as a JSON with details on the signature, you will know you have successfully stored a signed metadata entry in Rekor.
-
----
-
-### How to query Rekor
-_Path: open-source/sigstore/rekor/how-to-query-rekor.md_
-
-_An earlier version of this material was published in the [Rekor chapter](https://learning.edx.org/course/course-v1:LinuxFoundationX+LFS182x+2T2022/block-v1:LinuxFoundationX+LFS182x+2T2022+type@sequential+block@e785fae1be184e2c929db62dbe7444fa/block-v1:LinuxFoundationX+LFS182x+2T2022+type@vertical+block@a48c33126e2c4ee6ad3bfa6b7bc9c957) of the Linux Foundation [Sigstore course](https://learning.edx.org/course/course-v1:LinuxFoundationX+LFS182x+2T2022/home)._
-
-Rekor is the transparency log of Sigstore, which stores records of artifact metadata. Before querying Rekor, you should have the `rekor-cli` installed, which you can achieve by following the "[How to install the Rekor CLI](/open-source/sigstore/rekor/how-to-install-rekor/)" tutorial.
-
-In order to access the data stored in Rekor, the `rekor-cli` requires either the log index of an entry or the UUID of a software artifact.
-
-For instance, to retrieve entry number 100 from the public log, use this command:
-
-```sh
-rekor-cli get --rekor_server https://rekor.sigstore.dev --log-index 100
-```
-
-An abridged version of the output is below:
-
-```
-LogID: c0d23d6ad406973f9559f3ba2d1ca01f84147d8ffc5b8445c224f98b9591801d
-Index: 100
-IntegratedTime: 2021-01-19T19:38:52Z
-UUID: 2343d145e62b1051b6a2a54582b69a821b13f31054539660a020963bac0b33dc
-Body: {
-  "RekordObj": {
-    "data": {
-      "hash": {
-        "algorithm": "sha256",
-        "value": "bf9f7899c65cc4decf96658762c84015878e5e2e41171bdb39e6ac39b4d6b797"
-      }
-    },
-    "signature": {
-      "content": "LS0tL…S0=",
-      "format": "pgp",
-      "publicKey": {
-        "content": "LS…0tLS0="
-      }
-    }
-  }
-}
-```
-
-The next command will produce the same output but uses the UUID to retrieve the artifact:
-
-```sh
-rekor-cli get --uuid 2343d145e62b1051b6a2a54582b69a821b13f31054539660a020963bac0b33dc
-```
-
-It is also possible to use a web API to return results that are similar to those above. For instance, we can use curl to fetch the same artifact by its UUID with the following query:
-
-```sh
-curl -X GET "https://rekor.sigstore.dev/api/v1/log/entries/2343d145e62b1051b6a2a54582b69a821b13f31054539660a020963bac0b33dc"
-```
-
-By appending the UUID value returned by the `rekor-cli` get command that we ran before, we can obtain detailed information about a specific artifact that has been previously registered within the Rekor public instance.
-
----
-
-### How to set up an instance of Rekor locally
-_Path: open-source/sigstore/rekor/install-a-rekor-instance.md_
-
-_An earlier version of this material was published in the [Rekor chapter](https://learning.edx.org/course/course-v1:LinuxFoundationX+LFS182x+2T2022/block-v1:LinuxFoundationX+LFS182x+2T2022+type@sequential+block@e785fae1be184e2c929db62dbe7444fa/block-v1:LinuxFoundationX+LFS182x+2T2022+type@vertical+block@a48c33126e2c4ee6ad3bfa6b7bc9c957) of the Linux Foundation [Sigstore course](https://learning.edx.org/course/course-v1:LinuxFoundationX+LFS182x+2T2022/home)._
-
-While individual developers may not generally need to set up their own instance of Rekor, it may be worthwhile to set up your own local instance in order to further understand how Rekor works under the hood. We will have multiple terminal sessions running to set up the Rekor server. You may want to use a tool such as [tmux](https://github.com/tmux/tmux/wiki) to keep terminal sessions running in the background within the same window.
-
-## Create and run a database backend
-
-To start, we’ll need to create a database backend; while Sigstore accepts several different databases, we’ll work with MariaDB here, so make sure you have it installed.
-
-If you are on Debian or Ubuntu, you can install it with the following command.
-
-```sh
-sudo apt install -y mariadb-server
-```
-
-If you are on macOS, you can install it with Homebrew. If you don’t already have Homebrew installed, visit [brew.sh](https://brew.sh) to set it up.
-
-```sh
-brew install mariadb
-```
-
-If you’re using another operating system, review the [official MariaDB installation documentation](https://mariadb.com/docs/server/mariadb-quickstart-guides/installing-mariadb-server-guide).
-
-With MariaDB installed, start the database.
-
-For Debian or Ubuntu, you can run:
-
-```sh
-sudo mysql_secure_installation
-```
-
-For macOS, you can run:
-
-```sh
-brew services start mariadb && sudo mysql_secure_installation
-```
-
-Once you run the above command, you will be prompted to enter your system password, and then will receive a number of prompts as terminal output. You can answer “no” or `N` to the first question on changing the root password, and “yes” or `Y` to the remaining prompts.
-
-```
-Switch to unix_socket authentication [Y/n] n
-…
-Change the root password? [Y/n] n
-…
-Remove anonymous users? [Y/n] Y
-…
-Disallow root login remotely? [Y/n] Y
-…
-Remove test database and access to it? [Y/n] Y
-…
-Thanks for using MariaDB!
-```
-
-Once you receive the `Thanks for using MariaDB!` output, you’re ready to create your database. We’ll create a directory to store our work in this example, feel free to create a directory or move into a directory that is meaningful for you.
-
-```sh
-mkdir lf-sigstore && cd $_
-```
-
-From this directory, we’ll clone the Rekor GitHub repository.
-
-```sh
-git clone https://github.com/sigstore/rekor.git
-```
-
-Now, move into the directory of Rekor where the database creation script is held.
-
-```sh
-cd $HOME/lf-sigstore/rekor/scripts
-```
-
-From here, you can run the database creation script.
-
-```sh
-sudo sh -x createdb.sh
-```
-
-You should receive output that indicates that the test database and user were created.
-
-```
-+ DB=test
-+ USER=test
-+ PASS=zaphod
-+ ROOTPASS=
-+ echo -e 'Creating test database and test user account'
--e Creating test database and test user account
-+ mysql
-+ echo -e 'Loading table data..'
--e Loading table data..
-+ mysql -u test -pzaphod -D test
-```
-
-At this point, we are ready to move onto installing Trillian.
-
-## Install and set up Trillian
-
-Trillian offers a transparent, append-only, and cryptographically verifiable data store. Trillian will store its records in the MariaDB database we just created. We can install Trillian with Go.
-
-```sh
-go install github.com/google/trillian/cmd/trillian_log_server@latest
-go install github.com/google/trillian/cmd/trillian_log_signer@latest
-go install github.com/google/trillian/cmd/createtree@latest
-```
-
-We’ll start the Trillian log server, providing the API used by Rekor and the Certificate Transparency frontend.
-
-```sh
-$(go env GOPATH)/bin/trillian_log_server --logtostderr \
-  -http_endpoint=localhost:8090 -rpc_endpoint=localhost:8091
-```
-
-Your output will indicate that the server has started, and the session will hang.
-
-```
-I0629 18:11:27.222341    7395 quota_provider.go:46] Using MySQL QuotaManager
-I0629 18:11:27.222847    7395 main.go:141]          HTTP server starting on localhost:8090
-I0629 18:11:27.222851    7395 main.go:180]          RPC server starting on localhost:8091
-I0629 18:11:27.223757    7395 main.go:188]          Deleted tree GC started
-```
-
-Next, let’s start the log signer in a new terminal session (while keeping the previous session running), which will sequence data into cryptographically verifiable Merkle trees and periodically check the database.
-
-```sh
-$(go env GOPATH)/bin/trillian_log_signer --logtostderr --force_master --http_endpoint=localhost:8190 -rpc_endpoint=localhost:8191
-```
-
-You’ll receive output that indicates that the log signer has started. This session will also hang.
-
-```
-I0629 18:13:42.226319    8513 main.go:98] **** Log Signer Starting ****
-W0629 18:13:42.227281    8513 main.go:129] **** Acting as master for all logs ****
-…
-```
-
-The Trillian system can support multiple independent Merkle trees. We’ll have Trillian send a request to create a tree and save the log ID for future use. Run the following command in a third terminal session (while keeping the previous two sessions running).
-
-```sh
-$(go env GOPATH)/bin/createtree --admin_server localhost:8091 \
-  | tee $HOME/lf-sigstore/trillian.log_id
-```
-
-In the Trillian log server terminal, you should have output similar to the following:
-
-```
-Acting as master for 2 / 2 active logs: master for: <log-2703303398771250657> <log-5836066877012007666>
-```
-
-This log string will match the string output of the new terminal session. Trillian uses the gRPC API for requests, which is an open source Remote Procedure Call (RPC) framework that can run in any environment. We can now move onto the Rekor server.
-
-## Install and set up Redis
-
-Rekor server also requires a Redis instance. If you are on Debian or Ubuntu, you can install it with the following command.
-
-```sh
-sudo apt install -y redis-server
-```
-
-If you are on macOS, you can install it with Homebrew. If you don’t already have Homebrew installed, visit [brew.sh](https://brew.sh) to set it up.
-
-```sh
-brew install redis
-```
-
-If you’re using another operating system, review the [official Redis documentation](https://redis.io/docs/latest/operate/oss_and_stack/install/).
-
-With Redis installed, start it.
-
-For Debian or Ubuntu, you can run:
-
-```sh
-sudo systemctl start redis-server
-```
-
-For macOS, you can run:
-
-```sh
-brew services start redis
-```
-
-Now you can proceed to the next step, where you will install the Rekor server itself.
-
-## Install Rekor server
-
-Rekor provides a restful API-based server with a transparency log that allows for validating and storing. Let’s move into the main `rekor/` directory we set up.
-
-```sh
-cd $HOME/lf-sigstore/rekor
-```
-
-Now we’ll install the Rekor server from source with Go.
-
-```sh
-go install ./cmd/rekor-cli ./cmd/rekor-server
-```
-
-You can now start the Rekor server with Trillian and can leave this running.
-
-```sh
-$(go env GOPATH)/bin/rekor-server serve --trillian_log_server.port=8091 \
-  --enable_retrieve_api=false
-```
-
-Next, we’ll ensure that Rekor is working correctly.
-
-## Test Rekor
-
-Let’s upload a test artifact to Rekor. Open another terminal session and ensure that you are in your main Rekor directory.
-
-```sh
-cd $HOME/lf-sigstore/rekor
-```
-
-Now, let’s upload a test artifact to our Rekor instance.
-
-```sh
-$(go env GOPATH)/bin/rekor-cli upload --artifact tests/test_file.txt \
-  --public-key tests/test_public_key.key \
-  --signature tests/test_file.sig \
-  --rekor_server http://localhost:3000
-```
-
-Your terminal will output that you have created a log entry, and where it’s available. Note that your string will be different than what is indicated below. You can input the URL in a browser of your choice to inspect the resulting JSON.
-
-Created entry at index 0, available at: http://localhost:3000/api/v1/log/entries/d2f305428d7c222d7b77f56453dd4b6e6851752ecacc78e5992779c8f9b61dd9
-
-Next, we’ll upload the key to our Rekor instance and attach it to the container we built in the Cosign chapter. If you have not created a key or the container, you can do so now, or alternately use a key and software artifact of your choice.
-
-```sh
-$HOME/go/bin/cosign sign \
-  --key $HOME/cosign.key \
-  --rekor-url=http://localhost:3000 \
-  docker-username/hello-container
-```
-
-Now you can verify the container against both the mutable OCI attestation and the immutable Rekor record. If you signed your container using Gmail account with Google as the OIDC issuer, you can verify the image with the following command:
-
-```sh
-$HOME/go/bin/cosign verify \
-  --key $HOME/cosign.pub \
-  --rekor-url=http://localhost:3000 \
-  --certificate-identity username@gmail.com \
-  --certificate-oidc-issuer https://accounts.google.com \
-  docker-username/hello-container
-```
-
-If everything goes well, your resulting output after running the above command should be similar to this:
-
-```
-Verification for index.docker.io/docker-username/hello-container:latest --
-The following checks were performed on each of these signatures:
-- The cosign claims were validated
-- The claims were present in the transparency log
-- The signatures were integrated into the transparency log when the certificate was valid
-- The signatures were verified against the specified public key
-- Any certificates were verified against the Fulcio roots.
-[{"critical":{"identity":{"docker-reference":"index.docker.io/docker-username/hello-container"},"image":{"docker-manifest-digest":"sha256:35b25714b56211d548b97a858a1485b254228fe9889607246e96ed03ed77017d"},"type":"cosign container image signature"},"optional":{"Bundle":{"SignedEntryTimestamp":"MEUCIG...yoIY=","Payload":{"body":"...","integratedTime":1643917737,"logIndex":1,"logID":"4d2e4...97291"}}}}]
-```
-
-You can now also review the logs of your Rekor server, which will give you a URL on your localhost for this second log entry (at log entry 1). Once you are done with your Rekor instance, it is safe to exit each of the terminal sessions.
-
-Congratulations, you have set up your own Rekor server!
-
----
-
-### Rekor
-_Path: open-source/sigstore/rekor/_index.md_
-
-Rekor is Sigstore's transparency log: a tamper-resistant, append-only ledger of signing metadata from software supply chains. You can query it with the `rekor-cli` command-line tool to verify that an artifact's signature was recorded.
-
-To learn how Rekor works and why a transparency log matters, read [What is Rekor?](https://www.chainguard.dev/supply-chain-security-101/what-is-sigstore-rekor) in Supply Chain Security 101. The pages in this section show you how to install Rekor, query it, upload signed metadata, and run your own Rekor instance.
-
----
-
-### How to inspect and verify Fulcio certificates
-_Path: open-source/sigstore/fulcio/how-to-inspect-and-verify-fulcio-certificates.md_
-
-_An earlier version of this material was published in the [Fulcio chapter](https://learning.edx.org/course/course-v1:LinuxFoundationX+LFS182x+2T2022/block-v1:LinuxFoundationX+LFS182x+2T2022+type@sequential+block@2fbe6328019c4b1fbf934bd3bfb7e308/block-v1:LinuxFoundationX+LFS182x+2T2022+type@vertical+block@1f71fcbe8219471fb82e25731b18be11) of the Linux Foundation [Sigstore course](https://learning.edx.org/course/course-v1:LinuxFoundationX+LFS182x+2T2022/home)._
-
-To inspect a certificate generated by Fulcio, we will first decode it with the `base64` command line tool, which is used for encoding and decoding binary to text. Base64 is widely used on the world wide web for binary-to-text encoding. You can check whether the tool is installed by checking whether `base64 --help` will run. If not, install Base64 with the package manager of your choice, such as apt or [Homebrew for macOS](https://formulae.brew.sh/formula/base64).
-
-We will also use a third-party tool called `step` to inspect the decoded certificate. To install `step`, which is a tool related to public key infrastructure workflows, follow the instructions from their [official documentation](https://smallstep.com/docs/step-cli/installation).
-
-In addition to having `base64` and `step` installed on your machine, you should also have Cosign installed, which you can achieve by following the instructions described in [How to install Cosign](/open-source/sigstore/cosign/how-to-install-cosign/).
-
-With these prerequisites in place, you are ready to begin.
-
-First, we'll decode the certificate with Base64. If you don't have a certificate ready to inspect, you can generate one by following [How to generate a Fulcio certificate](/open-source/sigstore/fulcio/how-to-generate-a-fulcio-certificate/).
-
-```sh
-base64 -d < fulcio.crt.base64 > fulcio.crt
-```
-
-Then, inspect the certificate using `step`’s `inspect` command.
-
-```sh
-step certificate inspect fulcio.crt
-```
-
-A sample output is below. Pay attention especially to the `x509v3 Subject Alternative Name` field, which is the e-mail associated with the party that created the signature and the issuer, which is Sigstore. The ten minute time window of validity also details the period of time for which the signature is valid.
-
-```
-Certificate:
-    Data:
-        Version: 3 (0x2)
-        Serial Number: 445971695346061852979091305347141417164194935 (0x13ff8105719cba6ad0caa5ce9f34603ce9c477)
-    Signature Algorithm: ECDSA-SHA384
-        Issuer: O=Sigstore.dev,CN=sigstore
-        Validity
-            Not Before: Mar 24 20:14:37 2022 UTC
-            Not After : Mar 24 20:24:36 2022 UTC
-        Subject:
-        Subject Public Key Info:
-            Public Key Algorithm: ECDSA
-                Public-Key: (256 bit)
-                X:
-                    4b:fc:7d:9c:4a:56:30:75:67:fd:d6:1f:a6:f3:05:
-                    04:ff:c8:ad:c6:2c:5f:ea:59:f9:ed:07:fa:c2:ae:
-                    04:19
-                Y:
-                    15:44:38:f3:77:87:63:91:0c:08:b6:4f:ca:67:36:
-                    3f:38:dc:fc:bc:07:5c:8f:ec:d3:b2:31:66:a8:3d:
-                    fa:98
-                Curve: P-256
-        X509v3 extensions:
-            X509v3 Key Usage: critical
-                Digital Signature
-            X509v3 Extended Key Usage:
-                Code Signing
-            X509v3 Basic Constraints: critical
-                CA:FALSE
-            X509v3 Subject Key Identifier:
-                5A:F0:DE:DA:CF:D0:73:F1:5A:88:B2:9F:8E:03:5F:51:6E:8C:57:19
-            X509v3 Authority Key Identifier:
-                keyid:58:C0:1E:5F:91:45:A5:66:A9:7A:CC:90:A1:93:22:D0:2A:C5:C5:FA
-            X509v3 Subject Alternative Name: critical
-                email:email@example.com
-            1.3.6.1.4.1.57264.1.1:
-                https://github.com/login/oauth
-    Signature Algorithm: ECDSA-SHA384
-         30:65:02:31:00:98:00:17:7a:98:f2:d4:89:05:d2:7a:91:93:
-         73:92:e6:3f:9d:69:a5:7c:28:9f:60:72:29:e3:b7:d3:5e:2f:
-         1a:00:35:99:4f:92:da:02:cd:ec:83:49:f3:27:3a:39:21:02:
-         30:04:a6:0c:42:a4:38:d9:ac:da:8f:b5:2f:4c:f5:ad:4b:d4:
-         c6:7d:8b:43:46:91:c1:9d:80:43:44:a9:26:26:26:0f:cf:e2:
-         ab:aa:ef:6d:ec:1c:28:df:d3:ac:aa:fd:1b
-```
-
-We will then verify the certificate against the Fulcio certificate authority root, by using `step certificate verify` to execute the certificate path validation algorithm for x.509 certificates.
-
-```sh
-step certificate verify fulcio.crt --roots ~/.sigstore/root/targets/fulcio_intermediate_v1.crt.pem
-```
-
-The final command checks the signature in the `fulcio.sig` file, tracing the certificate up to the Fulcio root certificate. You'll need to use the identity flags `--certificate-identity` which corresponds to the email address of the signer, and `--certificate-oidc-issuer` which corresponds to the OIDC provider that the signer used. For example, a Gmail account using Google as the OIDC issuer, will be able to be verified with the following command:
-
-```sh
-cosign verify-blob test-file.txt \
-  --signature fulcio.sig \
-  --cert fulcio.crt.base64 \
-  --certificate-identity username@gmail.com \
-  --certificate-oidc-issuer https://accounts.google.com
-```
-
-You will receive output following this command.
-
-You should receive a `Verified OK` message if the signature, certificate, and identities match.
-
----
-
-### How to generate a Fulcio certificate
-_Path: open-source/sigstore/fulcio/how-to-generate-a-fulcio-certificate.md_
-
-_An earlier version of this material was published in the [Fulcio chapter](https://learning.edx.org/course/course-v1:LinuxFoundationX+LFS182x+2T2022/block-v1:LinuxFoundationX+LFS182x+2T2022+type@sequential+block@2fbe6328019c4b1fbf934bd3bfb7e308/block-v1:LinuxFoundationX+LFS182x+2T2022+type@vertical+block@1f71fcbe8219471fb82e25731b18be11) of the Linux Foundation [Sigstore course](https://learning.edx.org/course/course-v1:LinuxFoundationX+LFS182x+2T2022/home)._
-
-In this tutorial, we are going to create and examine a Fulcio certificate to demonstrate how Fulcio can work in practice. To follow along, you will need Cosign installed on your local system. If you haven't installed Cosign yet, you can follow the instructions described in [How to install Cosign](/open-source/sigstore/cosign/how-to-install-cosign/), or you can follow one of the installation methods described in the [official documentation](https://docs.sigstore.dev/cosign/system_config/installation/).
-
-Please note that using Cosign requires Go v1.16 or higher. The Go Project provides [official download instructions](https://go.dev/doc/install).
-
-To get started, place some text in a text file. For instance:
-
-```sh
-echo "test file contents" > test-file.txt
-```
-
-Next, let’s generate a key pair with Cosign:
-
-```sh
-cosign generate-key-pair
-```
-
-Enter and confirm a password after running this command.
-
-Then, use Cosign to sign this test-file.txt, outputting a Fulcio certificate named “fulcio.crt.base64”. The sign-blob subcommand allows Cosign to sign a blob. This command will open a browser tab and will require you to sign in through one of the OIDC providers: GitHub, Google, or Microsoft. This step represents the user proving their identity.
-
-```sh
-cosign sign-blob test-file.txt --output-certificate fulcio.crt.base64 --output-signature fulcio.sig
-```
-
-After authentication, you can close the browser tab. In your terminal, you will receive output similar to this:
-
-```
-Using payload from: test-file.txt
-Generating ephemeral keys...
-Retrieving signed certificate...
-
- Note that there may be personally identifiable information associated with this signed artifact.
- This may include the email address associated with the account with which you authenticate.
- This information will be used for signing this artifact and will be stored in public transparency logs and cannot be removed later.
-
-By typing 'y', you attest that you grant (or have permission to grant) and agree to have this information stored permanently in transparency logs.
-Are you sure you would like to continue? [y/N] y
-```
-
-If you agree, enter `y` and continue. You will receive output like this:
-
-Your browser will now be opened to:
-https://oauth2.sigstore.dev/auth/auth?access_type=online&client_id=sigstore&code_challenge=...
-Successfully verified SCT...
-using ephemeral certificate:
------BEGIN CERTIFICATE-----
-(...)
------END CERTIFICATE-----
-
-tlog entry created with index: 2494952
-Signature wrote in the file fulcio.sig
-using ephemeral certificate:
------BEGIN CERTIFICATE-----
-(...)
------END CERTIFICATE-----
-Certificate wrote in the file fulcio.crt.base64
-
-```
-
-The output indicates that Sigstore is using ephemeral keys to generate a certificate for `test-file.txt`. The certificate, which we'll verify in the next section, is saved to a file named `fulcio.crt.base64`.
-
----
-
-### Fulcio
-_Path: open-source/sigstore/fulcio/_index.md_
-
-Fulcio is Sigstore's certificate authority for code signing. It issues short-lived certificates bound to an OpenID Connect (OIDC) identity, which is what lets Cosign sign software without long-lived keys.
-
-To learn how Fulcio issues certificates and how it fits into Sigstore, read [What is Fulcio?](https://www.chainguard.dev/supply-chain-security-101/what-is-sigstore-fulcio) in Supply Chain Security 101. The pages in this section show you how to generate and inspect Fulcio certificates.
 
 ---
 
@@ -71465,7 +70880,7 @@ _Path: platform/chainctl/chainctl-docs/chainctl_auth_pull-token_list.md_
 List all pull-tokens
 
 ```
-chainctl auth pull-token list [--parent=PARENT] [--expired=true|false] [--repository={oci|apk|go|ruby_athena|rust|php_athena|javascript|python_athena|php|java|javascript_athena|dotnet|dotnet_athena|go_athena|ruby|rust_athena|python|java_athena}] [flags]
+chainctl auth pull-token list [--parent=PARENT] [--expired=true|false] [--repository={oci|apk|javascript_athena|php|php_athena|javascript|dotnet_athena|ruby|ruby_athena|rust|swift_athena|java_athena|go|go_athena|swift|java|python|dotnet|rust_athena|python_athena}] [flags]
 ```
 
 ### Examples
@@ -71492,7 +70907,7 @@ chainctl auth pull-token list [--parent=PARENT] [--expired=true|false] [--reposi
 ```
       --expired             If true return only expired pull tokens.
       --parent string       The IAM organization or folder with which the pull-token identity is associated.
-      --repository string   The repository type to list pull tokens for. Must be one of: oci, apk, go, ruby_athena, rust, php_athena, javascript, python_athena, php, java, javascript_athena, dotnet, dotnet_athena, go_athena, ruby, rust_athena, python, java_athena
+      --repository string   The repository type to list pull tokens for. Must be one of: oci, apk, javascript_athena, php, php_athena, javascript, dotnet_athena, ruby, ruby_athena, rust, swift_athena, java_athena, go, go_athena, swift, java, python, dotnet, rust_athena, python_athena
 ```
 
 ### Options inherited from parent commands
@@ -72788,7 +72203,7 @@ chainctl auth pull-token [flags]
       --description string   Optional description for the pull token.
       --name string          Optional name for the pull token. (default "pull-token")
       --parent string        Name or UIDP of the organization or folder the pull token belongs to. Pass ORG/REPO, such as example.com/prod, for a token that pulls only from one Libraries repository.
-      --repository string    Comma-separated repository types to create one pull token for, each one of: oci, apk, go, ruby_athena, rust, php_athena, javascript, python_athena, php, java, javascript_athena, dotnet, dotnet_athena, go_athena, ruby, rust_athena, python, java_athena. "all" selects oci and apk. The token gets one role binding per repository type. This names the kind of registry, not a Libraries repository: pass that in --parent as ORG/REPO. (default "oci")
+      --repository string    Comma-separated repository types to create one pull token for, each one of: oci, apk, javascript_athena, php, php_athena, javascript, dotnet_athena, ruby, ruby_athena, rust, swift_athena, java_athena, go, go_athena, swift, java, python, dotnet, rust_athena, python_athena. "all" selects oci and apk. The token gets one role binding per repository type. This names the kind of registry, not a Libraries repository: pass that in --parent as ORG/REPO. (default "oci")
       --save                 Save the OCI registry pull token to the Docker configuration.
       --ttl ns               Time To Live for the validity of the pull token. Valid unit strings range from nanoseconds to hours and are ns, `us`, `ms`, `s`, `m`, and `h`. The maximum depends on the organization's plan: 720h (30 days) for Starter, 168h (7 days) for Team and 8760h (one year) for other plans. (default 720h0m0s)
 ```
@@ -82117,7 +81532,7 @@ repository's URL, never from the default repository or another repository,
 and grants no right to change the repository.
 
 ```
-chainctl auth pull-token create [--save=true|false] [--name=NAME] [--description=DESC] [--ttl=NUM_HOURS_ACTIVE] [--parent=PARENT] [--repository={oci|apk|go|ruby_athena|rust|php_athena|javascript|python_athena|php|java|javascript_athena|dotnet|dotnet_athena|go_athena|ruby|rust_athena|python|java_athena}[,...] | --repository=all] [flags]
+chainctl auth pull-token create [--save=true|false] [--name=NAME] [--description=DESC] [--ttl=NUM_HOURS_ACTIVE] [--parent=PARENT] [--repository={oci|apk|javascript_athena|php|php_athena|javascript|dotnet_athena|ruby|ruby_athena|rust|swift_athena|java_athena|go|go_athena|swift|java|python|dotnet|rust_athena|python_athena}[,...] | --repository=all] [flags]
 ```
 
 ### Examples
@@ -82154,7 +81569,7 @@ chainctl auth pull-token create [--save=true|false] [--name=NAME] [--description
       --description string   Optional description for the pull token.
       --name string          Optional name for the pull token. (default "pull-token")
       --parent string        Name or UIDP of the organization or folder the pull token belongs to. Pass ORG/REPO, such as example.com/prod, for a token that pulls only from one Libraries repository.
-      --repository string    Comma-separated repository types to create one pull token for, each one of: oci, apk, go, ruby_athena, rust, php_athena, javascript, python_athena, php, java, javascript_athena, dotnet, dotnet_athena, go_athena, ruby, rust_athena, python, java_athena. "all" selects oci and apk. The token gets one role binding per repository type. This names the kind of registry, not a Libraries repository: pass that in --parent as ORG/REPO. (default "oci")
+      --repository string    Comma-separated repository types to create one pull token for, each one of: oci, apk, javascript_athena, php, php_athena, javascript, dotnet_athena, ruby, ruby_athena, rust, swift_athena, java_athena, go, go_athena, swift, java, python, dotnet, rust_athena, python_athena. "all" selects oci and apk. The token gets one role binding per repository type. This names the kind of registry, not a Libraries repository: pass that in --parent as ORG/REPO. (default "oci")
       --save                 Save the OCI registry pull token to the Docker configuration.
       --ttl ns               Time To Live for the validity of the pull token. Valid unit strings range from nanoseconds to hours and are ns, `us`, `ms`, `s`, `m`, and `h`. The maximum depends on the organization's plan: 720h (30 days) for Starter, 168h (7 days) for Team and 8760h (one year) for other plans. (default 720h0m0s)
 ```
@@ -83376,7 +82791,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: cgr.dev
 Ce-Specversion: 1.0
 Ce-Subject: The identifier of the repository being pulled from
-Ce-Time: 2026-11-27T13:55:16.935564273Z
+Ce-Time: 2026-11-30T10:44:01.074231408Z
 Ce-Type: dev.chainguard.registry.pull.v1
 Content-Length: 932
 Content-Type: application/json
@@ -83408,7 +82823,7 @@ User-Agent: Chainguard Enforce
     "tag": "The tag of the image being pulled",
     "type": "Type determines whether the object being pulled is a manifest or blob",
     "user_agent": "The user-agent of the client who pulled",
-    "when": "2026-11-27T13:55:16.933493"
+    "when": "2026-11-30T10:44:01.071266"
   }
 }
 
@@ -83431,7 +82846,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: cgr.dev
 Ce-Specversion: 1.0
 Ce-Subject: The identifier of the repository being pushed to
-Ce-Time: 2026-11-27T13:55:16.933750135Z
+Ce-Time: 2026-11-30T10:44:01.071520342Z
 Ce-Type: dev.chainguard.registry.push.v1
 Content-Length: 707
 Content-Type: application/json
@@ -83460,7 +82875,7 @@ User-Agent: Chainguard Enforce
     "tag": "The tag of the image being pushed",
     "type": "Type determines whether the object being pushed is a manifest or blob",
     "user_agent": "The user-agent of the client who pushed",
-    "when": "2026-11-27T13:55:16.933469"
+    "when": "2026-11-30T10:44:01.071241"
   }
 }
 
@@ -83483,7 +82898,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/auth/v1/register
 Ce-Specversion: 1.0
 Ce-Subject: Chainguard UIDP
-Ce-Time: 2026-11-27T13:55:16.954627914Z
+Ce-Time: 2026-11-30T10:44:01.074764345Z
 Ce-Type: dev.chainguard.api.auth.registered.v1
 Content-Length: 154
 Content-Type: application/json
@@ -83523,7 +82938,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/events/v1/subscriptions
 Ce-Specversion: 1.0
 Ce-Subject: UIDP identifier of the subscription
-Ce-Time: 2026-11-27T13:55:16.963339153Z
+Ce-Time: 2026-11-30T10:44:01.078433513Z
 Ce-Type: dev.chainguard.api.events.subscription.created.v1
 Content-Length: 152
 Content-Type: application/json
@@ -83561,7 +82976,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/events/v1/subscriptions
 Ce-Specversion: 1.0
 Ce-Subject: UIDP identifier of the subscription to delete
-Ce-Time: 2026-11-27T13:55:16.963574267Z
+Ce-Time: 2026-11-30T10:44:01.080688284Z
 Ce-Type: dev.chainguard.api.events.subscription.deleted.v1
 Content-Length: 119
 Content-Type: application/json
@@ -83600,7 +83015,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v1/externalGroupRoleMappings
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the mapping
-Ce-Time: 2026-11-27T13:55:16.956235185Z
+Ce-Time: 2026-11-30T10:44:01.10763868Z
 Ce-Type: dev.chainguard.api.iam.external_group_role_mappings.created.v1
 Content-Length: 290
 Content-Type: application/json
@@ -83641,7 +83056,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v1/externalGroupRoleMappings
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the mapping
-Ce-Time: 2026-11-27T13:55:16.956472834Z
+Ce-Time: 2026-11-30T10:44:01.107827567Z
 Ce-Type: dev.chainguard.api.iam.external_group_role_mappings.deleted.v1
 Content-Length: 93
 Content-Type: application/json
@@ -83678,7 +83093,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v1/externalGroupRoleMappings:batchDelete
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the identity provider
-Ce-Time: 2026-11-27T13:55:16.956632641Z
+Ce-Time: 2026-11-30T10:44:01.107978596Z
 Ce-Type: dev.chainguard.api.iam.external_group_role_mappings.deleted.batch.v1
 Content-Length: 346
 Content-Type: application/json
@@ -83726,7 +83141,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v1/account_associations
 Ce-Specversion: 1.0
 Ce-Subject: UIDP with which this account information is associated
-Ce-Time: 2026-11-27T13:55:16.946337874Z
+Ce-Time: 2026-11-30T10:44:01.105433272Z
 Ce-Type: dev.chainguard.api.iam.account_associations.created.v1
 Content-Length: 385
 Content-Type: application/json
@@ -83772,7 +83187,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v1/account_associations
 Ce-Specversion: 1.0
 Ce-Subject: UIDP with which this account information is associated
-Ce-Time: 2026-11-27T13:55:16.94660821Z
+Ce-Time: 2026-11-30T10:44:01.105618582Z
 Ce-Type: dev.chainguard.api.iam.account_associations.updated.v1
 Content-Length: 336
 Content-Type: application/json
@@ -83818,7 +83233,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v1/account_associations
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the group whose associations will be deleted
-Ce-Time: 2026-11-27T13:55:16.946802598Z
+Ce-Time: 2026-11-30T10:44:01.105812996Z
 Ce-Type: dev.chainguard.api.iam.account_associations.deleted.v1
 Content-Length: 129
 Content-Type: application/json
@@ -83857,7 +83272,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v1/group_invites
 Ce-Specversion: 1.0
 Ce-Subject: group UIDP under which this invite resides
-Ce-Time: 2026-11-27T13:55:16.954291399Z
+Ce-Time: 2026-11-30T10:44:01.081029559Z
 Ce-Type: dev.chainguard.api.iam.group_invite.created.v1
 Content-Length: 145
 Content-Type: application/json
@@ -83897,7 +83312,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v1/group_invites
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the record
-Ce-Time: 2026-11-27T13:55:16.954448517Z
+Ce-Time: 2026-11-30T10:44:01.08123951Z
 Ce-Type: dev.chainguard.api.iam.group_invite.deleted.v1
 Content-Length: 92
 Content-Type: application/json
@@ -83936,7 +83351,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v1/groups
 Ce-Specversion: 1.0
 Ce-Subject: group UIDP under which this group resides
-Ce-Time: 2026-11-27T13:55:16.945415218Z
+Ce-Time: 2026-11-30T10:44:01.100192124Z
 Ce-Type: dev.chainguard.api.iam.group.created.v1
 Content-Length: 169
 Content-Type: application/json
@@ -83975,7 +83390,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v1/groups
 Ce-Specversion: 1.0
 Ce-Subject: group UIDP under which this group resides
-Ce-Time: 2026-11-27T13:55:16.945588728Z
+Ce-Time: 2026-11-30T10:44:01.100368058Z
 Ce-Type: dev.chainguard.api.iam.group.updated.v1
 Content-Length: 169
 Content-Type: application/json
@@ -84014,7 +83429,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v1/groups
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the record
-Ce-Time: 2026-11-27T13:55:16.945773013Z
+Ce-Time: 2026-11-30T10:44:01.100547231Z
 Ce-Type: dev.chainguard.api.iam.group.deleted.v1
 Content-Length: 92
 Content-Type: application/json
@@ -84053,7 +83468,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v1/identities
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of identity
-Ce-Time: 2026-11-27T13:55:16.958456802Z
+Ce-Time: 2026-11-30T10:44:01.08478449Z
 Ce-Type: dev.chainguard.api.iam.identity.created.v1
 Content-Length: 329
 Content-Type: application/json
@@ -84096,7 +83511,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v1/identities
 Ce-Specversion: 1.0
 Ce-Subject: The unique identifier of this specific identity
-Ce-Time: 2026-11-27T13:55:16.958710842Z
+Ce-Time: 2026-11-30T10:44:01.085096372Z
 Ce-Type: dev.chainguard.api.iam.identity.updated.v1
 Content-Length: 245
 Content-Type: application/json
@@ -84136,7 +83551,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v1/identities
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the record
-Ce-Time: 2026-11-27T13:55:16.958934941Z
+Ce-Time: 2026-11-30T10:44:01.085310587Z
 Ce-Type: dev.chainguard.api.iam.identity.deleted.v1
 Content-Length: 92
 Content-Type: application/json
@@ -84175,7 +83590,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v1/identityProviders
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of identity provider
-Ce-Time: 2026-11-27T13:55:16.956880761Z
+Ce-Time: 2026-11-30T10:44:01.100789007Z
 Ce-Type: dev.chainguard.api.iam.identity_providers.created.v1
 Content-Length: 378
 Content-Type: application/json
@@ -84218,7 +83633,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v1/identityProviders
 Ce-Specversion: 1.0
 Ce-Subject: The UIDP of the IAM group to nest this identity provider under
-Ce-Time: 2026-11-27T13:55:16.957103876Z
+Ce-Time: 2026-11-30T10:44:01.100986686Z
 Ce-Type: dev.chainguard.api.iam.identity_providers.updated.v1
 Content-Length: 279
 Content-Type: application/json
@@ -84258,7 +83673,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v1/identityProviders
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the IdP
-Ce-Time: 2026-11-27T13:55:16.957280985Z
+Ce-Time: 2026-11-30T10:44:01.101146627Z
 Ce-Type: dev.chainguard.api.iam.identity_providers.deleted.v1
 Content-Length: 89
 Content-Type: application/json
@@ -84295,7 +83710,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v1/identityProviders
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the identity provider
-Ce-Time: 2026-11-27T13:55:16.957421649Z
+Ce-Time: 2026-11-30T10:44:01.101309361Z
 Ce-Type: dev.chainguard.api.iam.identity_providers.scim_token.generated.v1
 Content-Length: 250
 Content-Type: application/json
@@ -84335,7 +83750,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v1/identityProviders
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the identity provider
-Ce-Time: 2026-11-27T13:55:16.957632076Z
+Ce-Time: 2026-11-30T10:44:01.101461382Z
 Ce-Type: dev.chainguard.api.iam.identity_providers.scim_token.regenerated.v1
 Content-Length: 319
 Content-Type: application/json
@@ -84379,7 +83794,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v1/identityProviders
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the identity provider
-Ce-Time: 2026-11-27T13:55:16.957812905Z
+Ce-Time: 2026-11-30T10:44:01.101643692Z
 Ce-Type: dev.chainguard.api.iam.identity_providers.scim_token.revoked.v1
 Content-Length: 189
 Content-Type: application/json
@@ -84418,7 +83833,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v1/identityProviders
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the identity provider
-Ce-Time: 2026-11-27T13:55:16.957989206Z
+Ce-Time: 2026-11-30T10:44:01.101807481Z
 Ce-Type: dev.chainguard.api.iam.identity_providers.scim_enabled.updated.v1
 Content-Length: 187
 Content-Type: application/json
@@ -84459,7 +83874,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v1/rolebindings
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the Role to bind
-Ce-Time: 2026-11-27T13:55:16.965155979Z
+Ce-Time: 2026-11-30T10:44:01.085542963Z
 Ce-Type: dev.chainguard.api.iam.rolebindings.created.v1
 Content-Length: 261
 Content-Type: application/json
@@ -84501,7 +83916,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v1/rolebindings/batch
 Ce-Specversion: 1.0
 Ce-Subject: UID of this role binding, under a parent group UIDP
-Ce-Time: 2026-11-27T13:55:16.9653254Z
+Ce-Time: 2026-11-30T10:44:01.085776842Z
 Ce-Type: dev.chainguard.api.iam.rolebindings.created.batch.v1
 Content-Length: 220
 Content-Type: application/json
@@ -84544,7 +83959,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v1/rolebindings
 Ce-Specversion: 1.0
 Ce-Subject: UID of this role binding
-Ce-Time: 2026-11-27T13:55:16.965472847Z
+Ce-Time: 2026-11-30T10:44:01.085985529Z
 Ce-Type: dev.chainguard.api.iam.rolebindings.updated.v1
 Content-Length: 173
 Content-Type: application/json
@@ -84583,7 +83998,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v1/rolebindings
 Ce-Specversion: 1.0
 Ce-Subject: UID of the record
-Ce-Time: 2026-11-27T13:55:16.965608895Z
+Ce-Time: 2026-11-30T10:44:01.086144143Z
 Ce-Type: dev.chainguard.api.iam.rolebindings.deleted.v1
 Content-Length: 91
 Content-Type: application/json
@@ -84622,7 +84037,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v1/roles
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the role under the group
-Ce-Time: 2026-11-27T13:55:16.964649753Z
+Ce-Time: 2026-11-30T10:44:01.097363647Z
 Ce-Type: dev.chainguard.api.iam.roles.created.v1
 Content-Length: 159
 Content-Type: application/json
@@ -84661,7 +84076,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v1/roles
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the role under the group
-Ce-Time: 2026-11-27T13:55:16.964796368Z
+Ce-Time: 2026-11-30T10:44:01.097563118Z
 Ce-Type: dev.chainguard.api.iam.roles.updated.v1
 Content-Length: 159
 Content-Type: application/json
@@ -84700,7 +84115,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v1/roles
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the role to delete
-Ce-Time: 2026-11-27T13:55:16.96494152Z
+Ce-Time: 2026-11-30T10:44:01.097740707Z
 Ce-Type: dev.chainguard.api.iam.roles.deleted.v1
 Content-Length: 101
 Content-Type: application/json
@@ -84739,7 +84154,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v1/terms
 Ce-Specversion: 1.0
 Ce-Subject: Chainguard UIDP of the organization
-Ce-Time: 2026-11-27T13:55:16.946006798Z
+Ce-Time: 2026-11-30T10:44:01.094451295Z
 Ce-Type: dev.chainguard.api.iam.terms.accepted.v1
 Content-Length: 159
 Content-Type: application/json
@@ -84782,7 +84197,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/registry/v1/repos
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the destination organization
-Ce-Time: 2026-11-27T13:55:16.961294117Z
+Ce-Time: 2026-11-30T10:44:01.097954386Z
 Ce-Type: dev.chainguard.api.platform.registry.chart.added.v1
 Content-Length: 208
 Content-Type: application/json
@@ -84827,7 +84242,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/registry/v1/repos
 Ce-Specversion: 1.0
 Ce-Subject: The identifier of this specific repository
-Ce-Time: 2026-11-27T13:55:16.960049561Z
+Ce-Time: 2026-11-30T10:44:01.07521492Z
 Ce-Type: dev.chainguard.api.platform.registry.repo.created.v1
 Content-Length: 243
 Content-Type: application/json
@@ -84869,7 +84284,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/registry/v1/repos
 Ce-Specversion: 1.0
 Ce-Subject: The identifier of this specific repository
-Ce-Time: 2026-11-27T13:55:16.960357998Z
+Ce-Time: 2026-11-30T10:44:01.075457616Z
 Ce-Type: dev.chainguard.api.platform.registry.repo.updated.v1
 Content-Length: 243
 Content-Type: application/json
@@ -84911,7 +84326,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/registry/v1/repos
 Ce-Specversion: 1.0
 Ce-Subject: The identifier of this specific repository
-Ce-Time: 2026-11-27T13:55:16.960524588Z
+Ce-Time: 2026-11-30T10:44:01.075599308Z
 Ce-Type: dev.chainguard.api.platform.registry.repo.deleted.v1
 Content-Length: 116
 Content-Type: application/json
@@ -84948,7 +84363,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/registry/v1/tags
 Ce-Specversion: 1.0
 Ce-Subject: The identifier of this specific tag
-Ce-Time: 2026-11-27T13:55:16.960690306Z
+Ce-Time: 2026-11-30T10:44:01.075764818Z
 Ce-Type: dev.chainguard.api.platform.registry.tag.created.v1
 Content-Length: 197
 Content-Type: application/json
@@ -84987,7 +84402,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/registry/v1/tags
 Ce-Specversion: 1.0
 Ce-Subject: The identifier of this specific tag
-Ce-Time: 2026-11-27T13:55:16.96088439Z
+Ce-Time: 2026-11-30T10:44:01.075969505Z
 Ce-Type: dev.chainguard.api.platform.registry.tag.updated.v1
 Content-Length: 197
 Content-Type: application/json
@@ -85026,7 +84441,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/registry/v1/tags
 Ce-Specversion: 1.0
 Ce-Subject: The identifier of this specific tag
-Ce-Time: 2026-11-27T13:55:16.961020966Z
+Ce-Time: 2026-11-30T10:44:01.076137678Z
 Ce-Type: dev.chainguard.api.platform.registry.tag.deleted.v1
 Content-Length: 109
 Content-Type: application/json
@@ -85065,7 +84480,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/policies/v1/bindings
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the binding
-Ce-Time: 2026-11-27T13:55:16.966474746Z
+Ce-Time: 2026-11-30T10:44:01.095489457Z
 Ce-Type: dev.chainguard.api.policies.bindings.created.v1
 Content-Length: 245
 Content-Type: application/json
@@ -85109,7 +84524,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/policies/v1/bindings
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the binding
-Ce-Time: 2026-11-27T13:55:16.96670854Z
+Ce-Time: 2026-11-30T10:44:01.095638286Z
 Ce-Type: dev.chainguard.api.policies.bindings.updated.v1
 Content-Length: 245
 Content-Type: application/json
@@ -85153,7 +84568,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/policies/v1/bindings
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the binding
-Ce-Time: 2026-11-27T13:55:16.966886465Z
+Ce-Time: 2026-11-30T10:44:01.095784339Z
 Ce-Type: dev.chainguard.api.policies.bindings.deleted.v1
 Content-Length: 93
 Content-Type: application/json
@@ -85192,7 +84607,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/policies/v1/overrides
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the override
-Ce-Time: 2026-11-27T13:55:16.967061791Z
+Ce-Time: 2026-11-30T10:44:01.095904959Z
 Ce-Type: dev.chainguard.api.policies.overrides.created.v1
 Content-Length: 303
 Content-Type: application/json
@@ -85234,7 +84649,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/policies/v1/overrides
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the override
-Ce-Time: 2026-11-27T13:55:16.967281233Z
+Ce-Time: 2026-11-30T10:44:01.096025139Z
 Ce-Type: dev.chainguard.api.policies.overrides.deleted.v1
 Content-Length: 94
 Content-Type: application/json
@@ -85273,7 +84688,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/policies/v1/policies
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the policy
-Ce-Time: 2026-11-27T13:55:16.965866351Z
+Ce-Time: 2026-11-30T10:44:01.09466579Z
 Ce-Type: dev.chainguard.api.policies.policies.created.v1
 Content-Length: 337
 Content-Type: application/json
@@ -85317,7 +84732,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/policies/v1/policies
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the policy
-Ce-Time: 2026-11-27T13:55:16.966117528Z
+Ce-Time: 2026-11-30T10:44:01.09521424Z
 Ce-Type: dev.chainguard.api.policies.policies.updated.v1
 Content-Length: 337
 Content-Type: application/json
@@ -85361,7 +84776,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/policies/v1/policies
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the policy
-Ce-Time: 2026-11-27T13:55:16.966311076Z
+Ce-Time: 2026-11-30T10:44:01.095363925Z
 Ce-Type: dev.chainguard.api.policies.policies.deleted.v1
 Content-Length: 92
 Content-Type: application/json
@@ -85400,7 +84815,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/accountAssociations
 Ce-Specversion: 1.0
 Ce-Subject: UIDP with which this account information is associated
-Ce-Time: 2026-11-27T13:55:16.947189966Z
+Ce-Time: 2026-11-30T10:44:01.090496758Z
 Ce-Type: dev.chainguard.api.iam.account_associations.created.v1
 Content-Length: 385
 Content-Type: application/json
@@ -85446,7 +84861,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/accountAssociations
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the group whose associations will be deleted
-Ce-Time: 2026-11-27T13:55:16.947402097Z
+Ce-Time: 2026-11-30T10:44:01.090793951Z
 Ce-Type: dev.chainguard.api.iam.account_associations.deleted.v1
 Content-Length: 129
 Content-Type: application/json
@@ -85483,7 +84898,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/accountAssociations
 Ce-Specversion: 1.0
 Ce-Subject: UIDP with which this account information is associated
-Ce-Time: 2026-11-27T13:55:16.947607445Z
+Ce-Time: 2026-11-30T10:44:01.09098443Z
 Ce-Type: dev.chainguard.api.iam.account_associations.updated.v1
 Content-Length: 336
 Content-Type: application/json
@@ -85531,7 +84946,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/authPolicies
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the root organization the policy governs
-Ce-Time: 2026-11-27T13:55:16.961606426Z
+Ce-Time: 2026-11-30T10:44:01.09344695Z
 Ce-Type: dev.chainguard.api.iam.auth_policies.updated.v1
 Content-Length: 347
 Content-Type: application/json
@@ -85581,7 +84996,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/authPolicies
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the root organization the validation is for
-Ce-Time: 2026-11-27T13:55:16.961857115Z
+Ce-Time: 2026-11-30T10:44:01.093644765Z
 Ce-Type: dev.chainguard.api.iam.auth_policies.validation.started.v1
 Content-Length: 145
 Content-Type: application/json
@@ -85620,7 +85035,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/authPolicies
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the root organization the policy governs
-Ce-Time: 2026-11-27T13:55:16.962081533Z
+Ce-Time: 2026-11-30T10:44:01.093863764Z
 Ce-Type: dev.chainguard.api.iam.auth_policies.break_glass.updated.v1
 Content-Length: 176
 Content-Type: application/json
@@ -85663,7 +85078,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/externalGroupRoleMappings
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the mapping
-Ce-Time: 2026-11-27T13:55:16.952577055Z
+Ce-Time: 2026-11-30T10:44:01.106047172Z
 Ce-Type: dev.chainguard.api.iam.external_group_role_mappings.created.v1
 Content-Length: 290
 Content-Type: application/json
@@ -85704,7 +85119,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/externalGroupRoleMappings
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the mapping
-Ce-Time: 2026-11-27T13:55:16.952781299Z
+Ce-Time: 2026-11-30T10:44:01.106225386Z
 Ce-Type: dev.chainguard.api.iam.external_group_role_mappings.deleted.v1
 Content-Length: 93
 Content-Type: application/json
@@ -85741,7 +85156,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/externalGroupRoleMappings:batchDelete
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the identity provider
-Ce-Time: 2026-11-27T13:55:16.952943777Z
+Ce-Time: 2026-11-30T10:44:01.106372679Z
 Ce-Type: dev.chainguard.api.iam.external_group_role_mappings.deleted.batch.v1
 Content-Length: 346
 Content-Type: application/json
@@ -85789,7 +85204,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/groupInvites
 Ce-Specversion: 1.0
 Ce-Subject: group UIDP under which this invite resides
-Ce-Time: 2026-11-27T13:55:16.962306552Z
+Ce-Time: 2026-11-30T10:44:01.086381134Z
 Ce-Type: dev.chainguard.api.iam.group_invite.created.v1
 Content-Length: 145
 Content-Type: application/json
@@ -85829,7 +85244,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/groupInvites
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the record
-Ce-Time: 2026-11-27T13:55:16.962504756Z
+Ce-Time: 2026-11-30T10:44:01.086590469Z
 Ce-Type: dev.chainguard.api.iam.group_invite.deleted.v1
 Content-Length: 92
 Content-Type: application/json
@@ -85868,7 +85283,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/groups
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the record
-Ce-Time: 2026-11-27T13:55:16.936417493Z
+Ce-Time: 2026-11-30T10:44:01.098252188Z
 Ce-Type: dev.chainguard.api.iam.group.deleted.v1
 Content-Length: 92
 Content-Type: application/json
@@ -85905,7 +85320,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/groups
 Ce-Specversion: 1.0
 Ce-Subject: group UIDP under which this group resides
-Ce-Time: 2026-11-27T13:55:16.936709724Z
+Ce-Time: 2026-11-30T10:44:01.098459979Z
 Ce-Type: dev.chainguard.api.iam.group.created.v1
 Content-Length: 169
 Content-Type: application/json
@@ -85944,7 +85359,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/groups
 Ce-Specversion: 1.0
 Ce-Subject: group UIDP under which this group resides
-Ce-Time: 2026-11-27T13:55:16.937024152Z
+Ce-Time: 2026-11-30T10:44:01.098657761Z
 Ce-Type: dev.chainguard.api.iam.group.updated.v1
 Content-Length: 169
 Content-Type: application/json
@@ -85985,7 +85400,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/identities
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of identity
-Ce-Time: 2026-11-27T13:55:16.937908219Z
+Ce-Time: 2026-11-30T10:44:01.091254854Z
 Ce-Type: dev.chainguard.api.iam.identity.created.v1
 Content-Length: 329
 Content-Type: application/json
@@ -86028,7 +85443,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/identities
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the record
-Ce-Time: 2026-11-27T13:55:16.938237463Z
+Ce-Time: 2026-11-30T10:44:01.091427604Z
 Ce-Type: dev.chainguard.api.iam.identity.deleted.v1
 Content-Length: 92
 Content-Type: application/json
@@ -86065,7 +85480,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/identities
 Ce-Specversion: 1.0
 Ce-Subject: The unique identifier of this specific identity
-Ce-Time: 2026-11-27T13:55:16.938434051Z
+Ce-Time: 2026-11-30T10:44:01.091558984Z
 Ce-Type: dev.chainguard.api.iam.identity.updated.v1
 Content-Length: 245
 Content-Type: application/json
@@ -86105,7 +85520,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/identities:updateIdentityMetadata
 Ce-Specversion: 1.0
 Ce-Subject: The caller's identity UID
-Ce-Time: 2026-11-27T13:55:16.938664445Z
+Ce-Time: 2026-11-30T10:44:01.09174535Z
 Ce-Type: dev.chainguard.api.iam.identity.metadata.updated.v1
 Content-Length: 225
 Content-Type: application/json
@@ -86146,7 +85561,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/identityProviders
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of identity provider
-Ce-Time: 2026-11-27T13:55:16.947929273Z
+Ce-Time: 2026-11-30T10:44:01.102114275Z
 Ce-Type: dev.chainguard.api.iam.identity_providers.created.v1
 Content-Length: 378
 Content-Type: application/json
@@ -86189,7 +85604,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/identityProviders
 Ce-Specversion: 1.0
 Ce-Subject: The UIDP of the IAM group to nest this identity provider under
-Ce-Time: 2026-11-27T13:55:16.948161907Z
+Ce-Time: 2026-11-30T10:44:01.102338258Z
 Ce-Type: dev.chainguard.api.iam.identity_providers.updated.v1
 Content-Length: 279
 Content-Type: application/json
@@ -86229,7 +85644,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/identityProviders
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the IdP
-Ce-Time: 2026-11-27T13:55:16.948372399Z
+Ce-Time: 2026-11-30T10:44:01.102487239Z
 Ce-Type: dev.chainguard.api.iam.identity_providers.deleted.v1
 Content-Length: 89
 Content-Type: application/json
@@ -86266,7 +85681,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/identityProviders
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the identity provider
-Ce-Time: 2026-11-27T13:55:16.948567027Z
+Ce-Time: 2026-11-30T10:44:01.102635476Z
 Ce-Type: dev.chainguard.api.iam.identity_providers.scim_token.generated.v1
 Content-Length: 250
 Content-Type: application/json
@@ -86306,7 +85721,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/identityProviders
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the identity provider
-Ce-Time: 2026-11-27T13:55:16.948760775Z
+Ce-Time: 2026-11-30T10:44:01.102805418Z
 Ce-Type: dev.chainguard.api.iam.identity_providers.scim_token.regenerated.v1
 Content-Length: 319
 Content-Type: application/json
@@ -86350,7 +85765,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/identityProviders
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the identity provider
-Ce-Time: 2026-11-27T13:55:16.948928421Z
+Ce-Time: 2026-11-30T10:44:01.103062698Z
 Ce-Type: dev.chainguard.api.iam.identity_providers.scim_token.revoked.v1
 Content-Length: 189
 Content-Type: application/json
@@ -86389,7 +85804,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/identityProviders
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the identity provider
-Ce-Time: 2026-11-27T13:55:16.94913772Z
+Ce-Time: 2026-11-30T10:44:01.103207631Z
 Ce-Type: dev.chainguard.api.iam.identity_providers.scim_enabled.updated.v1
 Content-Length: 187
 Content-Type: application/json
@@ -86428,7 +85843,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/identityProviders
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the identity provider
-Ce-Time: 2026-11-27T13:55:16.949307942Z
+Ce-Time: 2026-11-30T10:44:01.103375516Z
 Ce-Type: dev.chainguard.api.iam.identity_providers.correlation_rule.reset.v1
 Content-Length: 419
 Content-Type: application/json
@@ -86480,7 +85895,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/identityProviders
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the identity provider
-Ce-Time: 2026-11-27T13:55:16.949570646Z
+Ce-Time: 2026-11-30T10:44:01.103666534Z
 Ce-Type: dev.chainguard.api.iam.identity_providers.manual_bindings.removed.v1
 Content-Length: 355
 Content-Type: application/json
@@ -86531,7 +85946,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/roleBindings
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the Role to bind
-Ce-Time: 2026-11-27T13:55:16.942140041Z
+Ce-Time: 2026-11-30T10:44:01.096192609Z
 Ce-Type: dev.chainguard.api.iam.rolebindings.created.v1
 Content-Length: 261
 Content-Type: application/json
@@ -86573,7 +85988,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/roleBindings
 Ce-Specversion: 1.0
 Ce-Subject: UID of the record
-Ce-Time: 2026-11-27T13:55:16.942402777Z
+Ce-Time: 2026-11-30T10:44:01.096322309Z
 Ce-Type: dev.chainguard.api.iam.rolebindings.deleted.v1
 Content-Length: 91
 Content-Type: application/json
@@ -86610,7 +86025,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/roleBindings:batchCreate
 Ce-Specversion: 1.0
 Ce-Subject: UID of this role binding, under a parent group UIDP
-Ce-Time: 2026-11-27T13:55:16.94262422Z
+Ce-Time: 2026-11-30T10:44:01.096428808Z
 Ce-Type: dev.chainguard.api.iam.rolebindings.created.batch.v1
 Content-Length: 220
 Content-Type: application/json
@@ -86653,7 +86068,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/roleBindings
 Ce-Specversion: 1.0
 Ce-Subject: UID of this role binding
-Ce-Time: 2026-11-27T13:55:16.942827816Z
+Ce-Time: 2026-11-30T10:44:01.096531732Z
 Ce-Type: dev.chainguard.api.iam.rolebindings.updated.v1
 Content-Length: 173
 Content-Type: application/json
@@ -86694,7 +86109,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/roles
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the role under the group
-Ce-Time: 2026-11-27T13:55:16.939024271Z
+Ce-Time: 2026-11-30T10:44:01.096675064Z
 Ce-Type: dev.chainguard.api.iam.roles.created.v1
 Content-Length: 159
 Content-Type: application/json
@@ -86733,7 +86148,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/roles
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the role under the group
-Ce-Time: 2026-11-27T13:55:16.939414943Z
+Ce-Time: 2026-11-30T10:44:01.096942065Z
 Ce-Type: dev.chainguard.api.iam.roles.updated.v1
 Content-Length: 159
 Content-Type: application/json
@@ -86772,7 +86187,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/roles
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the role to delete
-Ce-Time: 2026-11-27T13:55:16.939679047Z
+Ce-Time: 2026-11-30T10:44:01.09710559Z
 Ce-Type: dev.chainguard.api.iam.roles.deleted.v1
 Content-Length: 101
 Content-Type: application/json
@@ -86811,7 +86226,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/terms
 Ce-Specversion: 1.0
 Ce-Subject: Chainguard UIDP of the organization
-Ce-Time: 2026-11-27T13:55:16.967650387Z
+Ce-Time: 2026-11-30T10:44:01.103990265Z
 Ce-Type: dev.chainguard.api.iam.terms.accepted.v1
 Content-Length: 159
 Content-Type: application/json
@@ -86854,7 +86269,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2beta1/accountAssociations
 Ce-Specversion: 1.0
 Ce-Subject: UIDP with which this account information is associated
-Ce-Time: 2026-11-27T13:55:16.953263549Z
+Ce-Time: 2026-11-30T10:44:01.094088931Z
 Ce-Type: dev.chainguard.api.iam.account_associations.created.v1
 Content-Length: 385
 Content-Type: application/json
@@ -86900,7 +86315,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2beta1/accountAssociations
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the group whose associations will be deleted
-Ce-Time: 2026-11-27T13:55:16.953932637Z
+Ce-Time: 2026-11-30T10:44:01.094217288Z
 Ce-Type: dev.chainguard.api.iam.account_associations.deleted.v1
 Content-Length: 129
 Content-Type: application/json
@@ -86937,7 +86352,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2beta1/accountAssociations
 Ce-Specversion: 1.0
 Ce-Subject: UIDP with which this account information is associated
-Ce-Time: 2026-11-27T13:55:16.954097659Z
+Ce-Time: 2026-11-30T10:44:01.094320803Z
 Ce-Type: dev.chainguard.api.iam.account_associations.updated.v1
 Content-Length: 336
 Content-Type: application/json
@@ -86985,7 +86400,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2beta1/externalGroupRoleMappings
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the mapping
-Ce-Time: 2026-11-27T13:55:16.939952966Z
+Ce-Time: 2026-11-30T10:44:01.104784067Z
 Ce-Type: dev.chainguard.api.iam.external_group_role_mappings.created.v1
 Content-Length: 290
 Content-Type: application/json
@@ -87026,7 +86441,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2beta1/externalGroupRoleMappings
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the mapping
-Ce-Time: 2026-11-27T13:55:16.940213655Z
+Ce-Time: 2026-11-30T10:44:01.105010434Z
 Ce-Type: dev.chainguard.api.iam.external_group_role_mappings.deleted.v1
 Content-Length: 93
 Content-Type: application/json
@@ -87063,7 +86478,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2beta1/externalGroupRoleMappings:batchDelete
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the identity provider
-Ce-Time: 2026-11-27T13:55:16.941273966Z
+Ce-Time: 2026-11-30T10:44:01.105195696Z
 Ce-Type: dev.chainguard.api.iam.external_group_role_mappings.deleted.batch.v1
 Content-Length: 346
 Content-Type: application/json
@@ -87111,7 +86526,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2beta1/groupInvites
 Ce-Specversion: 1.0
 Ce-Subject: group UIDP under which this invite resides
-Ce-Time: 2026-11-27T13:55:16.941582443Z
+Ce-Time: 2026-11-30T10:44:01.092065473Z
 Ce-Type: dev.chainguard.api.iam.group_invite.created.v1
 Content-Length: 145
 Content-Type: application/json
@@ -87151,7 +86566,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2beta1/groupInvites
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the record
-Ce-Time: 2026-11-27T13:55:16.941820933Z
+Ce-Time: 2026-11-30T10:44:01.092258231Z
 Ce-Type: dev.chainguard.api.iam.group_invite.deleted.v1
 Content-Length: 92
 Content-Type: application/json
@@ -87190,7 +86605,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2beta1/groups
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the record
-Ce-Time: 2026-11-27T13:55:16.962729542Z
+Ce-Time: 2026-11-30T10:44:01.098924482Z
 Ce-Type: dev.chainguard.api.iam.group.deleted.v1
 Content-Length: 92
 Content-Type: application/json
@@ -87227,7 +86642,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2beta1/groups
 Ce-Specversion: 1.0
 Ce-Subject: group UIDP under which this group resides
-Ce-Time: 2026-11-27T13:55:16.962901083Z
+Ce-Time: 2026-11-30T10:44:01.099110536Z
 Ce-Type: dev.chainguard.api.iam.group.created.v1
 Content-Length: 169
 Content-Type: application/json
@@ -87266,7 +86681,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2beta1/groups
 Ce-Specversion: 1.0
 Ce-Subject: group UIDP under which this group resides
-Ce-Time: 2026-11-27T13:55:16.963118134Z
+Ce-Time: 2026-11-30T10:44:01.099266805Z
 Ce-Type: dev.chainguard.api.iam.group.updated.v1
 Content-Length: 169
 Content-Type: application/json
@@ -87307,7 +86722,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2beta1/identities
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of identity
-Ce-Time: 2026-11-27T13:55:16.963867113Z
+Ce-Time: 2026-11-30T10:44:01.106634775Z
 Ce-Type: dev.chainguard.api.iam.identity.created.v1
 Content-Length: 329
 Content-Type: application/json
@@ -87350,7 +86765,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2beta1/identities
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the record
-Ce-Time: 2026-11-27T13:55:16.964107594Z
+Ce-Time: 2026-11-30T10:44:01.106851358Z
 Ce-Type: dev.chainguard.api.iam.identity.deleted.v1
 Content-Length: 92
 Content-Type: application/json
@@ -87387,7 +86802,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2beta1/identities
 Ce-Specversion: 1.0
 Ce-Subject: The unique identifier of this specific identity
-Ce-Time: 2026-11-27T13:55:16.964262785Z
+Ce-Time: 2026-11-30T10:44:01.107037917Z
 Ce-Type: dev.chainguard.api.iam.identity.updated.v1
 Content-Length: 245
 Content-Type: application/json
@@ -87427,7 +86842,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2beta1/identities:updateIdentityMetadata
 Ce-Specversion: 1.0
 Ce-Subject: The caller's identity UID
-Ce-Time: 2026-11-27T13:55:16.964429279Z
+Ce-Time: 2026-11-30T10:44:01.107200786Z
 Ce-Type: dev.chainguard.api.iam.identity.metadata.updated.v1
 Content-Length: 225
 Content-Type: application/json
@@ -87468,7 +86883,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2beta1/identityProviders
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of identity provider
-Ce-Time: 2026-11-27T13:55:16.943136445Z
+Ce-Time: 2026-11-30T10:44:01.081512111Z
 Ce-Type: dev.chainguard.api.iam.identity_providers.created.v1
 Content-Length: 378
 Content-Type: application/json
@@ -87511,7 +86926,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2beta1/identityProviders
 Ce-Specversion: 1.0
 Ce-Subject: The UIDP of the IAM group to nest this identity provider under
-Ce-Time: 2026-11-27T13:55:16.943374086Z
+Ce-Time: 2026-11-30T10:44:01.083031376Z
 Ce-Type: dev.chainguard.api.iam.identity_providers.updated.v1
 Content-Length: 279
 Content-Type: application/json
@@ -87551,7 +86966,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2beta1/identityProviders
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the IdP
-Ce-Time: 2026-11-27T13:55:16.943579946Z
+Ce-Time: 2026-11-30T10:44:01.083377236Z
 Ce-Type: dev.chainguard.api.iam.identity_providers.deleted.v1
 Content-Length: 89
 Content-Type: application/json
@@ -87588,7 +87003,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2beta1/identityProviders
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the identity provider
-Ce-Time: 2026-11-27T13:55:16.943787917Z
+Ce-Time: 2026-11-30T10:44:01.083599411Z
 Ce-Type: dev.chainguard.api.iam.identity_providers.scim_token.generated.v1
 Content-Length: 250
 Content-Type: application/json
@@ -87628,7 +87043,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2beta1/identityProviders
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the identity provider
-Ce-Time: 2026-11-27T13:55:16.943992681Z
+Ce-Time: 2026-11-30T10:44:01.083802154Z
 Ce-Type: dev.chainguard.api.iam.identity_providers.scim_token.regenerated.v1
 Content-Length: 319
 Content-Type: application/json
@@ -87672,7 +87087,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2beta1/identityProviders
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the identity provider
-Ce-Time: 2026-11-27T13:55:16.944219555Z
+Ce-Time: 2026-11-30T10:44:01.084012841Z
 Ce-Type: dev.chainguard.api.iam.identity_providers.scim_token.revoked.v1
 Content-Length: 189
 Content-Type: application/json
@@ -87711,7 +87126,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2beta1/identityProviders
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the identity provider
-Ce-Time: 2026-11-27T13:55:16.944416759Z
+Ce-Time: 2026-11-30T10:44:01.084174046Z
 Ce-Type: dev.chainguard.api.iam.identity_providers.scim_enabled.updated.v1
 Content-Length: 187
 Content-Type: application/json
@@ -87752,7 +87167,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/registry/v2beta1/repos
 Ce-Specversion: 1.0
 Ce-Subject: The identifier of the repository the image was deleted from
-Ce-Time: 2026-11-27T13:55:16.95594289Z
+Ce-Time: 2026-11-30T10:44:01.107396312Z
 Ce-Type: dev.chainguard.api.platform.registry.image.deleted.v1
 Content-Length: 258
 Content-Type: application/json
@@ -87797,7 +87212,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/registry/v2beta1/overlayBindings
 Ce-Specversion: 1.0
 Ce-Subject: The identifier of this overlay binding
-Ce-Time: 2026-11-27T13:55:16.959200364Z
+Ce-Time: 2026-11-30T10:44:01.099488901Z
 Ce-Type: dev.chainguard.api.platform.registry.overlay_binding.created.v1
 Content-Length: 449
 Content-Type: application/json
@@ -87852,7 +87267,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/registry/v2beta1/overlayBindings
 Ce-Specversion: 1.0
 Ce-Subject: The identifier of this overlay binding
-Ce-Time: 2026-11-27T13:55:16.959463996Z
+Ce-Time: 2026-11-30T10:44:01.099770446Z
 Ce-Type: dev.chainguard.api.platform.registry.overlay_binding.updated.v1
 Content-Length: 449
 Content-Type: application/json
@@ -87907,7 +87322,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/registry/v2beta1/overlayBindings
 Ce-Specversion: 1.0
 Ce-Subject: The identifier of the deleted overlay binding
-Ce-Time: 2026-11-27T13:55:16.959675511Z
+Ce-Time: 2026-11-30T10:44:01.099968308Z
 Ce-Type: dev.chainguard.api.platform.registry.overlay_binding.deleted.v1
 Content-Length: 120
 Content-Type: application/json
@@ -87946,7 +87361,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/registry/v2beta1/overlays
 Ce-Specversion: 1.0
 Ce-Subject: The identifier of this overlay
-Ce-Time: 2026-11-27T13:55:16.944683879Z
+Ce-Time: 2026-11-30T10:44:01.092464198Z
 Ce-Type: dev.chainguard.api.platform.registry.overlay.created.v1
 Content-Length: 224
 Content-Type: application/json
@@ -87991,7 +87406,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/registry/v2beta1/overlays
 Ce-Specversion: 1.0
 Ce-Subject: The identifier of this overlay
-Ce-Time: 2026-11-27T13:55:16.94496031Z
+Ce-Time: 2026-11-30T10:44:01.093048865Z
 Ce-Type: dev.chainguard.api.platform.registry.overlay.updated.v1
 Content-Length: 224
 Content-Type: application/json
@@ -88036,7 +87451,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/registry/v2beta1/overlays
 Ce-Specversion: 1.0
 Ce-Subject: The identifier of the deleted overlay
-Ce-Time: 2026-11-27T13:55:16.945165065Z
+Ce-Time: 2026-11-30T10:44:01.09324088Z
 Ce-Type: dev.chainguard.api.platform.registry.overlay.deleted.v1
 Content-Length: 112
 Content-Type: application/json
@@ -88075,7 +87490,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/registry/v2beta1/repos
 Ce-Specversion: 1.0
 Ce-Subject: The identifier of this specific repository
-Ce-Time: 2026-11-27T13:55:16.968195562Z
+Ce-Time: 2026-11-30T10:44:01.089699371Z
 Ce-Type: dev.chainguard.api.platform.registry.repo.created.v1
 Content-Length: 243
 Content-Type: application/json
@@ -88117,7 +87532,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/registry/v2beta1/repos
 Ce-Specversion: 1.0
 Ce-Subject: The identifier of this specific repository
-Ce-Time: 2026-11-27T13:55:16.968417924Z
+Ce-Time: 2026-11-30T10:44:01.089929259Z
 Ce-Type: dev.chainguard.api.platform.registry.repo.updated.v1
 Content-Length: 243
 Content-Type: application/json
@@ -88159,7 +87574,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/registry/v2beta1/repos
 Ce-Specversion: 1.0
 Ce-Subject: The identifier of this specific repository
-Ce-Time: 2026-11-27T13:55:16.968597593Z
+Ce-Time: 2026-11-30T10:44:01.090108673Z
 Ce-Type: dev.chainguard.api.platform.registry.repo.deleted.v1
 Content-Length: 116
 Content-Type: application/json
@@ -88196,7 +87611,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/registry/v2beta1/repos
 Ce-Specversion: 1.0
 Ce-Subject: The identifier of this specific repository
-Ce-Time: 2026-11-27T13:55:16.968765255Z
+Ce-Time: 2026-11-30T10:44:01.090250013Z
 Ce-Type: dev.chainguard.api.platform.registry.repo.updated.v1
 Content-Length: 243
 Content-Type: application/json
@@ -88240,7 +87655,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2beta1/roleBindings
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the Role to bind
-Ce-Time: 2026-11-27T13:55:16.954853861Z
+Ce-Time: 2026-11-30T10:44:01.087158792Z
 Ce-Type: dev.chainguard.api.iam.rolebindings.created.v1
 Content-Length: 261
 Content-Type: application/json
@@ -88282,7 +87697,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2beta1/roleBindings
 Ce-Specversion: 1.0
 Ce-Subject: UID of the record
-Ce-Time: 2026-11-27T13:55:16.95499862Z
+Ce-Time: 2026-11-30T10:44:01.087331478Z
 Ce-Type: dev.chainguard.api.iam.rolebindings.deleted.v1
 Content-Length: 91
 Content-Type: application/json
@@ -88319,7 +87734,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2beta1/roleBindings:batchCreate
 Ce-Specversion: 1.0
 Ce-Subject: UID of this role binding, under a parent group UIDP
-Ce-Time: 2026-11-27T13:55:16.955471119Z
+Ce-Time: 2026-11-30T10:44:01.087491019Z
 Ce-Type: dev.chainguard.api.iam.rolebindings.created.batch.v1
 Content-Length: 220
 Content-Type: application/json
@@ -88362,7 +87777,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2beta1/roleBindings
 Ce-Specversion: 1.0
 Ce-Subject: UID of this role binding
-Ce-Time: 2026-11-27T13:55:16.955699825Z
+Ce-Time: 2026-11-30T10:44:01.089296414Z
 Ce-Type: dev.chainguard.api.iam.rolebindings.updated.v1
 Content-Length: 173
 Content-Type: application/json
@@ -88403,7 +87818,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2beta1/roles
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the role under the group
-Ce-Time: 2026-11-27T13:55:16.949956334Z
+Ce-Time: 2026-11-30T10:44:01.104210304Z
 Ce-Type: dev.chainguard.api.iam.roles.created.v1
 Content-Length: 159
 Content-Type: application/json
@@ -88442,7 +87857,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2beta1/roles
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the role under the group
-Ce-Time: 2026-11-27T13:55:16.950430714Z
+Ce-Time: 2026-11-30T10:44:01.104380405Z
 Ce-Type: dev.chainguard.api.iam.roles.updated.v1
 Content-Length: 159
 Content-Type: application/json
@@ -88481,7 +87896,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2beta1/roles
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the role to delete
-Ce-Time: 2026-11-27T13:55:16.951848827Z
+Ce-Time: 2026-11-30T10:44:01.104516386Z
 Ce-Type: dev.chainguard.api.iam.roles.deleted.v1
 Content-Length: 101
 Content-Type: application/json
@@ -88520,7 +87935,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/registry/v2beta1/tags
 Ce-Specversion: 1.0
 Ce-Subject: The identifier of this specific tag
-Ce-Time: 2026-11-27T13:55:16.952113059Z
+Ce-Time: 2026-11-30T10:44:01.076689184Z
 Ce-Type: dev.chainguard.api.platform.registry.tag.created.v1
 Content-Length: 197
 Content-Type: application/json
@@ -88559,7 +87974,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/registry/v2beta1/tags
 Ce-Specversion: 1.0
 Ce-Subject: The identifier of this specific tag
-Ce-Time: 2026-11-27T13:55:16.9523569Z
+Ce-Time: 2026-11-30T10:44:01.078180905Z
 Ce-Type: dev.chainguard.api.platform.registry.tag.deleted.v1
 Content-Length: 109
 Content-Type: application/json
@@ -88598,7 +88013,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2beta1/terms
 Ce-Specversion: 1.0
 Ce-Subject: Chainguard UIDP of the organization
-Ce-Time: 2026-11-27T13:55:16.967900932Z
+Ce-Time: 2026-11-30T10:44:01.086854686Z
 Ce-Type: dev.chainguard.api.iam.terms.accepted.v1
 Content-Length: 159
 Content-Type: application/json
@@ -88635,10 +88050,10 @@ This article includes an example of how to use `chainctl` to create an event sub
 
 ## Subscribing to events
 
-To subscribe to Chainguard events for your account, use the following `chainctl` command:
+To subscribe to Chainguard events for your account, use the following `chainctl` command, replacing `[[WEBHOOK_URL]]` with your webhook's URL:
 
 ```shell
-chainctl events subscriptions create https://<Your webhook URL>
+chainctl events subscriptions create [[WEBHOOK_URL]]
 ```
 
 The webhook URL should connect to a service that you use to process the requests. This can use whatever infrastructure works for your team, but a common choice is to use a serverless service such as [AWS Lambda](https://aws.amazon.com/lambda/) or [Google Cloud Run](https://cloud.google.com/run/docs/overview/what-is-cloud-run).
@@ -88717,11 +88132,11 @@ This sample request has the following headers:
 | content-type | `application/json` |
 | ce-type | `dev.chainguard.registry.pull.v1` |
 | ce-time | `2025-04-23T00:37:47Z` |
-| ce-subject | `<identity-uid>` |
+| ce-subject | `[[IDENTITY_UID]]` |
 | ce-specversion | `1.0` |
 | ce-source | `cgr.dev` |
 | ce-id | `188888b6-27d2-4a80-8ad5-c7450ab89c0c` |
-| ce-group | `<group-uid>` |
+| ce-group | `[[GROUP_UID]]` |
 | ce-audience | `customer` |
 | ce-actor | `enforce-prod-registry-jzjewxe4@prod-enforce-fabc.iam.gserviceaccount.com` |
 | authorization | `Bearer …` |
@@ -88818,16 +88233,16 @@ The next five lines configure a few variables that you will need to update to re
 * The next line specifies the location of the Artifact Registry repository and the Cloud Run subscriber.
 * The final line defines `dst_repo` value, which is used to create a name for the repository in the Artifact Registry where container images will be mirrored.
 
-As an example, if the `name` value you specify is `chainguard-dev` and the `dst_repo` value is `mirrored` (as shown in the following example) any pushes to `cgr.dev/<organization>/foo` will be mirrored to `<location>-docker.pkg.dev/<project_id>/chainguard-dev-mirrored`
+As an example, if the `name` value you specify is `chainguard-dev` and the `dst_repo` value is `mirrored` (as shown in the following example) any pushes to `cgr.dev/[[ORGANIZATION]]/foo` will be mirrored to `[[LOCATION]]-docker.pkg.dev/[[PROJECT_ID]]/chainguard-dev-mirrored`
 
-Be sure to include a closing curly bracket after the final line.
+Be sure to include a closing curly bracket after the final line. Replace `[[PROJECT_ID]]` with your Google Cloud project ID and `[[ORGANIZATION]]` with your Chainguard organization's name.
 
 ```hcl
   name = "chainguard-dev"
 
-  project_id = "<project-id>"
+  project_id = "[[PROJECT_ID]]"
 
-  group_name = "<organization-name>"
+  group_name = "[[ORGANIZATION]]"
 
   location = "us-central1"
 
@@ -88844,9 +88259,9 @@ module "image-copy" {
 
   name = "chainguard-dev"
 
-  project_id = "<project-id>"
+  project_id = "[[PROJECT_ID]]"
 
-  group_name = "<organization-name>"
+  group_name = "[[ORGANIZATION]]"
 
   location = "us-central1"
 
@@ -88918,7 +88333,7 @@ Assuming all the resources were created as expected, you can observe the applica
 
 If the `terraform apply` command you ran in the previous section was successful, the Terraform configuration will have set up a Cloud Run service to host the example application.
 
-As mentioned previously, this application listens for `registry.push` events that occur on your organization's repository; any time a new Container gets added to your organization's Registry the application will mirror it to your GCP project's Artifact Registry and into a repository named with the `name` and `dst_repo` values you set in your `main.tf` file. For example, if these values were `chainguard-dev` and `mirrored`, respectively, (as shown in the previous example) the mirror repository would be found at `<location>-docker.pkg.dev/<project_id>/chainguard-dev-mirrored`.
+As mentioned previously, this application listens for `registry.push` events that occur on your organization's repository; any time a new Container gets added to your organization's Registry the application will mirror it to your GCP project's Artifact Registry and into a repository named with the `name` and `dst_repo` values you set in your `main.tf` file. For example, if these values were `chainguard-dev` and `mirrored`, respectively, (as shown in the previous example) the mirror repository would be found at `[[LOCATION]]-docker.pkg.dev/[[PROJECT_ID]]/chainguard-dev-mirrored`.
 
 You can find the results of the application in your GCP Project's dashboard. Navigate to your GCP Project's **Artifact Registry**, then click on the mirror repository you set up with Terraform. There, you will find any container images that have been added to your organization's Registry since you deployed the application. This example shows a repository named `chainguard-dev-mirrored` with two images (`node` and `python`) mirrored into it.
 
@@ -88961,7 +88376,7 @@ A verified organization is a root-level organization whose name Chainguard has c
 
 Verifying your organization lets you:
 
-- Pull container images from a readable path, such as `cgr.dev/example.com/python`, instead of `cgr.dev/<org_id>/python`.
+- Pull container images from a readable path, such as `cgr.dev/example.com/python`, instead of `cgr.dev/[[ORGANIZATION_ID]]/python`.
 - Log in through your [custom identity provider](/platform/administration/custom-idps/custom-idps/) by entering your organization name. This works in `chainctl`, the Chainguard Console, and the [Terraform provider](/platform/administration/terraform-provider/), so users don't need your identity provider's ID.
 - [Request new container images](/chainguard/containers/reference/request-resources/) in the Chainguard Console.
 
@@ -88981,8 +88396,8 @@ Chainguard decides this once, when the organization is created. [Upgrading to Ch
 
 An unverified Starter or Team organization keeps its plan's images, libraries, and other products. It differs from a verified organization in these ways:
 
-- Its registry path uses the organization's ID, such as `cgr.dev/<org_id>/python`, instead of a name.
-- It isn't tied to an email domain, which changes who you can invite and how compute is metered. For details, refer to [Plan limits](/get-started/self-serve/plans/#plan-limits).
+- Its registry path uses the organization's ID, such as `cgr.dev/[[ORGANIZATION_ID]]/python`, instead of a name.
+- It isn't tied to an email domain, which changes who you can invite and, on Team until January 1, 2027, how much compute it can use. For details, refer to [Plan limits](/get-started/self-serve/plans/#plan-limits).
 
 Chainguard doesn't yet offer a way to verify an existing Starter or Team organization. If you plan to invite colleagues or want to pull images by name, [sign up for Chainguard Starter](/get-started/self-serve/sign-up-starter/) with a business email address. That creates a new organization, separate from any organization you created with a personal address.
 
@@ -89044,7 +88459,7 @@ When you log in to the Chainguard Console, the Console detects your organization
 
 ## Pull images by organization name
 
-If your organization has access to Chainguard Containers, its container images are in a private repository within the Chainguard registry. You can pull them from `cgr.dev/<org_id>/<image_name>`, where `<org_id>` is your organization's unique ID. After Chainguard verifies your organization, you can use its name in place of the ID. For example, if your verified organization is named `example.com`, you can pull private images with a command like `docker pull cgr.dev/example.com/<image_name>`.
+If your organization has access to Chainguard Containers, its container images are in a private repository within the Chainguard registry. You can pull them from `cgr.dev/[[ORGANIZATION_ID]]/[[IMAGE_NAME]]`, where `[[ORGANIZATION_ID]]` is your organization's unique ID and `[[IMAGE_NAME]]` is the container image's name. After Chainguard verifies your organization, you can use its name in place of the ID. For example, if your verified organization is named `example.com`, you can pull private images with a command like `docker pull cgr.dev/example.com/[[IMAGE_NAME]]`.
 
 ## Restrictions for verified organizations
 
@@ -89093,9 +88508,9 @@ chainctl iam organizations list -o table
 ```output
           ID          |     NAME     |   DESCRIPTION
 ----------------------+--------------+---------------------------------
-  <Organization UIDP> | tutorial-org | This is a shared IAM
+  [[ORGANIZATION_ID]]     | tutorial-org | This is a shared IAM
                       |              | organization for tutorials.
-  <Organization UIDP> | demo-org     | This is a shared IAM
+  [[ORGANIZATION_ID]]     | demo-org     | This is a shared IAM
                       |              | organization for running demos
 ```
 
@@ -89105,10 +88520,10 @@ Some other `chainctl` functions require you to know an organization's UIDP, maki
 
 You can use `chainctl` to generate invite codes in order to invite others to a specific organization.
 
-To do so, run the following command, making sure to replace `$ORGANIZATION` with the name of your chosen organization.
+To do so, run the following command, making sure to replace `[[ORGANIZATION]]` with the name of your chosen organization.
 
 ```sh
-chainctl iam invite create $ORGANIZATION
+chainctl iam invite create [[ORGANIZATION]]
 ```
 
 You will be prompted for the scope that the invite code will be granted. After selecting the [role-bindings](/platform/administration/iam-organizations/roles-role-bindings/), this command will generate both an invite code and an invite link.  If you ever lose the invite code, you can retrieve a list of active invite codes with the following `chainctl` command:
@@ -89122,15 +88537,15 @@ This will provide output in the form of a table with the organization ID, a time
 ```output
           ID          |        EXPIRATION        |     KEYID     |           ROLE
 ----------------------+--------------------------+---------------+---------------------------------
-  <Organization UIDP> | 2024-03-23T00:55:04.813Z | <Invite code> | [editor] Editor
+  [[ORGANIZATION_ID]]     | 2024-03-23T00:55:04.813Z | [[INVITE_CODE]]   | [editor] Editor
 ```
 
 Note that this invite code found under the `KEYID` column will be shorter than the one returned in the output of the `chainctl iam invite create` command, but they are effectively the same.
 
-To invite team members, auditors, or others to your desired organizations, securely distribute the invite code and have them log in with chainctl as follows.
+To invite team members, auditors, or others to your desired organizations, securely distribute the invite code and have them log in with chainctl as follows, replacing `[[INVITE_CODE]]` with the code.
 
 ```sh
-chainctl auth login --invite-code $INVITE_CODE
+chainctl auth login --invite-code [[INVITE_CODE]]
 ```
 
 You can also securely distribute the invite link and have users open it in their web browser to log in and join the organization.
@@ -89138,7 +88553,7 @@ You can also securely distribute the invite link and have users open it in their
 Note that you can tighten the scope of an invite code by including the `--email` and `--ttl` flags when creating the invite.
 
 ```sh
-chainctl iam invite create $ORGANIZATION --email linky@example.com --ttl 24h
+chainctl iam invite create [[ORGANIZATION]] --email linky@example.com --ttl 24h
 ```
 
 In this example, the invitation is scoped to a user with the email address `linky@example.com`. If someone with a different email address tries to use the code it will not work. The `--ttl` option in this example means that the code will expire in 24 hours.
@@ -89194,8 +88609,8 @@ Run any of these commands without a folder name to select one interactively.
 A repository's path is your organization's name, followed by each folder above the repository, followed by the repository name:
 
 ```text
-cgr.dev/<organization>/<folder>/<repository>:<tag>
-cgr.dev/<organization>/<folder>/<nested-folder>/<repository>:<tag>
+cgr.dev/[[ORGANIZATION]]/[[FOLDER]]/[[REPOSITORY]]:[[TAG]]
+cgr.dev/[[ORGANIZATION]]/[[FOLDER]]/[[NESTED_FOLDER]]/[[REPOSITORY]]:[[TAG]]
 ```
 
 The **last** path segment is always the repository. Everything before it identifies the organization and the folders, from the outermost folder to the innermost one.
@@ -89255,10 +88670,10 @@ A token created at a folder can't pull repositories at the organization root or 
 
 ### Role-bindings
 
-To give an existing identity pull access to a single folder, bind the `registry.pull` role at that folder:
+To give an existing identity pull access to a single folder, bind the `registry.pull` role at that folder, replacing `[[IDENTITY_ID]]` with the identity's UIDP:
 
 ```sh
-chainctl iam role-bindings create --parent=test --identity=<identity-uidp> --role=registry.pull
+chainctl iam role-bindings create --parent=test --identity=[[IDENTITY_ID]] --role=registry.pull
 ```
 
 An identity that already has `registry.pull` at the organization doesn't need an extra binding on the folder. The organization binding already covers it.
@@ -89275,8 +88690,8 @@ A Custom Assembly build for a repository in a folder can currently use only the 
 
 If a pull from a folder fails, check these in order:
 
-1. **The path.** Confirm each folder in the path exists and the repository is in the innermost one: `chainctl iam folders list <organization>`, then `chainctl images repos list --parent=<folder>`.
-2. **Where the token or role-binding lives.** List pull tokens with `chainctl auth pull-token list`, and role-bindings with `chainctl iam role-bindings list --parent=<organization>`, which includes bindings in every folder below it. The binding must be at the folder or at a location above it, such as the organization.
+1. **The path.** Confirm each folder in the path exists and the repository is in the innermost one: `chainctl iam folders list [[ORGANIZATION]]`, then `chainctl images repos list --parent=[[FOLDER]]`.
+2. **Where the token or role-binding lives.** List pull tokens with `chainctl auth pull-token list`, and role-bindings with `chainctl iam role-bindings list --parent=[[ORGANIZATION]]`, which includes bindings in every folder below it. The binding must be at the folder or at a location above it, such as the organization.
 3. **Mirrors and proxies.** If you pull through an artifact manager such as Artifactory, include the folder in the upstream path it requests from `cgr.dev`.
 
 ## Learn more
@@ -89366,6 +88781,12 @@ This guide outlines the following built-in roles provided by Chainguard:
     * `libraries.javascript.pull`: JavaScript library access
     * `libraries.javascript.pull_token_creator`: JavaScript library token management
     * `libraries.javascript.push`: `libraries.javascript.pull` access plus JavaScript library uploads
+    * `libraries.go.pull`: Go library access
+    * `libraries.go.pull_token_creator`: Go library token management
+    * `libraries.go.push`: `libraries.go.pull` access plus Go library uploads
+    * `libraries.dotnet.pull`: .NET library access
+    * `libraries.dotnet.pull_token_creator`: .NET library token management
+    * `libraries.dotnet.push`: `libraries.dotnet.pull` access plus .NET library uploads
 * **Guardener Roles**:
     * `guardener.user`: Minimum role for running Guardener sessions, including Guardener conversion, terms lookup, and registry pull access
     * `guardener.admin`: Extends `guardener.user` with permission to accept the legal terms required before Guardener sessions can start
@@ -89401,21 +88822,23 @@ A capability's name is its resource and its action, joined by a dot. For example
 | `build_report.list` | Access detailed build and scan reports for images and packages | <ul><li>`owner` (list)</li><li>`editor` (list)</li><li>`viewer` (list)</li><li>`limited_owner` (list)</li><li>`console_viewer` (list)</li></ul> |
 | `entitlements.get` | View the organization's plan and its product limits | <ul><li>`owner` (get)</li><li>`editor` (get)</li><li>`viewer` (get)</li><li>`limited_owner` (get)</li><li>`console_viewer` (get)</li></ul> |
 | `group_invites.create`<br>`group_invites.delete`<br>`group_invites.list` | Send and manage invitations to join Chainguard organization | <ul><li>`owner` (create, delete, list)</li><li>`editor` (list)</li><li>`viewer` (list)</li><li>`limited_owner` (create, delete, list)</li><li>`console_viewer` (list)</li></ul> |
-| `groups.create`<br>`groups.delete`<br>`groups.list`<br>`groups.rename`<br>`groups.update` | Manage organization and hierarchical structures | <ul><li>`owner` (create, delete, list, rename, update)</li><li>`editor` (list)</li><li>`viewer` (list)</li><li>`limited_owner` (list, rename)</li><li>`console_viewer` (list)</li><li>`registry.pull` (list)</li><li>`registry.pull_token_creator` (list)</li><li>`registry.push` (create, list)</li><li>`registry.editor` (list)</li><li>`apk.pull` (list)</li><li>`apk.push` (list)</li><li>`libraries.java.pull_token_creator` (list)</li><li>`libraries.python.pull_token_creator` (list)</li><li>`libraries.javascript.pull_token_creator` (list)</li><li>`guardener.user` (list)</li><li>`guardener.admin` (list)</li><li>`sandbox.user` (list)</li></ul> |
+| `groups.create`<br>`groups.delete`<br>`groups.list`<br>`groups.rename`<br>`groups.update` | Manage organization and hierarchical structures | <ul><li>`owner` (create, delete, list, rename, update)</li><li>`editor` (list)</li><li>`viewer` (list)</li><li>`limited_owner` (list, rename)</li><li>`console_viewer` (list)</li><li>`registry.pull` (list)</li><li>`registry.pull_token_creator` (list)</li><li>`registry.push` (create, list)</li><li>`registry.editor` (list)</li><li>`apk.pull` (list)</li><li>`apk.push` (list)</li><li>`libraries.java.pull_token_creator` (list)</li><li>`libraries.python.pull_token_creator` (list)</li><li>`libraries.javascript.pull_token_creator` (list)</li><li>`libraries.go.pull_token_creator` (list)</li><li>`libraries.dotnet.pull_token_creator` (list)</li><li>`guardener.user` (list)</li><li>`guardener.admin` (list)</li><li>`sandbox.user` (list)</li></ul> |
 | `guardener.actions.migrate` | Have Guardener migrate a repository's GitHub Actions to Chainguard Actions by opening a pull request | <ul><li>`owner` (migrate)</li><li>`editor` (migrate)</li><li>`viewer` (migrate)</li><li>`limited_owner` (migrate)</li><li>`guardener.user` (migrate)</li><li>`guardener.admin` (migrate)</li></ul> |
 | `guardener.association.list`<br>`guardener.association.manage` | View and manage the GitHub organizations connected through [the Chainguard App](/chainguard/guardener/github/app-connections/) | <ul><li>`owner` (list, manage)</li><li>`editor` (list)</li><li>`viewer` (list)</li><li>`limited_owner` (list, manage)</li><li>`guardener.user` (list)</li><li>`guardener.admin` (list, manage)</li></ul> |
 | `guardener.dfc.convert` | Convert Dockerfiles to use Chainguard images with [Guardener](/chainguard/guardener/dockerfile-migration/) | <ul><li>`owner` (convert)</li><li>`editor` (convert)</li><li>`viewer` (convert)</li><li>`limited_owner` (convert)</li><li>`guardener.user` (convert)</li><li>`guardener.admin` (convert)</li></ul> |
 | `guardener.entitlement.list` | View the organization's Guardener settings, such as which repositories Guardener can access | <ul><li>`owner` (list)</li><li>`editor` (list)</li><li>`viewer` (list)</li><li>`limited_owner` (list)</li><li>`console_viewer` (list)</li></ul> |
 | `guardener.images.migrate` | Request and view [container image migrations](/chainguard/guardener/github/image-migration/) for a repository | <ul><li>`owner` (migrate)</li><li>`editor` (migrate)</li><li>`viewer` (migrate)</li><li>`limited_owner` (migrate)</li><li>`guardener.user` (migrate)</li><li>`guardener.admin` (migrate)</li></ul> |
 | `guardener.scan.get`<br>`guardener.scan.list` | View the dependency scans Guardener runs on connected repositories | <ul><li>`owner` (get, list)</li><li>`editor` (get, list)</li><li>`viewer` (get, list)</li><li>`limited_owner` (get, list)</li><li>`console_viewer` (get, list)</li><li>`guardener.user` (get, list)</li><li>`guardener.admin` (get, list)</li></ul> |
-| `identity.create`<br>`identity.delete`<br>`identity.list`<br>`identity.update` | Create and manage user identities, service accounts, and pull tokens | <ul><li>`owner` (create, delete, list, update)</li><li>`editor` (list)</li><li>`viewer` (list)</li><li>`limited_owner` (create, list)</li><li>`console_viewer` (list)</li><li>`registry.pull_token_creator` (create)</li><li>`libraries.java.pull_token_creator` (create)</li><li>`libraries.python.pull_token_creator` (create)</li><li>`libraries.javascript.pull_token_creator` (create)</li></ul> |
+| `identity.create`<br>`identity.delete`<br>`identity.list`<br>`identity.update` | Create and manage user identities, service accounts, and pull tokens | <ul><li>`owner` (create, delete, list, update)</li><li>`editor` (list)</li><li>`viewer` (list)</li><li>`limited_owner` (create, list)</li><li>`console_viewer` (list)</li><li>`registry.pull_token_creator` (create)</li><li>`libraries.java.pull_token_creator` (create)</li><li>`libraries.python.pull_token_creator` (create)</li><li>`libraries.javascript.pull_token_creator` (create)</li><li>`libraries.go.pull_token_creator` (create)</li><li>`libraries.dotnet.pull_token_creator` (create)</li></ul> |
 | `identity_providers.create`<br>`identity_providers.delete`<br>`identity_providers.list`<br>`identity_providers.update` | Configure [custom identity providers](/platform/administration/custom-idps/custom-idps/) (OIDC, SAML) for authentication | <ul><li>`owner` (create, delete, list, update)</li><li>`editor` (list)</li><li>`viewer` (list)</li><li>`limited_owner` (list)</li><li>`console_viewer` (list)</li></ul> |
 | `identity_providers.scim.manage` | Turn on [SCIM provisioning](/platform/administration/custom-idps/scim-provisioning/scim-overview/) for a custom identity provider and manage its tokens | <ul><li>`owner` (manage)</li></ul> |
 | `identity_providers.scim.users.list` | View the users a custom identity provider provisioned through SCIM | <ul><li>`owner` (list)</li></ul> |
 | `libraries.artifacts.list` | View Chainguard Library artifact metadata and information | <ul><li>`owner` (list)</li><li>`editor` (list)</li><li>`viewer` (list)</li><li>`limited_owner` (list)</li><li>`console_viewer` (list)</li></ul> |
 | `libraries.aws_marketplace.subscriptions.create`<br>`libraries.aws_marketplace.subscriptions.list`<br>`libraries.aws_marketplace.subscriptions.update` | Manage Chainguard Libraries subscriptions bought through AWS Marketplace | <ul><li>`owner` (create, list, update)</li><li>`editor` (list)</li><li>`viewer` (list)</li><li>`limited_owner` (list)</li><li>`console_viewer` (list)</li></ul> |
 | `libraries.cache.invalidate`<br>`libraries.cache.list` | View and clear the organization's Chainguard Libraries resolution cache | <ul><li>`owner` (invalidate, list)</li><li>`editor` (list)</li><li>`viewer` (list)</li><li>`limited_owner` (list)</li><li>`console_viewer` (list)</li></ul> |
-| `libraries.entitlements.create`<br>`libraries.entitlements.delete`<br>`libraries.entitlements.list` | Manage access permissions for Chainguard Libraries | <ul><li>`owner` (create, delete, list)</li><li>`editor` (list)</li><li>`viewer` (list)</li><li>`limited_owner` (list)</li><li>`console_viewer` (list)</li><li>`libraries.java.pull` (list)</li><li>`libraries.java.pull_token_creator` (list)</li><li>`libraries.java.push` (list)</li><li>`libraries.python.pull` (list)</li><li>`libraries.python.pull_token_creator` (list)</li><li>`libraries.python.push` (list)</li><li>`libraries.javascript.pull` (list)</li><li>`libraries.javascript.pull_token_creator` (list)</li><li>`libraries.javascript.push` (list)</li></ul> |
+| `libraries.dotnet.create`<br>`libraries.dotnet.list` | Access [Chainguard Libraries for .NET](/chainguard/libraries/dotnet/overview/) | <ul><li>`owner` (create, list)</li><li>`limited_owner` (list)</li><li>`libraries.dotnet.pull` (list)</li><li>`libraries.dotnet.pull_token_creator` (list)</li><li>`libraries.dotnet.push` (create, list)</li></ul> |
+| `libraries.entitlements.create`<br>`libraries.entitlements.delete`<br>`libraries.entitlements.list` | Manage access permissions for Chainguard Libraries | <ul><li>`owner` (create, delete, list)</li><li>`editor` (list)</li><li>`viewer` (list)</li><li>`limited_owner` (list)</li><li>`console_viewer` (list)</li><li>`libraries.java.pull` (list)</li><li>`libraries.java.pull_token_creator` (list)</li><li>`libraries.java.push` (list)</li><li>`libraries.python.pull` (list)</li><li>`libraries.python.pull_token_creator` (list)</li><li>`libraries.python.push` (list)</li><li>`libraries.javascript.pull` (list)</li><li>`libraries.javascript.pull_token_creator` (list)</li><li>`libraries.javascript.push` (list)</li><li>`libraries.go.pull` (list)</li><li>`libraries.go.pull_token_creator` (list)</li><li>`libraries.go.push` (list)</li><li>`libraries.dotnet.pull` (list)</li><li>`libraries.dotnet.pull_token_creator` (list)</li><li>`libraries.dotnet.push` (list)</li></ul> |
+| `libraries.go.create`<br>`libraries.go.list` | Access [Chainguard Libraries for Go](/chainguard/libraries/go/overview/) | <ul><li>`owner` (create, list)</li><li>`limited_owner` (list)</li><li>`libraries.go.pull` (list)</li><li>`libraries.go.pull_token_creator` (list)</li><li>`libraries.go.push` (create, list)</li></ul> |
 | `libraries.java.create`<br>`libraries.java.list` | Access [Chainguard Libraries for Java](/chainguard/libraries/java/overview/) | <ul><li>`owner` (create, list)</li><li>`limited_owner` (list)</li><li>`libraries.java.pull` (list)</li><li>`libraries.java.pull_token_creator` (list)</li><li>`libraries.java.push` (create, list)</li></ul> |
 | `libraries.javascript.create`<br>`libraries.javascript.list` | Access Chainguard Libraries for JavaScript | <ul><li>`owner` (create, list)</li><li>`limited_owner` (list)</li><li>`libraries.javascript.pull` (list)</li><li>`libraries.javascript.pull_token_creator` (list)</li><li>`libraries.javascript.push` (create, list)</li></ul> |
 | `libraries.policy.create`<br>`libraries.policy.delete`<br>`libraries.policy.list`<br>`libraries.policy.update` | Create and manage the cooldown and malware policies applied to upstream library pulls | <ul><li>`owner` (create, delete, list, update)</li><li>`editor` (list)</li><li>`viewer` (list)</li><li>`limited_owner` (list)</li><li>`console_viewer` (list)</li></ul> |
@@ -89443,8 +88866,8 @@ A capability's name is its resource and its action, joined by a dot. For example
 | `registry.settings.list` | View the organization's registry settings, such as whether unique tags and the End-of-Life Grace Period are on by default | <ul><li>`owner` (list)</li><li>`editor` (list)</li><li>`viewer` (list)</li><li>`limited_owner` (list)</li><li>`console_viewer` (list)</li></ul> |
 | `repo.check_policies`<br>`repo.create`<br>`repo.delete`<br>`repo.list`<br>`repo.update` | Create and manage container repositories (including [Custom Assembly](/chainguard/containers/custom-assembly/) resources) | <ul><li>`owner` (check_policies, create, delete, list, update)</li><li>`editor` (create, delete, list, update)</li><li>`viewer` (list)</li><li>`limited_owner` (list)</li><li>`console_viewer` (list)</li><li>`registry.pull` (list)</li><li>`registry.pull_token_creator` (list)</li><li>`registry.push` (create, delete, list, update)</li><li>`registry.editor` (create, delete, list, update)</li><li>`guardener.user` (list)</li><li>`guardener.admin` (list)</li></ul> |
 | `repo.blobs.get` | Download container image binary content | <ul><li>`owner` (get)</li><li>`editor` (get)</li><li>`viewer` (get)</li><li>`limited_owner` (get)</li><li>`registry.pull` (get)</li><li>`registry.pull_token_creator` (get)</li><li>`registry.push` (get)</li><li>`registry.editor` (get)</li><li>`guardener.user` (get)</li><li>`guardener.admin` (get)</li></ul> |
-| `role_bindings.create`<br>`role_bindings.delete`<br>`role_bindings.list`<br>`role_bindings.update` | [Assign roles to identities](/platform/administration/iam-organizations/roles-role-bindings/roles-role-bindings/#managing-role-bindings) (users and service accounts) | <ul><li>`owner` (create, delete, list, update)</li><li>`editor` (list)</li><li>`viewer` (list)</li><li>`limited_owner` (create, delete, list)</li><li>`console_viewer` (list)</li><li>`registry.pull_token_creator` (create)</li><li>`libraries.java.pull_token_creator` (create)</li><li>`libraries.python.pull_token_creator` (create)</li><li>`libraries.javascript.pull_token_creator` (create)</li></ul> |
-| `roles.create`<br>`roles.delete`<br>`roles.list`<br>`roles.update` | Create, modify, and manage [custom Chainguard IAM roles](/platform/administration/iam-organizations/roles-role-bindings/roles-role-bindings/) | <ul><li>`owner` (create, delete, list, update)</li><li>`editor` (list)</li><li>`viewer` (list)</li><li>`limited_owner` (list)</li><li>`console_viewer` (list)</li><li>`registry.pull_token_creator` (list)</li><li>`libraries.java.pull_token_creator` (list)</li><li>`libraries.python.pull_token_creator` (list)</li><li>`libraries.javascript.pull_token_creator` (list)</li></ul> |
+| `role_bindings.create`<br>`role_bindings.delete`<br>`role_bindings.list`<br>`role_bindings.update` | [Assign roles to identities](/platform/administration/iam-organizations/roles-role-bindings/roles-role-bindings/#managing-role-bindings) (users and service accounts) | <ul><li>`owner` (create, delete, list, update)</li><li>`editor` (list)</li><li>`viewer` (list)</li><li>`limited_owner` (create, delete, list)</li><li>`console_viewer` (list)</li><li>`registry.pull_token_creator` (create)</li><li>`libraries.java.pull_token_creator` (create)</li><li>`libraries.python.pull_token_creator` (create)</li><li>`libraries.javascript.pull_token_creator` (create)</li><li>`libraries.go.pull_token_creator` (create)</li><li>`libraries.dotnet.pull_token_creator` (create)</li></ul> |
+| `roles.create`<br>`roles.delete`<br>`roles.list`<br>`roles.update` | Create, modify, and manage [custom Chainguard IAM roles](/platform/administration/iam-organizations/roles-role-bindings/roles-role-bindings/) | <ul><li>`owner` (create, delete, list, update)</li><li>`editor` (list)</li><li>`viewer` (list)</li><li>`limited_owner` (list)</li><li>`console_viewer` (list)</li><li>`registry.pull_token_creator` (list)</li><li>`libraries.java.pull_token_creator` (list)</li><li>`libraries.python.pull_token_creator` (list)</li><li>`libraries.javascript.pull_token_creator` (list)</li><li>`libraries.go.pull_token_creator` (list)</li><li>`libraries.dotnet.pull_token_creator` (list)</li></ul> |
 | `sandbox.identity.admin`<br>`sandbox.identity.create`<br>`sandbox.identity.use` | Create the [Chainguard identity a Workspaces session acts through](/chainguard/workspaces/credentials/#your-chainguard-identity-in-a-session), and define and use shared session identities | <ul><li>`owner` (admin, create, use)</li><li>`sandbox.user` (create)</li><li>`sandbox.identity.user` (use)</li></ul> |
 | `sandbox.run.cancel`<br>`sandbox.run.create`<br>`sandbox.run.list` | Start, view, and cancel [Chainguard Checks](/chainguard/checks/overview/) runs | <ul><li>`owner` (cancel, create, list)</li><li>`limited_owner` (cancel, create, list)</li><li>`sandbox.user` (cancel, create, list)</li></ul> |
 | `sandbox.session.create`<br>`sandbox.session.list` | Open [Chainguard Workspaces](/chainguard/workspaces/overview/) sessions, and list every user's sessions in the organization | <ul><li>`owner` (create, list)</li><li>`limited_owner` (create)</li><li>`sandbox.user` (create)</li></ul> |
@@ -89491,6 +88914,12 @@ The following table compares the general abilities of the built-in roles describ
 | `libraries.javascript.pull` | ✕ | ✕ | ✕ | ✕ | ✕ | ✅ |
 | `libraries.javascript.pull_token_creator` | ✕ | ✕ | ✕ | ✅ | ✅ | ✅ |
 | `libraries.javascript.push` | ✕ | ✕ | ✕ | ✕ | ✕ | ✅ |
+| `libraries.go.pull` | ✕ | ✕ | ✕ | ✕ | ✕ | ✅ |
+| `libraries.go.pull_token_creator` | ✕ | ✕ | ✕ | ✅ | ✅ | ✅ |
+| `libraries.go.push` | ✕ | ✕ | ✕ | ✕ | ✕ | ✅ |
+| `libraries.dotnet.pull` | ✕ | ✕ | ✕ | ✕ | ✕ | ✅ |
+| `libraries.dotnet.pull_token_creator` | ✕ | ✕ | ✕ | ✅ | ✅ | ✅ |
+| `libraries.dotnet.push` | ✕ | ✕ | ✕ | ✕ | ✕ | ✅ |
 | `guardener.user` | ✅ | ✅ | ✅ | ✕ | ✕ | ✕ |
 | `guardener.admin` | ✅ | ✅ | ✅ | ✕ | ✕ | ✕ |
 | `sandbox.user` | ✕ | ✕ | ✕ | ✕ | ✕ | ✕ |
@@ -89514,6 +88943,8 @@ The following roles are used for managing pull tokens for certain resources:
 * `libraries.java.pull_token_creator`
 * `libraries.python.pull_token_creator`
 * `libraries.javascript.pull_token_creator`
+* `libraries.go.pull_token_creator`
+* `libraries.dotnet.pull_token_creator`
 
 For example, the `libraries.*.pull_token_creator` roles are focused on their respective library ecosystems and don't have container registry access.
 
@@ -89530,11 +88961,11 @@ Which capabilities you need depends on your organization's plan:
 * **Per-image plans:** The entitlement holds each image individually, and the `registry.entitlements.images` capabilities control which images it holds.
 * **Catalog Pricing:** The entitlement already covers every image in your catalog, so you don't change it. Adding an image to your organization creates a repository instead, which needs the `repo` capabilities described in [Self-serve catalog experience](/chainguard/containers/reference/pricing/#self-serve-catalog-experience).
 
-On a per-image plan, the following command creates a role that can manage the entitlement with the [`chainctl images entitlements`](/platform/chainctl/chainctl-docs/chainctl_images_entitlements/) commands. Replace `$ORGANIZATION` with the name of your organization. Creating a custom role requires the `owner` role:
+On a per-image plan, the following command creates a role that can manage the entitlement with the [`chainctl images entitlements`](/platform/chainctl/chainctl-docs/chainctl_images_entitlements/) commands. Replace `[[ORGANIZATION]]` with the name of your organization. Creating a custom role requires the `owner` role:
 
 ```shell
 chainctl iam roles create entitlement-manager \
-  --parent=$ORGANIZATION \
+  --parent=[[ORGANIZATION]] \
   --capabilities=groups.list,registry.entitlements.list,registry.entitlements.images.add,registry.entitlements.images.remove,registry.entitlements.images.swap
 ```
 
@@ -89578,7 +89009,7 @@ There are a number of built-in roles in Chainguard's IAM model that customers ca
 
 `console_viewer` is a role that has read-only access and **cannot** pull images. It is designed for teams that need visibility into the Chainguard Console without any image pull access. A console viewer can browse the Console — viewing organizations, roles, and group information — but has no `registry.pull` or `apk.pull` permissions. It also can't view legal terms or run Guardener conversions or migrations. This makes it a safe option for inviting developers, auditors, or stakeholders who need awareness of your organization's setup without the ability to pull images or APK packages.
 
-`limited_owner` is the role of a Starter organization's owner, such as a [Chainguard Starter](/chainguard/containers/reference/catalog-starter/) user. It combines the capabilities of the `viewer` role with pull token creation. It can also invite people whose email address is in the organization's domain (an organization created with a personal email address can't invite anyone yet), remove members, manage billing, and turn on [Chainguard Checks](/chainguard/checks/overview/) and [Chainguard Workspaces](/chainguard/workspaces/overview/). It can't create identities other than pull tokens or use paid features like Custom Assembly.
+`limited_owner` is the role of a Starter organization's owner, such as a [Chainguard Starter](/chainguard/containers/reference/catalog-starter/) user. It combines the capabilities of the `viewer` role with pull token creation. It can also invite people whose email address is in the organization's domain (an organization created with a personal email address can invite people at most email addresses, up to 5 members), remove members, manage billing, and turn on [Chainguard Checks](/chainguard/checks/overview/) and [Chainguard Workspaces](/chainguard/workspaces/overview/). It can't create identities other than pull tokens or use paid features like Custom Assembly.
 
 The remaining roles are for more specialized functions. For example, `registry.pull`, `registry.push`, and `registry.pull_token_creator` relate to administering a registry of Chainguard products. `sandbox.user` lets a member use Chainguard Checks and Chainguard Workspaces, and `mcp.tool_user` lets an identity call tools on [Chainguard MCP servers](/platform/mcp-servers/overview/).
 
@@ -89617,7 +89048,7 @@ chainctl iam roles create new-role --capabilities=roles.list
 
 This example creates a new role named `new-role` in your organization. The new role can only list roles in the organization.
 
-`chainctl` selects your organization automatically when you belong to only one. If you have access to more than one organization or folder, it prompts you to choose; add `--parent=<organization>` to skip the prompt.
+`chainctl` selects your organization automatically when you belong to only one. If you have access to more than one organization or folder, it prompts you to choose; add `--parent=[[ORGANIZATION]]` to skip the prompt.
 
 You can also grant multiple capabilities to a custom role with one command, as in this example:
 
@@ -89750,10 +89181,10 @@ This will help make it easier to clean up your system at the end of this guide.
 
 Next, you'll need to set up a few environment variables that the Terraform configuration in this guide assumes you will have in place.
 
-Start by creating an environment variable named `GITHUB_ORG` that points to the name of your GitHub organization. Run the following command to create this variable, but be sure to replace `<your GitHub organization>` with actual name of your organization as it appears in URLs. For example, if your organization owns a repository at the URL `htttps://github.com/orgName-example/repository-name`, then the value you would pass here would be `orgName-example`.
+Start by creating an environment variable named `GITHUB_ORG` that points to the name of your GitHub organization. Run the following command to create this variable, but be sure to replace `[[GITHUB_ORG_NAME]]` with actual name of your organization as it appears in URLs. For example, if your organization owns a repository at the URL `htttps://github.com/orgName-example/repository-name`, then the value you would pass here would be `orgName-example`.
 
 ```sh
-export GITHUB_ORG=<your GitHub organization>
+export GITHUB_ORG=[[GITHUB_ORG_NAME]]
 ```
 
 Next, create a variable named `GITHUB_TEAM` set to the slug of the GitHub team for which you want to create a set of role-bindings. The Terraform configuration will use this detail to find and retrieve information about your GitHub team.
@@ -89781,22 +89212,22 @@ Scroll through this command's output to find the `slug` value for the team in qu
 ]
 ```
 
-With the team's slug in hand, run the following command to create the `GITHUB_TEAM` environment variable.
+With the team's slug in hand, run the following command to create the `GITHUB_TEAM` environment variable, replacing `[[GITHUB_TEAM_SLUG]]` with the slug.
 
 ```sh
-export GITHUB_TEAM=<your GitHub team slug>
+export GITHUB_TEAM=[[GITHUB_TEAM_SLUG]]
 ```
 
-Following that, you will need to provide Terraform with your GitHub personal access token so it can access information related to your GitHub organization. Rather than hard coding your token into the Terraform configuration or having Terraform prompt you to enter it manually, you can create an environment variable named `GITHUB_TOKEN` which Terraform will automatically use. Create this variable with the following command.
+Following that, you will need to provide Terraform with your GitHub personal access token so it can access information related to your GitHub organization. Rather than hard coding your token into the Terraform configuration or having Terraform prompt you to enter it manually, you can create an environment variable named `GITHUB_TOKEN` which Terraform will automatically use. Create this variable with the following command, replacing `[[GITHUB_ACCESS_TOKEN]]` with your token.
 
 ```sh
-export GITHUB_TOKEN=<your GitHub token>
+export GITHUB_TOKEN=[[GITHUB_ACCESS_TOKEN]]
 ```
 
-Lastly, the Chainguard role-bindings that this guide's Terraform configuration will create must all be tied to an organization. Create another variable named `CHAINGUARD_ORG` with the following command, replacing `<UIDP of target Chainguard IAM organization>` with the UIDP of the Chainguard IAM organization you want to tie the role-bindings to. You can find the UIDP for your Chainguard IAM organization by running `chainctl iam organizations ls -o table`.
+Lastly, the Chainguard role-bindings that this guide's Terraform configuration will create must all be tied to an organization. Create another variable named `CHAINGUARD_ORG` with the following command, replacing `[[ORGANIZATION_ID]]` with the UIDP of the Chainguard IAM organization you want to tie the role-bindings to. You can find the UIDP for your Chainguard IAM organization by running `chainctl iam organizations ls -o table`.
 
 ```sh
-export CHAINGUARD_ORG="<UIDP of target Chainguard IAM organization>"
+export CHAINGUARD_ORG="[[ORGANIZATION_ID]]"
 ```
 
 Following that, you will have everything you need in place to set up the Terraform configuration.
@@ -90040,7 +89471,7 @@ The Terraform configuration language is quite flexible. You can update your Terr
 
 ```
 data "github_user" "user" {
-  username = "$USERNAME"
+  username = "[[GITHUB_USERNAME]]"
 }
 ```
 
@@ -90049,7 +89480,7 @@ Likewise, you can retrieve a GitHub user's Chainguard identity without having to
 ```
 data "chainguard_identity" "gh-user-chainguard-rb" {
   issuer  = "https://auth.chainguard.dev/"
-  subject = "github|${data.github_user.$USERNAME.id}"
+  subject = "github|${data.github_user.user.id}"
 }
 ```
 
@@ -90103,14 +89534,14 @@ Chainguard manages MFA for email and password accounts, so replacing a lost auth
 
 We recommend confirming both of the following before proceeding:
 
-* Your custom identity provider is configured and working. You can verify this by listing your identity providers and authenticating with one:
+* Your custom identity provider is configured and working. You can verify this by listing your identity providers and authenticating with one, replacing `[[IDENTITY_PROVIDER_ID]]` with its ID:
 
     ```sh
     chainctl iam identity-providers list
     ```
 
     ```sh
-    chainctl auth login --identity-provider <IDP_ID>
+    chainctl auth login --identity-provider [[IDENTITY_PROVIDER_ID]]
     ```
 
 * You have a [backup account](/platform/administration/custom-idps/custom-idps/#backup-accounts) that does not rely on Google login (for example, an [assumable identity](/platform/administration/assumable-ids/assumable-ids/)), so you retain a recovery path.
@@ -90154,7 +89585,7 @@ chainctl auth login --org-name example.com
 Otherwise, users authenticate by passing the identity provider's ID:
 
 ```sh
-chainctl auth login --identity-provider <IDP_ID>
+chainctl auth login --identity-provider [[IDENTITY_PROVIDER_ID]]
 ```
 
 To avoid specifying this on every login, users can set a default identity provider or organization name in their `chainctl` configuration, as described in the [custom identity providers guide](/platform/administration/custom-idps/custom-idps/#set-a-default-identity-provider). In the Chainguard Console, users in a verified organization can enter their organization name or email address to be routed to your identity provider.
@@ -90280,11 +89711,11 @@ Each command creates one mapping. To map many groups at once, see [Automate mapp
 ## Step 4: Verify the mapping
 
 1. Have a user who belongs to the mapped group log in to Chainguard through your IdP. Use a real login; a token from your IdP's test tools doesn't confirm what Chainguard receives. If the user is already logged in, have them log out first. Chainguard applies group-derived roles at login, so refreshing an existing session doesn't pick up a new mapping.
-2. Confirm that the user received the granted role. This access doesn't appear in `chainctl iam role-bindings list`, because it's session-scoped. Instead, have the user log in with `chainctl` and inspect their session:
+2. Confirm that the user received the granted role. This access doesn't appear in `chainctl iam role-bindings list`, because it's session-scoped. Instead, have the user log in with `chainctl` and inspect their session, replacing `[[ORGANIZATION]]` with your organization's name:
 
     ```sh
     chainctl auth logout
-    chainctl auth login --org-name <organization-name>
+    chainctl auth login --org-name [[ORGANIZATION]]
     chainctl auth status
     ```
 
@@ -90302,10 +89733,10 @@ Once mappings are in place, you can adjust access by changing group membership w
 - **Remove a role from everyone in a group.** Delete the mapping. This revokes the mapped role for all users in that group and leaves their other access intact:
 
     ```sh
-    chainctl iam external-group-role-mappings delete $MAPPING_ID
+    chainctl iam external-group-role-mappings delete [[MAPPING_ID]]
     ```
 
-    Be sure to replace `$MAPPING_ID` with the mapping's UIDP, which you can find by running the `chainctl iam external-group-role-mappings list` command shown in Step 3.
+    Be sure to replace `[[MAPPING_ID]]` with the mapping's UIDP, which you can find by running the `chainctl iam external-group-role-mappings list` command shown in Step 3.
 
 - **Remove every mapping for an identity provider.** When offboarding a provider, delete all of its mappings in one command. `chainctl` asks you to confirm first; include the `--yes` flag to skip the prompt:
 
@@ -90418,18 +89849,18 @@ Delete a single mapping by its UIDP:
 
 ```sh
 curl -s -X DELETE -H "Authorization: Bearer $TOKEN" \
-  "$API/iam/v2/externalGroupRoleMappings/$MAPPING_UID"
+  "$API/iam/v2/externalGroupRoleMappings/[[MAPPING_ID]]"
 ```
 
 A successful delete returns an empty JSON object, and a mapping that's already gone returns HTTP 404.
 
-To remove several mappings in one call, pass their UIDPs to the `:batchDelete` endpoint along with the identity provider they belong to:
+To remove several mappings in one call, pass their UIDPs to the `:batchDelete` endpoint along with the identity provider they belong to, replacing `[[MAPPING_ID_1]]` and `[[MAPPING_ID_2]]` with the mappings' UIDPs:
 
 ```sh
 curl -s -X POST -H "Authorization: Bearer $TOKEN" \
   -H "Content-Type: application/json" \
   "$API/iam/v2/externalGroupRoleMappings:batchDelete" \
-  -d "{\"parent\": \"$IDENTITY_PROVIDER\", \"names\": [\"$MAPPING_UID_1\", \"$MAPPING_UID_2\"]}" | jq .
+  -d "{\"parent\": \"$IDENTITY_PROVIDER\", \"names\": [\"[[MAPPING_ID_1]]\", \"[[MAPPING_ID_2]]\"]}" | jq .
 ```
 
 The response lists the mappings it deleted. Names that no longer exist are skipped without error, so repeating a teardown is safe. Every name must belong to the identity provider named in `parent`; one that doesn't fails the whole call with `INVALID_ARGUMENT` and deletes nothing.
@@ -90590,7 +90021,7 @@ On the **SCIM syncing** tab, click **Disable** and confirm. Chainguard refuses p
 Deleting an identity provider stops provisioning from it and revokes access for anyone whose membership depends on it. You can't undo the deletion. Before you delete it, make sure someone can still log in to your organization another way, such as with a [backup account](/platform/administration/custom-idps/custom-idps/#backup-accounts).
 
 1. On the **IdP details** tab, click **Delete**.
-2. Type `delete <idp_name>` to confirm, replacing `<idp_name>` with the identity provider's name.
+2. Type `delete [[IDENTITY_PROVIDER_NAME]]` to confirm, replacing `[[IDENTITY_PROVIDER_NAME]]` with the identity provider's name.
 3. Click **Delete IdP**.
 
 ## Related resources
@@ -90610,7 +90041,7 @@ The Chainguard platform supports single sign-on (SSO) authentication for users. 
 This guide outlines how to register a Microsoft Entra ID (formerly Azure Active Directory) application and integrate it with Chainguard. After completing this guide, you'll be able to log in to Chainguard using Entra ID and you'll no longer be limited to the default SSO options.
 
 {{< note >}}
-If you plan to use SCIM provisioning, check out our guide on [how to provision users into Chainguard from Microsoft Entra ID with SCIM](/platform/administration/custom-idps/scim-provisioning/ms-entra-id-scim/) instead. That guide covers SSO as well, and it creates the identity provider with the correlation rule SCIM linking depends on. The correlation rule is immutable, so adding it later means deleting and recreating your identity provider.
+If you plan to use SCIM provisioning, check out our guide on [how to provision users into Chainguard from Microsoft Entra ID with SCIM](/platform/administration/custom-idps/scim-provisioning/ms-entra-id-scim/) instead. That guide covers SSO as well, and it creates the identity provider with the correlation rule SCIM linking depends on. If you already created the identity provider without that rule, you can [change the correlation rule](/platform/administration/custom-idps/scim-provisioning/scim-overview/#change-the-correlation-rule) without recreating the identity provider.
 {{< /note >}}
 
 ## Prerequisites
@@ -90681,13 +90112,13 @@ chainctl iam organizations ls -o table
 
 Note the `ID` value for your chosen organization.
 
-With this information in hand, create a new identity provider with the following commands. Replace `<application_client_id>`, `<client_secret>`, and `<directory_tenant_id>` with the values from your Entra ID application.
+With this information in hand, create a new identity provider with the following commands. Replace `[[APPLICATION_CLIENT_ID]]`, `[[APPLICATION_CLIENT_SECRET]]`, and `[[DIRECTORY_TENANT_ID]]` with the values from your Entra ID application.
 
 ```sh
 export NAME=entra-id
-export CLIENT_ID=<application_client_id>
-export CLIENT_SECRET=<client_secret>
-export TENANT_ID=<directory_tenant_id>
+export CLIENT_ID=[[APPLICATION_CLIENT_ID]]
+export CLIENT_SECRET=[[APPLICATION_CLIENT_SECRET]]
+export TENANT_ID=[[DIRECTORY_TENANT_ID]]
 export ISSUER="https://login.microsoftonline.com/${TENANT_ID}/v2.0"
 chainctl iam identity-providers create \
   --configuration-type=OIDC \
@@ -90700,7 +90131,7 @@ chainctl iam identity-providers create \
   --default-role=viewer
 ```
 
-`chainctl` installs the provider in your organization automatically when you belong to only one. If you have access to more than one, add `--parent=<organization_id>` to choose where it is installed.
+`chainctl` installs the provider in your organization automatically when you belong to only one. If you have access to more than one, add `--parent=[[ORGANIZATION_ID]]` to choose where it is installed.
 
 {{< note >}}
 Customers using Azure Government Cloud should set `ISSUER="https://login.microsoftonline.us/${TENANT_ID}/v2.0"` instead.
@@ -90720,10 +90151,10 @@ Chainguard reads the standard `email` claim from the token Entra ID issues. Entr
 
 To log in to the Chainguard Console with the new identity provider you just created, navigate to [console.chainguard.dev/auth/login](https://console.chainguard.dev/auth/login), enter your Chainguard organization's name into the **Email or organization** box, and click **Continue**. This opens a new window with the Microsoft Entra ID login flow, where you can complete the login process.
 
-You can also use the custom identity provider to log in through `chainctl`. To do this, run the `chainctl auth login` command and add the `--identity-provider` option followed by the identity provider's ID value:
+You can also use the custom identity provider to log in through `chainctl`. To do this, run the `chainctl auth login` command and add the `--identity-provider` option followed by the identity provider's ID value in place of `[[IDENTITY_PROVIDER_ID]]`:
 
 ```sh
-chainctl auth login --identity-provider <idp_id>
+chainctl auth login --identity-provider [[IDENTITY_PROVIDER_ID]]
 ```
 
 The ID value appears in the `ID` column of the table returned by the `chainctl iam identity-providers create` command you ran previously. You can also retrieve this table at any time by running `chainctl iam identity-providers ls -o table` when logged in.
@@ -90801,13 +90232,13 @@ To configure the platform, make a note of the following settings from your Okta 
 * **Client Secret**: Find this on the **General** tab under **Client Credentials**
 * **Issuer URL**: You can find this under the **Sign On** tab in the **OpenID Connect ID Token** section
 
-With this information in hand, create a new identity provider with the following commands. Replace `<client_id>`, `<client_secret>`, and `<issuer_url>` with the values you just noted.
+With this information in hand, create a new identity provider with the following commands. Replace `[[OKTA_CLIENT_ID]]`, `[[OKTA_CLIENT_SECRET]]`, and `[[ISSUER_URL]]` with the values you just noted.
 
 ```shell
 export NAME=okta
-export CLIENT_ID=<client_id>
-export CLIENT_SECRET=<client_secret>
-export ISSUER=<issuer_url>
+export CLIENT_ID=[[OKTA_CLIENT_ID]]
+export CLIENT_SECRET=[[OKTA_CLIENT_SECRET]]
+export ISSUER=[[ISSUER_URL]]
 chainctl iam identity-provider create \
   --configuration-type=OIDC \
   --oidc-client-id=${CLIENT_ID} \
@@ -90831,10 +90262,10 @@ Chainguard reads the standard `email` claim from the token Okta issues, which Ok
 
 To log in to the Chainguard Console with the new identity provider you just created, navigate to [console.chainguard.dev/auth/login](https://console.chainguard.dev/auth/login), enter your Chainguard organization's name into the **Email or organization** box, and click **Continue**. This opens a new window with the Okta login flow, where you can complete the login process.
 
-You can also use the custom identity provider to log in through `chainctl`. To do this, run the `chainctl auth login` command and add the `--identity-provider` option followed by the identity provider's ID value:
+You can also use the custom identity provider to log in through `chainctl`. To do this, run the `chainctl auth login` command and add the `--identity-provider` option followed by the identity provider's ID value in place of `[[IDENTITY_PROVIDER_ID]]`:
 
 ```shell
-chainctl auth login --identity-provider <idp_id>
+chainctl auth login --identity-provider [[IDENTITY_PROVIDER_ID]]
 ```
 
 The ID value appears in the `ID` column of the table returned by the `chainctl iam identity-provider create` command you ran previously. You can also retrieve this table at any time by running `chainctl iam identity-provider ls -o table` when logged in.
@@ -90895,7 +90326,7 @@ To configure Chainguard, make a note of the following details from your Keycloak
 
 * **Client ID**: This can be found on the **Settings** tab of the Keycloak Client.
 * **Client Secret**: This can be found on the **Credentials** tab of the Keycloak Client.
-* **Issuer**: Your **Issuer** URL is defined by the following pattern `https://<keycloak_server_address>/realms/<realm_name>`
+* **Issuer**: Your **Issuer** URL is defined by the following pattern `https://[[KEYCLOAK_HOST]]/realms/[[REALM_NAME]]`
 
 If you belong to more than one Chainguard organization, you also need the ID of the one under which you want to install the identity provider. Your selection won’t affect how your users authenticate but it does affect who has permission to modify the SSO configuration.
 
@@ -90914,13 +90345,13 @@ chainctl iam organizations ls -o table
 
 Note down the `ID` value for your chosen organization.
 
-With this information in hand, create a new identity provider with the following commands. Replace `<client_id>` and `<client_secret>` with the values from your Keycloak client, and `<keycloak_server_address>` and `<realm_name>` with your Keycloak server address and realm.
+With this information in hand, create a new identity provider with the following commands. Replace `[[KEYCLOAK_CLIENT_ID]]` and `[[KEYCLOAK_CLIENT_SECRET]]` with the values from your Keycloak client, and `[[KEYCLOAK_HOST]]` and `[[REALM_NAME]]` with your Keycloak server address and realm.
 
 ```sh
 export NAME=keycloak-idp
-export CLIENT_ID=<client_id>
-export CLIENT_SECRET=<client_secret>
-export ISSUER="https://<keycloak_server_address>/realms/<realm_name>"
+export CLIENT_ID=[[KEYCLOAK_CLIENT_ID]]
+export CLIENT_SECRET=[[KEYCLOAK_CLIENT_SECRET]]
+export ISSUER="https://[[KEYCLOAK_HOST]]/realms/[[REALM_NAME]]"
 chainctl iam identity-provider create \
   --configuration-type=OIDC \
   --oidc-client-id=${CLIENT_ID} \
@@ -90932,7 +90363,7 @@ chainctl iam identity-provider create \
   --name=${NAME}
 ```
 
-`chainctl` installs the provider in your organization automatically when you belong to only one. If you have access to more than one, add `--parent=<organization_id>` to choose where it is installed.
+`chainctl` installs the provider in your organization automatically when you belong to only one. If you have access to more than one, add `--parent=[[ORGANIZATION_ID]]` to choose where it is installed.
 
 Note the `--default-role` option. This defines the default role granted to users registering with this identity provider. This example specifies the `viewer` role, but depending on your needs you might choose `editor` or `owner`. If you don't include this option, you'll be prompted to specify the role interactively. For more information, refer to the [IAM and security section](/platform/administration/custom-idps/custom-idps/#iam-and-security) of our Introduction to Custom Identity Providers in Chainguard tutorial.
 
@@ -90940,10 +90371,10 @@ You can refer to our [Generic integration guide](/platform/administration/custom
 
 To log in to the Chainguard Console with the new identity provider you just created, navigate to [console.chainguard.dev/auth/login](https://console.chainguard.dev/auth/login), enter your Chainguard organization's name into the **Email or organization** box, and click **Continue**. This opens a new window with the Keycloak login flow, where you can complete the login process.
 
-You can also use the custom identity provider to log in through `chainctl`. To do this, run the `chainctl auth login` command and add the `--identity-provider` option followed by the identity provider's ID value:
+You can also use the custom identity provider to log in through `chainctl`. To do this, run the `chainctl auth login` command and add the `--identity-provider` option followed by the identity provider's ID value in place of `[[IDENTITY_PROVIDER_ID]]`:
 
 ```sh
-chainctl auth login --identity-provider <idp_id>
+chainctl auth login --identity-provider [[IDENTITY_PROVIDER_ID]]
 ```
 
 The ID value appears in the `ID` column of the table returned by the `chainctl iam identity-provider create` command you ran previously. You can also retrieve this table at any time by running `chainctl iam identity-provider ls -o table` when logged in.
@@ -91046,13 +90477,13 @@ chainctl iam organizations ls -o table
 
 Note down the `ID` value for your chosen organization.
 
-With this information in hand, create a new identity provider with the following commands. Replace `<client_id>`, `<client_secret>`, and `<issuer_url>` with the values from your Ping Identity application.
+With this information in hand, create a new identity provider with the following commands. Replace `[[PING_CLIENT_ID]]`, `[[PING_CLIENT_SECRET]]`, and `[[ISSUER_URL]]` with the values from your Ping Identity application.
 
 ```sh
 export NAME=ping-id
-export CLIENT_ID=<client_id>
-export CLIENT_SECRET=<client_secret>
-export ISSUER=<issuer_url>
+export CLIENT_ID=[[PING_CLIENT_ID]]
+export CLIENT_SECRET=[[PING_CLIENT_SECRET]]
+export ISSUER=[[ISSUER_URL]]
 chainctl iam identity-provider create \
   --configuration-type=OIDC \
   --oidc-client-id=${CLIENT_ID} \
@@ -91064,7 +90495,7 @@ chainctl iam identity-provider create \
   --name=${NAME}
 ```
 
-`chainctl` installs the provider in your organization automatically when you belong to only one. If you have access to more than one, add `--parent=<organization_id>` to choose where it is installed.
+`chainctl` installs the provider in your organization automatically when you belong to only one. If you have access to more than one, add `--parent=[[ORGANIZATION_ID]]` to choose where it is installed.
 
 Note the `--default-role` option. This defines the default role granted to users registering with this identity provider. This example specifies the `viewer` role, but depending on your needs you might choose `editor` or `owner`. If you don't include this option, you'll be prompted to specify the role interactively. For more information, refer to the [IAM and security section](/platform/administration/custom-idps/custom-idps/#iam-and-security) of our Introduction to Custom Identity Providers in Chainguard tutorial.
 
@@ -91072,10 +90503,10 @@ You can refer to our [Generic integration guide](/platform/administration/custom
 
 To log in to the Chainguard Console with the new identity provider you just created, navigate to [console.chainguard.dev/auth/login](https://console.chainguard.dev/auth/login), enter your Chainguard organization's name into the **Email or organization** box, and click **Continue**. This opens a new window with the Ping Identity login flow, where you can complete the login process.
 
-You can also use the custom identity provider to log in through `chainctl`. To do this, run the `chainctl auth login` command and add the `--identity-provider` option followed by the identity provider's ID value:
+You can also use the custom identity provider to log in through `chainctl`. To do this, run the `chainctl auth login` command and add the `--identity-provider` option followed by the identity provider's ID value in place of `[[IDENTITY_PROVIDER_ID]]`:
 
 ```sh
-chainctl auth login --identity-provider <idp_id>
+chainctl auth login --identity-provider [[IDENTITY_PROVIDER_ID]]
 ```
 
 The ID value appears in the `ID` column of the table returned by the `chainctl iam identity-provider create` command you ran previously. You can also retrieve this table at any time by running `chainctl iam identity-provider ls -o table` when logged in.
@@ -91100,11 +90531,11 @@ Once an administrator has [configured an identity provider](#setup-and-administr
 [`chainctl`, the Chainguard command line interface (CLI)](/platform/chainctl/), supports SSO authentication by supplying the identity provider organization name as a flag or by setting it as a default in configuration. To use a flag to authenticate using SSO, pass the `--identity-provider` flag to `chainctl auth login`.
 
 ```sh
-export IDP_ID=<idp_id>
+export IDP_ID=[[IDENTITY_PROVIDER_ID]]
 chainctl auth login --identity-provider=$IDP_ID
 ```
 
-You can retrieve all your identity provider's unique IDs by running `chainctl iam identity-providers list`.
+Replace `[[IDENTITY_PROVIDER_ID]]` with your identity provider's unique ID. You can retrieve all your identity provider's unique IDs by running `chainctl iam identity-providers list`.
 
 Note that you can also use the [`--headless` option](/platform/chainctl-usage/authentication-options/#headless-device-code-login) to log in with a custom IdP in an environment that doesn't have a browser installed, such as a container or a remote server. With this option, `chainctl` outputs a special URL. You can then navigate to the URL in another device's browser to log in with your custom IdP.
 
@@ -91128,7 +90559,7 @@ This command opens your system's default text editor, where you can edit the loc
 
 ```yaml
 default:
-  identity-provider: <idp_id>
+  identity-provider: [[IDENTITY_PROVIDER_ID]]
 ```
 
 Then save and close the file. If your system's default editor is `nano`, for example, you can do so by pressing `CTRL + X`, `Y`, and then `ENTER`.
@@ -91136,7 +90567,7 @@ Then save and close the file. If your system's default editor is `nano`, for exa
 You can also set this with a single command using the `chainctl config set` subcommand, as in this example.
 
 ```sh
-chainctl config set default.identity-provider <idp_id>
+chainctl config set default.identity-provider [[IDENTITY_PROVIDER_ID]]
 ```
 
 After you set it, `chainctl auth login` uses the configured identity provider automatically.
@@ -91250,13 +90681,13 @@ chainctl auth login
 
 The bootstrap account can use any supported IdP -- for example you may choose to temporarily use a personal Google account. You can leave this account active as a [backup account](/platform/administration/custom-idps/custom-idps/#backup-accounts) or, if you prefer, you can delete the account by removing the role-binding after configuring the custom IdP.
 
-Create a new identity provider using the details you noted from your OIDC application. Replace `<application_client_id>`, `<client_secret>`, and `<issuer_url>` with the values from your own application.
+Create a new identity provider using the details you noted from your OIDC application. Replace `[[APPLICATION_CLIENT_ID]]`, `[[APPLICATION_CLIENT_SECRET]]`, and `[[ISSUER_URL]]` with the values from your own application.
 
 ```sh
 export NAME=my-sso-identity-provider
-export CLIENT_ID=<application_client_id>
-export CLIENT_SECRET=<client_secret>
-export ISSUER=<issuer_url>
+export CLIENT_ID=[[APPLICATION_CLIENT_ID]]
+export CLIENT_SECRET=[[APPLICATION_CLIENT_SECRET]]
+export ISSUER=[[ISSUER_URL]]
 chainctl iam identity-provider create \
   --configuration-type=OIDC \
   --oidc-client-id=${CLIENT_ID} \
@@ -91268,7 +90699,7 @@ chainctl iam identity-provider create \
   --name=${NAME}
 ```
 
-`chainctl` installs the provider in your organization automatically when you belong to only one. If you have access to more than one, add `--parent=<organization_id>` to choose where it is installed.
+`chainctl` installs the provider in your organization automatically when you belong to only one. If you have access to more than one, add `--parent=[[ORGANIZATION_ID]]` to choose where it is installed.
 
 The `oidc-issuer`, `oidc-client-id`, and `oidc-client-secret` values are required when setting up an OIDC configuration with `chainctl`. You must also include a unique name for each custom IdP account.
 
@@ -91627,13 +91058,13 @@ If you belong to more than one organization, retrieve the ID of the one where yo
 chainctl iam organizations ls -o table
 ```
 
-Then create the identity provider. Replace `<application_client_id>`, `<client_secret>`, and `<directory_tenant_id>` with the three values from the previous step.
+Then create the identity provider. Replace `[[APPLICATION_CLIENT_ID]]`, `[[APPLICATION_CLIENT_SECRET]]`, and `[[DIRECTORY_TENANT_ID]]` with the three values from the previous step.
 
 ```sh
 export NAME=entra-id
-export CLIENT_ID=<application_client_id>
-export CLIENT_SECRET=<client_secret>
-export TENANT_ID=<directory_tenant_id>
+export CLIENT_ID=[[APPLICATION_CLIENT_ID]]
+export CLIENT_SECRET=[[APPLICATION_CLIENT_SECRET]]
+export TENANT_ID=[[DIRECTORY_TENANT_ID]]
 export ISSUER="https://login.microsoftonline.com/${TENANT_ID}/v2.0"
 chainctl iam identity-providers create \
   --configuration-type=OIDC \
@@ -91647,17 +91078,17 @@ chainctl iam identity-providers create \
   -o json
 ```
 
-`chainctl` installs the provider in your organization automatically when you belong to only one. If you have access to more than one, add `--parent=<organization_id>` to choose where to install it.
+`chainctl` installs the provider in your organization automatically when you belong to only one. If you have access to more than one, add `--parent=[[ORGANIZATION_ID]]` to choose where to install it.
 
 This `create` command includes two options specific to SCIM linking with Entra ID:
 
-* `--oidc-correlation-rule=oid_equals_external_id` links each login to its provisioned user by the Entra ID `oid` claim. It's immutable — to change it, delete and recreate the identity provider. Confirm it appears in the command's JSON output, and keep that output as your record of the setting.
+* `--oidc-correlation-rule=oid_equals_external_id` links each login to its provisioned user by the Entra ID `oid` claim. `chainctl iam identity-providers update` can't change it. If you created the identity provider without it, change the rule in place as described in [Change the correlation rule](/platform/administration/custom-idps/scim-provisioning/scim-overview/#change-the-correlation-rule); you don't need to delete and recreate the identity provider. Confirm that the rule appears in the command's JSON output, and keep that output as your record of the setting.
 * `--oidc-additional-scopes=profile` is required: Entra ID includes the `oid` claim only when you request `profile`. Pass `--oidc-additional-scopes` once per scope.
 
-Set an environment variable to the identity provider's `id` from the previous command's output:
+Set an environment variable, replacing `[[IDENTITY_PROVIDER_ID]]` with the identity provider's `id` from the previous command's output:
 
 ```sh
-export IDP=<idp_id>
+export IDP=[[IDENTITY_PROVIDER_ID]]
 ```
 
 Then generate a provisioning token:
@@ -91691,7 +91122,7 @@ Open the enterprise application's **Overview** page, navigate to the **Provision
     * To illustrate, the URL should have the following structure:
 
         ```url
-        https://scim.enforce.dev/scim/v2/<organization_id>/<idp_id>?aadOptscim062020
+        https://scim.enforce.dev/scim/v2/[[ORGANIZATION_ID]]/[[IDENTITY_PROVIDER_ID]]?aadOptscim062020
         ```
 
 * **Secret token**: The bare `cgscim_...` token. Don't add a `Bearer` prefix — Entra ID adds the scheme itself.
@@ -91720,10 +91151,10 @@ Entra ID runs its provisioning cycle about every 40 minutes. While testing, use 
 
 ## Verify the integration
 
-Provision a user, then query the SCIM API to confirm the user's `externalId` is their `objectId` — a lowercase GUID, not a mail nickname. Replace `<scim_token>` and `<scim_base_url>` with the bearer token and SCIM base URL from the `token generate` command.
+Provision a user, then query the SCIM API to confirm the user's `externalId` is their `objectId` — a lowercase GUID, not a mail nickname. Replace `[[SCIM_TOKEN]]` and `[[SCIM_BASE_URL]]` with the bearer token and SCIM base URL from the `token generate` command.
 
 ```sh
-curl -s -H "Authorization: Bearer <scim_token>" "<scim_base_url>/Users?count=5"
+curl -s -H "Authorization: Bearer [[SCIM_TOKEN]]" "[[SCIM_BASE_URL]]/Users?count=5"
 ```
 
 Then have that user log in at [console.chainguard.dev](https://console.chainguard.dev). They enter your organization name in the **Email or organization** box and click **Continue**, and the Console detects your organization's identity provider and sends them to Entra ID to sign in. The first login must go through this browser flow for linking to complete.
@@ -91759,12 +91190,12 @@ export ORGANIZATION=$(chainctl iam organizations list -o json | jq -r '.items[0]
 
 This command stores the first organization in the list. If you belong to more than one organization, run `echo $ORGANIZATION` and confirm that it's the organization you're configuring.
 
-Then map the Entra ID group to a Chainguard role. Replace `<group_object_id>` with the group's **Object ID**, which you can find in the Entra admin center under **Entra ID** > **Groups**, and `<role_name>` with the role to grant, such as `viewer` or `editor`:
+Then map the Entra ID group to a Chainguard role. Replace `[[GROUP_OBJECT_ID]]` with the group's **Object ID**, which you can find in the Entra admin center under **Entra ID** > **Groups**, and `[[ROLE_NAME]]` with the role to grant, such as `viewer` or `editor`:
 
 ```sh
 chainctl iam external-group-role-mappings create \
-  --external-group-id "<group_object_id>" \
-  --role <role_name> \
+  --external-group-id "[[GROUP_OBJECT_ID]]" \
+  --role [[ROLE_NAME]] \
   --scope $ORGANIZATION \
   --idp $IDP
 ```
@@ -91797,11 +91228,11 @@ Have a member of the group log in to Chainguard through Entra ID, then list the 
 chainctl iam role-bindings list --parent $ORGANIZATION -o table
 ```
 
-The output includes a binding with the mapped role and `SCIM` in the **MANAGED BY** column. The binding's **NAME / EMAIL** column is empty, so identify the member by their identity ID instead. To look up that ID, replace `<user_principal_name>` with the member's user principal name:
+The output includes a binding with the mapped role and `SCIM` in the **MANAGED BY** column. The binding's **NAME / EMAIL** column is empty, so identify the member by their identity ID instead. To look up that ID, replace `[[USER_PRINCIPAL_NAME]]` with the member's user principal name:
 
 ```sh
 chainctl iam identity-providers scim users list $IDP -o json \
-  | jq -r '.[] | select(.user_name == "<user_principal_name>") | .identity_id'
+  | jq -r '.[] | select(.user_name == "[[USER_PRINCIPAL_NAME]]") | .identity_id'
 ```
 
 The binding's **IDENTITY** column matches this value. If the command prints `null`, the member hasn't logged in to Chainguard yet.
@@ -91836,6 +91267,8 @@ Unassigning a user from the application, disabling their account, or deleting th
 
 A correlation mismatch doesn't produce an error — the login proceeds as a normal, unlinked user. Confirm that you created the identity provider with `--oidc-correlation-rule=oid_equals_external_id` and `profile` in its scopes (check the saved `create` output), that the user's `externalId` is their `objectId` GUID, and that the user has logged in through the browser flow described earlier.
 
+If the identity provider was created without `oid_equals_external_id`, [change the correlation rule](/platform/administration/custom-idps/scim-provisioning/scim-overview/#change-the-correlation-rule). Each user links at their next sign-in.
+
 ### Login fails, or the identity provider isn't offered
 
 This is an SSO problem, not SCIM. Recheck the redirect URI, issuer, and client ID from the SSO application.
@@ -91843,6 +91276,20 @@ This is an SSO problem, not SCIM. Recheck the redirect URI, issuer, and client I
 ### Test connection fails
 
 Confirm that the **Tenant URL** is the SCIM base URL with `?aadOptscim062020` appended and that the **Secret token** is the bare `cgscim_...` value. The URL and token must come from the same `token generate` run.
+
+### Deprovisioning fails with "active must be a boolean"
+
+The Entra ID provisioning logs show an error such as the following:
+
+```
+{"schemas":["urn:ietf:params:scim:api:messages:2.0:Error"],"detail":"bad request: active must be a boolean","status":"400","scimType":"invalidValue"}
+```
+
+The **Tenant URL** is missing `?aadOptscim062020`. Without it, Entra ID sends `active` as the string `"False"` instead of a boolean when it deactivates a user, and Chainguard rejects the request. The user stays active in Chainguard.
+
+Append `?aadOptscim062020` to the **Tenant URL**, click **Test connection**, and restart provisioning. If Entra ID asks for the **Secret token** again, generate a new one with `chainctl iam identity-providers scim token regenerate $IDENTITY_PROVIDER`.
+
+After you add the flag, Entra ID deactivates every user who is unassigned from the application on its next provisioning cycle. Before you add it, assign every user who should keep access.
 
 ### Provisioning is quarantined
 
@@ -91919,19 +91366,19 @@ Use **Test API Credentials** to confirm the URL and token, then save.
 
 Okta's connection test reads the SCIM endpoint and expects to find a user it recognizes there. A newly enabled Chainguard endpoint has no users yet, so on a first-time setup the test fails with this message. Despite the wording, authentication succeeded; the missing user is what blocks the save.
 
-A workaround is to create the first user directly, then run the test again. Replace `<scim_token>` and `<scim_endpoint_url>` with the bearer token and endpoint URL for your identity provider, and `<okta_username>` and `<okta_user_id>` with the details of a real user you intend to provision.
+A workaround is to create the first user directly, then run the test again. Replace `[[SCIM_TOKEN]]` and `[[SCIM_ENDPOINT_URL]]` with the bearer token and endpoint URL for your identity provider, and `[[OKTA_USERNAME]]` and `[[OKTA_USER_ID]]` with the details of a real user you intend to provision.
 
 ```sh
 curl -X POST \
-  -H "Authorization: Bearer <scim_token>" \
+  -H "Authorization: Bearer [[SCIM_TOKEN]]" \
   -H "Content-Type: application/scim+json" \
   -d '{
     "schemas": ["urn:ietf:params:scim:schemas:core:2.0:User"],
-    "userName": "<okta_username>",
-    "externalId": "<okta_user_id>",
+    "userName": "[[OKTA_USERNAME]]",
+    "externalId": "[[OKTA_USER_ID]]",
     "active": true
   }' \
-  "<scim_endpoint_url>/Users"
+  "[[SCIM_ENDPOINT_URL]]/Users"
 ```
 
 Set `externalId` to the user's Okta ID — the `00u...` value in the page URL when you open that user under **Directory** > **People**. Okta's test rejects an arbitrary value even though the endpoint returns the user, so this is not a field you can fill with a placeholder. `externalId` is also what Chainguard matches against at login, and a wrong value leaves the user unlinked with no error, so seed a real user you intend to provision.
@@ -91964,12 +91411,12 @@ export ORGANIZATION=$(chainctl iam organizations list -o json | jq -r '.items[0]
 
 This command stores the first organization in the list. If you belong to more than one organization, run `echo $ORGANIZATION` and confirm that it's the organization you're configuring.
 
-Then map the Okta group to a Chainguard role. Replace `<okta_group_name>` with the group's name exactly as it appears in Okta, and `<role_name>` with the role to grant, such as `viewer` or `editor`:
+Then map the Okta group to a Chainguard role. Replace `[[OKTA_GROUP_NAME]]` with the group's name exactly as it appears in Okta, and `[[ROLE_NAME]]` with the role to grant, such as `viewer` or `editor`:
 
 ```sh
 chainctl iam external-group-role-mappings create \
-  --external-group-id "<okta_group_name>" \
-  --role <role_name> \
+  --external-group-id "[[OKTA_GROUP_NAME]]" \
+  --role [[ROLE_NAME]] \
   --scope $ORGANIZATION \
   --idp $IDENTITY_PROVIDER
 ```
@@ -92013,11 +91460,11 @@ Have a member of the group log in to Chainguard through Okta, then list the role
 chainctl iam role-bindings list --parent $ORGANIZATION -o table
 ```
 
-The output includes a binding with the mapped role and `SCIM` in the **MANAGED BY** column. The binding's **NAME / EMAIL** column is empty, so identify the member by their identity ID instead. To look up that ID, replace `<okta_username>` with the member's Okta username:
+The output includes a binding with the mapped role and `SCIM` in the **MANAGED BY** column. The binding's **NAME / EMAIL** column is empty, so identify the member by their identity ID instead. To look up that ID, replace `[[OKTA_USERNAME]]` with the member's Okta username:
 
 ```sh
 chainctl iam identity-providers scim users list $IDENTITY_PROVIDER -o json \
-  | jq -r '.[] | select(.user_name == "<okta_username>") | .identity_id'
+  | jq -r '.[] | select(.user_name == "[[OKTA_USERNAME]]") | .identity_id'
 ```
 
 The binding's **IDENTITY** column matches this value. If the command prints `null`, the member hasn't logged in to Chainguard yet.
@@ -92105,6 +91552,8 @@ Bind the role that matches what the identity needs to pull:
 | Identity pulls | Role |
 | --- | --- |
 | Chainguard Containers images from `cgr.dev` | `registry.pull` |
+| Chainguard Libraries for .NET | `libraries.dotnet.pull` |
+| Chainguard Libraries for Go | `libraries.go.pull` |
 | Chainguard Libraries for Java | `libraries.java.pull` |
 | Chainguard Libraries for JavaScript | `libraries.javascript.pull` |
 | Chainguard Libraries for Python | `libraries.python.pull` |
@@ -92117,12 +91566,12 @@ Now that you have a better understanding of what assumable identities are, let's
 
 ## Terraform
 
-To set up an assumable identity with Terraform, you will need to add a few specific blocks to your Terraform configuration. The following example `resource` block is the most important of these, as it is what creates the assumable identity.
+To set up an assumable identity with Terraform, you will need to add a few specific blocks to your Terraform configuration. The following example `resource` block is the most important of these, as it is what creates the assumable identity. Replace `[[ID_REF]]` with a name for the Terraform resource, `[[ORGANIZATION_ID]]` with your organization's ID, and `[[IDENTITY_NAME]]` with a name for the identity.
 
 ```hcl
-resource "chainguard_identity" "<id-ref>" {
-  parent_id   = <chainguard organization ID>
-  name     = "<identity name>"
+resource "chainguard_identity" "[[ID_REF]]" {
+  parent_id   = [[ORGANIZATION_ID]]
+  name     = "[[IDENTITY_NAME]]"
   description = <<EOF
     This is an example description for an identity.
   EOF
@@ -92153,8 +91602,8 @@ This gives you some more flexibility with defining who has access to the identit
 Another block to include in your Terraform configuration is an `output` block that outputs the UIDP of the identity you're trying to assume. This is a unique value that you can use to let Chainguard know that you want to assume the role.
 
 ```hcl
-output "<id-ref>-identity" {
-  value = chainguard_identity.<id-ref>.id
+output "[[ID_REF]]-identity" {
+  value = chainguard_identity.[[ID_REF]].id
 }
 ```
 
@@ -92170,7 +91619,7 @@ Then you need to include another `resource` block to create the role-binding usi
 
 ```hcl
 resource "chainguard_rolebinding" "view-stuff" {
-  identity = chainguard_identity.<id-ref>.id
+  identity = chainguard_identity.[[ID_REF]].id
   group    = chainguard_group.user-group.id
   role     = data.chainguard_role.viewer.items[0].id
 }
@@ -92185,12 +91634,12 @@ Applying this configuration will create the assumable identity. You can follow a
 You can also set up an assumed identity using the `chainctl` command-line tool. Specifically, you can run the `chainctl iam identities create` subcommand, which uses the following syntax:
 
 ```sh
-chainctl iam identities create <identity-name> \
-    --identity-issuer=<issuer of the identity> \
-    --issuer-keys=<keys for the issuer> \
-    --subject=<subject of the identity> \
-    --group=<organization name> \
-    --role=<role>
+chainctl iam identities create [[IDENTITY_NAME]] \
+    --identity-issuer=[[ISSUER]] \
+    --issuer-keys=[[ISSUER_KEYS]] \
+    --subject=[[SUBJECT]] \
+    --group=[[ORGANIZATION_NAME]] \
+    --role=[[ROLE]]
 ```
 
 As with Terraform, you must provide `chainctl` with certain information about the identity you want to create, including the issuer and subject of the identity, the role-bindings associated with the identity (if any), and the organization under which the identity should be created.
@@ -92198,7 +91647,7 @@ As with Terraform, you must provide `chainctl` with certain information about th
 Be aware that you can use regular expressions to create an identity that matches claims using a pattern. The following example passes pattern expressions to the `--identity-issuer-pattern` and `--subject-pattern` flags:
 
 ```shell
-chainctl iam identities create <identity-name> \
+chainctl iam identities create [[IDENTITY_NAME]] \
     --identity-issuer-pattern="https://*.mycompany\.com" \
     --subject-pattern="^\d{4}$"
 ```
@@ -92213,13 +91662,13 @@ You can use the following `chainctl` flags to match claims to patterns:
 You can change an existing identity with the `update` command. The following example would update the identity's issuer.
 
 ```sh
-chainctl iam identities update <identity-name> --identity-issuer=https://new-issuer.mycompany.com
+chainctl iam identities update [[IDENTITY_NAME]] --identity-issuer=https://new-issuer.mycompany.com
 ```
 
 To delete an identity, use the `delete` subcommand.
 
 ```sh
-chainctl iam identities delete <identity-name>
+chainctl iam identities delete [[IDENTITY_NAME]]
 ```
 
 For more detailed information on managing identities with `chainctl`, we encourage you to check out the [`chainctl` reference documentation](/platform/chainctl/chainctl-docs/chainctl_iam_identities/).
@@ -92247,17 +91696,17 @@ There are a few different ways to do this.
 On some platforms, such as
 [GitHub](/platform/administration/assumable-ids/identity-examples/github-identity/)
 or Google Cloud Platform, `chainctl` is able to detect your credentials
-transparently. This means you only need to provide the identity's UIDP to log in, as in this example:
+transparently. This means you only need to provide the identity's UIDP to log in, as in this example, where `[[IDENTITY_ID]]` is the identity's UIDP:
 
 ```sh
-chainctl auth login --identity <identity-id>
+chainctl auth login --identity [[IDENTITY_ID]]
 ```
 
 Otherwise, you will need to provide the OIDC token explicitly. This can
-either be the raw token value or a path to the token on disk:
+either be the raw token value or a path to the token on disk. Replace `[[IDENTITY_TOKEN]]` with either one:
 
 ```sh
-chainctl auth login --identity <identity-id> --identity-token <identity-token>
+chainctl auth login --identity [[IDENTITY_ID]] --identity-token [[IDENTITY_TOKEN]]
 ```
 
 Once you're logged in, you will be able to perform the operations that the
@@ -92281,22 +91730,22 @@ curl -sSf \
 
 If you want to interact with the API directly without using `chainctl`,
 you can exchange your platform's OIDC token for a Chainguard API token
-like in the following example. Be sure to substitute `<identity-id>` and `<identity-token>` with the
+like in the following example. Be sure to substitute `[[IDENTITY_ID]]` and `[[IDENTITY_TOKEN]]` with the
 identity's UIDP and the OIDC token, respectively:
 
 ```sh
 curl -sSf \
-    -H "Authorization: Bearer <identity-token>" \
-    "https://issuer.enforce.dev/sts/exchange?aud=https://console-api.enforce.dev&identity=<identity-id>" \
+    -H "Authorization: Bearer [[IDENTITY_TOKEN]]" \
+    "https://issuer.enforce.dev/sts/exchange?aud=https://console-api.enforce.dev&identity=[[IDENTITY_ID]]" \
     | jq -r .token
 ```
 
 This will return a token for the Chainguard API that you can use for subsequent
-requests to the API. For instance, listing repositories:
+requests to the API. For instance, listing repositories, replacing `[[API_TOKEN]]` with the token that the previous command returned:
 
 ```sh
 curl -sSf \
-    -H "Authorization: Bearer <api-token>" \
+    -H "Authorization: Bearer [[API_TOKEN]]" \
     https://console-api.enforce.dev/registry/v1/repos \
     | jq -r .items[].name
 ```
@@ -92390,7 +91839,7 @@ Now you can move on to creating the last of our Terraform configuration files, `
 
 The `keycloak.tf` file is what will actually create the identity for your CLI to assume. The file will consist of four sections, which we'll go over one by one.
 
-The first section creates the identity itself.
+The first section creates the identity itself. Replace `[[KEYCLOAK_ISSUER]]`, `[[KEYCLOAK_USER_ID]]`, and `[[KEYCLOAK_AUDIENCE]]` with the issuer, subject, and audience from your Keycloak token, which the following steps show how to find.
 
 ```hcl
 resource "chainguard_identity" "keycloak" {
@@ -92402,9 +91851,9 @@ resource "chainguard_identity" "keycloak" {
   EOF
 
   claim_match {
-    issuer   = "https://<keycloak issuer>"
-    subject  = "<keycloak user ID>"
-    audience = "<keycloak audience>"
+    issuer   = "https://[[KEYCLOAK_ISSUER]]"
+    subject  = "[[KEYCLOAK_USER_ID]]"
+    audience = "[[KEYCLOAK_AUDIENCE]]"
   }
 }
 ```
@@ -92415,10 +91864,10 @@ The most important part of this section is the `claim_match`. When the the user 
 
 In this case, the `issuer` field points to the realm you are using on your Keycloak server, the issuer of JWT tokens. The `audience` field will likely be `account` depending on your Keycloak setup.
 
-To discover the issuer, audience, and subject you will need to authenticate with the Keycloak server from the CLI and decode the JWT token returned. There are many ways to authenticate, but here is one example with password authentication:
+To discover the issuer, audience, and subject you will need to authenticate with the Keycloak server from the CLI and decode the JWT token returned. There are many ways to authenticate, but here is one example with password authentication. Replace `[[CLIENT_ID]]` and `[[CLIENT_SECRET]]` with your Keycloak client's ID and secret, `[[USERNAME]]` and `[[PASSWORD]]` with a Keycloak user's credentials, `[[KEYCLOAK_HOST]]` with your Keycloak server's hostname, and `[[REALM]]` with the realm's name:
 
 ```sh
-curl --data "grant_type=password&client_id=<client name>&client_secret=<client secret>&username=<user>&password=<password>" https://<DNS NAME>/realms/<realm>/protocol/openid-connect/token | jq -r .access_token | cut -d\. -f2 | sed 's/$/==/' | base64 -d | jq | jq .iss,.aud,.sub
+curl --data "grant_type=password&client_id=[[CLIENT_ID]]&client_secret=[[CLIENT_SECRET]]&username=[[USERNAME]]&password=[[PASSWORD]]" https://[[KEYCLOAK_HOST]]/realms/[[REALM]]/protocol/openid-connect/token | jq -r .access_token | cut -d\. -f2 | sed 's/$/==/' | base64 -d | jq | jq .iss,.aud,.sub
 ```
 
 The next section of the `keycloak.tf` file will output the new identity's `id` value. This is a unique value that represents the identity itself.
@@ -92495,7 +91944,7 @@ Apply complete! Resources: 4 added, 0 changed, 0 destroyed.
 
 Outputs:
 
-keycloak-identity = "<your actions identity>"
+keycloak-identity = "[[KEYCLOAK_IDENTITY]]"
 ```
 
 This is the identity's [UIDP (unique identity path)](/platform/administration/cloudevents/events-reference/#uidp-identifiers), which you configured the `keycloak.tf` file to emit in the previous section. Note this value down, as you'll need it to authenticate with `chainctl`. If you need to retrieve this UIDP later on, though, you can always run the following `chainctl` command to obtain a list of the UIDPs of all your existing identities.
@@ -92514,14 +91963,14 @@ First, create a pair of environment variables for when you log into Chainguard u
 
 ```sh
 export ID_TOKEN=$(curl \
-  --data "grant_type=password&client_id=<client>&client_secret=<client secret>&username=<user>&password=<password>" \
-  https://<keycloak URL>/realms/<realm>/protocol/openid-connect/token | jq -r .access_token)
+  --data "grant_type=password&client_id=[[CLIENT_ID]]&client_secret=[[CLIENT_SECRET]]&username=[[USERNAME]]&password=[[PASSWORD]]" \
+  https://[[KEYCLOAK_HOST]]/realms/[[REALM]]/protocol/openid-connect/token | jq -r .access_token)
 ```
 
-Next set a variable named `ID` to your identity's UIDP value with the following command. Be sure to replace `<identity UIDP>` with the identity's UIDP value, which you noted down in the previous section.
+Next set a variable named `ID` to your identity's UIDP value with the following command. Be sure to replace `[[IDENTITY_ID]]` with the identity's UIDP value, which you noted down in the previous section.
 
 ```sh
-export ID=<identity UIDP>
+export ID=[[IDENTITY_ID]]
 ```
 
 After creating these variables, run the following commands to log in to Chainguard under the assumed identity.
@@ -92661,7 +92110,7 @@ Now you can move on to creating the last of our Terraform configuration files, `
 
 The `buildkite.tf` file is what actually creates the identity for your Buildkite workflow to assume. The file consists of four sections, which we'll go over one by one.
 
-The first section creates the identity itself:
+The first section creates the identity itself. Replace `[[BUILDKITE_ORG]]` and `[[PIPELINE]]` with your Buildkite organization and pipeline slugs:
 
 ```hcl
 resource "chainguard_identity" "buildkite" {
@@ -92674,7 +92123,7 @@ resource "chainguard_identity" "buildkite" {
 
   claim_match {
     issuer          = "https://agent.buildkite.com"
-    subject_pattern = "organization:<buildkite-organization>:pipeline:<pipeline>:ref:refs/heads/main:commit:[0-9a-f]+:step:.*"
+    subject_pattern = "organization:[[BUILDKITE_ORG]]:pipeline:[[PIPELINE]]:ref:refs/heads/main:commit:[0-9a-f]+:step:.*"
   }
 }
 ```
@@ -92687,7 +92136,7 @@ In this case, the `issuer` field points to `https://agent.buildkite.com`, the is
 
 Instead of pointing to a literal value with a `subject` field, though, this file points to a regular expression using the `subject_pattern` field. When you run a Buildkite pipeline, it generates a unique commit for each build. Passing the regular expression `[0-9a-f]+` allows you to generate an identity that works for every build from this pipeline.
 
-You may refer to [the official Buildkite documentation](https://buildkite.com/docs/agent/v3/cli-oidc#claims) for more details on how Buildkite `issuer` and `subject` claims can be formatted to suit your specific needs. For the purposes of this guide, though, you must replace `<buildkite-organization>` and `<pipeline>` with the name of your Buildkite organization and the name of your Buildkite pipeline.
+You may refer to [the official Buildkite documentation](https://buildkite.com/docs/agent/v3/cli-oidc#claims) for more details on how Buildkite `issuer` and `subject` claims can be formatted to suit your specific needs. For the purposes of this guide, though, you must replace `[[BUILDKITE_ORG]]` and `[[PIPELINE]]` with the name of your Buildkite organization and the name of your Buildkite pipeline.
 
 The next section outputs the new identity's `id` value. This is a unique value that represents the identity itself:
 
@@ -92768,7 +92217,7 @@ Apply complete! Resources: 2 added, 0 changed, 0 destroyed.
 
 Outputs:
 
-buildkite-identity = "<your-buildkite-identity>"
+buildkite-identity = "[[BUILDKITE_IDENTITY]]"
 ```
 
 This is the identity's [UIDP (unique identity path)](/platform/administration/cloudevents/events-reference/#uidp-identifiers), which you configured the `buildkite.tf` file to emit in the previous section. Note this value down, as you'll need it when you test this identity using a Buildkite workflow. If you need to retrieve this UIDP later on, though, you can always run the following `chainctl` command to obtain a list of the UIDPs of all your existing identities:
@@ -92783,7 +92232,7 @@ You're now ready to edit a Buildkite pipeline in order to test out this identity
 
 To test the identity you created with Terraform in the previous section, navigate to your Buildkite pipeline. From the Buildkite Dashboard, click **Pipelines** in the top navigation bar and then click on the pipeline you specified in the `buildkite.tf` file.
 
-From there, click the **Edit Steps** button to add the following commands to a step in your pipeline. Be sure to replace `<your-buildkite-identity>` with the identity UIDP you noted down in the previous section.
+From there, click the **Edit Steps** button to add the following commands to a step in your pipeline. Be sure to replace `[[BUILDKITE_IDENTITY]]` with the identity UIDP you noted down in the previous section.
 
 If you followed the [**Getting Started** guide linked in the prerequisites](https://buildkite.com/docs/tutorials/getting-started), your pipeline will have a structure like this.
 
@@ -92793,7 +92242,7 @@ steps:
     command: buildkite-agent pipeline upload
 ```
 
-You could add the commands for testing the identity like this:
+You could add the commands for testing the identity like this, replacing `[[ORGANIZATION]]`, `[[IMAGE]]`, and `[[TAG]]` with your organization's name and the container image and tag to pull:
 
 ```Pipeline
 - command: |
@@ -92801,11 +92250,11 @@ You could add the commands for testing the identity like this:
     chmod +x chainctl
     mv chainctl /usr/bin
     buildkite-agent oidc request-token --audience issuer.enforce.dev > .token.txt
-    chainctl auth login --identity-token $(cat .token.txt) --identity <your-buildkite-identity>
-    chainctl auth configure-docker --identity-token $(cat .token.txt) --identity <your-buildkite-identity>
+    chainctl auth login --identity-token $(cat .token.txt) --identity [[BUILDKITE_IDENTITY]]
+    chainctl auth configure-docker --identity-token $(cat .token.txt) --identity [[BUILDKITE_IDENTITY]]
     rm .token.txt
     chainctl images repos list
-    docker pull cgr.dev/<organization>/<repo>:<tag>
+    docker pull cgr.dev/[[ORGANIZATION]]/[[IMAGE]]:[[TAG]]
 ```
 
 These commands instruct your Buildkite pipeline to download `chainctl` and make it executable.
@@ -92834,7 +92283,7 @@ Create a `plugin.yml` file within the `cgrauth` directory. This is a special fil
 cat > .buildkite/plugins/cgrauth/plugin.yml <<EOF
 name: Auth
 description: Authenticate to pull images
-author: https://github.com/<github-id>
+author: https://github.com/[[GITHUB_USERNAME]]
 requirements: [bash]
 configuration:
   properties:
@@ -92844,7 +92293,7 @@ configuration:
 EOF
 ```
 
-Be sure to replace `<github-id>` with your GitHub username.
+Be sure to replace `[[GITHUB_USERNAME]]` with your GitHub username.
 
 Plugins can implement a number of [plugin hooks](https://buildkite.com/docs/agent/v3/hooks). Run the following command to create a pre-command hook within the `hooks/` subdirectory:
 
@@ -92858,12 +92307,12 @@ curl -o chainctl "https://dl.enforce.dev/chainctl/latest/chainctl_$(uname -s | t
 chmod +x chainctl
 mv chainctl /usr/bin
 token=$(buildkite-agent oidc request-token --audience issuer.enforce.dev)
-chainctl auth login --identity-token $token --identity <your-buildkite-identity>
-chainctl auth configure-docker --identity-token $token --identity <your-buildkite-identity>
+chainctl auth login --identity-token $token --identity [[BUILDKITE_IDENTITY]]
+chainctl auth configure-docker --identity-token $token --identity [[BUILDKITE_IDENTITY]]
 EOF
 ```
 
-Be sure to replace `<your-buildkite-identity>` with the UIDP of the assumable identity you created earlier.
+Be sure to replace `[[BUILDKITE_IDENTITY]]` with the UIDP of the assumable identity you created earlier.
 
 After merging these new files into your code repository, update your pipeline to use the plugin. The following example is useful for testing that the pipeline can read the identity from the plugin and use it to retrieve a list of your organization's image repositories:
 
@@ -92872,7 +92321,7 @@ steps:
   - label: "Buildkite test"
     plugins:
       - "./.buildkite/plugins/cgrauth":
-          identity: "<your-buildkite-identity>"
+          identity: "[[BUILDKITE_IDENTITY]]"
     command:
       - 'chainctl images repos list'
 ```
@@ -92955,17 +92404,17 @@ Additionally, the Terraform method requires you to have `terraform` installed on
 
 You can create a new Chainguard identity that a GitLab CI/CD pipeline can assume by running the following command.
 
-Be sure to replace `<group_name>` and `<project_name>` with your actual GitLab group and project names. If you have access to more than one Chainguard organization, add `--parent=<organization>` to choose where the identity is created.
+Be sure to replace `[[GROUP_NAME]]` and `[[PROJECT_NAME]]` with your actual GitLab group and project names. If you have access to more than one Chainguard organization, add `--parent=[[ORGANIZATION]]` to choose where the identity is created.
 
 For example, if your GitLab project URL is `https://gitlab.com/mycompany/myproject`, then:
 
-* `<group_name>` should be `mycompany`
-* `<project_name>` should be `myproject`
+* `[[GROUP_NAME]]` should be `mycompany`
+* `[[PROJECT_NAME]]` should be `myproject`
 
 ```shell
 chainctl iam identities create cg-gitlab-id \
   --identity-issuer="https://gitlab.com" \
-  --subject="project_path:<group_name>/<project_name>:ref_type:branch:ref:main" \
+  --subject="project_path:[[GROUP_NAME]]/[[PROJECT_NAME]]:ref_type:branch:ref:main" \
   --audience="https://gitlab.com" \
   --role=viewer
 ```
@@ -92994,22 +92443,32 @@ This will return `cg-gitlab-id` listed among all your Chainguard identities.
 
 ### Self-managed GitLab instances
 
-The previous example works for GitLab SaaS (`gitlab.com`) and for self-managed instances whose OIDC issuer is reachable from the public internet. To validate a pipeline's token, Chainguard's Security Token Service (STS) fetches the signing keys from the issuer's JWKS endpoint (`https://<your-gitlab-instance>/oauth/discovery/keys`). If your instance isn't reachable from the public internet, this fetch fails and the pipeline can't assume the identity.
+The previous example works for GitLab SaaS (`gitlab.com`) and for self-managed instances whose OIDC issuer is reachable from the public internet. To validate a pipeline's token, Chainguard's Security Token Service (STS) fetches the signing keys from the issuer's JWKS endpoint (`https://[[GITLAB_HOST]]/oauth/discovery/keys`). If your instance isn't reachable from the public internet, this fetch fails and the pipeline can't assume the identity.
 
-For a private instance, pin the signing keys when you create the identity by passing them to `--issuer-keys`. Export the JWKS from a host that can reach your instance and provide it inline:
+For a private instance, pin the signing keys when you create the identity by passing them to `--issuer-keys`. Export the JWKS from a host that can reach your instance and provide it inline, replacing `[[GITLAB_HOST]]` with your instance's hostname:
 
 ```shell
 chainctl iam identities create cg-gitlab-id \
-  --identity-issuer="https://<your-gitlab-instance>" \
-  --issuer-keys="$(curl -s https://<your-gitlab-instance>/oauth/discovery/keys)" \
-  --subject="project_path:<group_name>/<project_name>:ref_type:branch:ref:main" \
-  --audience="https://<your-gitlab-instance>" \
+  --identity-issuer="https://[[GITLAB_HOST]]" \
+  --issuer-keys="$(curl -s https://[[GITLAB_HOST]]/oauth/discovery/keys)" \
+  --subject="project_path:[[GROUP_NAME]]/[[PROJECT_NAME]]:ref_type:branch:ref:main" \
+  --audience="https://[[GITLAB_HOST]]" \
   --role=viewer
 ```
 
 Set `--identity-issuer` and `--audience` to your instance's URL instead of `https://gitlab.com`.
 
-Because the keys are pinned rather than fetched on demand, the identity doesn't pick up key rotations automatically. GitLab rotates its signing keys, so `chainctl` creates a static identity that expires after a set period, 30 days by default. Recreate the identity with the current JWKS before it expires or whenever the keys rotate.
+Because the keys are pinned rather than fetched on demand, the identity doesn't pick up key rotations automatically. GitLab rotates its signing keys, so `chainctl` creates a static identity that expires after a set period: 365 days by default, which is also the maximum. To set a shorter period, pass `--expiration=yyyy-mm-dd`.
+
+Whenever the keys rotate, or before the identity expires, update the identity in place with the current JWKS and a new expiration date. Updating the identity keeps its ID and role bindings, so you don't need to recreate it. Replace `[[IDENTITY_ID]]` with the identity's UIDP and `[[EXPIRATION_DATE]]` with the new expiration date, in `YYYY-MM-DD` format:
+
+```shell
+chainctl iam identities update [[IDENTITY_ID]] \
+  --issuer-keys="$(curl -s https://[[GITLAB_HOST]]/oauth/discovery/keys)" \
+  --expiration=[[EXPIRATION_DATE]]
+```
+
+Updating only `--issuer-keys` leaves the existing expiration unchanged, so pass `--expiration` as well to extend it.
 
 > **Note**: You don't need to register your self-managed GitLab as a [custom identity provider](/platform/administration/custom-idps/custom-idps/) to assume an identity from a pipeline. Custom identity providers federate human sign-in to Chainguard, whereas a pipeline assumes an identity through the OIDC token exchange described above. Registering a private instance as an identity provider won't work in any case, because Chainguard can't reach its issuer to validate it — the same reachability limit that requires you to pin the keys with `--issuer-keys`.
 
@@ -93070,7 +92529,7 @@ resource "chainguard_identity" "gitlab" {
 
   claim_match {
     issuer   = "https://gitlab.com"
-    subject  = "project_path:<group_name>/<project_name>:ref_type:branch:ref:main"
+    subject  = "project_path:[[GROUP_NAME]]/[[PROJECT_NAME]]:ref_type:branch:ref:main"
     audience = "https://gitlab.com"
   }
 }
@@ -93082,7 +92541,7 @@ The most important part of this section is the `claim_match`. When the GitLab pi
 
 In this case, the `issuer` field points to `https://gitlab.com`, the issuer of JWT tokens for GitLab pipelines. Likewise, the `audience` field also points to `https://gitlab.com`. This will work for demonstration purposes, but if you're taking advantage of GitLab's support for custom audiences then be sure to change this to the appropriate audience. These values are string literals; you can use `identity-issuer-pattern`, `subject-pattern`, and `audience-pattern` to use regular expressions instead.
 
-The GitLab documentation provides [several examples of `subject` claims](https://docs.gitlab.com/ee/ci/cloud_services/#configure-a-conditional-role-with-oidc-claims) which you can refer to if you want to construct a `subject` claim specific to your needs. For the purposes of this guide, though, you will need to replace `<group_name>` and `<project_name>` with the name of your GitLab group and project names, respectively.
+The GitLab documentation provides [several examples of `subject` claims](https://docs.gitlab.com/ee/ci/cloud_services/#configure-a-conditional-role-with-oidc-claims) which you can refer to if you want to construct a `subject` claim specific to your needs. For the purposes of this guide, though, you will need to replace `[[GROUP_NAME]]` and `[[PROJECT_NAME]]` with the name of your GitLab group and project names, respectively.
 
 The next section will output the new identity's `id` value. This is a unique value that represents the identity itself.
 
@@ -93158,7 +92617,7 @@ Apply complete! Resources: 4 added, 0 changed, 0 destroyed.
 
 Outputs:
 
-gitlab-identity = "<your actions identity>"
+gitlab-identity = "[[GITLAB_IDENTITY]]"
 ```
 
 This is the identity's [UIDP (unique identity path)](/platform/administration/cloudevents/events-reference/#uidp-identifiers), which you configured the `gitlab.tf` file to emit in the previous section. Note this value down, as you'll need it to set up the GitLab CI pipeline you'll use to test the identity. If you need to retrieve this UIDP later on, though, you can always run the following `chainctl` command to obtain a list of the UIDPs of all your existing identities.
@@ -93205,10 +92664,10 @@ assume-and-explore:
     # Assume the identity.
     chainctl auth login \
       --identity-token $ID_TOKEN_1 \
-      --identity <your gitlab identity>
+      --identity [[GITLAB_IDENTITY]]
     chainctl auth configure-docker \
       --identity-token $ID_TOKEN_1 \
-      --identity <your gitlab identity>
+      --identity [[GITLAB_IDENTITY]]
 
     # Explore available images.
     chainctl images repos list
@@ -93222,7 +92681,7 @@ Next, this configuration creates a JSON Web Token (JWT) with an [`id_tokens`](ht
 
 Following that, the job runs a few commands to download and install `chainctl`. It then uses `chainctl`, the JWT, and the Chainguard identity's `id` value to assume the Chainguard identity and log in.
 
-> **Note**: Be sure to replace `<your gitlab identity>` with the identity UIDP you noted down in the previous section.
+> **Note**: Be sure to replace `[[GITLAB_IDENTITY]]` with the identity UIDP you noted down in the previous section.
 
 After logging in, the pipeline is able to run any `chainctl` command under the assumed identity. To test out this ability, this configuration runs the `chainctl images repos list` command to list all available image repos associated with the organization.
 
@@ -93233,7 +92692,7 @@ Click **Build** and then **Pipelines** to view the pipeline, and then click the 
 ```Output
 . . .
 Successfully exchanged token.
-Valid! Id: $ORGANIZATION/$IDENTITY
+Valid! Id: [[IDENTITY_ID]]
 Updated auth config for cgr.dev
 [cgr.dev/example.edu]
 ├ [buildkit]
@@ -93369,7 +92828,7 @@ Now you can move on to creating the rest of our Terraform configuration files, `
 
 The `bitbucket.tf` file is what will actually create the identity for your Bitbucket workflow to assume. The file will consist of four sections, which we'll go over one by one.
 
-The first section creates the identity itself.
+The first section creates the identity itself. Replace `[[WORKSPACE_UUID]]` and `[[WORKSPACE_NAME]]` with your Bitbucket workspace's UUID and name, and `[[REPOSITORY_UUID]]` with your repository's UUID.
 
 ```hcl
 resource "chainguard_identity" "bitbucket" {
@@ -93381,9 +92840,9 @@ resource "chainguard_identity" "bitbucket" {
   EOF
 
     claim_match {
-    audience        = "ari:cloud:bitbucket::workspace/%workspace-uuid%"
-    issuer          = "https://api.bitbucket.org/2.0/workspaces/%workspace-name%/pipelines-config/identity/oidc"
-    subject_pattern = "{%repository-uuid%}:.+"
+    audience        = "ari:cloud:bitbucket::workspace/[[WORKSPACE_UUID]]"
+    issuer          = "https://api.bitbucket.org/2.0/workspaces/[[WORKSPACE_NAME]]/pipelines-config/identity/oidc"
+    subject_pattern = "{[[REPOSITORY_UUID]]}:.+"
   }
 }
 ```
@@ -93392,13 +92851,13 @@ First, this section creates a Chainguard Identity tied to the `chainguard_group`
 
 The most important part of this section is the `claim_match`. When the Bitbucket pipeline tries to assume this identity later on, it must present a token matching the `audience`, `issuer` and `subject` specified here in order to do so. The `audience` is the intended recipient of the issued token, while the `issuer` is the entity that creates the token.
 
-Finally, the `subject_pattern` is the entity (here, the Bitbucket pipeline build) that the token represents. Note that the curly braces around the `%repository-uuid%` variable are part of the generated OIDC token from Bitbucket, so be sure to include both opening `{` and closing `}` characters around your repository UUID.
+Finally, the `subject_pattern` is the entity (here, the Bitbucket pipeline build) that the token represents. Note that the curly braces around the `[[REPOSITORY_UUID]]` variable are part of the generated OIDC token from Bitbucket, so be sure to include both opening `{` and closing `}` characters around your repository UUID.
 
-In this case, the `issuer` field points to `https://api.bitbucket.org/2.0/workspaces/%workspace-name%/pipelines-config/identity/oidc`, the issuer of JWT tokens for Bitbucket pipelines.
+In this case, the `issuer` field points to `https://api.bitbucket.org/2.0/workspaces/[[WORKSPACE_NAME]]/pipelines-config/identity/oidc`, the issuer of JWT tokens for Bitbucket pipelines.
 
 Instead of pointing to a literal value with a `subject` field, though, this file points to a regular expression using the `subject_pattern` field. When you run a Bitbucket pipeline, it generates a unique identifier for each pipeline `- step` and appends that to the `subject_pattern` field. Since the identifier is not known ahead of time, passing the regular expression `.+` allows you to specify a subject regex that will work for every build from this pipeline.
 
-Refer to your Bitbucket repository OIDC settings page for reference values. To find the page, browse to your **Repository settings** page, and then find the **OpenID Connect** section in the left menu. For the purposes of this guide, you will need to replace `%workspace-name%`, `%workspace-uuid%`, and `%repository-uuid%` with the values from your Bitbucket OIDC settings page.
+Refer to your Bitbucket repository OIDC settings page for reference values. To find the page, browse to your **Repository settings** page, and then find the **OpenID Connect** section in the left menu. For the purposes of this guide, you will need to replace `[[WORKSPACE_NAME]]`, `[[WORKSPACE_UUID]]`, and `[[REPOSITORY_UUID]]` with the values from your Bitbucket OIDC settings page.
 
 The next section will output the new identity's `id` value. This is a unique value that represents the identity itself.
 
@@ -93476,7 +92935,7 @@ Apply complete! Resources: 3 added, 0 changed, 0 destroyed.
 
 Outputs:
 
-bitbucket-identity = "%bitbucket-identity%"
+bitbucket-identity = "[[BITBUCKET_IDENTITY]]"
 ```
 
 This is the identity's [UIDP (unique identity path)](/platform/administration/cloudevents/events-reference/#uidp-identifiers), which you configured the `bitbucket.tf` file to emit in the previous section. Note this value down, as you'll need it when you test this identity using a Bitbucket workflow. If you need to retrieve this UIDP later on, though, you can always run the following `chainctl` command to obtain a list of the UIDPs of all your existing identities.
@@ -93491,7 +92950,7 @@ You're now ready to edit a Bitbucket pipeline in order to test out this identity
 
 To test the identity you created with Terraform in the previous section, ensure you have Pipelines enabled for your repository and then create a `bitbucket-pipelines.yml` file in the root of your repository. Note that if you already have a pipeline with steps defined then you only need to add the `oidc: true` field to your pipeline to enable OIDC for the step in question.
 
-Copy the following pipeline definition into your `bitbucket-pipelines.yml` file and commit it to the repository.
+Copy the following pipeline definition into your `bitbucket-pipelines.yml` file and commit it to the repository. Replace `[[BITBUCKET_IDENTITY]]` with the identity UIDP that Terraform printed.
 
 ```bitbucket-pipelines.yml
 image: atlassian/default-image:3
@@ -93506,20 +92965,20 @@ pipelines:
           - chmod +x chainctl
 
           # Assume the bitbucket pipeline identity
-          - ./chainctl auth login --identity-token $BITBUCKET_STEP_OIDC_TOKEN --identity %bitbucket-identity%
-          - ./chainctl auth configure-docker --identity-token $BITBUCKET_STEP_OIDC_TOKEN --identity %bitbucket-identity%
+          - ./chainctl auth login --identity-token $BITBUCKET_STEP_OIDC_TOKEN --identity [[BITBUCKET_IDENTITY]]
+          - ./chainctl auth configure-docker --identity-token $BITBUCKET_STEP_OIDC_TOKEN --identity [[BITBUCKET_IDENTITY]]
 ```
 
 The important line is the `oidc: true` option, which enables OIDC for the individual step in the pipeline. This configuration is why the `subject_pattern` with a regular expression is used in the Terraform configuration, since each step gets its own UUID identifier, which is added to the `sub` field in the generated OIDC token. Since the step UUID is known known before the build, the subject match needs to use a regular expression.
 
-Now you can add the commands for testing the identity like `chainctl images repos list` in the following example:
+Now you can add the commands for testing the identity like `chainctl images repos list` in the following example, replacing `[[ORGANIZATION]]`, `[[IMAGE]]`, and `[[TAG]]` with your organization's name and the container image and tag to pull:
 
 ```bitbucket-pipelines.yml
 ...
           # Assume the bitbucket pipeline identity
-          - ./chainctl auth login --identity-token $BITBUCKET_STEP_OIDC_TOKEN --identity %bitbucket-identity%
+          - ./chainctl auth login --identity-token $BITBUCKET_STEP_OIDC_TOKEN --identity [[BITBUCKET_IDENTITY]]
           - ./chainctl images repos list
-          - docker pull cgr.dev/<organization>/<repo>:<tag>
+          - docker pull cgr.dev/[[ORGANIZATION]]/[[IMAGE]]:[[TAG]]
 ```
 
 Once you commit the `bitbucket-pipelines.yml` file the pipeline will run.
@@ -93616,7 +93075,7 @@ Each Entra ID tenant has its own OIDC issuer URL, which has the following
 format:
 
 ```
-https://login.microsoftonline.com/<tenant-id>/v2.0
+https://login.microsoftonline.com/[[TENANT_ID]]/v2.0
 ```
 
 Retrieve the tenant ID of your current Azure session with:
@@ -93639,17 +93098,17 @@ az ad app create \
 ```
 
 Note down the `appId` from the output — this is the client ID we'll use as the
-token audience. Substitute it for `<client-id>` in the following commands.
+token audience. Substitute it for `[[CLIENT_ID]]` in the following commands.
 
 Configure the application to issue v2.0 access tokens and to register
-`api://<client-id>` as an identifier URI, so that Entra ID will resolve it as
+`api://[[CLIENT_ID]]` as an identifier URI, so that Entra ID will resolve it as
 a valid scope when requesting tokens.
 
 ```shell
 az ad app update \
-  --id <client-id> \
+  --id [[CLIENT_ID]] \
   --requested-access-token-version 2 \
-  --identifier-uris "api://<client-id>"
+  --identifier-uris "api://[[CLIENT_ID]]"
 ```
 
 Then create a service principal for the application. Entra ID requires this
@@ -93657,7 +93116,7 @@ in order to recognise the application as a valid token resource when a
 managed identity requests a token for it.
 
 ```shell
-az ad sp create --id <client-id>
+az ad sp create --id [[CLIENT_ID]]
 ```
 
 ## Create the managed identity
@@ -93665,13 +93124,13 @@ az ad sp create --id <client-id>
 If you don't already have a
 [user-assigned managed identity](https://learn.microsoft.com/en-us/entra/identity/managed-identities-azure-resources/how-manage-user-assigned-managed-identities)
 to bind the Chainguard identity to, create one now. Substitute
-`<resource-group>` and `<location>` (e.g. `eastus`) for your own values.
+`[[RESOURCE_GROUP]]` and `[[LOCATION]]` (e.g. `eastus`) for your own values.
 
 ```shell
 az identity create \
   --name chainguard-identity \
-  --resource-group <resource-group> \
-  --location <location>
+  --resource-group [[RESOURCE_GROUP]] \
+  --location [[LOCATION]]
 ```
 
 Note down the `principalId` from the output — we'll use this as the subject of
@@ -93686,17 +93145,17 @@ using `chainctl` over a command-line interface, and another using Terraform.
 ### CLI
 
 Run this `chainctl` command to create the identity and bind it to the
-`registry.pull` role. Substitute `<tenant-id>` with the tenant ID you
-retrieved earlier, `<principal-id>` with the managed identity's principal ID,
-and `<client-id>` with the application's client ID.
+`registry.pull` role. Substitute `[[TENANT_ID]]` with the tenant ID you
+retrieved earlier, `[[PRINCIPAL_ID]]` with the managed identity's principal ID,
+and `[[CLIENT_ID]]` with the application's client ID.
 
 To pull from Chainguard Libraries instead of, or as well as, container images, bind the matching role listed in [Choosing a role](/platform/administration/assumable-ids/assumable-ids/#choosing-a-role).
 
 ```shell
 chainctl iam id create azure-identity \
-  --identity-issuer="https://login.microsoftonline.com/<tenant-id>/v2.0" \
-  --subject="<principal-id>" \
-  --audience="<client-id>" \
+  --identity-issuer="https://login.microsoftonline.com/[[TENANT_ID]]/v2.0" \
+  --subject="[[PRINCIPAL_ID]]" \
+  --audience="[[CLIENT_ID]]" \
   --role=registry.pull
 ```
 
@@ -93720,8 +93179,8 @@ and
 [AzureAD](https://registry.terraform.io/providers/hashicorp/azuread/latest)
 providers.
 
-Substitute `<org-name>` with your Chainguard organization name,
-`<resource-group>` with your Azure resource group, and `<location>` with the
+Substitute `[[ORGANIZATION]]` with your Chainguard organization name,
+`[[RESOURCE_GROUP]]` with your Azure resource group, and `[[LOCATION]]` with the
 Azure region you want to deploy into.
 
 ```hcl
@@ -93762,7 +93221,7 @@ resource "azuread_service_principal" "chainguard_audience" {
   owners    = [data.azuread_client_config.current.object_id]
 }
 
-# Register api://<client-id> as the identifier URI so Entra ID resolves
+# Register api://[[CLIENT_ID]] as the identifier URI so Entra ID resolves
 # it as a valid resource for token requests.
 resource "azuread_application_identifier_uri" "chainguard_audience" {
   application_id = azuread_application.chainguard_audience.id
@@ -93774,12 +93233,12 @@ resource "azuread_application_identifier_uri" "chainguard_audience" {
 # (VMs, Container Apps, Functions, etc).
 resource "azurerm_user_assigned_identity" "chainguard" {
   name                = "chainguard-identity"
-  resource_group_name = "<resource-group>"
-  location            = "<location>"
+  resource_group_name = "[[RESOURCE_GROUP]]"
+  location            = "[[LOCATION]]"
 }
 
 data "chainguard_group" "org" {
-  name = "<org-name>"
+  name = "[[ORGANIZATION]]"
 }
 
 resource "chainguard_identity" "azure" {
@@ -93830,25 +93289,25 @@ in Chainguard's public `platform-examples` repository.
 ## Assume the identity
 
 Attach the managed identity to the Azure workload you want to authenticate
-from. For example, to attach it to an existing VM:
+from. For example, to attach it to an existing VM, replace `[[VM_NAME]]` with the VM's name and `[[MANAGED_IDENTITY_RESOURCE_ID]]` with the managed identity's resource ID:
 
 ```shell
 az vm identity assign \
-  --name <vm-name> \
-  --resource-group <resource-group> \
-  --identities <managed-identity-resource-id>
+  --name [[VM_NAME]] \
+  --resource-group [[RESOURCE_GROUP]] \
+  --identities [[MANAGED_IDENTITY_RESOURCE_ID]]
 ```
 
 From inside the workload, request a token from the
 [Azure Instance Metadata Service (IMDS)](https://learn.microsoft.com/en-us/entra/identity/managed-identities-azure-resources/how-to-use-vm-token)
-for the audience you configured on the application. Substitute `<client-id>`
-with the application's client ID, and `<managed-identity-client-id>` with the
+for the audience you configured on the application. Substitute `[[CLIENT_ID]]`
+with the application's client ID, and `[[MANAGED_IDENTITY_CLIENT_ID]]` with the
 `clientId` of the managed identity.
 
 ```shell
 AZURE_TOKEN=$(curl -sSf \
   -H "Metadata: true" \
-  "http://169.254.169.254/metadata/identity/oauth2/token?api-version=2018-02-01&resource=api://<client-id>&client_id=<managed-identity-client-id>" \
+  "http://169.254.169.254/metadata/identity/oauth2/token?api-version=2018-02-01&resource=api://[[CLIENT_ID]]&client_id=[[MANAGED_IDENTITY_CLIENT_ID]]" \
   | jq -r .access_token)
 ```
 
@@ -93858,12 +93317,12 @@ the token directly with the Chainguard STS over the API.
 
 ### CLI
 
-Use the Azure token to log in with `chainctl`. Substitute `<identity-id>`
+Use the Azure token to log in with `chainctl`. Substitute `[[IDENTITY_ID]]`
 with the UIDP of the Chainguard identity created earlier.
 
 ```shell
 chainctl auth login \
-  --identity <identity-id> \
+  --identity [[IDENTITY_ID]] \
   --identity-token "${AZURE_TOKEN}"
 ```
 
@@ -93880,28 +93339,28 @@ credential helper with `chainctl`. Provide the same identity and token:
 
 ```shell
 chainctl auth configure-docker \
-  --identity <identity-id> \
+  --identity [[IDENTITY_ID]] \
   --identity-token "${AZURE_TOKEN}"
 ```
 
-You can now pull images with `docker`. Substitute `<org-name>` with your
-Chainguard organization name and `<image>` with an image available to your
+You can now pull images with `docker`. Substitute `[[ORGANIZATION]]` with your
+Chainguard organization name and `[[IMAGE]]` with an image available to your
 organization.
 
 ```shell
-docker pull cgr.dev/<org-name>/<image>:latest
+docker pull cgr.dev/[[ORGANIZATION]]/[[IMAGE]]:latest
 ```
 
 ### API
 
 If `chainctl` isn't installed in the workload, you can exchange the Azure
-token for a Chainguard API token directly. Substitute `<identity-id>` with
+token for a Chainguard API token directly. Substitute `[[IDENTITY_ID]]` with
 the UIDP of the Chainguard identity created earlier.
 
 ```shell
 API_TOKEN=$(curl -sSf \
   -H "Authorization: Bearer ${AZURE_TOKEN}" \
-  "https://issuer.enforce.dev/sts/exchange?aud=https://console-api.enforce.dev&identity=<identity-id>" \
+  "https://issuer.enforce.dev/sts/exchange?aud=https://console-api.enforce.dev&identity=[[IDENTITY_ID]]" \
   | jq -r .token)
 ```
 
@@ -93925,7 +93384,7 @@ demonstrates this pattern.
 Delete the Chainguard identity.
 
 ```shell
-chainctl iam id delete <identity-id>
+chainctl iam id delete [[IDENTITY_ID]]
 ```
 
 Delete the managed identity.
@@ -93933,14 +93392,14 @@ Delete the managed identity.
 ```shell
 az identity delete \
   --name chainguard-identity \
-  --resource-group <resource-group>
+  --resource-group [[RESOURCE_GROUP]]
 ```
 
 Delete the Entra ID application registration. This will also remove the
 associated service principal.
 
 ```shell
-az ad app delete --id <client-id>
+az ad app delete --id [[CLIENT_ID]]
 ```
 
 ## Learn more
@@ -93979,22 +93438,22 @@ This guide outlines two methods for creating an identity that can be assumed by 
 
 ### CLI
 
-This example creates an identity for an IAM role and binds it to the `registry.pull` role. To pull from Chainguard Libraries instead of, or as well as, container images, bind the matching role listed in [Choosing a role](/platform/administration/assumable-ids/assumable-ids/#choosing-a-role). Replace `<identity-name>` with the name you'd like to give the identity, `<account-id>` with your AWS account ID, and `<role-name>` with the name of your IAM role.
+This example creates an identity for an IAM role and binds it to the `registry.pull` role. To pull from Chainguard Libraries instead of, or as well as, container images, bind the matching role listed in [Choosing a role](/platform/administration/assumable-ids/assumable-ids/#choosing-a-role). Replace `[[IDENTITY_NAME]]` with the name you'd like to give the identity, `[[ACCOUNT_ID]]` with your AWS account ID, and `[[ROLE_NAME]]` with the name of your IAM role.
 
 ```shell
-chainctl iam id create aws role <identity-name> --aws-account-id=<account-id> --aws-role-name=<role-name> --role=registry.pull
+chainctl iam id create aws role [[IDENTITY_NAME]] --aws-account-id=[[ACCOUNT_ID]] --aws-role-name=[[ROLE_NAME]] --role=registry.pull
 ```
 
-For an IAM user, use this command. Replace `<identity-name>` with the name you'd like to give the identity, `<account-id>` with your AWS account ID and `<user-name>` with the name of your IAM user.
+For an IAM user, use this command. Replace `[[IDENTITY_NAME]]` with the name you'd like to give the identity, `[[ACCOUNT_ID]]` with your AWS account ID and `[[USER_NAME]]` with the name of your IAM user.
 
 ```shell
-chainctl iam id create aws user <identity-name> --aws-account-id=<account-id> --aws-user-name=<user-name> --role=registry.pull
+chainctl iam id create aws user [[IDENTITY_NAME]] --aws-account-id=[[ACCOUNT_ID]] --aws-user-name=[[USER_NAME]] --role=registry.pull
 ```
 
 If your IAM resources are in the `aws-cn` or `aws-us-gov` [partitions](https://docs.aws.amazon.com/whitepapers/latest/aws-fault-isolation-boundaries/partitions.html), you must specify that with the `--aws-partition` flag. For instance, for a role:
 
 ```shell
-chainctl iam id create aws role <identity-name> --aws-partition=aws-us-gov --aws-account-id=<account-id> --aws-role-name=<role-name> --role=registry.pull
+chainctl iam id create aws role [[IDENTITY_NAME]] --aws-partition=aws-us-gov --aws-account-id=[[ACCOUNT_ID]] --aws-role-name=[[ROLE_NAME]] --role=registry.pull
 ```
 
 These commands will return the identity's [UIDP (unique identity path)](/platform/administration/cloudevents/events-reference/#uidp-identifiers). Note this value down, as you'll need it to assume the identity later.
@@ -94002,7 +93461,7 @@ These commands will return the identity's [UIDP (unique identity path)](/platfor
 If you need to retrieve the UIDP later on, you can always run the following `chainctl` command to list the identity.
 
 ```sh
-chainctl iam identities list --name=<identity-name>
+chainctl iam identities list --name=[[IDENTITY_NAME]]
 ```
 
 If you're unsure which IAM identity your AWS resource is using, you can run `aws sts get-caller-identity` to get the details of the current AWS session. You must run this from the AWS environment you are trying to assume the identity from. For example, if you run this command from an EC2 instance with an assumed role, you might see output like this:
@@ -94027,7 +93486,7 @@ You can also create an assumable identity with the [Chainguard Terraform provide
 
 The following example demonstrates creating an identity that can be assumed by an IAM role. It binds the `registry.pull` role to the identity.
 
-Substitute your Chainguard organization name for `<org-name>`.
+Substitute your Chainguard organization name for `[[ORGANIZATION]]`.
 
 ```hcl
 data "aws_caller_identity" "current" {}
@@ -94037,7 +93496,7 @@ resource "aws_iam_role" "example" {
 }
 
 data "chainguard_group" "org" {
-  name = "<org-name>"
+  name = "[[ORGANIZATION]]"
 }
 
 resource "chainguard_identity" "my_identity_name" {
@@ -94088,14 +93547,14 @@ First, use the AWS CLI to retrieve credentials and export them as the `AWS_ACCES
 eval "$(aws configure export-credentials --format env)"
 ```
 
-Next, use `curl` to sign a HTTP request with the credentials and base64 encode it. Store the result in the variable `${TOK}`. Substitute `<identity-id>` with the UIDP of your Chainguard identity which you created previously:
+Next, use `curl` to sign a HTTP request with the credentials and base64 encode it. Store the result in the variable `${TOK}`. Substitute `[[IDENTITY_ID]]` with the UIDP of your Chainguard identity which you created previously:
 
 ```shell
 TOK=$(curl -X POST "https://sts.amazonaws.com/?Action=GetCallerIdentity&Version=2011-06-15" \
   --aws-sigv4 "aws:amz:us-east-1:sts" \
   --user "${AWS_ACCESS_KEY_ID}:${AWS_SECRET_ACCESS_KEY}" \
   -H "x-amz-security-token: ${AWS_SESSION_TOKEN}" \
-  -H "Chainguard-Identity: <identity-id>" \
+  -H "Chainguard-Identity: [[IDENTITY_ID]]" \
   -H "Chainguard-Audience: https://issuer.enforce.dev" \
   -H "Accept: application/json" \
   -v 2>&1 > /dev/null \
@@ -94104,11 +93563,11 @@ TOK=$(curl -X POST "https://sts.amazonaws.com/?Action=GetCallerIdentity&Version=
   | base64 -w0)
 ```
 
-Finally, use the token to login with `chainctl`. Provide the UIDP of the identity as `<identity-id>`:
+Finally, use the token to login with `chainctl`. Provide the UIDP of the identity as `[[IDENTITY_ID]]`:
 
 ```shell
 chainctl auth login \
-  --identity <identity-id> \
+  --identity [[IDENTITY_ID]] \
   --identity-token "${TOK}"
 ```
 
@@ -94162,7 +93621,7 @@ Each AWS account has a different issuer URL for outbound identity federation. Yo
 The token issuer URL will align with the following format:
 
 ```
-https://<uuid>.tokens.sts.global.api.aws
+https://[[UUID]].tokens.sts.global.api.aws
 ```
 
 ## Create the identity
@@ -94194,10 +93653,10 @@ Firstly, attach a policy to your AWS role or user that allows it to call `sts:Ge
 }
 ```
 
-Then, run this command which uses `chainctl` to create a Chainguard identity and assign it the `registry.pull` role. To pull from Chainguard Libraries instead of, or as well as, container images, bind the matching role listed in [Choosing a role](/platform/administration/assumable-ids/assumable-ids/#choosing-a-role). Substitute `<identity-name>`, `<issuer-url>` and `<aws-arn>` with the name you want to give the identity, the issuer URL you just retrieved and the ARN of the AWS user or role you want to assume the identity with, respectively.
+Then, run this command which uses `chainctl` to create a Chainguard identity and assign it the `registry.pull` role. To pull from Chainguard Libraries instead of, or as well as, container images, bind the matching role listed in [Choosing a role](/platform/administration/assumable-ids/assumable-ids/#choosing-a-role). Substitute `[[IDENTITY_NAME]]`, `[[ISSUER_URL]]` and `[[AWS_ARN]]` with the name you want to give the identity, the issuer URL you just retrieved and the ARN of the AWS user or role you want to assume the identity with, respectively.
 
 ```shell
-chainctl iam id create <identity-name> --identity-issuer=<issuer-url> --subject=<aws-arn> --role=registry.pull
+chainctl iam id create [[IDENTITY_NAME]] --identity-issuer=[[ISSUER_URL]] --subject=[[AWS_ARN]] --role=registry.pull
 ```
 
 This command should return the identity's [UIDP (unique identity path)](/platform/administration/cloudevents/events-reference/#uidp-identifiers). Note this value down, as you'll need it to assume the identity later.
@@ -94205,7 +93664,7 @@ This command should return the identity's [UIDP (unique identity path)](/platfor
 If you need to retrieve the UIDP later on, you can always run the following `chainctl` command to list the identity.
 
 ```sh
-chainctl iam identities list --name=<identity-name>
+chainctl iam identities list --name=[[IDENTITY_NAME]]
 ```
 
 If you're unsure which ARN or issuer URL to provide to `chainctl iam id create`, you can issue a token with `aws sts get-web-identity-token` and inspect the claims with `jwt`. To complete this command, you must install `jwt` as described on [this page](https://github.com/mike-engel/jwt-cli#installation).
@@ -94255,7 +93714,7 @@ The `sub` and `iss` claims are the values you should provide to `--subject` and 
 
 You can also create an assumable identity with the [Chainguard Terraform provider](https://registry.terraform.io/providers/chainguard-dev/chainguard/latest). The following example demonstrates creating an identity that can be assumed by an IAM role. It binds the `registry.pull` role to the identity.
 
-Substitute your Chainguard organization name for `<org-name>` and the issuer URL for `<issuer-url>`.
+Substitute your Chainguard organization name for `[[ORGANIZATION]]` and the issuer URL for `[[ISSUER_URL]]`.
 
 ```hcl
 terraform {
@@ -94298,14 +93757,14 @@ resource "aws_iam_role_policy" "example_policy" {
 }
 
 data "chainguard_group" "org" {
-  name = "<org-name>"
+  name = "[[ORGANIZATION]]"
 }
 
 resource "chainguard_identity" "my_identity_name" {
   parent_id = data.chainguard_group.org.id
   name      = "my-identity-name"
   claim_match {
-    issuer  = "<issuer-url>"
+    issuer  = "[[ISSUER_URL]]"
     subject = aws_iam_role.example.arn
   }
 }
@@ -94335,11 +93794,11 @@ After creating an identity with either method outlined previously, generate a to
 TOK=$(aws sts get-web-identity-token --audience=https://issuer.enforce.dev --signing-algorithm=ES384 --query WebIdentityToken --output text)
 ```
 
-Then use the token to log in with `chainctl`. Provide the UIDP of the identity as `<identity-id>`:
+Then use the token to log in with `chainctl`. Provide the UIDP of the identity as `[[IDENTITY_ID]]`:
 
 ```shell
 chainctl auth login \
-  --identity <identity-id> \
+  --identity [[IDENTITY_ID]] \
   --identity-token "${TOK}"
 ```
 
@@ -94382,17 +93841,17 @@ To complete this guide, you will need the following.
 {{< note >}}
 GitHub issues OIDC tokens whose `sub` claim embeds immutable numeric IDs for the repository owner and the repository. For example, the subject `repo:my-org@123456/repo-name@654321:ref:refs/heads/main` replaces the older name-only form `repo:my-org/repo-name:ref:refs/heads/main`. This format is the default for repositories created after July 15, 2026, and is available as an opt-in for older repositories through GitHub's OIDC settings.
 
-An identity that matches the older name-only subject will not match a token that carries the immutable subject, so the workflow fails to authenticate. The examples that follow use the immutable format. If your repository still sends the name-only subject, leave out the `@<owner-id>` and `@<repo-id>` portions.
+An identity that matches the older name-only subject will not match a token that carries the immutable subject, so the workflow fails to authenticate. The examples that follow use the immutable format. If your repository still sends the name-only subject, leave out the `@[[GITHUB_OWNER_ID]]` and `@[[GITHUB_REPO_ID]]` portions.
 {{< /note >}}
 
 ### Finding your repository's numeric identifiers
 
 The immutable subject claim uses the numeric ID of the repository owner and the numeric ID of the repository.
 
-To retrieve the subject claim in the GitHub UI, modify and browse to this URL:
+To retrieve the subject claim in the GitHub UI, browse to this URL, replacing `[[GITHUB_ORG]]` and `[[GITHUB_REPO]]` with the repository's owner and name:
 
 ```http
-https://github.com/<org-name>/<repo-name>/settings/actions/oidc-configuration
+https://github.com/[[GITHUB_ORG]]/[[GITHUB_REPO]]/settings/actions/oidc-configuration
 ```
 
 To retrieve the subject claim with the [GitHub CLI](https://cli.github.com/):
@@ -94412,6 +93871,7 @@ pulls:
 | Workflow pulls | Role |
 | --- | --- |
 | Chainguard Containers images from `cgr.dev` | `registry.pull` |
+| Chainguard Libraries for Go | `libraries.go.pull` |
 | Chainguard Libraries for Java | `libraries.java.pull` |
 | Chainguard Libraries for JavaScript | `libraries.javascript.pull` |
 | Chainguard Libraries for Python | `libraries.python.pull` |
@@ -94424,13 +93884,13 @@ its capabilities, refer to the
 
 ### Chainctl
 
-This command creates an identity that can be assumed by workflows in the
-`my-org/repo-name` repository. Substitute the owner and repository IDs you
-retrieved earlier. The identity is bound to the `registry.pull` role.
+This command creates an identity that can be assumed by workflows in one
+repository. Replace `[[GITHUB_ORG]]` and `[[GITHUB_REPO]]` with the repository's owner and name, and
+`[[GITHUB_OWNER_ID]]` and `[[GITHUB_REPO_ID]]` with the IDs you retrieved earlier. The identity is bound to the `registry.pull` role.
 
 ```sh
 chainctl iam identities create github my-identity-name \
-    --github-repo=my-org@<owner-id>/repo-name@<repo-id> \
+    --github-repo=[[GITHUB_ORG]]@[[GITHUB_OWNER_ID]]/[[GITHUB_REPO]]@[[GITHUB_REPO_ID]] \
     --role registry.pull
 ```
 
@@ -94439,7 +93899,7 @@ run from a specific branch. For instance, the `main` branch.
 
 ```sh
 chainctl iam identities create github my-identity-name \
-    --github-repo=my-org@<owner-id>/repo-name@<repo-id> \
+    --github-repo=[[GITHUB_ORG]]@[[GITHUB_OWNER_ID]]/[[GITHUB_REPO]]@[[GITHUB_REPO_ID]] \
     --github-ref=refs/heads/main \
     --role registry.pull
 ```
@@ -94448,7 +93908,7 @@ Regex is also available. For example, you can create an identity that can be ass
 
 ```sh
 chainctl iam identities create github my-identity-name \
-    --github-repo='my-org@<owner-id>/.*' \
+    --github-repo='[[GITHUB_ORG]]@[[GITHUB_OWNER_ID]]/.*' \
     --github-ref='refs/heads/main|master' \
     --role registry.pull
 ```
@@ -94470,14 +93930,14 @@ Alternatively, you could create the identity with the [Chainguard Terraform
 provider](https://registry.terraform.io/providers/chainguard-dev/chainguard/latest).
 
 Substitute your Chainguard organization name, GitHub organization, and GitHub
-repository for `<org-name>`, `<github-org>`, and `<github-repo>`, respectively.
-Substitute the numeric owner and repository IDs for `<owner-id>` and
-`<repo-id>`, following the steps in
+repository for `[[ORGANIZATION]]`, `[[GITHUB_ORG]]`, and `[[GITHUB_REPO]]`, respectively.
+Substitute the numeric owner and repository IDs for `[[GITHUB_OWNER_ID]]` and
+`[[GITHUB_REPO_ID]]`, following the steps in
 [Finding your repository's numeric identifiers](#finding-your-repositorys-numeric-identifiers).
 
 ```hcl
 data "chainguard_group" "org" {
-  name = "<org-name>"
+  name = "[[ORG_NAME]]"
 }
 
 resource "chainguard_identity" "my_identity_name" {
@@ -94486,7 +93946,7 @@ resource "chainguard_identity" "my_identity_name" {
 
   claim_match {
     issuer  = "https://token.actions.githubusercontent.com"
-    subject = "repo:<github-org>@<owner-id>/<github-repo>@<repo-id>:ref:refs/heads/main"
+    subject = "repo:[[GITHUB_ORG]]@[[GITHUB_OWNER_ID]]/[[GITHUB_REPO]]@[[GITHUB_REPO_ID]]:ref:refs/heads/main"
   }
 }
 
@@ -94523,9 +93983,9 @@ GitHub Action, lists repositories with `chainctl` and pulls an
 image from `cgr.dev`.
 
 Commit this workflow to the `main` branch of your repository as
-`.github/workflows/assume-and-explore.yaml`, substituting `<identity-id>` with
+`.github/workflows/assume-and-explore.yaml`, substituting `[[IDENTITY_ID]]` with
 the UIDP of the assumable identity you created in the previous step and
-`<org-name>` with the name of your Chainguard organization.
+`[[ORG_NAME]]` with the name of your Chainguard organization.
 
 ```yaml
 name: Assume and Explore
@@ -94545,13 +94005,13 @@ jobs:
 
     - uses: chainguard-dev/setup-chainctl@main
       with:
-        identity: <identity-id>
+        identity: [[IDENTITY_ID]]
 
     - run: |
-        chainctl image repo list --parent=<org-name>
+        chainctl image repo list --parent=[[ORG_NAME]]
 
     - run: |
-        docker pull cgr.dev/<org-name>/example-image:latest
+        docker pull cgr.dev/[[ORG_NAME]]/example-image:latest
 ```
 
 Once it's committed, you can trigger the workflow by navigating to
@@ -94610,11 +94070,11 @@ To get started, create an OIDC token with Jenkins:
 
 ## Create a matching Chainguard identity
 
-Create a Chainguard identity that uses your Jenkins OIDC URL. This is typically `https://YOUR_JENKINS/oidc`:
+Create a Chainguard identity that uses your Jenkins OIDC URL. This is typically `https://[[JENKINS_HOST]]/oidc`, where `[[JENKINS_HOST]]` is your Jenkins server's hostname:
 
 ```shell
 chainctl iam identities create jenkins-ci \
-  --identity-issuer https://YOUR_JENKINS/oidc \
+  --identity-issuer https://[[JENKINS_HOST]]/oidc \
   --subject jenkins \
   --description "Identity for Jenkins builds" \
   --output json
@@ -94789,9 +94249,9 @@ resource "chainguard_identity" "jenkins" {
   EOF
 
   claim_match {
-    audience = "%your-audience%"
-    issuer   = "https://%your-domain%/oidc"
-    subject  = "%your-subject%"
+    audience = "[[AUDIENCE]]"
+    issuer   = "https://[[JENKINS_HOST]]/oidc"
+    subject  = "[[SUBJECT]]"
   }
 }
 ```
@@ -94812,7 +94272,7 @@ For the subject, refer to your Jenkins repository OIDC settings page. To find it
 2. Scroll to the `OpenID Connect` section, click the **Claim templates** button, and locate the `sub` field.
 3. Use the value in the **Value format** field under the first `sub` template as your `subject`. For example, this value might be `jenkins-oidc-test`.
 
-For the purposes of this guide, you will need to replace `%your-audience%`, `%your-domain%`, and `%your-subject%` with the values from your Jenkins OIDC credential page, and the `OpenID Connect` administrative settings page.
+For the purposes of this guide, you will need to replace `[[AUDIENCE]]`, `[[JENKINS_HOST]]`, and `[[SUBJECT]]` with the values from your Jenkins OIDC credential page, and the `OpenID Connect` administrative settings page.
 
 The next section will output the new identity's `id` value. This is a unique value that represents the identity itself.
 
@@ -94886,7 +94346,7 @@ Apply complete! Resources: 3 added, 0 changed, 0 destroyed.
 
 Outputs:
 
-jenkins-identity = "<your jenkins identity>"
+jenkins-identity = "[[JENKINS_IDENTITY]]"
 ```
 
 This is the identity's [UIDP (unique identity path)](/platform/administration/cloudevents/events-reference/#uidp-identifiers), which you configured the `jenkins.tf` file to emit in the previous section. Note this value down, as you'll need it when you test this identity using a Jenkins workflow. If you need to retrieve this UIDP later on, though, you can always run the following `chainctl` command to obtain a list of the UIDPs of all your existing identities.
@@ -94922,8 +94382,8 @@ pipeline {
                     sh '''
                         wget -O chainctl "https://dl.enforce.dev/chainctl/latest/chainctl_linux_\$(uname -m | sed 's/aarch64/arm64/')"
                         chmod +x chainctl
-                        ./chainctl auth login --identity-token $token --identity <your jenkins identity>
-                        ./chainctl auth configure-docker --identity-token $token --identity <your jenkins identity>
+                        ./chainctl auth login --identity-token $token --identity [[JENKINS_IDENTITY]]
+                        ./chainctl auth configure-docker --identity-token $token --identity [[JENKINS_IDENTITY]]
                     '''
                 }
             }
@@ -94940,10 +94400,10 @@ Now you can add the commands for testing the identity using `chainctl images rep
 sh '''
     wget -O chainctl "https://dl.enforce.dev/chainctl/latest/chainctl_linux_\$(uname -m | sed 's/aarch64/arm64/')"
     chmod +x chainctl
-    ./chainctl auth login --identity-token $token --identity <your jenkins identity>
-    ./chainctl auth configure-docker --identity-token $token --identity <your jenkins identity>
+    ./chainctl auth login --identity-token $token --identity [[JENKINS_IDENTITY]]
+    ./chainctl auth configure-docker --identity-token $token --identity [[JENKINS_IDENTITY]]
     ./chainctl images repos list
-    docker pull cgr.dev/<organization>/<repo>:<tag>
+    docker pull cgr.dev/[[ORGANIZATION]]/[[IMAGE]]:[[TAG]]
 '''
 ```
 
@@ -95034,24 +94494,28 @@ issuer depends on where the cluster is running.
 The issuer URL for a GKE cluster will follow this format.
 
 ```
-https://container.googleapis.com/v1/projects/<project>/locations/<location>/clusters/<cluster-name>
+https://container.googleapis.com/v1/projects/[[PROJECT]]/locations/[[LOCATION]]/clusters/[[CLUSTER_NAME]]
 ```
 
 ### EKS (Amazon Elastic Kubernetes Service)
 
+Replace `[[CLUSTER_NAME]]` with your cluster's name:
+
 ```shell
 aws eks describe-cluster \
-  --name <cluster-name> \
+  --name [[CLUSTER_NAME]] \
   --query "cluster.identity.oidc.issuer" \
   --output text
 ```
 
 ### AKS (Azure Kubernetes Service)
 
+Replace `[[CLUSTER_NAME]]` and `[[RESOURCE_GROUP]]` with your cluster's name and resource group:
+
 ```shell
 az aks show \
-  --name <cluster-name> \
-  --resource-group <resource-group> \
+  --name [[CLUSTER_NAME]] \
+  --resource-group [[RESOURCE_GROUP]] \
   --query "oidcIssuerProfile.issuerUrl" \
   --output tsv
 ```
@@ -95072,11 +94536,11 @@ account in the `default` namespace and assign it the `registry.pull` role.
 
 To pull from Chainguard Libraries instead of, or as well as, container images, bind the matching role listed in [Choosing a role](/platform/administration/assumable-ids/assumable-ids/#choosing-a-role).
 
-Provide the issuer URL you identified in the previous step.
+Replace `[[ISSUER_URL]]` with the issuer URL you identified in the previous step.
 
 ```shell
 chainctl iam id create example-identity \
-    --identity-issuer="<issuer-url>" \
+    --identity-issuer="[[ISSUER_URL]]" \
     --subject-pattern="system:serviceaccount:default:default" \
     --role=registry.pull
 ```
@@ -95090,19 +94554,32 @@ with `kubectl` and provide it with the `--issuer-keys` flag.
 ```shell
 chainctl iam identities create example-identity \
   --issuer-keys="$(kubectl get --raw /openid/v1/jwks)" \
-  --identity-issuer=<issuer-url> \
+  --identity-issuer=[[ISSUER_URL]] \
   --subject=system:serviceaccount:default:default \
   --role=registry.pull
 ```
 
 Many Kubernetes clusters will rotate the keys in the JWKS, so this command
 creates a static identity that expires after a period of time. The default
-duration is 30 days. In this scenario you should regularly recreate the
-identity with the latest JWKS.
+duration is 365 days, which is also the maximum. To set a shorter duration, pass
+`--expiration=yyyy-mm-dd`.
+
+When the cluster rotates its keys, or before the identity expires, update the
+identity in place with the latest JWKS and a new expiration date. Updating the
+identity keeps its ID and role bindings, so you don't need to recreate it. Replace `[[EXPIRATION_DATE]]` with the new expiration date, in `YYYY-MM-DD` format:
+
+```shell
+chainctl iam identities update [[IDENTITY_ID]] \
+  --issuer-keys="$(kubectl get --raw /openid/v1/jwks)" \
+  --expiration=[[EXPIRATION_DATE]]
+```
+
+Updating only `--issuer-keys` leaves the existing expiration unchanged, so pass
+`--expiration` as well to extend it.
 
 ## Assume the identity in a pod
 
-Create `pod.yaml` with this content. Replace `<identity-id>` in the
+Create `pod.yaml` with this content. Replace `[[IDENTITY_ID]]` in the
 list of environment variables with the ID of the identity you created in the
 previous step.
 
@@ -95136,7 +94613,7 @@ spec:
           curl -sSf -H "Authorization: Bearer $API_TOKEN" https://console-api.enforce.dev/registry/v1/repos | jq -r .items[].name
       env:
         - name: IDENTITY
-          value: "<identity-id>"
+          value: "[[IDENTITY_ID]]"
       volumeMounts:
         - name: oidc-token
           mountPath: /var/run/chainguard/oidc
@@ -95175,7 +94652,7 @@ kubectl -n default delete pod assumable-id-demo
 Delete the identity.
 
 ```shell
-chainctl iam id delete <identity-id>
+chainctl iam id delete [[IDENTITY_ID]]
 ```
 
 ## Learn more
@@ -95224,7 +94701,7 @@ provider "chainguard" {
 }
 ```
 
-You can also configure the provider to use an OIDC token, either by supplying it directly or pulling it from a file, with the automatic browser flow disabled. This is useful when setting up CI workflows:
+You can also configure the provider to use an OIDC token, either by supplying it directly or pulling it from a file, with the automatic browser flow disabled. This is useful when setting up CI workflows. Replace `[[TOKEN_PATH]]` with the path to the token file:
 
 ```hcl
 provider "chainguard" {
@@ -95234,7 +94711,7 @@ provider "chainguard" {
     # identity_id is the exact ID of an assumable identity.
     # Get this ID with chainctl iam identities list
     identity_id    = "1f127a7c0609329f04b43d845cf80eea4247a07c/d6305475446bbef6"
-    identity_token = "/path/to/oidc/token"
+    identity_token = "[[TOKEN_PATH]]"
   }
 }
 ```
@@ -96306,7 +95783,42 @@ The `brew install chainguard-dev/tap/chainctl` command adds Chainguard's tap, tr
 
 The cask also installs `docker-credential-cgr`, a symlink to `chainctl` in Homebrew's `bin` directory, so the Docker credential helper is on your `PATH` as soon as the install finishes. The cask doesn't change your Docker configuration, so Docker doesn't use the helper yet. To add the helper to your Docker configuration, run `chainctl auth configure-docker`, as described in [Configure a Docker credential helper](#configure-a-docker-credential-helper).
 
-If you installed `chainctl` before November 24, 2026, Homebrew installed it from a formula. The next `brew update` replaces the formula with the cask, and `chainctl` and `docker-credential-cgr` stay on your `PATH`.
+If you installed `chainctl` before November 24, 2026, Homebrew installed it from a formula, which stays at version 0.2.407. To keep getting updates, [move to the cask](#move-a-formula-installation-to-the-cask).
+
+### Move a formula installation to the cask
+
+To check whether you have the `chainctl` formula, run the following command:
+
+```sh
+brew list --formula chainctl
+```
+
+If the command lists files, you have the formula. If it reports `No such keg`, you don't have the formula, and you don't need to do anything.
+
+Homebrew moves a formula installation to the cask during `brew update` only if you trust the cask. The `brew install chainguard-dev/tap/chainctl` command trusts only the item it installs, so a formula installation leaves the cask untrusted. In that case, `brew update` prints the following warning one time and leaves the formula in place:
+
+```output
+Warning: Not automatically installing chainguard-dev/tap/chainctl because the migration target is
+not trusted.
+```
+
+After that, `brew outdated` and `brew upgrade` don't list `chainctl`, and `brew upgrade chainctl` fails with the following error:
+
+```output
+Error: Refusing to load cask chainguard-dev/tap/chainctl from untrusted tap chainguard-dev/tap.
+```
+
+To move to the cask, trust the cask, remove the formula, and then install the cask:
+
+```sh
+brew trust --cask chainguard-dev/tap/chainctl
+brew uninstall --formula --force chainctl
+brew reinstall --cask chainguard-dev/tap/chainctl
+```
+
+Run all three commands, even if you already ran the two commands that the warning suggests. Those two commands install the cask, but the cask doesn't replace the formula's links, so `brew` reports `It seems there is already a Binary at ... from formula chainctl; skipping link` and the formula's `chainctl` stays on your `PATH`. The `brew reinstall` command links the cask's `chainctl` and `docker-credential-cgr` after the formula is gone, whether or not the cask is already installed.
+
+To confirm the move, run `chainctl version` and check that `GitVersion` is later than 0.2.407.
 
 ### Troubleshoot a Homebrew installation
 
@@ -96466,7 +95978,12 @@ Following the [XDG standard](https://specifications.freedesktop.org/basedir/late
 * **On MacOS**, this is `~/Library/Caches/`
 * **On Windows**, this is `%LocalAppData%` (typically `C:\Users\[[USERNAME]]\AppData\Local`)
 
-The token's path is the local cache directory appended with `/chainguard/[[AUDIENCE]]/oidc-token` or `/chainguard/[[AUDIENCE]]/refresh-token`. The `oidc-token` is a short-lived access token used for authentication, while the `refresh-token` is a longer-lived credential that allows chainctl to obtain new access tokens without requiring you to log in again.
+chainctl stores two kinds of token in the `chainguard` directory there:
+
+* **Access tokens** are short-lived tokens that chainctl uses to authenticate. chainctl stores each one at `chainguard/[[AUDIENCE]]/oidc-token` in the cache directory. When you log in, chainctl saves an access token only for the audience it requested. It gets an access token for any other audience the first time a command needs one.
+* **Refresh tokens** are longer-lived credentials that let chainctl get new access tokens without requiring you to log in again. chainctl stores one refresh token for each login in the `chainguard/.refresh-families/` directory, and uses it for every audience that login covers. Earlier releases of chainctl stored a copy of the refresh token in each audience directory, in a file named `refresh-token`.
+
+The layout of these files can change between chainctl releases, so use `chainctl auth token` to retrieve a token rather than reading the files directly.
 
 For example, on Linux you can find the `oidc-token` for the `https://console-api.enforce.dev` audience in the following location:
 
@@ -96529,7 +96046,9 @@ When your version of `chainctl` is a few weeks old or older, you may consider up
 sudo chainctl update
 ```
 
-The command shows your current version and the latest version, then asks `Do you want to continue? [Y,n]`. Enter `Y` to update. To skip the prompt, run `sudo chainctl update --yes` instead.
+If you installed `chainctl` with Homebrew, run `brew upgrade chainctl` instead. If that command fails with `Refusing to load cask`, [move your formula installation to the cask](#move-a-formula-installation-to-the-cask).
+
+The `chainctl update` command shows your current version and the latest version, then asks `Do you want to continue? [Y,n]`. Enter `Y` to update. To skip the prompt, run `sudo chainctl update --yes` instead.
 
 The update command verifies the signature of the downloaded binary in-process before replacing your existing installation, so you don't need a separate `cosign` binary on your `PATH`. Verification needs network access to the download host (`dl.enforce.dev`) and, at least on first use, to the Sigstore trust root at `tuf-repo-cdn.sigstore.dev`. If verification fails or those hosts are unreachable, the update stops, the unverified binary is removed, and your current installation is left in place.
 
@@ -96554,19 +96073,13 @@ When you want to know which container images are available to your account, use 
 chainctl images list
 ```
 
-If your account has access to more than one organization, the command asks which one to list images from. Most users belong to a single organization, and `chainctl` selects it automatically. This example shows an account with access to several organizations within the fictional MyCorp.
+The command lists the images in every organization your account can access, grouped by each organization's registry path, such as `cgr.dev/[[ORGANIZATION]]`. To list the images in a single organization, add the `--parent` flag, replacing `[[ORGANIZATION]]` with the organization's name:
 
-```output
-    Which organization would you like to list images from?
-
-  > [MyCorp-prod]     This group holds the production Chainguard Containers hosted under    cgr.dev/MyCorp-prod
-    [MyCorp-starter]     This group holds the Free Chainguard Containers hosted under    cgr.dev/MyCorp-starter
-    [MyCorp-eval]     This group holds the evaluation Chainguard Containers hosted under    cgr.dev/MyCorp-eval
+```shell
+chainctl images list --parent=[[ORGANIZATION]]
 ```
 
-Move the `>` up and down with the arrow keys and hit `Enter` to select the appropriate org. Then the command will return the list.
-
-Be warned, that list may take a while to generate and is likely to scroll past quickly in your command line terminal. You may prefer to direct the output into a file.
+The list can take a while to generate and is likely to scroll past quickly in your terminal. You may prefer to redirect the output into a file.
 
 Here's an abbreviated example of what will be returned:
 
@@ -96604,11 +96117,25 @@ For a list of image repositories available to your account, use:
 chainctl images repos list
 ```
 
+Like `chainctl images list`, this command covers every organization your account can access. To list the repositories in a single organization, add `--parent=[[ORGANIZATION]]`.
+
 ## Examine the history of container images
 
 To examine the history of an image tag in chainctl, like when it was updated and the associated digests for each update, use `chainctl images history`. This will also return information such as how many times a variant has been built and for which platforms, along with the time and digests for each.
 
-Pass the image and tag directly to skip the menu shown earlier, replacing `[[IMAGE]]` and `[[TAG]]` with the image's name and tag:
+If your account has access to more than one organization, the command first asks which organization holds the image. This example shows an account with access to several organizations within the fictional MyCorp:
+
+```output
+    Which organization would you like to view image history from?
+
+  > [MyCorp-prod]     This group holds the production Chainguard Containers hosted under    cgr.dev/MyCorp-prod
+    [MyCorp-starter]     This group holds the Free Chainguard Containers hosted under    cgr.dev/MyCorp-starter
+    [MyCorp-eval]     This group holds the evaluation Chainguard Containers hosted under    cgr.dev/MyCorp-eval
+```
+
+Move the `>` up and down with the arrow keys and press `Enter` to select an organization. To skip this menu, add `--parent=[[ORGANIZATION]]` to the command. If your account has access to only one organization, `chainctl` selects it automatically.
+
+Pass the image and tag directly to skip the tag menu described later in this section, replacing `[[IMAGE]]` and `[[TAG]]` with the image's name and tag:
 
 ```shell
 chainctl images history [[IMAGE]]:[[TAG]]
@@ -97108,6 +96635,7 @@ The following table lists the tasks this page covers and where to do each one:
 | [Invite users](#invite-users) | **Settings** > **Users** | `chainctl iam invite create` |
 | [Review container image history](#review-container-image-history) | An image's **Tags** tab | `chainctl image history` |
 | [Review security advisories](#review-security-advisories) | An image's **Advisories** tab | `chainctl images advisories list` |
+| [Manage policies](#manage-policies) | **Repositories** (beta) | `chainctl policies` and `chainctl libraries policy` |
 
 ## Find available images
 
@@ -97133,7 +96661,13 @@ To list every image Chainguard publishes, along with the upstream images each on
 chainctl images catalog
 ```
 
-Both lists can be long, so consider piping the output into `grep` or redirecting it into a file.
+To search the catalog for a specific container image, use the `--name` flag. For example, the following command lists every image whose name contains `python`:
+
+```sh
+chainctl images catalog --name python
+```
+
+The repository list can be long, so consider piping the output of `chainctl images repos list` into `grep` or redirecting it into a file.
 
 ## Add an image to your organization
 
@@ -97254,7 +96788,7 @@ chainctl image history kubectl:latest
 The output is a reverse-chronological history of each time the tag moved to a new manifest digest. This list can be long. Here's an excerpt:
 
 ```output
--- time: 2026-11-11 03:39:22 UTC
+- time: 2026-11-11 03:39:22 UTC
   digest: sha256:64002e49274e12df6910d2cba06dd4a11c996db8724a772050a514c6515437c5
   architectures:
     amd64: sha256:f3cb2f46f335a845b5f0eefac1f5acf69f1d0d93bafab68b41955005f81944d9 (18.85 MB)
@@ -97303,6 +96837,26 @@ chainctl images advisories list cgr.dev/[[ORGANIZATION]]/[[IMAGE]]:latest
 
 The command reads the image's SBOM to find its packages, and then lists the advisories for each one. To show only advisories with certain statuses, add the `--status` flag, for example `--status=detected`. Refer to [How to use Chainguard Security Advisories](/chainguard/containers/security-and-compliance/security-advisories/how-to-use/) for more about advisories and their statuses.
 
+## Manage policies
+
+Policies control which container images and library packages your organization can pull from Chainguard Repository. You can create and enable policies, grant exceptions for specific artifacts, and review what your policies blocked.
+
+### Manage policies in the Console
+
+{{< beta feature="Managing policies in the Chainguard Console" >}}
+
+In the sidebar, click **Repositories**. The page has three tabs:
+
+* **Policies**: Create, enable, and disable policies, and change their settings.
+* **Overrides**: Create and delete overrides, which let one artifact through one policy.
+* **Activities**: Review the decisions your policies made.
+
+### Manage policies with `chainctl`
+
+Use `chainctl policies` for container image policies, and `chainctl libraries policy` for library policies.
+
+For step-by-step instructions in both tools, refer to [Container pull policies](/chainguard/chainguard-repository/container-policies/) and [Chainguard Libraries policies](/chainguard/chainguard-repository/library-policies/).
+
 ## Features unique to each tool
 
 ### Compare a Chainguard Container to a non-Chainguard alternative in the Console
@@ -97338,6 +96892,10 @@ These notifications are different from [Chainguard Events](/platform/administrat
 Notifications cover a small set of topics, such as breaking changes, incidents, and product announcements.
 
 The in-app notifications are set up automatically and currently have no configuration options.
+
+Only users with the `owner` role for your organization can manage notification settings. If you don't have that role, **Activity Center** doesn't appear in the **Settings** menu, and you can't open the **Settings > Activity Center** page. These settings apply to everyone in your organization, not only to the owner who changes them.
+
+Everyone who logs in to your organization in the Console receives notifications, and users can't change their own notification settings. An owner can limit each email notification category to owners only.
 
 Slack requires you to establish the connection between our Chainguard Notifications Slack app and your company Slack workspace by completing the Slack OAuth flow that initiates when you connect Slack the first time.
 
@@ -97403,6 +96961,7 @@ To perform this task, you must use a user account for the Chainguard Console tha
 
 1. Next to the **Email** section heading, click **Edit**.
   You can then change settings for what notification topics will be sent and to whom, either an individual or perhaps to an email alias for a group. To unsubscribe an address, remove it here.
+  To send a category only to owners, set its **Notify** option to **Owners only**. The default, **Organization**, sends it to everyone in your organization.
 
 1. When you are done, click **Save changes**.
 
@@ -101674,7 +101233,7 @@ curl -LO https://raw.githubusercontent.com/chainguard-dev/edu/main/scripts/mcp-r
 docker run --rm --user "$(id -u):$(id -g)" \
   -v $(pwd):/output ghcr.io/chainguard-dev/ai-docs:latest extract /output
 # Writes chainguard-ai-docs.md, package-mappings.json, image-catalog.json,
-# checksums.txt, and verification.sh into a chainguard-ai-docs/ subdirectory
+# and checksums.txt into a chainguard-ai-docs/ subdirectory
 
 # Install dependencies into a virtual environment
 python3 -m venv .venv
@@ -101753,7 +101312,7 @@ curl -LO https://www.chainguard.dev/docs/downloads/chainguard-complete-docs.md
 
 ### Extract the bundle from the container image
 
-The container image carries the same bundle, with checksums and a verification script, and rebuilds whenever the documentation changes. Run the image with no command to print its available commands. To verify the bundle and extract it:
+The container image carries the same bundle, with checksums, and rebuilds whenever the documentation changes. Run the image with no command to print its available commands. To verify the bundle and extract it:
 
 ```bash
 docker pull ghcr.io/chainguard-dev/ai-docs:latest

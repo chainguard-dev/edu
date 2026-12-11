@@ -10,7 +10,7 @@ lead: "Using Chainguard Containers with firewalls, access control lists, and pro
 type: "article"
 description: "Using Chainguard Containers with firewalls, access control lists, and proxies."
 date: 2023-09-08T08:49:31+00:00
-lastmod: 2026-11-12T00:00:00+00:00
+lastmod: 2026-12-11T00:00:00+00:00
 draft: false
 tags: ["Chainguard Containers", "Reference"]
 images: []
@@ -41,6 +41,7 @@ This table lists the DNS hostnames, associated ports, and protocols that will ne
 | packages.cgr.dev        | 443  | HTTPS    | v4      | Package repository (Extra packages)   |
 | packages.wolfi.dev      | 443  | HTTPS    | v4 & v6 | Package repository (Free containers)  |
 | tarballs.cgr.dev        | 443  | HTTPS    | v4      | Upstream source archives referenced by SBOM `downloadLocation` fields |
+| blobs.chainreg.dev      | 443 (TCP and UDP) | HTTPS, HTTP/3 | v4 & v6 | Image layer downloads redirected from `cgr.dev`, for some organizations |
 | auth.chainguard.dev     | 443  | HTTPS    | v4      | Social login, reached by the browser that completes the login |
 
 Most of these hosts are needed to pull containers and packages. `tarballs.cgr.dev` is the
@@ -69,6 +70,10 @@ This table lists the third-party DNS hostnames, associated ports, and protocols 
 | chainguard.us.auth0.com                                   | 443  | HTTPS    | v4      | Social login, reached by the browser that completes the login |
 
 > Note that the `9236a389bd48b984df91adc1bc924620.r2.cloudflarestorage.com` host is used to serve both image data and packages via `*.cgr.dev`.
+
+When you pull an image, `cgr.dev` redirects each layer download to a blob host. For most organizations that is the Cloudflare R2 host above. For some organizations it is `blobs.chainreg.dev`, a Chainguard host, and more organizations will move to it over time. Allow both hosts so that pulls keep working when your organization moves.
+
+`blobs.chainreg.dev` also serves HTTP/3, which runs over UDP, so allow both TCP and UDP port 443 to it. A client that can't reach it over UDP uses HTTPS over TCP instead.
 
 ## Ingress and egress
 

@@ -25,7 +25,7 @@ jobs:
       # audit (not block): pre-commit downloads hook environments from GitHub,
       # PyPI, nodejs.org and the npm registry, which is a wide and changing
       # egress footprint that a static allowlist would break on.
-      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+      - uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
         with:
           egress-policy: audit
 
@@ -64,7 +64,7 @@ jobs:
       # --ignore-scripts skips the theme's postinstall (for example the Hugo
       # download), which the lint hook does not need.
       - name: Set up Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         # zizmor: ignore[cache-poisoning] - no cache input is set, so setup-node creates no cache to poison
         with:
           node-version-file: .nvmrc
