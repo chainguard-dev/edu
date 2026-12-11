@@ -4,7 +4,7 @@ linktitle: "Catalog pricing"
 type: "article"
 description: "Overview of Chainguard's container catalog pricing model and how to add container images to your organization through the self-serve catalog experience."
 date: 2025-08-19T08:49:31+00:00
-lastmod: 2026-12-11T14:28:07+00:00
+lastmod: 2026-12-11T15:48:56+00:00
 draft: false
 tags: ["Chainguard Containers"]
 images: []
@@ -15,7 +15,7 @@ aliases:
 - /chainguard/containers/about/pricing/
 ---
 
-Catalog is one of two licensing options under the Chainguard Enterprise plan, alongside Per-Image. Catalog licensing provides access to the full catalog of Chainguard Containers and lets you add individual images from the wider Chainguard catalog to your organization's repository using the Self-Serve Catalog Experience.
+Catalog is one of two licensing options under the [Chainguard Enterprise plan](/get-started/enterprise-plan/), alongside Per-Image. Catalog licensing provides access to the full catalog of Chainguard Containers and lets you add individual images from the wider Chainguard catalog to your organization's repository using the Self-Serve Catalog Experience.
 
 This article highlights the benefits of Catalog licensing and outlines how you can provision container images through the Self-Serve Experience.
 

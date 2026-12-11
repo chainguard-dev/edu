@@ -4,7 +4,7 @@ linktitle: "FAQ"
 type: "article"
 description: "Chainguard container FAQs: why they have zero CVEs, how they compare to DockerHub, what makes them more secure, pricing, and enterprise deployment best practices"
 date: 2022-09-01T08:49:31+00:00
-lastmod: 2026-12-11T14:28:07+00:00
+lastmod: 2026-12-11T15:48:56+00:00
 draft: false
 tags: ["Chainguard Containers", "FAQ"]
 images: []
@@ -44,7 +44,7 @@ Chainguard offers three plans for Chainguard Containers: Chainguard Starter is f
 | Images | 5 images of your choice, all supported versions | Your 5 images, plus every other application, base, and AI image at its latest build | Catalog or Per-Image licensing, including FIPS, DevTools, and commercial images |
 | Support | Community | Tickets during business hours | Contractual SLAs and support |
 
-For the full limits of Starter and Team, refer to [Chainguard self-serve plans](/get-started/self-serve/plans/). For prices, refer to the [Chainguard pricing page](https://www.chainguard.dev/pricing).
+For the full limits of Starter and Team, refer to [Chainguard self-serve plans](/get-started/self-serve/plans/). For what Enterprise includes, refer to [Chainguard Enterprise plan](/get-started/enterprise-plan/). For prices, refer to the [Chainguard pricing page](https://www.chainguard.dev/pricing).
 
 ## Are Chainguard's container images available on Docker Hub? {#are-chainguard-containers-available-on-docker-hub}
 
