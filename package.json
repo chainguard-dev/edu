@@ -36,9 +36,7 @@
     "postinstall": "node scripts/link-dart-sass.js && HUGO_NO_EXTENDED=1 hugo version"
   },
   "overrides": {
-    "adm-zip": "^0.6.1",
-    "katex": "~0.18.2",
-    "tar": "8.0.2"
+    "katex": "~0.18.2"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
