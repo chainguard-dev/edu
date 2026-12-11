@@ -12,9 +12,9 @@ toc: true
 weight: 30
 ---
 
-Private image uploads let your organization store the container images it builds in Chainguard Repository. Your images live in a private registry at `cgruser.dev/[[ORGANIZATION]]/`, separate from the Chainguard images you pull from `cgr.dev`. Only members and identities that hold a role in your organization can pull them, and an image stays until you delete it.
+Private image uploads let your organization store the container images it builds in Chainguard Repository. You push them to a private registry at `cgruser.dev/[[ORGANIZATION]]/`, separate from the Chainguard images you pull from `cgr.dev`. Only members and identities that hold a role in your organization can pull them, and Chainguard keeps an image until you delete it.
 
-> **Note**: Private image uploads are in beta, and access is by request. At the moment, Chainguard reviews each request before approving it. Until your organization is approved, the registry refuses every push and pull with `403 Forbidden`. To request access, [contact Chainguard](https://www.chainguard.dev/contact).
+> **Note**: Private image uploads are in beta, and access is by request. At the moment, Chainguard reviews each request before approving it. Until Chainguard approves your organization, the registry refuses every push and pull with `403 Forbidden`. To request access, [contact Chainguard](https://www.chainguard.dev/contact).
 
 To share a throwaway image with no account and no login, use [Chainguard Temporary Registry](/chainguard/containers/registry/temporary-registry/) instead. Anyone who has the reference can pull an image from it, and its images expire within 24 hours.
 
@@ -43,7 +43,7 @@ Before anyone in your organization can push, an owner accepts the [Secured Platf
 chainctl repository accept-terms --parent [[ORGANIZATION]]
 ```
 
-An owner runs this command once, and it covers everyone who pushes for the organization. Until an owner accepts, the registry refuses every push. Pulls and deletions don't need the terms. For the command's options, refer to the [`chainctl repository accept-terms` reference](/platform/chainctl/chainctl-docs/chainctl_repository_accept-terms/).
+An owner runs this command once, and it covers everyone who pushes for the organization. Until an owner accepts, the registry refuses every push. You can pull and delete without accepting the terms. For the command's options, refer to the [`chainctl repository accept-terms` reference](/platform/chainctl/chainctl-docs/chainctl_repository_accept-terms/).
 
 ## Configure Docker
 
@@ -105,7 +105,7 @@ Pull the image from any machine where you [configured Docker](#configure-docker)
 docker pull cgruser.dev/[[ORGANIZATION]]/[[REPOSITORY]]:latest
 ```
 
-A second push to the same tag moves the tag to the new image. The earlier image stays available by its digest. To run exactly the image you built, pull by the digest that `docker push` printed, replacing `[[DIGEST]]`:
+A second push to the same tag moves the tag to the new image. The earlier image stays available by its digest. To run the same image you built, pull by the digest that `docker push` printed, replacing `[[DIGEST]]`:
 
 ```shell
 docker pull cgruser.dev/[[ORGANIZATION]]/[[REPOSITORY]]@sha256:[[DIGEST]]
@@ -229,11 +229,11 @@ When the registry denies access to an authenticated push or pull, it returns the
 
 * **The repository exists.** Run `chainctl registry repos list --parent [[ORGANIZATION]]`, and [create the repository](#create-a-repository) if it's missing. For a Helm chart, the repository name ends with the chart's name.
 * **The path identifies your organization.** The path is `cgruser.dev/[[ORGANIZATION]]/[[REPOSITORY]]`. A verified organization uses its name, and an organization that isn't verified uses its ID. `chainctl iam organizations list` shows both.
-* **An owner accepted the terms.** Pushes are refused until an owner [accepts the upload terms](#accept-the-upload-terms).
+* **An owner accepted the terms.** The registry refuses pushes until an owner [accepts the upload terms](#accept-the-upload-terms).
 * **Your sign-in is current.** The registry sign-in lasts 20 hours. Sign in again with the command in [Configure Docker](#configure-docker).
 * **The identity holds a role with `registry.use`.** A pull token needs the role described in [Pull from Kubernetes](#pull-from-kubernetes).
-* **Your organization is approved.** During the beta, Chainguard reviews each access request before approving it.
+* **Chainguard approved your organization.** During the beta, Chainguard reviews each access request before approving it.
 
-A request that carries no credentials returns `401 Unauthorized` instead. That response is the first step of a registry login, and it doesn't indicate a problem.
+The registry returns `401 Unauthorized` to a request that carries no credentials. That response is the first step of a registry login, and it doesn't indicate a problem.
 
 If `chainctl auth configure-docker --registered` fails with `configure platform.registered-registry as a canonical registry host without a scheme or path`, the registry's address isn't saved. Run the first step in [Configure Docker](#configure-docker), then run the command again.
