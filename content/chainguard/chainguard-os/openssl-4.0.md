@@ -1,4 +1,6 @@
 ---
+aliases:
+- /chainguard/chainguard-os/openssl-3.6/
 title : "OpenSSL 4.0 Configuration"
 lead: ""
 description: "OpenSSL 4.0 Configuration"
