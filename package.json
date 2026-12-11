@@ -2,6 +2,7 @@
   "name": "chainguard-docs-theme",
   "description": "Chainguard Docs",
   "version": "0.4.3",
+  "private": true,
   "engines": {
     "node": "24.x"
   },
@@ -10,9 +11,6 @@
   ],
   "repository": "https://github.com/chainguard-dev/edu",
   "license": "MIT",
-  "publishConfig": {
-    "access": "public"
-  },
   "scripts": {
     "create": "hugo new",
     "prestart": "npm run clean",
@@ -28,9 +26,6 @@
     "lint:markdown-fix": "markdownlint-cli2 --fix \"*.md\" \"content/**/*.md\"",
     "server": "hugo server",
     "test": "npm run -s lint",
-    "env": "env",
-    "precheck": "npm version",
-    "check": "hugo version",
     "postinstall": "node scripts/link-dart-sass.js && HUGO_NO_EXTENDED=1 hugo version"
   },
   "overrides": {
@@ -40,13 +35,9 @@
     "@eslint/js": "^10.0.1",
     "@fullhuman/postcss-purgecss": "^9.1",
     "autoprefixer": "^10.7",
-    "bootstrap": "^5.3",
     "eslint": "^10.16.0",
     "globals": "^17.15.0",
-    "highlight.js": "^11.12",
     "hugo-extended": "^0.171.1",
-    "instant.page": "^5.2",
-    "lazysizes": "^5.3",
     "markdownlint-cli2": "^0.24.2",
     "postcss": "^8.5",
     "postcss-cli": "^12.0",
@@ -58,7 +49,11 @@
     "@docsearch/css": "^5.2.0",
     "@docsearch/js": "^5.2.0",
     "@scalar/api-reference": "^1.87.0",
-    "bootstrap-icons": "^1.13.2"
+    "bootstrap": "^5.3",
+    "bootstrap-icons": "^1.13.2",
+    "highlight.js": "^11.12",
+    "instant.page": "^5.2",
+    "lazysizes": "^5.3"
   },
   "allowScripts": {
     "hugo-extended": false,
