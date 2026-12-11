@@ -4,7 +4,7 @@ linktitle: "Containers on Starter"
 type: "article"
 description: "Learn about the five free Chainguard container images in Chainguard Starter, and how to choose and pull them."
 date: 2026-03-09T07:52:00+02:00
-lastmod: 2026-12-11T15:48:56+00:00
+lastmod: 2026-12-11T19:18:05+00:00
 draft: false
 tags: ["Chainguard Containers"]
 images: []
@@ -21,7 +21,7 @@ aliases:
 
 Chainguard Starter is a way to try production-grade Chainguard Containers for free, without committing to a full subscription. It lets you choose a set of five container images from the broader Chainguard catalog so you can validate security, performance, and operational fit in your own environment.
 
-Starter is a free plan. Besides the five container images this page covers, it includes Chainguard Libraries, Chainguard Actions, Chainguard Agent Skills, Chainguard Checks, Chainguard Workspaces, and Guardener. For everything Starter includes, refer to [Chainguard self-serve plans](/get-started/self-serve/plans/).
+Starter is a free plan. Besides the five container images this page covers, it includes Chainguard Libraries, Chainguard Agent Skills, Chainguard Checks, Chainguard Workspaces, and Guardener. For everything Starter includes, refer to [Chainguard self-serve plans](/get-started/self-serve/plans/).
 
 To sign up for Starter, follow the steps on this page. Once set up, you can start piloting up to five secure container images from the Chainguard catalog.
 

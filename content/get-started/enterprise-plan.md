@@ -1,7 +1,7 @@
 ---
 title: "Chainguard Enterprise plan"
 date: 2026-12-11T15:48:56+00:00
-lastmod: 2026-12-11T15:48:56+00:00
+lastmod: 2026-12-11T19:21:42+00:00
 linktitle: "Enterprise plan"
 description: "Learn what the Chainguard Enterprise plan includes and how its two licensing options for Chainguard Containers, Catalog and Per-Image, differ"
 type: "article"
