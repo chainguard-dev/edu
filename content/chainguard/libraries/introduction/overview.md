@@ -6,7 +6,7 @@ description: "Learn about Chainguard Libraries, providing enhanced security for
     patching and comprehensive supply chain protection."
 type: "article"
 date: 2025-03-25T08:04:00+00:00
-lastmod: 2026-12-09T16:12:59+00:00
+lastmod: 2026-12-10T00:00:00+00:00
 draft: false
 tags: ["Chainguard Libraries", "Overview"]
 menu:
@@ -159,7 +159,7 @@ Our current minimum supported toolchains are:
 * **Java**: Java 8 and higher.
 * **JavaScript**: Any supported, non-EOL version of Node.js.
 * **Go**: Same as the upstream module.
-* **.NET**: Same as the upstream package.
+* **.NET**: Same as the upstream package, on .NET 5 and higher. .NET Framework is not supported.
 
 We will attempt to rebuild any libraries that meet the [licensing and source availability criteria](#licensing-and-source-availability) using the supported toolchains.
 
