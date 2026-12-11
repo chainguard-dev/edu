@@ -123,7 +123,7 @@ syft --quiet $DH_USERNAME/example-image:latest | grep cowsay
 ```
 
 ```output
-cowsay                   3.8.4-r3      apk   
+cowsay                   3.8.4-r3      apk
 ```
 
 The next section associates this SBOM with the container image using Cosign.
