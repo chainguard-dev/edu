@@ -25,7 +25,7 @@ In such cases, you can create a Chainguard identity for these systems to assume,
 This guide provides a general overview of assumable identities in Chainguard, outlining how they work and how to create them.
 
 {{< note >}}
-[Chainguard Starter](/chainguard/containers/reference/starter/) organizations can't create assumable identities. A pull token is the only credential they can issue for automation. Refer to [Authenticate CI pipelines with a pull token](/chainguard/containers/reference/starter/#authenticate-ci-pipelines-with-a-pull-token).
+A [Chainguard Starter](/chainguard/containers/reference/starter/) organization can have up to 3 assumable identities for CI pipelines, and can bind each one only to a pull role, such as `registry.pull`. It can't create AWS identities. Refer to [Authenticate CI pipelines with a CI identity](/chainguard/containers/reference/starter/#authenticate-ci-pipelines-with-a-ci-identity).
 {{< /note >}}
 
 ## About assumable identities

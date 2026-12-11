@@ -73,7 +73,7 @@ docker pull [[REGISTRY]]/nginx:latest
 
 An organization created with a personal email address has no domain, so its registry path uses the organization's ID instead of a name.
 
-To pull from CI pipelines, create a pull token. Refer to [Authenticate CI pipelines with a pull token](/chainguard/containers/reference/starter/#authenticate-ci-pipelines-with-a-pull-token).
+To pull from CI pipelines, create a pull token or a CI identity. Refer to [Authenticate CI pipelines with a pull token](/chainguard/containers/reference/starter/#authenticate-ci-pipelines-with-a-pull-token) and [Authenticate CI pipelines with a CI identity](/chainguard/containers/reference/starter/#authenticate-ci-pipelines-with-a-ci-identity).
 
 ## Join an existing organization
 

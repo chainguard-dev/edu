@@ -35,7 +35,7 @@ To complete this guide, you will need the following.
     * `chainctl` — the Chainguard command line interface tool — installed on your local machine. Follow our guide on [How to install `chainctl`](/platform/chainctl-usage/how-to-install-chainctl/) to set this up.
     * `terraform` installed on your local machine. Terraform is an Infrastructure as Code tool which this guide will use to create various cloud resources. Follow [the official Terraform documentation](https://developer.hashicorp.com/terraform/tutorials/aws-get-started/install-cli) for instructions on installing the tool.
 * A GitHub repository you can use for testing out GitHub identity federation. To complete this guide, you must have permissions to create GitHub Actions on this testing repo.
-* A Chainguard organization that can create assumable identities. [Chainguard Starter](/chainguard/containers/reference/starter/) organizations can't, so authenticate those pipelines with a pull token instead. Refer to [Authenticate CI pipelines with a pull token](/chainguard/containers/reference/starter/#authenticate-ci-pipelines-with-a-pull-token).
+* A Chainguard organization that can create assumable identities. A [Chainguard Starter](/chainguard/containers/reference/starter/) organization can have up to 3, and can bind each one only to a pull role, such as the `registry.pull` role this guide uses.
 
 ## Creating an identity
 

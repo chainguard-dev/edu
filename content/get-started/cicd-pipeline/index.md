@@ -77,7 +77,7 @@ chainctl auth login \
 
 [Automating with chainctl](/platform/chainctl-usage/automating-chainctl/) covers non-interactive use, and the [identity examples](/platform/administration/assumable-ids/identity-examples/) include worked setups for GitHub, GitLab, and several cloud providers.
 
-**On Chainguard Starter.** [Starter](/chainguard/containers/reference/starter/) organizations can't create assumable identities, so neither approach in this stage works. Authenticate with a pull token instead, as described in [Authenticate CI pipelines with a pull token](/chainguard/containers/reference/starter/#authenticate-ci-pipelines-with-a-pull-token).
+**On Chainguard Starter.** A [Starter](/chainguard/containers/reference/starter/) organization can use either approach with up to 3 assumable identities, and can bind each one only to a pull role, such as `registry.pull`. For more pipelines than that, authenticate with a pull token, as described in [Authenticate CI pipelines with a pull token](/chainguard/containers/reference/starter/#authenticate-ci-pipelines-with-a-pull-token).
 
 **Why it matters.** There's no long-lived credential to leak, rotate, or track. A token that shows up in a build log has already expired by the time anyone reads it.
 
