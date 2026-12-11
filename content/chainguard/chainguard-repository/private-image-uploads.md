@@ -22,7 +22,7 @@ To share a throwaway image with no account and no login, use [Chainguard Tempora
 
 You need the following:
 
-* A [verified organization](/platform/administration/iam-organizations/verified-orgs/) that's approved for private image uploads. An organization created with a personal email address isn't verified, so it can't use private image uploads.
+* A Chainguard organization that's approved for private image uploads.
 * The `owner` role in that organization. An owner can run every step on this page.
 * `chainctl` version 0.2.420 or later. To check your version, run `chainctl version`. To install or update `chainctl`, refer to [How to install chainctl](/platform/chainctl-usage/how-to-install-chainctl/).
 * Docker, or another client listed in [Supported clients](#supported-clients).
@@ -228,9 +228,7 @@ Helm appends the chart's name to the path you push to. Before you run `helm push
 When the registry denies access to an authenticated push or pull, it returns the same `403 Forbidden` whatever the cause, so a response never reveals whether a repository exists. When a push or pull returns `403`, check the following:
 
 * **The repository exists.** Run `chainctl registry repos list --parent [[ORGANIZATION]]`, and [create the repository](#create-a-repository) if it's missing. For a Helm chart, the repository name ends with the chart's name.
-* **The path uses your organization's name.** The path is `cgruser.dev/[[ORGANIZATION]]/[[REPOSITORY]]`, with the name that `chainctl iam organizations list` shows.
-* **Your organization is verified.** The registry finds an organization by its verified name. To check yours, refer to [Check whether your organization is verified](/platform/administration/iam-organizations/verified-orgs/#check-whether-your-organization-is-verified).
-* **An owner accepted the terms.** Pushes are refused until an owner [accepts the upload terms](#accept-the-upload-terms).
+* **The path uses your organization's name.** The path is `cgruser.dev/[[ORGANIZATION]]/[[REPOSITORY]]`, with the name that `chainctl iam organizations list` shows.* **An owner accepted the terms.** Pushes are refused until an owner [accepts the upload terms](#accept-the-upload-terms).
 * **Your sign-in is current.** The registry sign-in lasts 20 hours. Sign in again with the command in [Configure Docker](#configure-docker).
 * **The identity holds a role with `registry.use`.** A pull token needs the role described in [Pull from Kubernetes](#pull-from-kubernetes).
 * **Your organization is approved.** During the beta, Chainguard reviews each access request before approving it.
