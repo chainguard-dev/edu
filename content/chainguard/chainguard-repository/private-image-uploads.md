@@ -4,7 +4,7 @@ linktitle: "Private image uploads"
 description: "Push the container images you build to a private registry in Chainguard Repository at cgruser.dev, pull them with your Chainguard login, and manage their repositories with chainctl"
 type: "article"
 date: 2026-12-03T22:12:12+00:00
-lastmod: 2026-12-10T05:00:00+00:00
+lastmod: 2026-12-11T18:00:00+00:00
 draft: false
 tags: ["Chainguard Containers", "Procedural", "OCI"]
 images: []
@@ -22,7 +22,7 @@ To share a throwaway image with no account and no login, use [Chainguard Tempora
 
 You need the following:
 
-* A Chainguard organization that's approved for private image uploads.
+* A [verified organization](/platform/administration/iam-organizations/verified-orgs/) that's approved for private image uploads. An organization created with a personal email address isn't verified, so it can't use private image uploads.
 * The `owner` role in that organization. An owner can run every step on this page.
 * `chainctl` version 0.2.420 or later. To check your version, run `chainctl version`. To install or update `chainctl`, refer to [How to install chainctl](/platform/chainctl-usage/how-to-install-chainctl/).
 * Docker, or another client listed in [Supported clients](#supported-clients).
@@ -217,7 +217,7 @@ Helm appends the chart's name to the path you push to. Before you run `helm push
 
 ## Limits and behavior
 
-* **Storage counts toward your plan.** The images you push count toward your organization's storage limit. A push that would take your organization over the limit fails with a `413` response. Refer to [Chainguard plans](/get-started/self-serve/plans/#plan-limits).
+* **Your plan limits storage.** A push that would go over your plan's storage limit fails with a `413` response. Refer to [Chainguard plans](/get-started/self-serve/plans/#plan-limits).
 * **Nothing expires.** Chainguard doesn't remove an image until you delete it or its repository.
 * **Every pull needs credentials.** The registry has no anonymous access.
 * **The registry has no catalog endpoint.** To list repositories, use `chainctl registry repos list`.
@@ -229,6 +229,7 @@ When the registry denies access to an authenticated push or pull, it returns the
 
 * **The repository exists.** Run `chainctl registry repos list --parent [[ORGANIZATION]]`, and [create the repository](#create-a-repository) if it's missing. For a Helm chart, the repository name ends with the chart's name.
 * **The path uses your organization's name.** The path is `cgruser.dev/[[ORGANIZATION]]/[[REPOSITORY]]`, with the name that `chainctl iam organizations list` shows.
+* **Your organization is verified.** The registry finds an organization by its verified name. To check yours, refer to [Check whether your organization is verified](/platform/administration/iam-organizations/verified-orgs/#check-whether-your-organization-is-verified).
 * **An owner accepted the terms.** Pushes are refused until an owner [accepts the upload terms](#accept-the-upload-terms).
 * **Your sign-in is current.** The registry sign-in lasts 20 hours. Sign in again with the command in [Configure Docker](#configure-docker).
 * **The identity holds a role with `registry.use`.** A pull token needs the role described in [Pull from Kubernetes](#pull-from-kubernetes).
