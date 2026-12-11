@@ -1,10 +1,12 @@
+// Matches $MobileLayoutWidth in assets/scss/common/_breakpoints.scss.
+const PHONE_QUERY = "(max-width: 672px)";
+
 (() => {
   const hideKapaButtonOnMobile = () => {
     const host = document.getElementById("kapa-widget-container");
     if (!host || !host.shadowRoot) return false;
     const style = document.createElement("style");
-    style.textContent =
-      "@media (max-width: 672px) { #kapa-button { display: none !important; } }";
+    style.textContent = `@media ${PHONE_QUERY} { #kapa-button { display: none !important; } }`;
     host.shadowRoot.appendChild(style);
     return true;
   };
@@ -18,19 +20,24 @@
   });
 })();
 
-const menuPositioner = () => {
-  const nav = document.querySelectorAll("#sidebar-default")[1];
-  const itemActive = document.querySelectorAll(".sidebar-item-active");
-  const itemActiveMobile = document.querySelectorAll(
-    ".offcanvas-body .sidebar-item-active",
-  );
-  const navMobile = document.querySelector(".offcanvas-body");
+(() => {
+  const drawer = document.getElementById("offcanvasDoks");
+  const sidebar = drawer.querySelector("#sidebar-default");
+  const menu = drawer.querySelector(".offcanvas-body");
+  const phone = window.matchMedia(PHONE_QUERY);
 
-  if (itemActive.length) {
-    nav.scrollTop = itemActive[itemActive.length - 1].offsetTop - 300;
-    navMobile.scrollTop =
-      itemActiveMobile[itemActiveMobile.length - 1].offsetTop - 200;
-  }
-};
+  // Bootstrap can only close the menu cleanly once it has finished opening.
+  drawer.addEventListener("shown.bs.offcanvas", () => {
+    if (!phone.matches) drawer.querySelector(".offcanvas-close").click();
+  });
 
-menuPositioner();
+  const current = [...sidebar.querySelectorAll(".sidebar-item-active")].at(-1);
+  if (!current) return;
+
+  const scrollToCurrent = () => {
+    if (phone.matches) menu.scrollTop = current.offsetTop - 200;
+    else sidebar.scrollTop = current.offsetTop - 300;
+  };
+  scrollToCurrent();
+  phone.addEventListener("change", scrollToCurrent);
+})();

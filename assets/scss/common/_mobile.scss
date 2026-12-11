@@ -17,10 +17,6 @@
         color: inherit;
       }
     }
-
-    .bottom-mode svg {
-      margin-left: 8px;
-    }
   }
 }
 
@@ -36,55 +32,13 @@
   min-height: 68px;
   background-color: var(--board-background-color);
   justify-content: space-between;
-}
 
-.offcanvas-body {
-  background-color: var(--board-background-color) !important;
-  color: var(--body-color) !important;
-  overflow-x: hidden !important;
-
-  .leftnav-container {
-    display: block !important;
-    width: 100%;
-    height: auto !important;
-    background-color: var(--board-background-color) !important;
+  .toggle-icon {
+    margin-bottom: 0;
   }
 
-  .leftnav {
-    width: 100%;
-    display: block !important;
-    background-color: var(--board-background-color) !important;
-    border: none !important;
-    height: auto !important;
-    max-height: none !important;
-    position: static !important;
-  }
-
-  // Hide search container in sidebar menu within offcanvas
-  #sidebar-default .search-container,
-  .leftnav .search-container {
-    display: none !important;
-  }
-
-  .navbar-title-padding {
-    display: none !important;  // Also hide the logo/title that comes with search
-  }
-
-  #sidebar-default {
-    display: block !important;
-    background-color: var(--board-background-color) !important;
-    position: static !important;
-    height: auto !important;
-    min-height: 300px !important;
-    overflow: visible !important;
-
-    >div {
-      margin-top: 0 !important;
-      width: 100%;
-      display: block !important;
-      color: var(--body-color) !important;
-      position: static !important;
-    }
+  .bottom-mode svg {
+    margin-left: 8px;
   }
 }
 
@@ -106,12 +60,29 @@
   opacity: 1;
 }
 
-@media (max-width: $MobileLayoutWidth) {
-  // Collapse leftnav on mobile width
-  .leftnav-container {
-    display: none;
+// Above the phone width the menu drawer is the sidebar, unless it is mid-open.
+@media not all and (max-width: $MobileLayoutWidth) {
+  #offcanvasDoks:not(.showing) {
+    display: contents;
+    position: static;
+    visibility: visible;
+    color: inherit;
+
+    > .offcanvas-header {
+      display: none;
+    }
+
+    > .offcanvas-body {
+      display: contents;
+    }
   }
 
+  .phone-menu-only {
+    display: none;
+  }
+}
+
+@media (max-width: $MobileLayoutWidth) {
   // Show navbar
   .navbar {
     display: block;
@@ -219,64 +190,74 @@
     padding-bottom: 48px;
   }
 
-  header .toggle-icon {
-    margin-bottom: 0;
-  }
-
   .offcanvas {
-    width: calc(100dvw - 48px);
-    max-width: 400px;
+    --bs-offcanvas-width: min(400px, 100% - 48px);
+
+    height: calc(100vh - 48px);
     margin: 24px;
+    padding: 0;
     border-radius: 4px;
-    border: none !important;
     outline: none !important;
     background-color: var(--board-background-color) !important;
-    height: calc(100vh - 48px) !important;
-    max-height: calc(100vh - 48px) !important;
+  }
+
+  .offcanvas-body {
+    background-color: var(--board-background-color);
+    color: var(--body-color);
+    overflow-x: hidden;
+
+    .leftnav-container {
+      display: block;
+      width: 100%;
+      overflow-x: hidden;
+    }
 
     .leftnav {
+      display: block;
+      position: static;
+      width: 100%;
+      height: auto;
+      max-height: none;
       overflow-x: hidden;
       overflow-y: auto;
-      background: var(--board-background-color) !important;
-      height: auto !important;
-      position: static !important;
+      border: none;
+
+      // Keep the .content list typography out of the menu.
+      li {
+        font-size: inherit;
+        line-height: inherit;
+      }
+
+      ul {
+        margin-bottom: 0;
+      }
+
+      ul ul {
+        margin-top: 0.5rem;
+      }
     }
 
-    // Make sure sidebar sections show
-    .show, .collapse.show {
-      display: block !important;
+    // The header has the search and logo at this width.
+    .search-container {
+      display: none;
     }
-  }
 
-  .leftnav,
-  .sidebar-bottom {
-    border: none !important;
-  }
+    #sidebar-default {
+      min-height: 300px;
+      overflow: visible !important;
 
-  .sidebar-bottom .toggle-icon {
-    display: none !important;
-  }
+      > div {
+        display: block !important;
+      }
+    }
 
-  // Hide the sidebar-bottom toggle in offcanvas on mobile
-  .offcanvas .sidebar-bottom .toggle-icon,
-  .offcanvas .sidebar-bottom .bottom-mode {
-    display: none !important;
-  }
+    .sidebar-bottom {
+      border: none;
 
-  .leftnav {
-    display: block !important;
-    max-height: unset;
-  }
-
-  #sidebar-default,
-  .sidebar-bottom {
-    background: inherit;
-    position: static !important;
-    height: auto !important;
-  }
-
-  .sidebar-bottom {
-    display: block !important;
+      .toggle-icon {
+        display: none;
+      }
+    }
   }
 
   #severity-picker {
