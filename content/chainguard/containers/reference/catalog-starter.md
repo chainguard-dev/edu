@@ -4,7 +4,7 @@ linktitle: "Containers on Starter"
 type: "article"
 description: "Learn about the five free Chainguard container images in Chainguard Starter, and how to choose and pull them."
 date: 2026-03-09T07:52:00+02:00
-lastmod: 2026-12-11T14:40:29+00:00
+lastmod: 2026-12-11T14:43:17+00:00
 draft: false
 tags: ["Chainguard Containers"]
 images: []
@@ -194,7 +194,7 @@ Starter allows users to try out Chainguard Containers, but it comes with certain
 * User management is limited. You can invite colleagues and remove members, but you can't bind roles to members, so you can't grant them custom roles. An invite can give only a role whose permissions you also have. An organization created with a personal email address can have up to 5 members, including you. Everyone in your organization uses the same five images.
 * The user who creates a Starter organization gets the `limited_owner` role, which lets them browse the Console, pull images, create pull tokens and CI identities, invite colleagues whose email address is in your organization's domain or one of its subdomains, and remove members. It doesn't include access to features like [Custom Assembly](/chainguard/containers/custom-assembly/).
 * You can create pull tokens and up to 3 CI identities, and you can bind each CI identity only to a pull role, such as `registry.pull`. Refer to [Authenticate CI pipelines with a CI identity](#authenticate-ci-pipelines-with-a-ci-identity). Other identity types, such as AWS identities, fail with `Starter plan does not include self-managed identities`.
-* The [`setup-chainctl`](https://github.com/chainguard-dev/setup-chainctl) GitHub Action works with Starter when the identity it assumes is one of your CI identities. The same applies to the OIDC federation examples for GitLab, CircleCI, Buildkite, Jenkins, and Kubernetes.
+* The [`setup-chainctl`](https://github.com/chainguard-dev/setup-chainctl) GitHub Action works with Starter when the identity it assumes is one of your CI identities. The same applies to the OIDC federation examples for GitLab, CircleCI, Buildkite, Jenkins, and Kubernetes. Some of these examples bind the `viewer` role, which Starter refuses. Bind `registry.pull` instead.
 * Revoking a pull token takes a different path. On the Console's **Access Tokens** page, the **Delete** and **Edit** actions are unavailable, and `chainctl iam identity delete` fails, because the `limited_owner` role can't delete identities. To revoke a token, delete its role binding instead: run `chainctl iam role-bindings list` to find the binding, then `chainctl iam role-bindings delete [[ROLE_BINDING_ID]]`. This removes the token's access, although the identity itself remains in the list.
 * Neither Custom Assembly nor Commercial Builds, Chainguard's bespoke paid build services, are included in the Starter plan.
 * Starter cannot be combined with an existing Chainguard Containers license. Existing customers remain on their current paid plans; this free offering can’t be used to subsidize or partially offset paid image counts.
