@@ -6,7 +6,7 @@ description: "Learn about Chainguard Libraries, providing enhanced security for
     patching and comprehensive supply chain protection."
 type: "article"
 date: 2025-03-25T08:04:00+00:00
-lastmod: 2026-12-09T16:12:59+00:00
+lastmod: 2026-12-11T20:26:50+00:00
 draft: false
 tags: ["Chainguard Libraries", "Overview"]
 menu:
@@ -254,7 +254,9 @@ credentials, tokens, keys, cookies, or cloud metadata.
 Greyware isn't malware and doesn't require incident response, but your security
 team may want to approve it before use. Examples include packages that:
 
-* Send telemetry the documentation doesn't mention, or keep sending it after you opt out.
+* Send telemetry that the package itself or its registry page doesn't disclose, or keep sending it after you opt out.
+* Send your own content, such as records, emails, or visited URLs, to the publisher when that isn't what you use the package for, without disclosing it or giving you a way to turn it off.
+* Download and run unverified code from the publisher's server at run time without being asked, other than updating themselves through your package manager.
 * Are documented remote administration tools.
 * Republish security testing or red-team tools under a publisher that isn't the real project.
 * Impersonate another package but contain no harmful code.
