@@ -1,7 +1,7 @@
 ---
 title: "Chainguard self-serve plans"
 date: 2026-11-03T16:30:40+00:00
-lastmod: 2026-12-11T14:28:07+00:00
+lastmod: 2026-12-11T19:21:42+00:00
 linktitle: "Self-serve plans"
 description: "Compare the Chainguard Starter and Chainguard Team self-serve plans, including the limits that apply to each"
 type: "article"
@@ -13,10 +13,10 @@ tags: ["Reference"]
 
 Chainguard offers two self-serve plans, which you can sign up for, use, and upgrade without involving anyone at Chainguard:
 
-* **Chainguard Starter** is free. It gives a small team access to Chainguard Containers, Chainguard Libraries, Chainguard Actions, Chainguard Agent Skills, Chainguard Checks, Chainguard Workspaces, and Guardener. To start, refer to [Sign up for Chainguard Starter](/get-started/self-serve/sign-up-starter/).
-* **Chainguard Team** is a paid plan for teams that outgrow Starter. It raises most Starter limits, removes the caps on members and CI identities, and includes ticket support. A Starter organization [upgrades to Team](/get-started/self-serve/upgrade-team/) in the Console or with `chainctl` and pays by card.
+* **Chainguard Starter** is free. It gives a small team access to Chainguard Containers, Chainguard Libraries, Chainguard Agent Skills, Chainguard Checks, Chainguard Workspaces, and Guardener. To start, refer to [Sign up for Chainguard Starter](/get-started/self-serve/sign-up-starter/).
+* **Chainguard Team** is a paid plan for teams that outgrow Starter. It adds Chainguard Actions, raises most Starter limits, removes the caps on members and CI identities, and includes ticket support. A Starter organization [upgrades to Team](/get-started/self-serve/upgrade-team/) in the Console or with `chainctl` and pays by card.
 
-Enterprise plans, which cover features such as FIPS images, SSO, and custom policies, are set by contract and offer two licensing options for Chainguard Containers: Catalog and Per-Image. To discuss one, [contact Chainguard](https://www.chainguard.dev/contact). For prices, refer to the [Chainguard pricing page](https://www.chainguard.dev/pricing).
+[Enterprise plans](/get-started/enterprise-plan/), which cover features such as FIPS images, SSO, and custom policies, are set by contract and offer two licensing options for Chainguard Containers: Catalog and Per-Image. To discuss one, [contact Chainguard](https://www.chainguard.dev/contact). For prices, refer to the [Chainguard pricing page](https://www.chainguard.dev/pricing).
 
 ## Plan limits
 
@@ -35,6 +35,10 @@ The following table lists what each self-serve plan includes:
 | CVE-remediated versions | Not included | Included |
 | Package pulls | 50,000 a month | 1,000,000 a month |
 | Cooldown period | Fixed at 7 days, no per-package override | 0 to 7 days |
+| **Chainguard Actions** | | |
+| Hardened actions catalog | Not included | 60,000 minutes a month |
+| **Chainguard Agent Skills** | | |
+| Hardened skills catalog | Included, with no limit | Included, with no limit |
 | **Chainguard Checks and Chainguard Workspaces** | | |
 | Checks compute | 500 vCPU-hours a month | 1,000 vCPU-hours a month |
 | Workspaces compute | 500 vCPU-hours a month | 1,000 vCPU-hours a month |
