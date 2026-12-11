@@ -1,7 +1,7 @@
 ---
 title: "Sign up for Chainguard Starter"
 date: 2026-11-03T16:30:40+00:00
-lastmod: 2026-12-09T14:03:31+00:00
+lastmod: 2026-12-11T14:40:29+00:00
 linktitle: "Sign up for Starter"
 description: "Create a free Chainguard Starter organization with chainctl, add images, and join an existing Starter organization"
 type: "article"
@@ -71,7 +71,7 @@ docker pull [[REGISTRY]]/nginx:latest
 
 An organization created with a personal email address has no domain, so its registry path uses the organization's ID instead of a name.
 
-To pull from CI pipelines, create a pull token. Refer to [Authenticate CI pipelines with a pull token](/chainguard/containers/reference/catalog-starter/#authenticate-ci-pipelines-with-a-pull-token).
+To pull from CI pipelines, create a pull token or a CI identity. Refer to [Authenticate CI pipelines with a pull token](/chainguard/containers/reference/catalog-starter/#authenticate-ci-pipelines-with-a-pull-token) and [Authenticate CI pipelines with a CI identity](/chainguard/containers/reference/catalog-starter/#authenticate-ci-pipelines-with-a-ci-identity).
 
 ## Join an existing organization
 

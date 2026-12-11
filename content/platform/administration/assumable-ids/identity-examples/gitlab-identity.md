@@ -11,7 +11,7 @@ lead: ""
 description: "Procedural tutorial outlining how to create a Chainguard identity that can be assumed by a GitLab CI/CD pipeline."
 type: "article"
 date: 2023-06-28T08:48:45+00:00
-lastmod: 2026-11-04T13:34:36+00:00
+lastmod: 2026-12-11T14:40:29+00:00
 draft: false
 tags: ["Chainguard Containers", "Procedural"]
 images: []
@@ -63,6 +63,10 @@ This command creates an identity named `cg-gitlab-id` with the following claim m
 These options' values are string literals; you can use `--identity-issuer-pattern`, `--subject-pattern`, and `--audience-pattern` to use regular expressions instead.
 
 This command also binds the `viewer` role to the new identity. The `viewer` role provides read-only access to Chainguard resources, which is appropriate for most CI/CD use cases that need to pull images or inspect resources. The `viewer` role can pull container images but not Chainguard Libraries. To pull libraries, bind the matching role listed in [Choosing a role](/platform/administration/assumable-ids/assumable-ids/#choosing-a-role). You can also chain together multiple roles, as in `--role=registry.push,registry.pull`.
+
+{{< note >}}
+A [Chainguard Starter](/chainguard/containers/reference/catalog-starter/) organization can have up to 3 CI identities, and can bind each one only to a pull role. Use `--role=registry.pull` instead of `--role=viewer` in the `chainctl` commands. In the Terraform method, set the `chainguard_role` data source's `name` to `registry.pull`. Binding `viewer` fails with `starter organizations may bind identities only to pull roles`.
+{{< /note >}}
 
 To see all available roles and their permissions, run `chainctl iam roles list`. You can also learn more by reviewing our [Overview of roles and role-bindings in Chainguard](/platform/administration/iam-organizations/roles-role-bindings/roles-role-bindings/).
 

@@ -4,7 +4,7 @@ linktitle: "Containers on Starter"
 type: "article"
 description: "Learn about the five free Chainguard container images in Chainguard Starter, and how to choose and pull them."
 date: 2026-03-09T07:52:00+02:00
-lastmod: 2026-12-09T14:03:31+00:00
+lastmod: 2026-12-11T14:43:17+00:00
 draft: false
 tags: ["Chainguard Containers"]
 images: []
@@ -53,7 +53,7 @@ After you complete signup, you're free to use the five images you selected howev
 
 #### Authenticate CI pipelines with a pull token
 
-Because Starter organizations can't create assumable identities, CI pipelines authenticate with a pull token. Create one with `chainctl`:
+A CI pipeline can authenticate with a pull token or with a CI identity. A pull token is a username and password that you store as CI secrets. A CI identity needs no stored secret, as described in [Authenticate CI pipelines with a CI identity](#authenticate-ci-pipelines-with-a-ci-identity). To create a pull token, use `chainctl`:
 
 ```shell
 chainctl auth pull-token create --output=env
@@ -88,6 +88,29 @@ jobs:
 This workflow doesn't need the `id-token: write` permission, because it federates no OIDC token.
 
 Pull tokens expire. The default lifetime is 30 days and the maximum is one year (`--ttl=8760h`), so rotate the secret before it expires. Refer to [Authenticate to Chainguard's Registry](/chainguard/containers/registry/authenticating/#authenticating-with-a-pull-token) for the rest of the pull token options.
+
+#### Authenticate CI pipelines with a CI identity
+
+A CI identity is an [assumable identity](/platform/administration/assumable-ids/assumable-ids/) that a CI platform such as GitHub Actions or GitLab CI/CD assumes with the OIDC token it issues to each job. The pipeline stores no Chainguard secret to rotate.
+
+A Starter organization can have up to 3 CI identities, and can bind each one only to a pull role, such as `registry.pull`. An identity counts against the limit once it has a role binding. For example, to create one for the `main` branch of a GitHub repository, replace `[[IDENTITY_NAME]]` with a name for the identity, `[[GITHUB_ORG]]` and `[[GITHUB_REPO]]` with the repository's owner and name, and `[[GITHUB_OWNER_ID]]` and `[[GITHUB_REPO_ID]]` with their numeric IDs:
+
+```shell
+chainctl iam identity create github [[IDENTITY_NAME]] \
+  --github-repo=[[GITHUB_ORG]]@[[GITHUB_OWNER_ID]]/[[GITHUB_REPO]]@[[GITHUB_REPO_ID]] \
+  --github-ref=refs/heads/main \
+  --role=registry.pull
+```
+
+To use the identity in a workflow, refer to [Create an assumable identity for a GitHub Actions workflow](/platform/administration/assumable-ids/identity-examples/github-identity/). For GitLab, refer to [Create an assumable identity for a GitLab CI/CD pipeline](/platform/administration/assumable-ids/identity-examples/gitlab-identity/).
+
+When your organization already has 3 bound CI identities, the next role binding fails:
+
+```output
+Starter plan allows 3 CI identities (3 used). Upgrade: https://www.chainguard.dev/pricing or run: chainctl plans update --plan team
+```
+
+To free a place, delete one identity's role binding with `chainctl iam role-bindings delete`. The `limited_owner` role can't delete identities, so the identity stays in the list, but it no longer counts. A binding to a role other than a pull role fails with `starter organizations may bind identities only to pull roles`.
 
 ### 3. Upgrade when you’re ready
 
@@ -168,10 +191,10 @@ Starter allows users to try out Chainguard Containers, but it comes with certain
     * Starter users will still have access to Chainguard resources like our [documentation](/), [courses](https://courses.chainguard.dev/), the [Community Slack channel](https://www.chainguard.dev/unchained/the-chainguard-slack-community-is-here), and the [public support knowledge base](https://support.chainguard.dev/hc/en-us).
 * [Chainguard's CVE SLA](https://www.chainguard.dev/legal/cve-policy) does not apply to container images obtained through Starter.
 * If your organization uses [Chainguard Libraries](/chainguard/libraries/introduction/overview/), its [cooldown period](/chainguard/chainguard-repository/library-policies/#cooldown-limits-by-plan) is fixed at 7 days. You can't change it, and you can't add an override that lets a package version skip the cooldown.
-* User management is limited. You can invite colleagues and remove members, but you can't create role-bindings, so you can't grant custom roles. An invite can give only a role whose permissions you also have. An organization created with a personal email address can have up to 5 members, including you. Everyone in your organization uses the same five images.
-* The user who creates a Starter organization gets the `limited_owner` role, which lets them browse the Console, pull images, create pull tokens, invite colleagues whose email address is in your organization's domain or one of its subdomains, and remove members. It doesn't include access to features like [Custom Assembly](/chainguard/containers/custom-assembly/).
-* You can create pull tokens, but not [assumable identities](/platform/administration/assumable-ids/assumable-ids/). A pull token is the only credential a Starter organization can issue for automation. If you try to create any other identity, the request fails with `starter organizations are not allowed to create identities`.
-* The [`setup-chainctl`](https://github.com/chainguard-dev/setup-chainctl) GitHub Action doesn't work with Starter. It authenticates by assuming a Chainguard identity with the OIDC token GitHub issues to the workflow, and it has no pull token mode. The same applies to the OIDC federation examples for GitLab, CircleCI, Buildkite, Jenkins, and Kubernetes. Authenticate your pipelines with a pull token instead, as described in [Authenticate CI pipelines with a pull token](#authenticate-ci-pipelines-with-a-pull-token).
+* User management is limited. You can invite colleagues and remove members, but you can't bind roles to members, so you can't grant them custom roles. An invite can give only a role whose permissions you also have. An organization created with a personal email address can have up to 5 members, including you. Everyone in your organization uses the same five images.
+* The user who creates a Starter organization gets the `limited_owner` role, which lets them browse the Console, pull images, create pull tokens and CI identities, invite colleagues whose email address is in your organization's domain or one of its subdomains, and remove members. It doesn't include access to features like [Custom Assembly](/chainguard/containers/custom-assembly/).
+* You can create pull tokens and up to 3 CI identities, and you can bind each CI identity only to a pull role, such as `registry.pull`. Refer to [Authenticate CI pipelines with a CI identity](#authenticate-ci-pipelines-with-a-ci-identity). Other identity types, such as AWS identities, fail with `Starter plan does not include self-managed identities`.
+* The [`setup-chainctl`](https://github.com/chainguard-dev/setup-chainctl) GitHub Action works with Starter when the identity it assumes is one of your CI identities. The same applies to the OIDC federation examples for GitLab, CircleCI, Buildkite, Jenkins, and Kubernetes. Some of these examples bind the `viewer` role, which Starter refuses. Bind `registry.pull` instead.
 * Revoking a pull token takes a different path. On the Console's **Access Tokens** page, the **Delete** and **Edit** actions are unavailable, and `chainctl iam identity delete` fails, because the `limited_owner` role can't delete identities. To revoke a token, delete its role binding instead: run `chainctl iam role-bindings list` to find the binding, then `chainctl iam role-bindings delete [[ROLE_BINDING_ID]]`. This removes the token's access, although the identity itself remains in the list.
 * Neither Custom Assembly nor Commercial Builds, Chainguard's bespoke paid build services, are included in the Starter plan.
 * Starter cannot be combined with an existing Chainguard Containers license. Existing customers remain on their current paid plans; this free offering can’t be used to subsidize or partially offset paid image counts.
@@ -192,7 +215,7 @@ If you require FIPS-validated images or dedicated commercial build work, you’l
 
 ### Can I use Chainguard's GitHub Action with Starter?
 
-No. The [`setup-chainctl`](https://github.com/chainguard-dev/setup-chainctl) action federates a GitHub OIDC token into a Chainguard assumable identity, and Starter organizations can't create assumable identities. Log in to `cgr.dev` with a pull token instead, as described in [Authenticate CI pipelines with a pull token](#authenticate-ci-pipelines-with-a-pull-token).
+Yes. The [`setup-chainctl`](https://github.com/chainguard-dev/setup-chainctl) action federates a GitHub OIDC token into a Chainguard assumable identity, and a Starter organization can have up to 3 of them as CI identities. Bind the identity to a pull role, such as `registry.pull`. Refer to [Create an assumable identity for a GitHub Actions workflow](/platform/administration/assumable-ids/identity-examples/github-identity/).
 
 ### Can my colleagues and I use the same images?
 
