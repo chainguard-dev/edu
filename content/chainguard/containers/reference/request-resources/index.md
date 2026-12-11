@@ -4,7 +4,7 @@ linktitle: "Requesting resources"
 type: "article"
 description: "How to submit requests for Chainguard to build new resources in the Console."
 date: 2026-02-26T11:07:52+02:00
-lastmod: 2026-10-16T00:00:00+00:00
+lastmod: 2026-12-11T14:29:14+00:00
 draft: false
 tags: ["Chainguard Containers", "Chainguard Console"]
 images: []
@@ -86,7 +86,7 @@ These notifications work as follows:
 * They appear in the **Activity Center** on the Overview page of the Chainguard Console.
 * They are delivered to the organization, not to individual users. Every member of a requesting or upvoting organization sees the same notification.
 
-A notification means the requested artifact is now available in the Chainguard catalog. It does not automatically add the artifact to your organization's catalog; as with any newly built resource, you can add it yourself if your organization has [Catalog pricing](/chainguard/containers/reference/pricing/) enabled, or reach out to our sales team to add it to your organization.
+A notification means the requested artifact is now available in the Chainguard catalog. It does not automatically add the artifact to your organization's catalog; as with any newly built resource, you can add it yourself if your organization has [Catalog licensing](/chainguard/containers/reference/pricing/), or reach out to our sales team to add it to your organization.
 
 Request notifications are rolling out gradually and may not yet be enabled for your organization.
 
@@ -99,6 +99,6 @@ There are a few limitations you should consider before submitting a new request:
 * If a project is no longer receiving updates or releases, Chainguard typically won't build it since there aren't reliable security fixes upstream.
 * There are cases where Chainguard cannot fulfill a FIPS request and be FIPS compliant. In such cases the standard variant can often still be built but the FIPS variant will get marked as **Won't build**.
 
-Finally, be aware that requesting that Chainguard build a software artifact does not mean it will automatically be accessible to your organization. Once the resource is built, you can reach out to our sales team to add it to your organization; alternatively, if your organization has [Catalog pricing](/chainguard/containers/reference/pricing/) enabled, you can add it yourself after it's built.
+Finally, be aware that requesting that Chainguard build a software artifact does not mean it will automatically be accessible to your organization. Once the resource is built, you can reach out to our sales team to add it to your organization; alternatively, if your organization has [Catalog licensing](/chainguard/containers/reference/pricing/), you can add it yourself after it's built.
 
 Note that the **Requests** section is for resources Chainguard doesn't build at all. If Chainguard already builds the container image and you need a version that isn't listed, or the image isn't in your organization's catalog yet, refer to [Troubleshoot container and version availability](/chainguard/containers/troubleshooting/container-version-troubleshooting/) instead.

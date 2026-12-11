@@ -210,6 +210,10 @@ rules:
   # OpenAPI spec redirect
   - path: '/chainguard/api/openapi.json'
     to: '/api.json'
+  # The Starter page moved from catalog-starter to starter. Its aliases cover
+  # the HTML paths, but not the Markdown copy that llms.txt links to.
+  - path: '/chainguard/containers/reference/catalog-starter.md'
+    to: '/chainguard/containers/reference/starter.md'
 
   # apko reference redirect
   - regex: '^/open-source/build-tools/apko/reference/?$'

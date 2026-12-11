@@ -1,7 +1,7 @@
 ---
 title: "Sign up for Chainguard Starter"
 date: 2026-11-03T16:30:40+00:00
-lastmod: 2026-12-09T14:03:31+00:00
+lastmod: 2026-12-11T14:28:07+00:00
 linktitle: "Sign up for Starter"
 description: "Create a free Chainguard Starter organization with chainctl, add images, and join an existing Starter organization"
 type: "article"
@@ -71,7 +71,7 @@ docker pull [[REGISTRY]]/nginx:latest
 
 An organization created with a personal email address has no domain, so its registry path uses the organization's ID instead of a name.
 
-To pull from CI pipelines, create a pull token. Refer to [Authenticate CI pipelines with a pull token](/chainguard/containers/reference/catalog-starter/#authenticate-ci-pipelines-with-a-pull-token).
+To pull from CI pipelines, create a pull token. Refer to [Authenticate CI pipelines with a pull token](/chainguard/containers/reference/starter/#authenticate-ci-pipelines-with-a-pull-token).
 
 ## Join an existing organization
 
@@ -127,7 +127,7 @@ When a coding agent signs up for you, add `--terms-step` so that you, not the ag
 With `--terms-step` and `--output json`, the JSON object also includes the following fields:
 
 * `terms`: the statement to accept and the documents it refers to.
-* `plan`: what the Starter plan includes and excludes. The list can include limits that Chainguard doesn't enforce yet. For the current limits, refer to [Chainguard plans](/get-started/self-serve/plans/).
+* `plan`: what the Starter plan includes and excludes. The list can include limits that Chainguard doesn't enforce yet. For the current limits, refer to [Chainguard self-serve plans](/get-started/self-serve/plans/).
 * `human_step`: the step that only a person can take. Its `command` field holds the command that accepts the terms.
 
 Once the organization exists, `human_step` names the command that accepts the terms, and `next` is empty, so the agent has nothing to run. An owner of the organization reads the terms and runs the command. Replace `[[ORGANIZATION_ID]]` with the ID from the JSON's `organization` field:
@@ -140,5 +140,5 @@ The command prints what the Starter plan includes, then the terms, and asks you 
 
 ## Next steps
 
-* Compare what Starter and Team include in [Chainguard plans](/get-started/self-serve/plans/).
+* Compare what Starter and Team include in [Chainguard self-serve plans](/get-started/self-serve/plans/).
 * To use Chainguard Checks and Chainguard Workspaces, refer to [Set up Chainguard Checks and Chainguard Workspaces](/get-started/checks-and-workspaces/set-up/).
