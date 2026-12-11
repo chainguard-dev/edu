@@ -147,13 +147,13 @@ If you manage add-ons with Terraform and `jsonencode`, leave out optional attrib
 
 EKS applies an add-on with cluster administrator permissions, so no Chainguard EKS add-on schema accepts settings for any of the following, even where AWS's own add-on does:
 
-* Container image references and pull secrets. The add-on decides which images it runs.
-* Security contexts, privileged mode, Linux capabilities, and role-based access control (RBAC) rules.
-* Service account identity, such as the IAM role annotation for IAM Roles for Service Accounts (IRSA), or environment variables that set AWS SDK credentials. Use EKS Pod Identity to grant the add-on's IAM permissions.
-* Secret material, including volumes backed by a Secret. A setting can name a Secret, such as an environment variable's `secretKeyRef`, but never carries its contents.
-* Settings that EKS sets for each cluster, such as the API server endpoint.
-* Object names and namespaces.
-* Volume sources that EKS can't use, such as other clouds' disks and deprecated in-tree volume plugins.
+- Container image references and pull secrets. The add-on decides which images it runs.
+- Security contexts, privileged mode, Linux capabilities, and role-based access control (RBAC) rules.
+- Service account identity, such as the IAM role annotation for IAM Roles for Service Accounts (IRSA), or environment variables that set AWS SDK credentials. Use EKS Pod Identity to grant the add-on's IAM permissions.
+- Secret material, including volumes backed by a Secret. A setting can name a Secret, such as an environment variable's `secretKeyRef`, but never carries its contents.
+- Settings that EKS sets for each cluster, such as the API server endpoint.
+- Object names and namespaces.
+- Volume sources that EKS can't use, such as other clouds' disks and deprecated in-tree volume plugins.
 
 The schemas also reject annotation keys that start with `container.apparmor.security.beta.kubernetes.io/`, `seccomp.security.alpha.kubernetes.io/`, or `container.seccomp.security.alpha.kubernetes.io/`, and pod labels that would change the chart's own selector labels.
 
@@ -205,10 +205,10 @@ To keep AWS's mode, pass `{"mode": "iptables"}`.
 
 The schema accepts the settings of AWS's own CoreDNS add-on (`v1.14.7-eksbuild.11`), with these exceptions:
 
-* `computeType` isn't accepted. The Chainguard add-on never pins CoreDNS to EC2 nodes, so its pods run on Fargate when a Fargate profile selects them. AWS's documented Fargate profile selects `k8s-app=kube-dns`, which matches the Chainguard pods only with the adoption settings that follow. With `autoScaling.enabled`, the profile must also select the autoscaler pod.
-* `trafficDistribution` accepts only `PreferClose`.
-* `podDisruptionBudget` accepts only `enabled`, `maxUnavailable`, and `minAvailable`.
-* `service.clusterIP` isn't accepted. EKS sets it to the cluster's DNS address.
+- `computeType` isn't accepted. The Chainguard add-on never pins CoreDNS to EC2 nodes, so its pods run on Fargate when a Fargate profile selects them. AWS's documented Fargate profile selects `k8s-app=kube-dns`, which matches the Chainguard pods only with the adoption settings that follow. With `autoScaling.enabled`, the profile must also select the autoscaler pod.
+- `trafficDistribution` accepts only `PreferClose`.
+- `podDisruptionBudget` accepts only `enabled`, `maxUnavailable`, and `minAvailable`.
+- `service.clusterIP` isn't accepted. EKS sets it to the cluster's DNS address.
 
 `autoScaling` runs the cluster-proportional-autoscaler as a separate Deployment. It sizes CoreDNS the same way EKS's own CoreDNS autoscaling does, but it checks every 10 seconds instead of scaling down gradually from 10-minute peaks.
 
@@ -284,8 +284,8 @@ You can't remove the chart's 100m CPU limit. To come close to AWS's `resources`,
 
 The schema accepts the settings of AWS's own EBS CSI driver add-on (`v1.67.2-eksbuild.1`), except for these settings, which the chart ignores:
 
-* `node.envFrom`
-* The `envFrom`, `enablePrometheusAnnotations`, `serviceMonitor.forceEnable`, `serviceMonitor.labels`, and `serviceAccount.automountServiceAccountToken` settings of each `additionalDaemonSets` entry
+- `node.envFrom`
+- The `envFrom`, `enablePrometheusAnnotations`, `serviceMonitor.forceEnable`, `serviceMonitor.labels`, and `serviceAccount.automountServiceAccountToken` settings of each `additionalDaemonSets` entry
 
 `controller.serviceAccount.automountServiceAccountToken` and `node.serviceAccount.automountServiceAccountToken` accept only `true`, the default.
 
@@ -305,9 +305,9 @@ kubectl get pods -n kube-system -l app.kubernetes.io/name=aws-ebs-csi-driver
 
 The schema accepts the settings of AWS's own EFS CSI driver add-on (`v3.5.2-eksbuild.1`), with these exceptions:
 
-* `controller.containerSecurityContext`, `controller.serviceAccount.annotations`, and `node.serviceAccount.annotations` aren't accepted. The add-on's IAM permissions attach through EKS Pod Identity to the `efs-csi-controller-sa` and `efs-csi-node-sa` service accounts.
-* `controller.adaptiveRetryMode` isn't accepted, because the chart doesn't pass it to the driver. The driver keeps its default, adaptive retry mode.
-* `controller.livenessProbe` and `node.livenessProbe` accept only `httpGet` and the timing fields.
+- `controller.containerSecurityContext`, `controller.serviceAccount.annotations`, and `node.serviceAccount.annotations` aren't accepted. The add-on's IAM permissions attach through EKS Pod Identity to the `efs-csi-controller-sa` and `efs-csi-node-sa` service accounts.
+- `controller.adaptiveRetryMode` isn't accepted, because the chart doesn't pass it to the driver. The driver keeps its default, adaptive retry mode.
+- `controller.livenessProbe` and `node.livenessProbe` accept only `httpGet` and the timing fields.
 
 To take over the EFS CSI driver objects that AWS's add-on created, set `controller.selectorLabelsOverride` and `node.selectorLabelsOverride` to the selectors of the `efs-csi-controller` Deployment and the `efs-csi-node` DaemonSet. To find them, run the following commands:
 
