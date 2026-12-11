@@ -43,18 +43,6 @@ html[data-dark-mode] .logo-purple {
     filter: brightness(0) invert(1) !important;
 }
 
-// Fix sidebar overflow issues on mobile only
-@media (max-width: 768px) {
-    .leftnav-container {
-        overflow-x: hidden;
-
-        .leftnav {
-            overflow-x: hidden;
-            overflow-y: auto;
-        }
-    }
-}
-
 .docs-content {
     margin-left: 0;
     padding: 0;
@@ -720,7 +708,7 @@ header .search-container {
 .leftnav {
     width: $SidebarWidth;
     padding: 0;
-    display: flex !important;
+    display: flex;
     flex-direction: column;
     justify-content: space-between;
     border-right-style: solid;
@@ -869,18 +857,18 @@ header .search-container {
 
 .leftnav-container {
     width: $SidebarWidth;
+    flex-shrink: 0;
     position: relative;
     z-index: 1;
     flex-direction: column;
     display: flex;
     justify-content: end;
-    padding-left: 0;
 }
 
 .leftnav {
     height: 100dvh;
     max-height: 100dvh;
-    position: sticky !important;
+    position: sticky;
     top: 0;
     bottom: 0;
 }
