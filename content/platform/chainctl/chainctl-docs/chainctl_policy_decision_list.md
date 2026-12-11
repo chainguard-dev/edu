@@ -1,5 +1,5 @@
 ---
-date: 2026-11-30T10:43:47Z
+date: 2026-12-10T11:40:57Z
 title: "chainctl policy decision list"
 slug: chainctl_policy_decision_list
 url: /platform/chainctl/chainctl-docs/chainctl_policy_decision_list/
@@ -15,12 +15,14 @@ List policy decisions.
 
 ### Synopsis
 
-List recorded policy decisions to see which artifacts (image digests
-or library package PURLs) a policy allowed or blocked at pull time.
+List recorded policy decisions to see which artifacts (container
+images as \<repo>@\<digest>, or library package PURLs) a policy allowed
+or blocked at pull time. Older container decisions show only the
+digest.
 
 Each decision shows the repository, the artifact ID, the resource type,
-the policy that evaluated it, the mode, the outcome, and when it was
-pulled.
+the policy that evaluated it, the mode, the outcome, when it was pulled,
+and roughly how many times it was pulled that day.
 
 Decisions are scoped to one organization: pass --parent, or omit it to
 use your configured default group, or (with no default configured) the
@@ -40,8 +42,8 @@ are shown; use --limit (1-100) to change how many are returned.
 For a multi-arch image the ARTIFACT ID column may show the index digest,
 while pulls are enforced against the per-platform child manifest; run
 "chainctl policy check" to find the child digest an override must
-target. The table view shortens artifact IDs that are digests, but not
-artifact IDs that are package PURLs; -o json returns the full value.
+target. The table view shortens the digest in a container artifact ID
+but leaves package PURLs whole; -o json returns the full value.
 
 Use --show-decision-details to print each decision as an expanded
 block, grouped by artifact. Every verdict is rendered, so a full digest
@@ -52,7 +54,8 @@ result set, one per line.
 
 With -o json the output is an object with an "items" array (one entry
 per decision) and a string "totalCount"; read .items[] rather than
-treating the output as a top-level array.
+treating the output as a top-level array. Each item's "pullCount" is a
+string too, and is absent when the pulls were not counted.
 
 ```
 chainctl policy decision list [--parent ORG] [--repo REPO] [--artifact-id ARTIFACT] [--policy POLICY] [--resource-type TYPE] [--mode MODE] [--result RESULT] [--since Nd] [--limit N] [--show-decision-details] [--show-artifact-ids] [--output=json|table] [flags]
@@ -89,41 +92,44 @@ chainctl policy decision list [--parent ORG] [--repo REPO] [--artifact-id ARTIFA
   chainctl policy decision list --artifact-id=pkg:pypi/requests
   
   # Show every policy's verdict and reasons for a single artifact
-  chainctl policy decision list --artifact-id=sha256:<full-artifact-id> --show-decision-details
+  chainctl policy decision list --artifact-id=sha256:<full-digest> --show-decision-details
   
   # List decisions as JSON for scripting; the payload is an object, so read .items[]
   chainctl policy decision list --parent=engineering -o json | jq '.items[]'
+  
+  # List pull counts as numbers, skipping decisions with no count
+  chainctl policy decision list -o json | jq '.items[] | select(.pullCount) | .pullCount |= tonumber'
 ```
 
 ### Options
 
 ```
-      --artifact-id string      Only show decisions for this artifact, ignoring case. A PURL with a version (pkg:npm/left-pad@1.3.0) selects that version, and a PURL without one (pkg:npm/left-pad) selects every version of the package, as in a blocklist. Any other text matches any part of an artifact ID, such as part of an image digest (sha256:abc12).
-      --limit int               Maximum number of decisions to return, most recent first (1-100). (default 20)
-      --mode string             Only show decisions evaluated in this mode (ENFORCE or DRY_RUN; the POLICY_MODE_ prefixed value from -o json is also accepted).
-      --parent string           The name or id of the organization to list decisions for.
-      --policy string           Only show decisions for this policy (name or UIDP).
-      --repo string             Only show decisions for this repository.
-      --resource-type string    Only show decisions for this resource type (shorthand: Repo, Python, Java, Javascript; or a full type). Also picks which policy a --policy name refers to.
-      --result string           Only show decisions with this outcome (ALLOWED, BLOCKED, or ERROR; DENIED and the RESULT_ prefixed value from -o json are also accepted).
-      --show-artifact-ids       Print the unique full artifact IDs from the result set, one per line.
-      --show-decision-details   Print each decision as an expanded block that lists every reason line-by-line.
-      --since string            Only show decisions pulled within a window given as a positive whole number of days followed by d, e.g. 7d.
+      --artifact-id string                   Only show decisions for this artifact, ignoring case. A PURL with a version (pkg:npm/left-pad@1.3.0) selects that version, and a PURL without one (pkg:npm/left-pad) selects every version of the package, as in a blocklist. Any other text matches any part of an artifact ID, such as part of an image digest (sha256:abc12).
+      --limit int                            Maximum number of decisions to return, most recent first (1-100). (default 20)
+      --mode string                          Only show decisions evaluated in this mode (ENFORCE or DRY_RUN; the POLICY_MODE_ prefixed value from -o json is also accepted).
+      --parent string                        The name or id of the organization to list decisions for.
+      --policy string                        Only show decisions for this policy (name or UIDP).
+      --repo string                          Only show decisions for this repository.
+      --resource-type string                 Only show decisions for this resource type (shorthand: Repo, Python, Java, Javascript; or a full type). Also picks which policy a --policy name refers to.
+      --result string                        Only show decisions with this outcome (ALLOWED, BLOCKED, or ERROR; DENIED and the RESULT_ prefixed value from -o json are also accepted).
+      --show-artifact-ids[=true|false]       Print the unique full artifact IDs from the result set, one per line.
+      --show-decision-details[=true|false]   Print each decision as an expanded block that lists every reason line-by-line.
+      --since string                         Only show decisions pulled within a window given as a positive whole number of days followed by d, e.g. 7d.
 ```
 
 ### Options inherited from parent commands
 
 ```
-      --api string         The url of the Chainguard platform API. (default "https://console-api.enforce.dev")
-      --audience string    The Chainguard token audience to request. (default "https://console-api.enforce.dev")
-      --config string      A specific chainctl config file. Uses CHAINCTL_CONFIG environment variable if a file is not passed explicitly.
-      --console string     The url of the Chainguard platform Console. (default "https://console.chainguard.dev")
-      --force-color        Force color output even when stdout is not a TTY.
-  -h, --help               Help for chainctl
-      --issuer string      The url of the Chainguard STS endpoint. (default "https://issuer.enforce.dev")
-      --log-level string   Set the log level (debug, info) (default "ERROR")
-  -o, --output string      Output format. One of: [csv, env, go-template, id, json, markdown, none, table, terse, tree, wide]
-  -v, --v int              Set the log verbosity level.
+      --api string                 The url of the Chainguard platform API. (default "https://console-api.enforce.dev")
+      --audience string            The Chainguard token audience to request. (default "https://console-api.enforce.dev")
+      --config string              A specific chainctl config file. Uses CHAINCTL_CONFIG environment variable if a file is not passed explicitly.
+      --console string             The url of the Chainguard platform Console. (default "https://console.chainguard.dev")
+      --force-color[=true|false]   Force color output even when stdout is not a TTY.
+  -h, --help[=true|false]          Help for chainctl
+      --issuer string              The url of the Chainguard STS endpoint. (default "https://issuer.enforce.dev")
+      --log-level string           Set the log level (debug, info) (default "ERROR")
+  -o, --output string              Output format. One of: [csv, env, go-template, id, json, markdown, none, table, terse, tree, wide]
+  -v, --v int                      Set the log verbosity level.
 ```
 
 ### SEE ALSO

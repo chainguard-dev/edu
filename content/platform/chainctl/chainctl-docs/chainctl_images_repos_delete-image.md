@@ -1,5 +1,5 @@
 ---
-date: 2026-11-30T10:43:47Z
+date: 2026-12-10T11:40:57Z
 title: "chainctl images repos delete-image"
 slug: chainctl_images_repos_delete-image
 url: /platform/chainctl/chainctl-docs/chainctl_images_repos_delete-image/
@@ -24,26 +24,26 @@ chainctl images repos delete-image {REPO_NAME|REPO_ID} [--parent ORGANIZATION_NA
 ### Options
 
 ```
-      --digest string   Manifest digest (sha256:...) of the image to delete.
-      --dry-run         Report what would be removed without removing anything.
-      --parent string   The name or id of the parent location holding the image repo. Defaults to the default.group config value (env: CHAINGUARD_DEFAULT_GROUP).
-      --tag string      Tag of the image to delete. Every tag pointing at the same image is removed with it.
-  -y, --yes             Automatic yes to prompts; assume "yes" as answer to all prompts and run non-interactively.
+      --digest string          Manifest digest (sha256:...) of the image to delete.
+      --dry-run[=true|false]   Report what would be removed without removing anything.
+      --parent string          The name or id of the parent location holding the image repo. Defaults to the default.group config value (env: CHAINGUARD_DEFAULT_GROUP).
+      --tag string             Tag of the image to delete. Every tag pointing at the same image is removed with it.
+  -y, --yes[=true|false]       Automatic yes to prompts; assume "yes" as answer to all prompts and run non-interactively.
 ```
 
 ### Options inherited from parent commands
 
 ```
-      --api string         The url of the Chainguard platform API. (default "https://console-api.enforce.dev")
-      --audience string    The Chainguard token audience to request. (default "https://console-api.enforce.dev")
-      --config string      A specific chainctl config file. Uses CHAINCTL_CONFIG environment variable if a file is not passed explicitly.
-      --console string     The url of the Chainguard platform Console. (default "https://console.chainguard.dev")
-      --force-color        Force color output even when stdout is not a TTY.
-  -h, --help               Help for chainctl
-      --issuer string      The url of the Chainguard STS endpoint. (default "https://issuer.enforce.dev")
-      --log-level string   Set the log level (debug, info) (default "ERROR")
-  -o, --output string      Output format. One of: [csv, env, go-template, id, json, markdown, none, table, terse, tree, wide]
-  -v, --v int              Set the log verbosity level.
+      --api string                 The url of the Chainguard platform API. (default "https://console-api.enforce.dev")
+      --audience string            The Chainguard token audience to request. (default "https://console-api.enforce.dev")
+      --config string              A specific chainctl config file. Uses CHAINCTL_CONFIG environment variable if a file is not passed explicitly.
+      --console string             The url of the Chainguard platform Console. (default "https://console.chainguard.dev")
+      --force-color[=true|false]   Force color output even when stdout is not a TTY.
+  -h, --help[=true|false]          Help for chainctl
+      --issuer string              The url of the Chainguard STS endpoint. (default "https://issuer.enforce.dev")
+      --log-level string           Set the log level (debug, info) (default "ERROR")
+  -o, --output string              Output format. One of: [csv, env, go-template, id, json, markdown, none, table, terse, tree, wide]
+  -v, --v int                      Set the log verbosity level.
 ```
 
 ### SEE ALSO
