@@ -1,5 +1,5 @@
 ---
-date: 2026-11-30T10:43:47Z
+date: 2026-12-10T11:40:57Z
 title: "chainctl libraries policy update"
 slug: chainctl_libraries_policy_update
 url: /platform/chainctl/chainctl-docs/chainctl_libraries_policy_update/
@@ -26,6 +26,8 @@ entries to clear that list).
 
 Packages are identified by their package URL (purl); see
 "chainctl libraries policy create --help" for the supported purl formats.
+
+Deprecated: it is being replaced by "chainctl policy enable --policy=cooldown --mode=MODE --resource-type=ECOSYSTEM --param=days=N" for --cooldown-days=N, "chainctl policy binding delete BINDING_ID" for --cooldown-days=0, "chainctl policy enable --policy=blocklist --mode=MODE --resource-type=ECOSYSTEM --param=blocked_purls=ALL_PURLS" for --block, --remove-block, --replace-block, "chainctl policy override create --policy=POLICY --resource-type=ECOSYSTEM --artifact-id=PURL --reason=REASON" for --allow, --replace-allow, "chainctl policy override delete OVERRIDE_ID" for --remove-allow, --replace-allow. ECOSYSTEM is one of DotNet, Go, Java, Javascript, Python. MODE is ENFORCE or DRY_RUN, which replaces PREVIEW. Keep using it until Chainguard announces that your organization has moved to the policies API.
 
 ```
 chainctl libraries policy update POLICY [--cooldown-days N] [--block ...] [--allow ...] [--remove-block ...] [--remove-allow ...] [--replace-block] [--replace-allow] [flags]
@@ -58,30 +60,30 @@ chainctl libraries policy update POLICY [--cooldown-days N] [--block ...] [--all
 ### Options
 
 ```
-      --allow stringArray          A package permitted to override gates, as comma-separated key=value pairs: purl=<package-url>[,override-cooldown=true][,override-malware=true][,justification="..."]. Added to the existing allow list, replacing any existing entry for the same purl (use --replace-allow to replace the whole list instead). Repeatable.
-      --block stringArray          A package to always deny, as purl=<package-url> (pkg:pypi/<name>, pkg:npm/<name>, pkg:maven/<group>/<artifact>); append @<version> to block a single version. Added to the existing block list (use --replace-block to replace it instead). Repeatable.
-      --cooldown-days int32        The cooldown window in days (0 disables, 1-30 explicit, omit to inherit the default). (default -1)
-      --description string         The updated description of the policy.
-      --parent string              The name or id of the organization that owns the policy.
-      --remove-allow stringArray   A package to remove from the allow list, as a purl or purl=<package-url> (match the purl shown by 'describe'). Repeatable.
-      --remove-block stringArray   A package to remove from the block list, as a purl or purl=<package-url> (match the purl shown by 'describe'). Repeatable.
-      --replace-allow              Replace the entire allow list with the --allow entries instead of adding to it; pass with no --allow to clear the allow list.
-      --replace-block              Replace the entire block list with the --block entries instead of adding to it; pass with no --block to clear the block list.
+      --allow stringArray            A package permitted to override gates, as comma-separated key=value pairs: purl=<package-url>[,override-cooldown=true][,override-malware=true][,justification="..."]. Added to the existing allow list, replacing any existing entry for the same purl (use --replace-allow to replace the whole list instead). Repeatable.
+      --block stringArray            A package to always deny, as purl=<package-url> (pkg:pypi/<name>, pkg:npm/<name>, pkg:maven/<group>/<artifact>); append @<version> to block a single version. Added to the existing block list (use --replace-block to replace it instead). Repeatable.
+      --cooldown-days int32          The cooldown window in days (0 disables, 1-30 explicit, omit to inherit the default). (default -1)
+      --description string           The updated description of the policy.
+      --parent string                The name or id of the organization that owns the policy.
+      --remove-allow stringArray     A package to remove from the allow list, as a purl or purl=<package-url> (match the purl shown by 'describe'). Repeatable.
+      --remove-block stringArray     A package to remove from the block list, as a purl or purl=<package-url> (match the purl shown by 'describe'). Repeatable.
+      --replace-allow[=true|false]   Replace the entire allow list with the --allow entries instead of adding to it; pass with no --allow to clear the allow list.
+      --replace-block[=true|false]   Replace the entire block list with the --block entries instead of adding to it; pass with no --block to clear the block list.
 ```
 
 ### Options inherited from parent commands
 
 ```
-      --api string         The url of the Chainguard platform API. (default "https://console-api.enforce.dev")
-      --audience string    The Chainguard token audience to request. (default "https://console-api.enforce.dev")
-      --config string      A specific chainctl config file. Uses CHAINCTL_CONFIG environment variable if a file is not passed explicitly.
-      --console string     The url of the Chainguard platform Console. (default "https://console.chainguard.dev")
-      --force-color        Force color output even when stdout is not a TTY.
-  -h, --help               Help for chainctl
-      --issuer string      The url of the Chainguard STS endpoint. (default "https://issuer.enforce.dev")
-      --log-level string   Set the log level (debug, info) (default "ERROR")
-  -o, --output string      Output format. One of: [csv, env, go-template, id, json, markdown, none, table, terse, tree, wide]
-  -v, --v int              Set the log verbosity level.
+      --api string                 The url of the Chainguard platform API. (default "https://console-api.enforce.dev")
+      --audience string            The Chainguard token audience to request. (default "https://console-api.enforce.dev")
+      --config string              A specific chainctl config file. Uses CHAINCTL_CONFIG environment variable if a file is not passed explicitly.
+      --console string             The url of the Chainguard platform Console. (default "https://console.chainguard.dev")
+      --force-color[=true|false]   Force color output even when stdout is not a TTY.
+  -h, --help[=true|false]          Help for chainctl
+      --issuer string              The url of the Chainguard STS endpoint. (default "https://issuer.enforce.dev")
+      --log-level string           Set the log level (debug, info) (default "ERROR")
+  -o, --output string              Output format. One of: [csv, env, go-template, id, json, markdown, none, table, terse, tree, wide]
+  -v, --v int                      Set the log verbosity level.
 ```
 
 ### SEE ALSO

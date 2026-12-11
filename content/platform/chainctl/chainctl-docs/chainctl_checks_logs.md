@@ -1,5 +1,5 @@
 ---
-date: 2026-11-30T10:43:47Z
+date: 2026-12-10T11:40:57Z
 title: "chainctl checks logs"
 slug: chainctl_checks_logs
 url: /platform/chainctl/chainctl-docs/chainctl_checks_logs/
@@ -64,36 +64,36 @@ chainctl checks logs [REF] [--check CHECK [--workflow WORKFLOW]] [--follow] [--a
 ### Options
 
 ```
-      --attempt int32        Read this attempt of the check instead of its current one. Needs --check.
-      --check string         The check, by name.
-  -C, --context int          With --errors or --grep, show this many lines before and after each one.
-      --errors               Show only the lines the control plane's log parser names as errors, with --context lines around each. Needs --check.
-  -f, --follow               Keep reading a running check's live output until it finishes, waiting for a check that has not started.
-      --grep string          Show only the lines matching this RE2 regular expression, with --context lines around each. Needs --check.
-      --limit-bytes int      Read exactly this many bytes of the log from --offset (64 KiB when only --offset is given). Needs --check.
-      --max int              With --errors or --grep, show at most this many of them (10 errors or 20 matches by default).
-      --offset int           Start --errors or --grep at this byte of the log, or read the window of --limit-bytes bytes from it. Needs --check.
-      --parent string        The organization or folder (name or ID) the Runs are in. Defaults to $CHAINCTL_SANDBOX_GROUP, then the default.group config value (env: CHAINGUARD_DEFAULT_GROUP).
-      --raw                  Write the repository's and the guest's text as raw bytes, escape sequences included, even to a terminal. Output that is not a terminal is always raw.
-      --sandbox-url string   URL of the sandbox control plane serving the WorkflowRuns API. Overridden by $CHAINCTL_WORKFLOWRUNS_URL. (default "https://workflowruns.chainbox.dev")
-      --tail int             Show only the log's last N lines, as many of them as fit in 16 KiB, read from the end of a finished check's log. Needs --check.
-      --token string         Bearer token for the sandbox host. Overrides $CHAINCTL_AUTH_TOKEN and the chainctl session. Prefer passing it via the environment to keep it out of shell history.
-      --workflow string      The workflow the check is in, when two workflows have a check of that name.
+      --attempt int32         Read this attempt of the check instead of its current one. Needs --check.
+      --check string          The check, by name.
+  -C, --context int           With --errors or --grep, show this many lines before and after each one.
+      --errors[=true|false]   Show only the lines the control plane's log parser names as errors, with --context lines around each. Needs --check.
+  -f, --follow[=true|false]   Keep reading a running check's live output until it finishes, waiting for a check that has not started.
+      --grep string           Show only the lines matching this RE2 regular expression, with --context lines around each. Needs --check.
+      --limit-bytes int       Read exactly this many bytes of the log from --offset (64 KiB when only --offset is given). Needs --check.
+      --max int               With --errors or --grep, show at most this many of them (10 errors or 20 matches by default).
+      --offset int            Start --errors or --grep at this byte of the log, or read the window of --limit-bytes bytes from it. Needs --check.
+      --parent string         The organization or folder (name or ID) the Runs are in. Defaults to $CHAINCTL_SANDBOX_GROUP, then the default.group config value (env: CHAINGUARD_DEFAULT_GROUP).
+      --raw[=true|false]      Write the repository's and the guest's text as raw bytes, escape sequences included, even to a terminal. Output that is not a terminal is always raw.
+      --sandbox-url string    URL of the sandbox control plane serving the WorkflowRuns API. Overridden by $CHAINCTL_WORKFLOWRUNS_URL. (default "https://workflowruns.chainbox.dev")
+      --tail int              Show only the log's last N lines, as many of them as fit in 16 KiB, read from the end of a finished check's log. Needs --check.
+      --token string          Bearer token for the sandbox host. Overrides $CHAINCTL_AUTH_TOKEN and the chainctl session. Prefer passing it via the environment to keep it out of shell history.
+      --workflow string       The workflow the check is in, when two workflows have a check of that name.
 ```
 
 ### Options inherited from parent commands
 
 ```
-      --api string         The url of the Chainguard platform API. (default "https://console-api.enforce.dev")
-      --audience string    The Chainguard token audience to request. (default "https://console-api.enforce.dev")
-      --config string      A specific chainctl config file. Uses CHAINCTL_CONFIG environment variable if a file is not passed explicitly.
-      --console string     The url of the Chainguard platform Console. (default "https://console.chainguard.dev")
-      --force-color        Force color output even when stdout is not a TTY.
-  -h, --help               Help for chainctl
-      --issuer string      The url of the Chainguard STS endpoint. (default "https://issuer.enforce.dev")
-      --log-level string   Set the log level (debug, info) (default "ERROR")
-  -o, --output string      Output format. One of: [csv, env, go-template, id, json, markdown, none, table, terse, tree, wide]
-  -v, --v int              Set the log verbosity level.
+      --api string                 The url of the Chainguard platform API. (default "https://console-api.enforce.dev")
+      --audience string            The Chainguard token audience to request. (default "https://console-api.enforce.dev")
+      --config string              A specific chainctl config file. Uses CHAINCTL_CONFIG environment variable if a file is not passed explicitly.
+      --console string             The url of the Chainguard platform Console. (default "https://console.chainguard.dev")
+      --force-color[=true|false]   Force color output even when stdout is not a TTY.
+  -h, --help[=true|false]          Help for chainctl
+      --issuer string              The url of the Chainguard STS endpoint. (default "https://issuer.enforce.dev")
+      --log-level string           Set the log level (debug, info) (default "ERROR")
+  -o, --output string              Output format. One of: [csv, env, go-template, id, json, markdown, none, table, terse, tree, wide]
+  -v, --v int                      Set the log verbosity level.
 ```
 
 ### SEE ALSO

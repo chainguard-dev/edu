@@ -1,5 +1,5 @@
 ---
-date: 2026-11-30T10:43:47Z
+date: 2026-12-10T11:40:57Z
 title: "chainctl images overlays create"
 slug: chainctl_images_overlays_create
 url: /platform/chainctl/chainctl-docs/chainctl_images_overlays_create/
@@ -43,6 +43,43 @@ chainctl images overlays create <NAME> [flags]
   # Create an overlay from a configuration file
   chainctl images overlays create my-overlay --parent my-org -f overlay.yaml
 
+  # Create an overlay that replaces a package: contents.exclude removes a
+  # package by exact name, then contents.packages adds the replacement.
+  # overlay.yaml:
+  #
+  #   contents:
+  #     exclude:
+  #       - openssl
+  #     packages:
+  #       - libressl
+  chainctl images overlays create my-overlay --parent my-org -f overlay.yaml
+
+  # Create an overlay that turns on the sync of memory-safe sibling images,
+  # then attach it to the repos of the organization. guarded_components
+  # needs --all-tags. guarded.yaml:
+  #
+  #   guarded_components:
+  #     enabled: true
+  chainctl images overlays create guarded --parent my-org -f guarded.yaml
+  chainctl images overlays attach --overlay guarded --all-repos --parent my-org --all-tags
+
+  # Or attach it to one repo. For a set of repos, attach it to each repo.
+  chainctl images overlays attach --overlay guarded --repo python --parent my-org --all-tags
+
+  # Turn the sync off for one repo when the organization turns it on:
+  # attach an overlay with enabled: false to that repo
+  chainctl images overlays create guarded-off --parent my-org -f guarded-off.yaml
+  chainctl images overlays attach --overlay guarded-off --repo node --parent my-org --all-tags
+
+  # A repo with a legacy customization does not take overlays:
+  # --all-repos skips it, and --repo fails. A legacy customization is
+  # build config stored on the repo, for example a package list. To set
+  # the switch on such a repo, add guarded_components to its build config
+  # with "build edit". Do not use "build apply" for this, because it
+  # replaces the whole build config. The switch alone does not make a
+  # repo legacy.
+  chainctl images repos build edit --repo java --parent my-org
+
   # Create an overlay carrying custom CA certificates from a PEM bundle
   chainctl images overlays create my-overlay --parent my-org --with-certificates ca-bundle.pem
 ```
@@ -61,16 +98,16 @@ chainctl images overlays create <NAME> [flags]
 ### Options inherited from parent commands
 
 ```
-      --api string         The url of the Chainguard platform API. (default "https://console-api.enforce.dev")
-      --audience string    The Chainguard token audience to request. (default "https://console-api.enforce.dev")
-      --config string      A specific chainctl config file. Uses CHAINCTL_CONFIG environment variable if a file is not passed explicitly.
-      --console string     The url of the Chainguard platform Console. (default "https://console.chainguard.dev")
-      --force-color        Force color output even when stdout is not a TTY.
-  -h, --help               Help for chainctl
-      --issuer string      The url of the Chainguard STS endpoint. (default "https://issuer.enforce.dev")
-      --log-level string   Set the log level (debug, info) (default "ERROR")
-  -o, --output string      Output format. One of: [csv, env, go-template, id, json, markdown, none, table, terse, tree, wide]
-  -v, --v int              Set the log verbosity level.
+      --api string                 The url of the Chainguard platform API. (default "https://console-api.enforce.dev")
+      --audience string            The Chainguard token audience to request. (default "https://console-api.enforce.dev")
+      --config string              A specific chainctl config file. Uses CHAINCTL_CONFIG environment variable if a file is not passed explicitly.
+      --console string             The url of the Chainguard platform Console. (default "https://console.chainguard.dev")
+      --force-color[=true|false]   Force color output even when stdout is not a TTY.
+  -h, --help[=true|false]          Help for chainctl
+      --issuer string              The url of the Chainguard STS endpoint. (default "https://issuer.enforce.dev")
+      --log-level string           Set the log level (debug, info) (default "ERROR")
+  -o, --output string              Output format. One of: [csv, env, go-template, id, json, markdown, none, table, terse, tree, wide]
+  -v, --v int                      Set the log verbosity level.
 ```
 
 ### SEE ALSO
