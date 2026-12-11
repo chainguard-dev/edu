@@ -7,7 +7,7 @@ lead: "Reference for Chainguard's built-in roles and their specific capabilities
 description: "A resource documenting the capabilities and permissions of Chainguard's built-in IAM roles."
 type: "article"
 date: 2025-08-14T00:00:00Z
-lastmod: 2026-12-10T15:50:14+00:00
+lastmod: 2026-12-11T14:28:07+00:00
 draft: false
 tags: ["IAM", "Reference", "Product"]
 images: []
@@ -234,12 +234,12 @@ The reason for this is that Chainguard doesn't distinguish pull token identities
 
 An organization's registry entitlement lists the Chainguard Containers it can use. Of the built-in roles, only `owner` can add, remove, and swap the images in it, and `limited_owner` can add them. To let someone manage the entitlement without the rest of the `owner` role, create a custom role with only the capabilities the task needs.
 
-Which capabilities you need depends on your organization's plan:
+Which capabilities you need depends on your organization's Enterprise licensing option:
 
-* **Per-image plans:** The entitlement holds each image individually, and the `registry.entitlements.images` capabilities control which images it holds.
-* **Catalog Pricing:** The entitlement already covers every image in your catalog, so you don't change it. Adding an image to your organization creates a repository instead, which needs the `repo` capabilities described in [Self-serve catalog experience](/chainguard/containers/reference/pricing/#self-serve-catalog-experience).
+* **Per-Image licensing:** The entitlement holds each image individually, and the `registry.entitlements.images` capabilities control which images it holds.
+* **Catalog licensing:** The entitlement already covers every image in your catalog, so you don't change it. Adding an image to your organization creates a repository instead, which needs the `repo` capabilities described in [Self-serve catalog experience](/chainguard/containers/reference/pricing/#self-serve-catalog-experience).
 
-On a per-image plan, the following command creates a role that can manage the entitlement with the [`chainctl images entitlements`](/platform/chainctl/chainctl-docs/chainctl_images_entitlements/) commands. Replace `[[ORGANIZATION]]` with the name of your organization. Creating a custom role requires the `owner` role:
+With Per-Image licensing, the following command creates a role that can manage the entitlement with the [`chainctl images entitlements`](/platform/chainctl/chainctl-docs/chainctl_images_entitlements/) commands. Replace `[[ORGANIZATION]]` with the name of your organization. Creating a custom role requires the `owner` role:
 
 ```shell
 chainctl iam roles create entitlement-manager \

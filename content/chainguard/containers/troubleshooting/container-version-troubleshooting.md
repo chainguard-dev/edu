@@ -6,7 +6,7 @@ aliases:
 type: "article"
 description: "When a container or version isn't available to you: how to identify which situation you're in, what to do about each, and when to open a support request."
 date: 2026-09-02T00:00:00+00:00
-lastmod: 2026-12-08T00:00:00+00:00
+lastmod: 2026-12-11T14:28:07+00:00
 draft: false
 tags: ["Chainguard Containers"]
 images: []
@@ -45,13 +45,13 @@ Look up the image in the Directory, then match what you see to the following tab
 
 Chainguard builds the image, but your organization hasn't added it yet. What you do next depends on your subscription.
 
-**Catalog customers.** A Catalog subscription covers the whole catalog, but only a subset of images is loaded into your organization's registry at any time. Administrators add more as teams need them. If you have the `owner` role, you can add the image yourself from the Console: go to **Images**, then click **Add image** on the **Organization** tab, or **Add to org** on the **Chainguard catalog** tab. The image appears in your catalog after a few minutes.
+**Enterprise customers with Catalog licensing.** Catalog licensing covers the whole catalog, but only a subset of images is loaded into your organization's registry at any time. Administrators add more as teams need them. If you have the `owner` role, you can add the image yourself from the Console: go to **Images**, then click **Add image** on the **Organization** tab, or **Add to org** on the **Chainguard catalog** tab. The image appears in your catalog after a few minutes.
 
 Self-serve adds require a role with the `repo.create`, `repo.list`, and `repo.update` capabilities, and the `registry.entitlements.list` capability is useful for understanding what your organization is entitled to. The `owner` role is the only built-in role that carries all of them. For the full walkthrough and the role details, see [Chainguard container catalog pricing](/chainguard/containers/reference/pricing/) and [Overview of roles and role-bindings](/platform/administration/iam-organizations/roles-role-bindings/roles-role-bindings/).
 
 If you don't have the `owner` role, ask an administrator in your organization to add the image.
 
-**Per-image customers.** A per-image subscription covers a specific licensed set of images rather than the whole catalog. You can browse everything in the Directory, but only your licensed images are permitted for builds, deployments, and production workloads. Ask your administrators to start a request; once they approve it, they add the image to your organization's registry.
+**Enterprise customers with Per-Image licensing.** Per-Image licensing covers a specific licensed set of images rather than the whole catalog. You can browse everything in the Directory, but only your licensed images are permitted for builds, deployments, and production workloads. Ask your administrators to start a request; once they approve it, they add the image to your organization's registry.
 
 Questions about what your organization is licensed for go to your account team, meaning the customer success manager or solutions architect assigned to your organization.
 
