@@ -265,9 +265,9 @@ The IAM capabilities `identity_providers.create`, `identity_providers.update`, `
 
 If your identity provider has an outage or a misconfiguration, you need another way to sign in to the Chainguard platform. We recommend keeping at least one backup account, sometimes called a *break-glass account*, that holds the `owner` role in your organization and doesn't sign in through your identity provider. You can use any of the following options:
 
-* A Google, GitHub, or GitLab account
-* An email and password account
-* An assumable identity
+- A Google, GitHub, or GitLab account
+- An email and password account
+- An assumable identity
 
 If you plan to [disable social logins](/platform/administration/custom-idps/disabling-social-logins/) for your organization, make sure your backup account doesn't depend on the login you block.
 
