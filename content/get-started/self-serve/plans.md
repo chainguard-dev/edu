@@ -1,7 +1,7 @@
 ---
 title: "Chainguard self-serve plans"
 date: 2026-11-03T16:30:40+00:00
-lastmod: 2026-12-11T14:28:07+00:00
+lastmod: 2026-12-11T15:48:56+00:00
 linktitle: "Self-serve plans"
 description: "Compare the Chainguard Starter and Chainguard Team self-serve plans, including the limits that apply to each"
 type: "article"
@@ -16,7 +16,7 @@ Chainguard offers two self-serve plans, which you can sign up for, use, and upgr
 * **Chainguard Starter** is free. It gives a small team access to Chainguard Containers, Chainguard Libraries, Chainguard Actions, Chainguard Agent Skills, Chainguard Checks, Chainguard Workspaces, and Guardener. To start, refer to [Sign up for Chainguard Starter](/get-started/self-serve/sign-up-starter/).
 * **Chainguard Team** is a paid plan for teams that outgrow Starter. It raises most Starter limits, removes the caps on members and CI identities, and includes ticket support. A Starter organization [upgrades to Team](/get-started/self-serve/upgrade-team/) in the Console or with `chainctl` and pays by card.
 
-Enterprise plans, which cover features such as FIPS images, SSO, and custom policies, are set by contract and offer two licensing options for Chainguard Containers: Catalog and Per-Image. To discuss one, [contact Chainguard](https://www.chainguard.dev/contact). For prices, refer to the [Chainguard pricing page](https://www.chainguard.dev/pricing).
+[Enterprise plans](/get-started/enterprise-plan/), which cover features such as FIPS images, SSO, and custom policies, are set by contract and offer two licensing options for Chainguard Containers: Catalog and Per-Image. To discuss one, [contact Chainguard](https://www.chainguard.dev/contact). For prices, refer to the [Chainguard pricing page](https://www.chainguard.dev/pricing).
 
 ## Plan limits
 

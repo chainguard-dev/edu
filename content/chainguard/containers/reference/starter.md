@@ -4,7 +4,7 @@ linktitle: "Containers on Starter"
 type: "article"
 description: "Learn about the five free Chainguard container images in Chainguard Starter, and how to choose and pull them."
 date: 2026-03-09T07:52:00+02:00
-lastmod: 2026-12-09T14:03:31+00:00
+lastmod: 2026-12-11T15:48:56+00:00
 draft: false
 tags: ["Chainguard Containers"]
 images: []
@@ -38,7 +38,7 @@ Starter is designed as a standalone free plan, separate from Catalog and Per-Ima
 ### 1. Sign up and select your images
 
 1. Go to [console.chainguard.dev/signup](https://console.chainguard.dev/signup).
-2. Sign up with an email address, or click **Continue with Google**, **Continue with GitHub**, or **Continue with GitLab**. A work email address, including a Google account on your company's domain, creates a verified organization named after your email domain. A personal email address, such as a Gmail address, or a GitHub or GitLab sign-in, creates an unverified organization. You can't verify it later, so use a work email address if you want a [verified organization](/platform/administration/iam-organizations/verified-orgs/#how-an-organization-gets-verified).
+2. Sign up with an email address, or click **Continue with Google**, **Continue with GitHub**, or **Continue with GitLab**. A work email address creates a verified organization named after your email domain, including a Google, GitHub, or GitLab account whose primary email address is on your company's domain. A personal email address, such as a Gmail address, creates an unverified organization. You can't verify it later, so use a work email address if you want a [verified organization](/platform/administration/iam-organizations/verified-orgs/#how-an-organization-gets-verified).
 3. On the **Welcome to Chainguard Starter** page, click **Create organization**.
 4. Complete the form, which asks for your legal name and job title. If your organization is unverified, it also asks for an organization name, which the Console saves in lowercase.
 5. Click **Create Chainguard Starter organization**. The Console opens your organization's **Overview** page while Chainguard sets up the organization's access to images, which usually takes a few minutes.
@@ -92,7 +92,7 @@ Pull tokens expire. The default lifetime is 30 days and the maximum is one year 
 
 After trying out Chainguard Containers with Starter, you can upgrade to the paid Chainguard Team plan yourself, in the Console or with `chainctl`. Team raises the Starter limits and lets you swap images. Refer to [Upgrade to Chainguard Team](/get-started/self-serve/upgrade-team/).
 
-For more images or features, such as access to FIPS images, contact our sales team about an Enterprise plan, which offers two licensing options:
+For more images or features, such as access to FIPS images, contact our sales team about an [Enterprise plan](/get-started/enterprise-plan/), which offers two licensing options:
 
 * [Catalog pricing](/chainguard/containers/reference/pricing/) — a subscription that grants broad access to the full Chainguard Containers catalog with self-service provisioning through the Console.
 * Per-image pricing — a scoped set of images licensed individually, often used for tightly defined image deployments.
@@ -220,7 +220,7 @@ If you know you’ll need more than five images, it’s usually better to start 
 
 ### Can I sign up with Google, GitHub, or GitLab?
 
-Yes. A work email address, including a Google account on your company's domain, creates a verified organization. A GitHub or GitLab sign-in, or a personal email address such as a Gmail address, creates an unverified organization. Chainguard doesn't yet offer a way to verify an existing Starter organization. For what that changes, refer to [Unverified Starter and Team organizations](/platform/administration/iam-organizations/verified-orgs/#unverified-starter-and-team-organizations).
+Yes. A work email address creates a verified organization, including a Google, GitHub, or GitLab account whose primary email address is on your company's domain. A personal email address, such as a Gmail address, creates an unverified organization. Chainguard doesn't yet offer a way to verify an existing Starter organization. For what that changes, refer to [Unverified Starter and Team organizations](/platform/administration/iam-organizations/verified-orgs/#unverified-starter-and-team-organizations).
 
 You can also sign up from the command line with `chainctl starter init`, as described in [Sign up with `chainctl`](#sign-up-with-chainctl).
 
@@ -228,7 +228,7 @@ You can also sign up from the command line with `chainctl starter init`, as desc
 
 If you upgrade to Chainguard Team, your organization keeps its images and members and gets Team's limits. Refer to [What changes when you upgrade](/get-started/self-serve/upgrade-team/#what-changes-when-you-upgrade).
 
-When you upgrade to an Enterprise plan through Chainguard's sales team:
+When you upgrade to an [Enterprise plan](/get-started/enterprise-plan/) through Chainguard's sales team:
 
 * Your organization moves off the free Starter plan.
 * You gain access to the broader capabilities of your Enterprise plan (for example, FIPS access or Custom Assembly), as well as Chainguard's full support services and CVE SLA.
