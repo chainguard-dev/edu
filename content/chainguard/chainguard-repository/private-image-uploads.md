@@ -4,7 +4,7 @@ linktitle: "Private image uploads"
 description: "Push the container images you build to a private registry in Chainguard Repository at cgruser.dev, pull them with your Chainguard login, and manage their repositories with chainctl"
 type: "article"
 date: 2026-12-03T22:12:12+00:00
-lastmod: 2026-12-11T18:00:00+00:00
+lastmod: 2026-12-11T22:00:00+00:00
 draft: false
 tags: ["Chainguard Containers", "Procedural", "OCI"]
 images: []
@@ -12,7 +12,7 @@ toc: true
 weight: 30
 ---
 
-Private image uploads let your organization store the container images it builds in Chainguard Repository. You push them to a private registry at `cgruser.dev/[[ORGANIZATION]]/`, separate from the Chainguard images you pull from `cgr.dev`. Only members and identities that hold a role in your organization can pull them, and Chainguard keeps an image until you delete it.
+Private image uploads let your organization store the container images it builds in Chainguard Repository. You push them to a private registry at `cgruser.dev/[[ORGANIZATION_ID]]/`, separate from the Chainguard images you pull from `cgr.dev`. Only members and identities that hold a role in your organization can pull them, and Chainguard keeps an image until you delete it.
 
 > **Note**: Private image uploads are in beta, and access is by request. At the moment, Chainguard reviews each request before approving it. Until Chainguard approves your organization, the registry refuses every push and pull with `403 Forbidden`. To request access, [contact Chainguard](https://www.chainguard.dev/contact).
 
@@ -33,17 +33,29 @@ Sign in to `chainctl` before you start:
 chainctl auth login
 ```
 
-The commands on this page use `[[ORGANIZATION]]` for your organization. For a [verified organization](/platform/administration/iam-organizations/verified-orgs/), replace it with the organization's name, such as `example.com`. An organization created with a personal email address isn't verified, so replace it with the organization's ID. To find the name and the ID, run `chainctl iam organizations list`.
+The commands on this page use `[[ORGANIZATION_ID]]` for your organization's ID. To find the ID, run `chainctl iam organizations list -o table`.
 
 ## Accept the upload terms
 
 Before anyone in your organization can push, an owner accepts the [Secured Platform Terms](https://www.chainguard.dev/legal/secure-platform-terms):
 
 ```shell
-chainctl repository accept-terms --parent [[ORGANIZATION]]
+chainctl repository accept-terms --parent [[ORGANIZATION_ID]]
 ```
 
 An owner runs this command once, and it covers everyone who pushes for the organization. Until an owner accepts, the registry refuses every push. You can pull and delete without accepting the terms. For the command's options, refer to the [`chainctl repository accept-terms` reference](/platform/chainctl/chainctl-docs/chainctl_repository_accept-terms/).
+
+## Create a repository
+
+The registry never creates a repository during a push. Create each repository before you push to it, replacing `[[REPOSITORY]]` with a name such as `my-app` or `team/my-app`:
+
+```shell
+chainctl registry repos create [[REPOSITORY]] --parent [[ORGANIZATION_ID]]
+```
+
+The command prints the new repository's name and ID. You need the ID to delete the repository later.
+
+Repository names are lowercase, and a name can have several segments separated by slashes. To record what a repository holds, add `--description`.
 
 ## Configure Docker
 
@@ -78,37 +90,25 @@ The private registry needs a sign-in of its own, in addition to `chainctl auth l
 chainctl auth login --audience https://console-api.enforce.dev,cgruser.dev
 ```
 
-## Create a repository
-
-The registry never creates a repository during a push. Create each repository before you push to it, replacing `[[REPOSITORY]]` with a name such as `my-app` or `team/my-app`:
-
-```shell
-chainctl registry repos create [[REPOSITORY]] --parent [[ORGANIZATION]]
-```
-
-The command prints the new repository's name and ID. You need the ID to delete the repository later.
-
-Repository names are lowercase, and a name can have several segments separated by slashes. To record what a repository holds, add `--description`.
-
 ## Push and pull an image
 
 Tag an image with your organization's path and the repository you created, then push it:
 
 ```shell
-docker tag my-app:latest cgruser.dev/[[ORGANIZATION]]/[[REPOSITORY]]:latest
-docker push cgruser.dev/[[ORGANIZATION]]/[[REPOSITORY]]:latest
+docker tag my-app:latest cgruser.dev/[[ORGANIZATION_ID]]/[[REPOSITORY]]:latest
+docker push cgruser.dev/[[ORGANIZATION_ID]]/[[REPOSITORY]]:latest
 ```
 
 Pull the image from any machine where you [configured Docker](#configure-docker):
 
 ```shell
-docker pull cgruser.dev/[[ORGANIZATION]]/[[REPOSITORY]]:latest
+docker pull cgruser.dev/[[ORGANIZATION_ID]]/[[REPOSITORY]]:latest
 ```
 
 A second push to the same tag moves the tag to the new image. The earlier image stays available by its digest. To run the same image you built, pull by the digest that `docker push` printed, replacing `[[DIGEST]]`:
 
 ```shell
-docker pull cgruser.dev/[[ORGANIZATION]]/[[REPOSITORY]]@sha256:[[DIGEST]]
+docker pull cgruser.dev/[[ORGANIZATION_ID]]/[[REPOSITORY]]@sha256:[[DIGEST]]
 ```
 
 ## Manage repositories and images
@@ -116,13 +116,13 @@ docker pull cgruser.dev/[[ORGANIZATION]]/[[REPOSITORY]]@sha256:[[DIGEST]]
 To list your organization's repositories and their IDs, run the following command:
 
 ```shell
-chainctl registry repos list --parent [[ORGANIZATION]]
+chainctl registry repos list --parent [[ORGANIZATION_ID]]
 ```
 
 To delete a tag or an image, use [crane](https://github.com/google/go-containerregistry/tree/main/cmd/crane):
 
 ```shell
-crane delete cgruser.dev/[[ORGANIZATION]]/[[REPOSITORY]]:[[TAG]]
+crane delete cgruser.dev/[[ORGANIZATION_ID]]/[[REPOSITORY]]:[[TAG]]
 ```
 
 Deleting by tag removes only that tag. Deleting by digest removes the image and every tag that points to it.
@@ -143,7 +143,7 @@ A cluster can't sign in through a browser, so it pulls with a [pull token](/chai
 
     ```shell
     eval "$(chainctl auth pull-token create --repository=oci \
-      --parent=[[ORGANIZATION]] --name=private-image-pull \
+      --parent=[[ORGANIZATION_ID]] --name=private-image-pull \
       --save=false --output=env)"
     ```
 
@@ -152,14 +152,14 @@ A cluster can't sign in through a browser, so it pulls with a [pull token](/chai
 2. Create a role that can pull from the private registry. You create this role once and reuse it for later tokens:
 
     ```shell
-    chainctl iam roles create private-image-pull --parent=[[ORGANIZATION]] \
+    chainctl iam roles create private-image-pull --parent=[[ORGANIZATION_ID]] \
       --capabilities=registry.use,repo.list,repo.blobs.get,manifest.list,manifest.metadata.list,tag.list
     ```
 
 3. Bind the role to the pull token:
 
     ```shell
-    chainctl iam role-bindings create --parent=[[ORGANIZATION]] \
+    chainctl iam role-bindings create --parent=[[ORGANIZATION_ID]] \
       --identity="$CHAINGUARD_IDENTITY_ID" --role=private-image-pull
     ```
 
@@ -172,7 +172,7 @@ A cluster can't sign in through a browser, so it pulls with a [pull token](/chai
       --docker-password="$CHAINGUARD_TOKEN"
     ```
 
-5. Name the secret in each Pod that runs a private image:
+5. Add the secret to each Pod that runs a private image:
 
     ```yaml
     apiVersion: v1
@@ -182,7 +182,7 @@ A cluster can't sign in through a browser, so it pulls with a [pull token](/chai
     spec:
       containers:
         - name: app
-          image: cgruser.dev/[[ORGANIZATION]]/[[REPOSITORY]]:latest
+          image: cgruser.dev/[[ORGANIZATION_ID]]/[[REPOSITORY]]:latest
       imagePullSecrets:
         - name: cgruser-pull
     ```
@@ -213,7 +213,7 @@ The private registry works with standard OCI clients. Chainguard has pushed and 
 * Cosign, which stores a signature as a referrer of the image it signs
 * Kubernetes, with an image pull secret
 
-Helm appends the chart's name to the path you push to. Before you run `helm push demo-0.1.0.tgz oci://cgruser.dev/[[ORGANIZATION]]/charts`, create the repository `charts/demo`.
+Helm appends the chart's name to the path you push to. Before you run `helm push demo-0.1.0.tgz oci://cgruser.dev/[[ORGANIZATION_ID]]/charts`, create the repository `charts/demo`.
 
 ## Limits and behavior
 
@@ -227,8 +227,8 @@ Helm appends the chart's name to the path you push to. Before you run `helm push
 
 When the registry denies access to an authenticated push or pull, it returns the same `403 Forbidden` whatever the cause, so a response never reveals whether a repository exists. When a push or pull returns `403`, check the following:
 
-* **The repository exists.** Run `chainctl registry repos list --parent [[ORGANIZATION]]`, and [create the repository](#create-a-repository) if it's missing. For a Helm chart, the repository name ends with the chart's name.
-* **The path identifies your organization.** The path is `cgruser.dev/[[ORGANIZATION]]/[[REPOSITORY]]`. A verified organization uses its name, and an organization that isn't verified uses its ID. `chainctl iam organizations list` shows both.
+* **The repository exists.** Run `chainctl registry repos list --parent [[ORGANIZATION_ID]]`, and [create the repository](#create-a-repository) if it's missing. For a Helm chart, the repository name ends with the chart's name.
+* **The path uses your organization's ID.** The path is `cgruser.dev/[[ORGANIZATION_ID]]/[[REPOSITORY]]`, with the ID that `chainctl iam organizations list -o table` shows.
 * **An owner accepted the terms.** The registry refuses pushes until an owner [accepts the upload terms](#accept-the-upload-terms).
 * **Your sign-in is current.** The registry sign-in lasts 20 hours. Sign in again with the command in [Configure Docker](#configure-docker).
 * **The identity holds a role with `registry.use`.** A pull token needs the role described in [Pull from Kubernetes](#pull-from-kubernetes).

@@ -8,7 +8,7 @@ lead: "The Chainguard Repository is a single, policy-aware endpoint for all arti
 description: "Chainguard Repository overview"
 type: "article"
 date: 2026-03-16T08:48:23+00:00
-lastmod: 2026-12-10T05:00:00+00:00
+lastmod: 2026-12-11T22:00:00+00:00
 draft: false
 weight: 10
 ---
@@ -46,7 +46,7 @@ See each artifact type's documentation for authentication and configuration deta
 
 ## Private image uploads
 
-Chainguard Repository can also store the container images your organization builds. Private image uploads, in beta, give your organization a private registry at `cgruser.dev/[[ORGANIZATION]]/` that you push to and pull from with your Chainguard login. Refer to [Private image uploads](/chainguard/chainguard-repository/private-image-uploads/).
+Chainguard Repository can also store the container images your organization builds. Private image uploads, in beta, give your organization a private registry at `cgruser.dev/[[ORGANIZATION_ID]]/` that you push to and pull from with your Chainguard login. Refer to [Private image uploads](/chainguard/chainguard-repository/private-image-uploads/).
 
 ## Policies for Chainguard Libraries
 
