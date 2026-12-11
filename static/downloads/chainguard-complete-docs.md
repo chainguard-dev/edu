@@ -1,6 +1,6 @@
 # Chainguard Documentation Bundle
 
-_Compiled on: 2026-12-10 02:18:33_
+_Compiled on: 2026-12-11 02:17:12_
 
 This document contains Chainguard documentation compiled from multiple sources.
 
@@ -6246,6 +6246,21 @@ The following errors indicate problems with authentication, entitlements, or a n
 | Not authenticated (`401`) | Your pull token is missing or expired. | Reconfigure access. See [Access Chainguard Libraries](/chainguard/libraries/introduction/access/). |
 | Missing entitlement (`403`) | Your organization is not entitled to the specific ecosystem. | Confirm your [entitlements](/chainguard/libraries/introduction/access/#manage-library-entitlements), or contact your Chainguard account team to add the ecosystem. |
 | Package does not exist (`404`) | The requested package or version does not exist. | Confirm that the package name and version exist on the public upstream registry. |
+
+## Identity and token errors
+
+`chainctl` returns the following errors when it can't exchange a CI/CD
+platform's OIDC token for a Chainguard token, or when the identity lacks a role.
+In a GitHub Actions workflow, they appear in the output of the step that runs
+`setup-chainctl` or `chainctl`. The exact text varies with the identity, the
+subject, and the organization involved.
+
+| Error contains | Meaning | Next steps |
+| -- | -- | -- |
+| `unable to exchange tokens: ... token has invalid subject: [[SUBJECT]]` | The subject of the workflow's OIDC token doesn't match the subject or subject pattern of the [assumable identity](/platform/administration/assumable-ids/assumable-ids/). For example, a `pull_request` workflow presents a subject ending in `:pull_request`, which doesn't match an identity created for `:ref:refs/heads/main`. | Compare the subject in the error with the identity's subject. Update the identity's subject pattern to match every repository, branch, and event that needs access. See [Create an assumable identity for a GitHub Actions workflow](/platform/administration/assumable-ids/identity-examples/github-identity/). |
+| `unable to exchange tokens: ... verifying token: oidc: token is expired` | The OIDC token expired before `chainctl` exchanged it. | Request a new OIDC token by rerunning the authentication step in the same job, shortly before the step that downloads packages. |
+| `caller does not have the required capabilities at "[[SCOPE]]", missing: [[CAPABILITY]]` | The identity has no role that grants the capability, at the organization or folder that the error names. | Bind the role for the ecosystem at that organization. For example, `missing: libraries.go.list` means the identity needs the `libraries.go.pull` role. See [Roles for Chainguard Libraries](/chainguard/libraries/introduction/access/#roles). |
+| `no role found for "[[ROLE]]"` | The role name in the command doesn't exist. | Check the role name against [Roles for Chainguard Libraries](/chainguard/libraries/introduction/access/#roles). |
 
 ## Learn more
 
@@ -12577,7 +12592,7 @@ To use Chainguard Libraries for Go, your organization must be entitled to the Go
 
 You do not need to manually enable upstream fallback for Go; the entitlement for Go automatically includes Chainguard protections for upstream artifacts.
 
-You can configure a cooldown policy once your organization is entitled to Go. For example, to create and enforce a policy for a 14-day cooldown:
+You can configure a cooldown policy once your organization is entitled to Go. Creating and enabling a policy requires the `owner` role or a [custom role with the policy capabilities](/chainguard/libraries/introduction/access/#custom-policy-role). For example, to create and enforce a policy for a 14-day cooldown:
 
 ```bash
 chainctl libraries policy create --name=go-cooldown-14d --cooldown-days=14
@@ -12587,6 +12602,11 @@ chainctl libraries policy enable go-cooldown-14d --ecosystem=GO --mode=ENFORCE
 It can take up to 30 minutes for configured policies to take effect. Learn more about cooldown and other policies in the [Libraries policies documentation](/chainguard/chainguard-repository/library-policies/).
 
 ### Create a pull token
+
+Creating a pull token requires the `libraries.go.pull_token_creator` or `owner`
+role. The token's identity holds the `libraries.go.pull` role. For the roles
+for other tasks, see [Roles for Chainguard
+Libraries](/chainguard/libraries/introduction/access/#roles).
 
 Create a pull token for the Go repository:
 
@@ -12786,6 +12806,11 @@ chmod 600 ~/.netrc
 
 Make sure the machine entry is exactly `libraries.cgr.dev` and that the token has not expired. Go sends credentials only to HTTPS proxies.
 
+The identity that downloads modules needs the `libraries.go.pull` role, and your
+organization needs an entitlement to Chainguard Libraries for Go. For the roles
+for other tasks, see [Roles for Chainguard
+Libraries](/chainguard/libraries/introduction/access/#roles).
+
 For CI/CD, use the CI system’s secret store to provide the credentials. Avoid embedding credentials in `GOPROXY` URLs or checked-in configuration files.
 
 If you use a repository manager, authenticate Go to the repository manager with that system’s credentials. Chainguard pull-token credentials should not be sent to a third-party repository manager unless your organization has explicitly configured that flow.
@@ -12848,11 +12873,14 @@ _Path: chainguard/libraries/introduction/overview.md_
 
 [Chainguard Libraries](https://www.chainguard.dev/libraries) is a secure catalog
 of language dependencies that replaces your team’s reliance on
-[npm](https://www.npmjs.com/), [PyPI](https://pypi.org/), and [Maven
-Central](https://central.sonatype.com/). Every package pulled by your team or AI
-agents passes through multiple layers of defense, including malicious behavior
-scanning, building from source, and cooldowns that help prevent malware from
-entering your environment.
+[npm](https://www.npmjs.com/), [PyPI](https://pypi.org/), [Maven
+Central](https://central.sonatype.com/), the [Go module
+proxy](https://proxy.golang.org/), and the [NuGet
+Gallery](https://www.nuget.org/). Every package pulled by your team or AI agents
+passes through multiple layers of defense, such as malicious behavior scanning
+and cooldowns, that help prevent malware from entering your environment. For
+Java, JavaScript, and Python, Chainguard also builds libraries from verified
+upstream source.
 
 As frontier coding models advance, attackers are creating more sophisticated
 social engineering campaigns and malware injections to exfiltrate enterprise
@@ -12943,11 +12971,17 @@ Chainguard Libraries is available for the following library ecosystems:
   [Chainguard Libraries for JavaScript](/chainguard/libraries/javascript/overview/)
 * Python and the larger ecosystem with
   [Chainguard Libraries for Python](/chainguard/libraries/python/overview/)
+* Go modules with
+  [Chainguard Libraries for Go](/chainguard/libraries/go/overview/) (beta)
+* .NET and NuGet packages with
+  [Chainguard Libraries for .NET](/chainguard/libraries/dotnet/overview/) (beta)
 
 To move an existing project over, follow the migration guide for
 [Java](/chainguard/libraries/java/migration/),
-[JavaScript](/chainguard/libraries/javascript/migration/), or
-[Python](/chainguard/libraries/python/migration/).
+[JavaScript](/chainguard/libraries/javascript/migration/),
+[Python](/chainguard/libraries/python/migration/),
+[Go](/chainguard/libraries/go/migration/), or
+[.NET](/chainguard/libraries/dotnet/migration/).
 
 ## CVE remediation
 
@@ -12959,7 +12993,7 @@ Chainguard Libraries includes thousands of Java, JavaScript, and Python librarie
 
 ### Licensing and source availability
 
-Chainguard Libraries provides a trusted source for Java, JavaScript, and Python dependencies. Our goal is to prevent malware exposure and reduce the security work developers must do after packages enter their environments.
+Chainguard Libraries provides a trusted source for Java, JavaScript, Python, Go, and .NET dependencies. Our goal is to prevent malware exposure and reduce the security work developers must do after packages enter their environments.
 
 For a library to be built and distributed by Chainguard:
 
@@ -12977,6 +13011,8 @@ Our current minimum supported toolchains are:
 * **Python**: Python 3.10 and higher.
 * **Java**: Java 8 and higher.
 * **JavaScript**: Any supported, non-EOL version of Node.js.
+* **Go**: Same as the upstream module.
+* **.NET**: Same as the upstream package.
 
 We will attempt to rebuild any libraries that meet the [licensing and source availability criteria](#licensing-and-source-availability) using the supported toolchains.
 
@@ -13009,8 +13045,10 @@ The cooldown only applies when upstream fallback is on for the ecosystem. When i
 
 When upstream fallback is on, the default 7-day cooldown applies until you enable a library policy that sets a different cooldown.
 
-New entitlements already have upstream fallback on. If yours is off, or you want
-to switch an entitlement to Chainguard-only, change the entitlement policy. For
+New entitlements already have upstream fallback on. Java, JavaScript, and
+Python entitlements created before fallback became the default might have it
+off. If yours is off, or you want to switch an entitlement to Chainguard-only,
+change the entitlement policy. For
 example, the following command turns on upstream fallback for your JavaScript
 entitlement:
 
@@ -13033,7 +13071,7 @@ chainctl libraries policy enable no-cooldown --ecosystem=JAVASCRIPT --mode=ENFOR
 
 Malware and greyware scanning still applies when the cooldown is disabled. For more options, see [Cooldown policies](/chainguard/chainguard-repository/library-policies/#cooldown-policies).
 
-For JavaScript, you can also enable upstream fallback in the Chainguard Console. For Java and Python, you cannot currently enable fallback or view upstream vs. Chainguard-built packages via the Chainguard Console; you must use `chainctl` to enable fallback for Java and Python.
+For JavaScript, you can also enable upstream fallback in the Chainguard Console. For Java and Python, you cannot currently enable fallback or view upstream vs. Chainguard-built packages via the Chainguard Console; you must use `chainctl` to enable fallback for Java and Python. Go and .NET entitlements have upstream fallback on by default, so you don't need to enable it.
 
 ### Fallback options
 
@@ -13232,10 +13270,11 @@ If you're also using `chainctl` to verify downloaded libraries in this workflow,
 ### Browsing Chainguard Libraries
 _Path: chainguard/libraries/introduction/browse.md_
 
-Chainguard Libraries is a malware-free catalog of Java, JavaScript, and Python
-artifacts that have passed through multiple layers of security controls,
-including malware and greyware scanning, building from source, cooldowns, and
-additional policies.
+Chainguard Libraries is a malware-free catalog of Java, JavaScript, Python, Go,
+and .NET artifacts that have passed through multiple layers of security
+controls, including malware and greyware scanning, cooldowns, and additional
+policies. For Java, JavaScript, and Python, Chainguard also builds artifacts
+from verified upstream source.
 
 In the Chainguard Console, you can browse available
 libraries and versions, inspect package details, and evaluate dependencies
@@ -13273,7 +13312,7 @@ At the bottom of the page, see a total count of available libraries.
 
 #### Upstream fallback details
 
-The upstream fallback is available for JavaScript, Python, and Java Libraries. The upstream fallback can be enabled or disabled using the `chainctl libraries entitlements` commands, per ecosystem. Currently, the Chainguard Console can be used to enable, disable, and view the status of the upstream fallback for JavaScript only. At the top of the JavaScript page in the Console, you can see whether [upstream fallback](/chainguard/libraries/introduction/overview/#upstream-fallback-and-controls) is enabled.
+Upstream fallback is available for every Libraries ecosystem. Go and .NET entitlements have it on by default. For Java, JavaScript, and Python, you can enable or disable it per ecosystem with the `chainctl libraries entitlements` commands. Currently, the Chainguard Console can be used to enable, disable, and view the status of the upstream fallback for JavaScript only. At the top of the JavaScript page in the Console, you can see whether [upstream fallback](/chainguard/libraries/introduction/overview/#upstream-fallback-and-controls) is enabled.
 
 Learn more in the [Libraries overview documentation](/chainguard/libraries/introduction/overview/#upstream-fallback-and-controls).
 
@@ -13679,6 +13718,45 @@ Successfully exchanged token.
 Valid! Id: 8a4141a........7d9904d98c
 ```
 
+<a id="roles"></a>
+
+## Roles for Chainguard Libraries
+
+Each Chainguard Libraries ecosystem has its own pull token and push
+creator roles. Bind the role a task needs to the user, group, or [assumable
+identity](/platform/administration/assumable-ids/assumable-ids/) that performs
+it. In the following table, replace `[[ECOSYSTEM]]` with `java`, `javascript`,
+`python`, `go`, or `dotnet`.
+
+| Task | Role |
+| --- | --- |
+| Download packages | `libraries.[[ECOSYSTEM]].pull` |
+| Create [pull tokens](#pull-token) | `libraries.[[ECOSYSTEM]].pull_token_creator` or `owner` |
+| Upload packages | `libraries.[[ECOSYSTEM]].push`, which inherits the `libraries.[[ECOSYSTEM]].pull` permissions. |
+| List [library policies](#policy) | `owner`, `editor`, or `viewer` |
+| Create, update, delete, and bind library policies | `owner`, or a [custom role](#custom-policy-role) |
+
+The `editor` and `viewer` roles can't download libraries. A user who needs to
+download packages also the pull role for each ecosystem they use.
+
+<a id="custom-policy-role"></a>
+
+### Let a non-owner manage library policies
+
+The `owner` role is the only built-in role that can change library policies.
+To let someone manage policies without making them an owner, create a [custom
+role](/platform/administration/iam-organizations/roles-role-bindings/roles-role-bindings/#managing-custom-roles)
+with the policy capabilities, and bind it to that user or group:
+
+```shell
+chainctl iam roles create library-policy-admin \
+  --capabilities=libraries.policy.create,libraries.policy.update,libraries.policy.delete,libraries.policy.list,libraries.policy.binding.create,libraries.policy.binding.update,libraries.policy.binding.delete,libraries.policy.binding.list
+```
+
+The `list` capabilities let the role view the policies it manages. For each
+capability and the built-in roles that hold it, see the [capabilities
+reference](/platform/administration/iam-organizations/roles-role-bindings/capabilities-reference/).
+
 <a id="session-tokens"></a>
 
 ## Session tokens and pull tokens
@@ -13773,9 +13851,8 @@ CI/CD platforms, you can generate a pull token, which provides longer-lived
 access to Chainguard Libraries.
 
 To create a pull token you must have the relevant [entitlement](#entitlement)
-for the ecosystem and the `libraries.java.pull_token_creator`,
-`libraries.javascript.pull_token_creator`, or
-`libraries.python.pull_token_creator` role.
+for the ecosystem and the `libraries.[[ECOSYSTEM]].pull_token_creator` or `owner`
+role. For the role for each task, see [Roles for Chainguard Libraries](#roles).
 
 ### Creating pull tokens with chainctl
 
@@ -14220,7 +14297,7 @@ Ecosystem Library Entitlements for example (45a0...p7q)
 
 ## Manage library policies
 
-Users with the Owner role can create, enable, disable, and list library policies using [`chainctl libraries policy`](/platform/chainctl/chainctl-docs/chainctl_libraries_policy/) commands. These policies apply to all packages pulled through Chainguard Repository. The [upstream fallback](/chainguard/libraries/introduction/overview/#upstream-fallback-and-controls) must be enabled for an ecosystem in order to use policies.
+Users with the `owner` role can create, enable, and disable library policies using [`chainctl libraries policy`](/platform/chainctl/chainctl-docs/chainctl_libraries_policy/) commands. Users with the `editor` or `viewer` role can list them. To let someone else change policies, see [Let a non-owner manage library policies](#custom-policy-role). These policies apply to all packages pulled through Chainguard Repository. The [upstream fallback](/chainguard/libraries/introduction/overview/#upstream-fallback-and-controls) must be enabled for an ecosystem in order to use policies.
 
 Learn about how to manage policies in the [Libraries policies page](/chainguard/chainguard-repository/library-policies/).
 
@@ -20495,6 +20572,229 @@ OCI labels are specific to a container image, not to an entire layer. This means
 Some users relabel their container images after they've been ingested. As an example, you may wish to add an annotation like `com.mycompany.image.source=chainguard` to your Chainguard Containers; this would allow you to filter for all the container images provided by Chainguard at `mycompany`.
 
 Some package mirroring tools support this functionality, but we recommend using Chainguard's [Custom Assembly](/chainguard/containers/custom-assembly/overview/) tool to add custom annotations to your Chainguard Containers. Refer to our guide on [managing Custom Assembly resources with `chainctl`](/chainguard/containers/custom-assembly/custom-assembly-chainctl/#adding-custom-annotations-and-environment-variables) for more information.
+
+---
+
+### Test Guarded Components with experimental -theseus images
+_Path: chainguard/containers/guarded-components.md_
+
+{{< beta feature="Custom Assembly Overlays" >}}
+
+A *Guarded Component* is a replacement for a core open source component, built so that a whole class of bugs, such as memory-safety bugs, can't occur in it. Guarded Components come from Chainguard Project Theseus, an effort to rebuild core open source components one at a time, in the open.
+
+Chainguard ships Guarded Components in experimental `-theseus` images. Each `-theseus` image is the standard image with every applicable Guarded Component swapped in. For example, `nginx-theseus` uses cg-pcre2 in place of PCRE2, and `redis-theseus` uses challoc in place of jemalloc.
+
+{{< note >}}
+`-theseus` images are experimental. Run them in test or staging environments, not production.
+{{< /note >}}
+
+`-theseus` images are free, but your organization needs an entitlement for the matching standard image: to get `nginx-theseus`, you need `nginx`. You get `-theseus` images only by opting in with Custom Assembly, as this page describes.
+
+The following Guarded Components are available in `-theseus` images:
+
+| Guarded Component | Replaces | Source |
+| --- | --- | --- |
+| challoc | glibc malloc, jemalloc, tcmalloc, mimalloc | [challoc](https://github.com/chainguard-project-theseus/challoc) |
+| cg-pcre2 | PCRE2 | [cg-pcre2](https://github.com/chainguard-project-theseus/cg-pcre2) |
+
+For the full list of components, refer to the [Chainguard Project Theseus repositories](https://github.com/chainguard-project-theseus).
+
+## How the opt-in works
+
+You turn on `-theseus` images with a Custom Assembly overlay that sets `guarded_components`. When you attach the overlay to a repository, Chainguard syncs that repository's `-theseus` sibling into your organization. For example, attaching the overlay to `nginx` adds `nginx-theseus`. The sibling's name is always the repository's name with `-theseus` appended, such as `redis-theseus` or `mariadb-operator-theseus`.
+
+A `-theseus` image doesn't always carry every tag or variant of the standard image. For example, a sibling may have only recent versions, or only some variants. Check the sibling's tags in the [Chainguard Containers Directory](https://images.chainguard.dev/) before you switch a workload to it.
+
+The sync can take 5 to 10 minutes. The `-theseus` repository appears in your organization first, and its tags follow.
+
+Only some images have a `-theseus` sibling so far. If you turn on the setting for a repository that doesn't have one, nothing happens. When Chainguard starts building a sibling for that image, it syncs into your organization automatically.
+
+The setting applies to a whole repository, not to individual tags, so you attach the overlay with `--all-tags`. When several bindings set `guarded_components`, the most specific one wins: the repository's own binding, then the deepest folder, then the organization.
+
+## Prerequisites
+
+Before you start, you need the following:
+
+* Custom Assembly turned on for your organization. `guarded_components` doesn't work without it. To turn it on, contact your Chainguard account team.
+* An entitlement for each standard image whose `-theseus` sibling you want, such as `nginx` for `nginx-theseus`.
+* [`chainctl`](/platform/chainctl-usage/how-to-install-chainctl/) version 0.2.424 or later. Run `chainctl update` to update it.
+* A role with the `registry.overlays.edit` capability, such as the built-in `editor` or `owner` role.
+
+The examples on this page use the following environment variable. Set it to your organization's name:
+
+```shell
+export ORGANIZATION=example.com
+```
+
+## Create the overlay
+
+1. Create a file named `guarded.yaml` with the following contents:
+
+   ```yaml
+   guarded_components:
+     enabled: true
+   ```
+
+2. Create an overlay from the file:
+
+   ```shell
+   chainctl images overlays create guarded \
+     --parent $ORGANIZATION \
+     --file guarded.yaml
+   ```
+
+Creating the overlay doesn't change any image. The overlay takes effect when you attach it.
+
+## Turn on -theseus images for one repository
+
+To add the `-theseus` sibling of one repository, attach the overlay to that repository. Repeat the command for each repository you want:
+
+```shell
+chainctl images overlays attach \
+  --overlay guarded \
+  --repo nginx \
+  --parent $ORGANIZATION \
+  --all-tags
+```
+
+## Turn on -theseus images for every repository
+
+To add the `-theseus` sibling of every repository that has one, attach the overlay with `--all-repos`:
+
+```shell
+chainctl images overlays attach \
+  --overlay guarded \
+  --all-repos \
+  --parent $ORGANIZATION \
+  --all-tags
+```
+
+The binding also covers repositories you add later. Repositories without a `-theseus` sibling are skipped until Chainguard builds one. To cover one folder instead of the whole organization, name the folder in `--parent`.
+
+## Exclude a repository
+
+To keep a repository's `-theseus` sibling out while the organization turns them on, attach an overlay that sets `enabled: false` to that repository.
+
+1. Create a file named `guarded-off.yaml`:
+
+   ```yaml
+   guarded_components:
+     enabled: false
+   ```
+
+2. Create the overlay and attach it to the repository:
+
+   ```shell
+   chainctl images overlays create guarded-off \
+     --parent $ORGANIZATION \
+     --file guarded-off.yaml
+
+   chainctl images overlays attach \
+     --overlay guarded-off \
+     --repo redis \
+     --parent $ORGANIZATION \
+     --all-tags
+   ```
+
+## Repositories that use standard Custom Assembly
+
+A repository that uses standard Custom Assembly can have a `-theseus` sibling too, but the overlay rules differ for it:
+
+* You can't attach an overlay to that repository on its own. As with any overlay, `attach --repo` is refused for a repository with standard Custom Assembly.
+* An `--all-repos` binding that sets `guarded_components` does cover it, unlike all-repos bindings for build customizations such as packages.
+* To set it for that repository alone, add `guarded_components` to the repository's standard Custom Assembly configuration, next to its packages. That setting takes precedence over any overlay, so `enabled: false` there also keeps the repository out of an org-wide binding.
+
+For example, a configuration file for `chainctl images repos build apply` might look like the following:
+
+```yaml
+contents:
+  packages:
+    - curl
+guarded_components:
+  enabled: true
+```
+
+The packages in this configuration, such as `curl`, go into the standard image only. The `-theseus` sibling doesn't get them.
+
+For how to edit and apply that configuration, refer to [Using chainctl to manage Custom Assembly resources](/chainguard/containers/custom-assembly/custom-assembly-chainctl/).
+
+## Pull a -theseus image
+
+After the sync finishes, the `-theseus` repository appears in your organization:
+
+```shell
+chainctl images repos list --parent $ORGANIZATION | grep theseus
+```
+
+Pull it from the Chainguard Registry as you would any other image:
+
+```shell
+docker pull cgr.dev/$ORGANIZATION/nginx-theseus:latest
+```
+
+If the repository is listed but the pull fails with `MANIFEST_UNKNOWN`, the tags haven't finished syncing. Wait a few minutes and try again.
+
+## Check which Guarded Components an image uses
+
+Each image's SBOM lists its packages, and a Guarded Component replaces a package in the standard image. Drop-in rewrites such as cg-pcre2 use a `cg-` prefix, and new designs such as challoc keep their own names. The following command downloads the SBOM for one platform and lists the cg-pcre2 packages:
+
+```shell
+cosign download attestation \
+  --platform linux/amd64 \
+  --predicate-type=https://spdx.dev/Document \
+  cgr.dev/$ORGANIZATION/nginx-theseus:latest \
+  | jq -r '.payload // .dsseEnvelope.payload' | base64 -d \
+  | jq -r '.predicate.packages[] | "\(.name) \(.versionInfo)"' | grep '^cg-pcre2' | sort -u
+```
+
+In `nginx-theseus`, the output shows the cg-pcre2 source, its build file, and the `cg-pcre2-libpcre2-8-0` package, which replaces `libpcre2-8-0` from the standard `nginx` image. The version and commit values change as new builds land:
+
+```output
+cg-pcre2 6b766be1972c778117d1bad033313f81fd4adfc0
+cg-pcre2-libpcre2-8-0 0.1.0-r0
+cg-pcre2.yaml cb59427a036d27044c499935fa2c67c376a52ab8
+```
+
+The `--platform` flag matters because `latest` points to a multi-platform image index, and the index's own SBOM lists only the per-platform images. For an image that uses challoc, such as `redis-theseus`, replace `grep '^cg-pcre2'` with `grep '^challoc'`.
+
+To find how a `-theseus` image differs from the standard image, read the **Compatibility Notes** section of the image's page in the [Chainguard Containers Directory](https://images.chainguard.dev/).
+
+## Turn off -theseus images
+
+To stop syncing, detach the overlay by deleting its binding. The `attach` command prints the binding's UID, and the following command lists the bindings under each overlay:
+
+```shell
+chainctl images overlays list --parent $ORGANIZATION
+```
+
+Then detach the binding. Detaching keeps the overlay, so you can attach it again later:
+
+```shell
+chainctl images overlays detach <binding-uid>
+```
+
+Detaching doesn't remove the `-theseus` repository, and neither does deleting the overlay. The repository stays in your organization with the tags it already has, but it stops getting updates, so its images go stale. Delete it:
+
+```shell
+chainctl images repos delete nginx-theseus --parent $ORGANIZATION
+```
+
+## Troubleshooting
+
+Every organization can use `guarded_components`. If the `chainctl images overlays create` command still fails with the following error, contact your Chainguard account team:
+
+```output
+Error: creating overlay: rpc error: code = PermissionDenied desc = config.guarded_components is not available for your org yet
+```
+
+## Report a problem
+
+If a `-theseus` image breaks or behaves differently from the standard image, open an issue in [chainguard-project-theseus/feedback](https://github.com/chainguard-project-theseus/feedback/issues).
+
+## Learn more
+
+* [Overview of Custom Assembly Overlays](/chainguard/containers/custom-assembly/overlays/overview/)
+* [Manage Custom Assembly Overlays with chainctl](/chainguard/containers/custom-assembly/overlays/chainctl/)
 
 ---
 
@@ -39773,7 +40073,7 @@ An all-repos binding belongs to the organization or folder it covers, and it has
 
 Folders nest, so several all-repos bindings can cover a repository at once: one on the organization and one on each folder above it. For example, an organization can bind a certificates overlay to every repository, and also bind a hardening overlay to its `golden-images` folder. Repositories in `golden-images` receive both.
 
-A repository can't opt out of an all-repos binding. To vary a setting for one repository, bind another overlay to that repository directly: the repository's own bindings take precedence, as described in the next section. All-repos bindings also don't apply to repositories that use standard Custom Assembly; those keep their standard customization.
+A repository can't opt out of an all-repos binding. To vary a setting for one repository, bind another overlay to that repository directly: the repository's own bindings take precedence, as described in the next section. All-repos bindings also don't apply to repositories that use standard Custom Assembly; those keep their standard customization. The exception is `guarded_components`: an all-repos binding that sets it covers those repositories too.
 
 ## How overlapping bindings combine
 
@@ -39858,6 +40158,7 @@ An overlay supports the same customizations as standard Custom Assembly, with th
 * [Environment variables and annotations](/chainguard/containers/custom-assembly/custom-assembly-chainctl/#adding-custom-annotations-and-environment-variables) (`environment` and `annotations`)
 * [User accounts and groups](/platform/chainctl/chainctl-docs/chainctl_images_repos_build_apply/) (`accounts`)
 * [Custom certificates](/chainguard/containers/custom-assembly/custom-assembly-certs/) (`certificates.additional`)
+* [Guarded Components](/chainguard/containers/guarded-components/) (`guarded_components`), which adds a repository's experimental `-theseus` sibling
 * [Guarded Entrypoint](/chainguard/containers/custom-assembly/guarded-entrypoint/overview/) (`guarded_entrypoint`, `fail_mode`, `preflight`, `command_override`, and `truststore`). To learn how these fields combine when several bindings match one tag, refer to [How the fields combine across bindings](/chainguard/containers/custom-assembly/guarded-entrypoint/overview/#how-the-fields-combine-across-bindings).
 
 Overlays don't support Chainguard-managed certificate bundles (`certificates.providers`). If an overlay contains a field that overlays don't support, Chainguard rejects the whole overlay instead of ignoring the field.
@@ -40217,6 +40518,17 @@ To attach several overlays in one command, separate their names with commas. Eac
 chainctl images overlays attach --overlay internal-ca,cryptography --repo $REPO --parent $ORGANIZATION --all-tags
 ```
 
+## Turn on Guarded Components
+
+An overlay can also turn on experimental `-theseus` images, which replace core open source components with memory-safe Guarded Components. Set `guarded_components` in the overlay file:
+
+```yaml
+guarded_components:
+  enabled: true
+```
+
+Attach an overlay that sets `guarded_components` with `--all-tags`, because the setting applies to a whole repository. Unlike build customizations, an all-repos binding that sets `guarded_components` also covers repositories that use standard Custom Assembly. For the prerequisites and the full procedure, refer to [Test Guarded Components with experimental -theseus images](/chainguard/containers/guarded-components/).
+
 ## Apply an overlay to every repository
 
 To apply an overlay to every repository in your organization, pass `--all-repos` instead of `--repo`:
@@ -40241,7 +40553,7 @@ chainctl images overlays attach \
   --all-tags
 ```
 
-An overlay can have one all-repos binding per organization or folder. The binding's scope is fixed: to move it, detach it and attach a new one. Repositories that use standard Custom Assembly keep their standard customization and don't receive all-repos bindings. For how all-repos bindings at several scopes combine with a repository's own bindings, refer to [How overlapping bindings combine](/chainguard/containers/custom-assembly/overlays/overview/#how-overlapping-bindings-combine).
+An overlay can have one all-repos binding per organization or folder. The binding's scope is fixed: to move it, detach it and attach a new one. Repositories that use standard Custom Assembly keep their standard customization and don't receive all-repos bindings, except for [`guarded_components`](#turn-on-guarded-components). For how all-repos bindings at several scopes combine with a repository's own bindings, refer to [How overlapping bindings combine](/chainguard/containers/custom-assembly/overlays/overview/#how-overlapping-bindings-combine).
 
 You can bind several overlays to one repository with the same kind of selector, as long as they don't set the same field to different values. For example, you can bind both `internal-ca` and `cryptography` to the `python` repository with `--all-tags`. If two overlays conflict, `attach` fails. For example, binding a second overlay that sets `REQUESTS_CA_BUNDLE` to a different value returns an error that names the existing binding and the conflicting field:
 
@@ -57303,7 +57615,7 @@ To pin what you pull so builds stay reproducible, reference images by digest. Re
 
 ## Chainguard Libraries
 
-Chainguard Libraries is a secure catalog of language dependencies for Java, Python, and JavaScript. Each package goes through multiple layers of defense, including malicious behavior scanning, building from source, and configurable policies. A package pulled from Chainguard is a drop-in replacement for the one you'd normally pull from Maven Central, PyPI, or npm. See the [overview](/chainguard/libraries/introduction/overview/) for how they're built and what guarantees they carry.
+Chainguard Libraries is a secure catalog of language dependencies for Java, Python, JavaScript, Go, and .NET. Each package goes through multiple layers of defense, such as malicious behavior scanning and configurable policies, and Chainguard builds Java, Python, and JavaScript packages from source. A package pulled from Chainguard is a drop-in replacement for the one you'd normally pull from Maven Central, PyPI, npm, the Go module proxy, or the NuGet Gallery. See the [overview](/chainguard/libraries/introduction/overview/) for how they're built and what guarantees they carry.
 
 ### What your organization can access
 
@@ -57448,7 +57760,7 @@ Chainguard's mission is to be the secure source for open source. Rather than lea
 Chainguard rebuilds open source software into products you can adopt directly, depending on how you consume dependencies:
 
 - **[Chainguard Containers](/chainguard/containers/overview/)** is a collection of minimal, hardened container images. Following a distroless philosophy, each image includes only your application and its essential runtime dependencies, minimizing the overall attack surface. This minimalism is a large part of why they carry [low-to-no CVEs](/chainguard/containers/concepts/zerocve/).
-- **[Chainguard Libraries](/chainguard/libraries/introduction/overview/)** bring the same approach to language dependencies. They're drop-in replacements for open source packages in the Java, Python, and JavaScript ecosystems, rebuilt from verified sources and continuously monitored.
+- **[Chainguard Libraries](/chainguard/libraries/introduction/overview/)** bring the same approach to language dependencies. They're drop-in replacements for open source packages in the Java, Python, JavaScript, Go, and .NET ecosystems, screened for malware and continuously monitored. Chainguard rebuilds the Java, Python, and JavaScript packages from verified sources.
 
 You pull Chainguard Containers and Libraries from a single, policy-aware endpoint, the [Chainguard Repository](/chainguard/chainguard-repository/overview/).
 
@@ -57624,7 +57936,7 @@ Pull and run hardened, low-CVE container images from `cgr.dev`. Work through a [
 
 ## Build with libraries
 
-Swap your existing dependencies for Chainguard Libraries — rebuilt from verified source, drop-in compatible. Currently available for Java, Python, and JavaScript. Start with the [libraries on-ramp](/get-started/libraries-examples/).
+Swap your existing dependencies for drop-in compatible Chainguard Libraries. Libraries are available for Java, Python, JavaScript, Go, and .NET, and Chainguard rebuilds the Java, Python, and JavaScript libraries from verified source. Start with the [libraries on-ramp](/get-started/libraries-examples/).
 
 ## Build with Checks and Workspaces
 
@@ -58294,9 +58606,9 @@ Several names in `chainctl` and in the configuration don't match the product nam
 ### Libraries examples
 _Path: get-started/libraries-examples/_index.md_
 
-Point your package manager at Chainguard, reinstall, and ship — no breaking changes. Chainguard Libraries are rebuilt from verified source as drop-in replacements for the packages you already use.
+Point your package manager at Chainguard, reinstall, and ship — no breaking changes. Chainguard Libraries are drop-in replacements for the packages you already use, and Chainguard rebuilds the Java, Python, and JavaScript libraries from verified source.
 
-These on-ramp guides link to the published Chainguard Libraries documentation. Libraries are currently available for **Java**, **Python**, and **JavaScript** — a reader on another ecosystem can still build with [Chainguard Containers](/get-started/containers-examples/).
+These on-ramp guides link to the published Chainguard Libraries documentation. Libraries are currently available for **Java**, **Python**, **JavaScript**, **Go**, and **.NET** — a reader on another ecosystem can still build with [Chainguard Containers](/get-started/containers-examples/).
 
 ## On-ramp guides
 
@@ -58304,6 +58616,8 @@ These on-ramp guides link to the published Chainguard Libraries documentation. L
 - **[Migrate a Java project](/chainguard/libraries/java/migration/)** — switch an existing Maven or Gradle project over to Chainguard Libraries.
 - **[Migrate a JavaScript project](/chainguard/libraries/javascript/migration/)** — switch an existing npm project over to Chainguard Libraries.
 - **[Migrate a Python project](/chainguard/libraries/python/migration/)** — switch an existing pip, uv, or Poetry project over to Chainguard Libraries.
+- **[Migrate a Go project](/chainguard/libraries/go/migration/)** — switch an existing Go module project over to Chainguard Libraries.
+- **[Migrate a .NET project](/chainguard/libraries/dotnet/migration/)** — switch an existing NuGet project over to Chainguard Libraries.
 
 ## Example projects
 
@@ -58333,13 +58647,15 @@ Replace the base images in your Dockerfiles with Chainguard Containers. Because 
 
 ## Migrate to Chainguard Libraries
 
-Point your package manager at Chainguard Libraries and reinstall. Libraries are rebuilt from verified source as drop-in replacements, so migration is a configuration change rather than a code change.
+Point your package manager at Chainguard Libraries and reinstall. Libraries are drop-in replacements, so migration is a configuration change rather than a code change.
 
 - **[Java](/chainguard/libraries/java/migration/)** — switch an existing Maven or Gradle project over.
 - **[JavaScript](/chainguard/libraries/javascript/migration/)** — switch an existing npm project over.
 - **[Python](/chainguard/libraries/python/migration/)** — switch an existing pip, uv, or Poetry project over.
+- **[Go](/chainguard/libraries/go/migration/)** — switch an existing Go module project over.
+- **[.NET](/chainguard/libraries/dotnet/migration/)** — switch an existing NuGet project over.
 
-Libraries are currently available for Java, Python, and JavaScript. For background on how access and configuration work, refer to the [Chainguard Libraries overview](/chainguard/libraries/introduction/overview/).
+Libraries are currently available for Java, Python, JavaScript, Go, and .NET. For background on how access and configuration work, refer to the [Chainguard Libraries overview](/chainguard/libraries/introduction/overview/).
 
 ## Migrate an API integration
 
@@ -58489,7 +58805,7 @@ This is where most teams start. Point your builds at Chainguard for the three ki
   chainctl auth configure-docker
   ```
 
-- **Language dependencies.** [Chainguard Libraries](/chainguard/libraries/introduction/overview/) rebuilds Java, Python, and JavaScript packages from source, and they're drop-in replacements for what you'd pull from Maven Central, PyPI, or npm. Configure your package manager with `chainctl auth configure-npm` or the equivalent for your ecosystem, then follow the [quickstart](/chainguard/libraries/introduction/quickstart/).
+- **Language dependencies.** [Chainguard Libraries](/chainguard/libraries/introduction/overview/) provides drop-in replacements for the Java, Python, JavaScript, Go, and .NET packages you'd pull from Maven Central, PyPI, npm, the Go module proxy, or the NuGet Gallery, and rebuilds the Java, Python, and JavaScript packages from source. Configure your package manager with `chainctl auth configure-npm` or the equivalent for your ecosystem, then follow the [quickstart](/chainguard/libraries/introduction/quickstart/).
 
 - **System packages.** [Chainguard OS Packages](/chainguard/chainguard-os/chainguard-os-packages/) are the APK packages the container images are assembled from, available when you need to install something at build time.
 
@@ -59297,43 +59613,91 @@ You’ll need to ensure that you keep Cosign up to date if you install via binar
 ### An introduction to Cosign
 _Path: open-source/sigstore/cosign/an-introduction-to-cosign.md_
 
-_An earlier version of this material was published in the [Cosign chapter](https://learning.edx.org/course/course-v1:LinuxFoundationX+LFS182x+2T2022/block-v1:LinuxFoundationX+LFS182x+2T2022+type@sequential+block@204b98f35bca48c194d1868e0356bef1/block-v1:LinuxFoundationX+LFS182x+2T2022+type@vertical+block@2f0ad9cb8f124a39ab555ac8bf1a114c) of the Linux Foundation [Sigstore course](https://learning.edx.org/course/course-v1:LinuxFoundationX+LFS182x+2T2022/home)._
+Cosign is an open source tool from the [Sigstore](https://www.sigstore.dev/) project that signs and verifies software artifacts. It stores signatures in an OCI (Open Container Initiative) registry alongside the artifacts they sign. Cosign was built with container images in mind, but it can also sign SBOMs (software bills of materials), blobs, Helm charts, and other files.
 
-Cosign supports software artifact signing, verification, and storage in an OCI (Open Container Initiative) registry. While Cosign was developed with containers and container-related artifacts in mind, it can also be used for open source software packages and other file types. Cosign can therefore be used to sign blobs (binary large objects), files like READMEs, SBOMs (software bills of materials), Kubernetes Helm Charts, Tekton bundles (an OCI artifact containing Tekton CI/CD resources like tasks), and more.
+Chainguard signs every Chainguard Container, along with its attestations, with Sigstore. Cosign is the tool you use to check those signatures. A valid signature confirms that a container image came from Chainguard and that no one changed it after Chainguard built it.
 
-By signing software, you can authenticate that you are who you say you are, which can in turn enable a trust root so that developers and consumers who leverage your software can verify that you created the software artifact that you have said you’ve created. They can also ensure that the artifact was not tampered with by a third party. As someone who may use software libraries, containers, or other artifacts as part of your development lifecycle, a signed artifact can give you greater assurance that the code or container you are incorporating is from a trusted source.
+This page explains how Chainguard signs its container images, shows you how to verify one with Cosign, and shows you how to sign your own artifacts.
 
-## Code signing with Cosign
+## Why Chainguard signs its container images
 
-Software artifacts are distributed widely, can be incorporated into the software of other individuals and organizations, and are often updated throughout their life spans. End users and developers who build upon existing software are increasingly aware of the possibility of threats and vulnerabilities in packages, containers, and other artifacts. How can users and developers decide whether to use software created by others? One answer that has been increasingly gaining traction is _code signing_.
+A container image passes through many hands before it runs in your cluster: registries, mirrors, CI pipelines, and caches. Attacks such as the [SolarWinds](https://www.businessinsider.com/solarwinds-hack-explained-government-agencies-cyber-security-2020-12) and [Codecov](https://www.reuters.com/technology/codecov-hackers-breached-hundreds-restricted-customer-sites-sources-2021-04-19/) breaches showed how attackers can tamper with software on its way to users.
 
-While code signing is not new technology, the growing prevalence of software in our everyday lives coupled with a rising number of attacks like [SolarWinds](https://www.businessinsider.com/solarwinds-hack-explained-government-agencies-cyber-security-2020-12) and [Codecov](https://www.reuters.com/technology/codecov-hackers-breached-hundreds-restricted-customer-sites-sources-2021-04-19/) has created a more pressing need for solutions that build trust, prevent forgery and tampering, and ultimately lead to a more secure software supply chain.
+A signature answers two questions about a container image:
 
-Similar in concept to a signature on a document that was signed in the presence of a notary or other professional who can certify your identity, a signature on a software artifact attests that you are who you say you are and that the code was not altered after signing. Instead of a recognized notary when you sign software, it is a recognized **certificate authority** (CA) that validates your identity. These checks that go through recognized bodies able to establish a developer’s identity support the root of trust that security relies on so that bad actors cannot compromise software.
+* **Who built it?** The signature ties the container image to a verified identity, such as Chainguard's release workflow.
+* **Has it changed since?** The signature covers the container image's digest, so any change to the image breaks the signature.
 
-Code signing involves a developer, software publisher, or entity (like an automated workload) digitally signing a software artifact to confirm their identity and ensure that the artifact was not tampered with since having been signed. Code signing has several implementations, and Cosign is one such implementation, but all code signing technology follows a similar process as Cosign.
+Chainguard also signs *attestations* for each container image. An attestation is signed metadata about an artifact, such as an SBOM or a record of how the image was built. Because the attestations are signed, you can trust that an SBOM describes the container image it's attached to.
 
-The recommended practice for a developer (or organization) looking to sign their code with Cosign is to use _keyless signing_. This process will first generate an ephemeral key pair which will then be used to create a digital signature for a given software artifact. A _key pair_ is a combination of a signing key to sign data, and a verification key that is used to verify data signed with the corresponding signing key. With the `cosign sign` command, the developer will sign their software artifact, and that signature will be stored in the registry (if applicable). This signature can later be verified by others through searching for an artifact, finding its signature, and then verifying it.
+## How keyless signing works
 
-## Keyless signing
+Chainguard signs its container images with *keyless signing*, the signing method that Sigstore recommends. Despite the name, keyless signing still uses keys. The difference is that the keys are short-lived, so there's no long-lived private key to store, rotate, or leak.
 
-Code signing is a solution for many use cases related to attestation and verification with the goal of a more secure software supply chain. While key pairs are a technology standard that have a long history in technology (SSH keys, for instance), they create their own challenges for developers and engineering teams. The contents of a public key are very opaque; humans cannot readily discern who the owner of a given key is. Traditional public key infrastructure, or PKI, has done the work to create, manage, and distribute public-key encryption and digital certificates. A new form of PKI is keyless signing, which prevents the challenges of long-lived and opaque signing keys.
+Keyless signing works in these steps:
 
-In keyless signing, short-lived certificates are generated and linked into the chain of trust through completing an identity challenge that confirms the identity of the signer. Because these keys persist only long enough for signing to take place, signature verification ensures that the certificate was valid at the time of signing. Policy enforcement is supported through an encoding of the identity information onto the certificate, allowing others to verify the identity of the developer who signed.
+1. The signer, such as a CI workflow, proves its identity with an OpenID Connect (OIDC) token.
+1. Sigstore's certificate authority, [Fulcio](https://www.chainguard.dev/supply-chain-security-101/what-is-sigstore-fulcio), issues a short-lived certificate that binds a new, temporary key pair to that identity.
+1. Cosign signs the artifact with the temporary private key and then discards the key.
+1. Sigstore's transparency log, [Rekor](https://www.chainguard.dev/supply-chain-security-101/what-is-sigstore-rekor), records the signature. The record proves that the signature was made while the certificate was valid.
 
-Through offering short-lived credentials, keyless signing can support the recommended practice of operating your build environment like a production environment. This prevents the opportunity for long-lived keys to be stolen and used to sign malicious artifacts. Even if these short-lived keys used in keyless signing were stolen, they’d be useless!
+When you verify a keyless signature, you don't check it against a public key. Instead, you tell Cosign which identity and OIDC issuer you expect, and Cosign confirms that the certificate matches them.
 
-While keyless signing can be used by individuals in the same manner as long-lived key pairs, it is also well suited for continuous integration and continuous deployment workloads. Keyless signing works by sending an OpenID Connect (OIDC) token to a certificate authority like [Fulcio](/open-source/sigstore/fulcio/) to be signed by a workload’s authenticated OIDC identity. This allows the developer to cryptographically demonstrate that the software artifact was built by the continuous integration pipeline of a given repository, for example.
+Chainguard signs container images with these identities:
 
-Cosign uses ephemeral keys and certificates, gets them signed automatically by the Fulcio root certificate authority, and stores these signatures in the [Rekor](/open-source/sigstore/rekor/) transparency log, which automatically provides an attestation at the time of creation.
+* In the public registry, `cgr.dev/chainguard`, a GitHub Actions release workflow in the `chainguard-images/images` repository signs each Free container image.
+* In your organization's private registry, Chainguard signs each Production container image with one of two Chainguard identities in your organization. The `image-syncer` identity signs container images imported from the Chainguard Containers catalog, and the `custom-image-builder` identity signs container images customized for your organization, such as those built with [Custom Assembly](/chainguard/containers/custom-assembly/overview/).
 
-You can manually create a keyless signature with the following `cosign` command. In our example, we’ll use [Docker Hub](https://hub.docker.com/) to store the signature. If you would like to follow along, ensure you are logged into Docker Hub on your local machine and that you have a Docker repository with an image available. The following example assumes a username of `docker-username` and a repository name of `demo-container`:
+## Verify a Chainguard Container with Cosign
+
+To follow this example, [install Cosign](/open-source/sigstore/cosign/how-to-install-cosign/) and [jq](https://jqlang.org/).
+
+The following command verifies the signature on the Free `go` container image. The `--certificate-oidc-issuer` and `--certificate-identity` flags tell Cosign to accept only signatures made by Chainguard's release workflow:
+
+```shell
+cosign verify \
+  --certificate-oidc-issuer=https://token.actions.githubusercontent.com \
+  --certificate-identity=https://github.com/chainguard-images/images/.github/workflows/release.yaml@refs/heads/main \
+  cgr.dev/chainguard/go | jq
+```
+
+If the signature is valid, Cosign lists the checks it performed, followed by the signature details as JSON:
+
+```output
+Verification for cgr.dev/chainguard/go --
+The following checks were performed on each of these signatures:
+  - The cosign claims were validated
+  - Existence of the claims in the transparency log was verified offline
+  - The code-signing certificate was verified using trusted certificate authority certificates
+```
+
+If the container image wasn't signed by that identity, or if it changed after signing, the command fails with an error.
+
+You can verify a container image's SBOM attestation the same way. The `--type` flag selects the SPDX SBOM attestation:
+
+```shell
+cosign verify-attestation \
+  --type https://spdx.dev/Document \
+  --certificate-oidc-issuer=https://token.actions.githubusercontent.com \
+  --certificate-identity=https://github.com/chainguard-images/images/.github/workflows/release.yaml@refs/heads/main \
+  cgr.dev/chainguard/go | jq
+```
+
+Container images in your organization's private registry use a different issuer and identities. For the commands to verify them, and to download attestations, refer to [Verifying Chainguard Containers and metadata signatures with Cosign](/chainguard/containers/security-and-compliance/verifying-chainguard-images-and-metadata-signatures-with-cosign/).
+
+## Sign your own container images
+
+You can also use Cosign to sign the container images you build, such as images built on top of a Chainguard Container. The examples in this section use [Docker Hub](https://hub.docker.com/) to store the signature. They assume a Docker Hub username of `docker-username` and a repository named `demo-container` that holds a container image. To follow along, log in to Docker Hub on your machine.
+
+### Sign with keyless signing
+
+Run `cosign sign` with the container image's name:
 
 ```sh
 cosign sign docker-username/demo-container
 ```
 
-You'll be taken through a workflow that requests you to grant permission to have your information stored permanently in transparency logs, and moves to a workflow with an OIDC provider:
+Cosign asks you to agree to have your information stored permanently in the public transparency log:
 
 ```output
     The sigstore service, hosted by sigstore a Series of LF Projects, LLC, is provided pursuant to the Hosted Project Tools Terms of Use, available at https://lfprojects.org/policies/hosted-project-tools-terms-of-use/.
@@ -59347,11 +59711,13 @@ Your browser will now be opened to:
 ...
 ```
 
-At this point, a browser window will open and you will be directed to a page that asks you to log in to Sigstore. You can authenticate with GitHub, Google, or Microsoft. Note that the email address that is tied to these credentials will be permanently visible in the Rekor transparency log. This makes it publicly visible that you are the one who signed the given artifact, and helps others trust the given artifact. That said, it is worth keeping this in mind when choosing your authentication method. Once you log in and are authenticated, you’ll receive feedback of “`Sigstore Authentication Successful!`”, and you may now safely close the window.
+After you type `y`, a browser window opens and asks you to log in to Sigstore with GitHub, Google, or Microsoft. When the browser shows `Sigstore Authentication Successful!`, you can close the window. Cosign then pushes the signature to your repository.
 
-If you followed along with Docker Hub, you can check the user interface of your repository and verify that you pushed a signature.
+{{< note >}}
+The email address tied to the account you log in with becomes permanently and publicly visible in the Rekor transparency log. This tells others that you signed the artifact, so choose your login account with that in mind.
+{{< /note >}}
 
-You can then further verify that the keyless signature was successful by using `cosign verify` to check. You will need to know some information in order to verify the entry. You'll need to use the identity flags `--certificate-identity` which corresponds to the email address of the signer, and `--certificate-oidc-issuer` which corresponds to the OIDC provider that the signer used. For example, a Gmail account using Google as the OIDC issuer, will be able to be verified with the following command:
+To verify the signature, pass the signer's email address to `--certificate-identity` and the OIDC provider they logged in with to `--certificate-oidc-issuer`. For example, this command verifies a signature made with a Google account:
 
 ```sh
 cosign verify \
@@ -59370,11 +59736,11 @@ The following checks were performed on each of these signatures:
 [{"critical":{"identity":{"docker-reference":"index.docker.io/docker-username/demo-container"},"image":{"docker-manifest-digest":"sha256:e..."},"type":"cosign container image signature"},"optional":{"1.3.6.1.4.1.57264.1.1":"https://accounts.google.com","Bundle":{"SignedEntryTimestamp":"...","Payload":{"body":"eyJhcGlWZX...X19","integratedTime":...,"logIndex":...,"logID":"..."}},"Issuer":"https://accounts.google.com","Subject":"username@gmail.com"}}]
 ```
 
-As part of the JSON output, you should get feedback on the issuer that you used and the email address associated with it. For example, if you used Google as your OIDC provider, you will have `"Issuer":"https://accounts.google.com","Subject":"username@gmail.com"}}]` as the last part of your output.
+The end of the JSON output shows the issuer and the signer's email address, in this case `"Issuer":"https://accounts.google.com","Subject":"username@gmail.com"`.
 
-## Cosign with keys
+### Sign with a key pair
 
-You can also use Cosign with long-lived key pairs. If you would like to follow along, please first [install Cosign](/open-source/sigstore/cosign/how-to-install-cosign/):
+You can also sign with a long-lived key pair. First, generate the key pair:
 
 ```sh
 cosign generate-key-pair
@@ -59387,7 +59753,7 @@ Private key written to cosign.key
 Public key written to cosign.pub
 ```
 
-You can sign a container and store the signature in the registry with the cosign sign command:
+Sign the container image with the private key. Cosign stores the signature in the registry:
 
 ```sh
 cosign sign --key cosign.key docker-username/demo-container
@@ -59398,7 +59764,7 @@ Enter password for private key:
 Pushing signature to: index.docker.io/sigstore-course/demo:sha256-87ef60f558bad79beea6425a3b28989f01dd417164150ab3baab98dcbf04def8.sig
 ```
 
-Finally, you can verify a software artifact against a public key with the cosign verify command. This command will return 0 if at least one Cosign formatted signature for the given artifact is found that matches the public key. Any valid formats are printed to standard output in a JSON format:
+Verify the signature with the public key. The command returns `0` if it finds at least one Cosign signature on the artifact that matches the key, and it prints each valid signature as JSON:
 
 ```sh
 cosign verify --key cosign.pub docker-username/demo-container
@@ -59411,9 +59777,16 @@ The following checks were performed on these signatures:
 {"Critical":{"Identity":{"docker-reference":""},"Image":{"Docker-manifest-digest":"sha256:87ef60f558bad79beea6425a3b28989f01dd417164150ab3baab98dcbf04def8"},"Type":"cosign container image signature"},"Optional":null}
 ```
 
-You should now have some familiarity with the process of signing and verifying code in Cosign. For a more thorough tutorial, please review [How to sign a container with Cosign](/open-source/sigstore/cosign/how-to-sign-a-container-with-cosign/).
+## Next steps
 
-Code signing provides developers and others who release code a way to attest to their identity, and in turn, those who are consumers (whether end users or developers who incorporate existing code) can verify those signatures to ensure that the code is originating from where it is said to have originated, and check that that particular developer (or vendor) is trusted.
+To learn more about verifying Chainguard Containers and signing your own artifacts, read these guides:
+
+* [Verifying Chainguard Containers and metadata signatures with Cosign](/chainguard/containers/security-and-compliance/verifying-chainguard-images-and-metadata-signatures-with-cosign/) covers the private registry, attestations, and scripting.
+* [How to retrieve attestations and SBOMs for Chainguard Containers](/chainguard/containers/security-and-compliance/retrieve-image-sboms/) shows how to download and inspect SBOMs.
+* [Verifying signatures in air-gapped environments](/open-source/sigstore/cosign/verifying-in-air-gapped-environments/) explains how to verify Chainguard Containers without access to the public Sigstore infrastructure.
+* [How to sign a container with Cosign](/open-source/sigstore/cosign/how-to-sign-a-container-with-cosign/) is a longer tutorial on signing container images.
+
+*An earlier version of this material was published in the [Cosign chapter](https://learning.edx.org/course/course-v1:LinuxFoundationX+LFS182x+2T2022/block-v1:LinuxFoundationX+LFS182x+2T2022+type@sequential+block@204b98f35bca48c194d1868e0356bef1/block-v1:LinuxFoundationX+LFS182x+2T2022+type@vertical+block@2f0ad9cb8f124a39ab555ac8bf1a114c) of the Linux Foundation [Sigstore course](https://learning.edx.org/course/course-v1:LinuxFoundationX+LFS182x+2T2022/home).*
 
 ---
 
@@ -59463,449 +59836,6 @@ error during command execution: searching log query: [POST /api/v1/log/entries/r
 ```
 
 If you receive an error while verifying a binary with Cosign, then you know that there was a problem with creating the artifact, or that the file that you are verifying is corrupted or invalid. If that is the case, you should download a fresh copy and verify it again, or try a different version of the software with a working signature.
-
----
-
-### Cosign: The manual way
-_Path: open-source/sigstore/cosign/cosign-manual-way.md_
-
-> **Note:** This tutorial is no longer actively maintained and may reference outdated versions of Cosign and related tools. While the underlying cryptographic concepts remain relevant, we recommend consulting the [current Cosign documentation](https://docs.sigstore.dev/cosign/signing/overview/) for up-to-date usage guidance. This content is preserved for educational purposes and may still provide value for those interested in understanding the mechanics of software signing.
-
-When I first used [Cosign](https://github.com/sigstore/cosign), the software artifact signing CLI from the [Sigstore](https://www.sigstore.dev/) project, I was amazed at how painless signing and verifying could be.
-
-For example, in the three commands below we create a public/private key pair, sign the text file, upload it to the [Rekor](https://github.com/sigstore/rekor) transparency log, and verify the signature of the message.
-
-```bash
-# create public/private keys
-$ cosign generate-key-pair
-Enter password for private key:
-Enter password for private key again:
-Private key written to cosign.key
-Public key written to cosign.pub
-
-# sign an artifact and output the signature
-$ cosign sign-blob --key cosign.key --output-signature sig message.txt
-Using payload from: message.txt
-Enter password for private key:
-tlog entry created with index: 2014997
-Signature wrote in the file sig
-
-# verify the signature
-$ cosign verify-blob --key cosign.pub --signature sig message.txt
-tlog entry verified with uuid: 7e53fd5d089af142b7909598d214e13ca76001cc575fddaad3210adbee86363e index: 7155742
-Verified OK
-```
-
-These quick commands show how easily Sigstore can be integrated into software security practices for any developer. I am the kind of person who always wants to know what's going on under the hood. In this tutorial, I will walk you through doing Cosign the manual way so you too can understand the ins and outs of Cosign.
-
-## Tools
-
-If you want to follow along you’ll need the following installed from your package manager of choice. I’ve noted the version used in this post but different minor versions should be fine. However, keep in mind that OpenSSL can drastically vary per system.
-
-* [openssl](https://www.openssl.org/source/) (3.0.8) Note: macOS uses libressl but it should still work
-* [jq](https://stedolan.github.io/jq/download/) (jq-1.6)
-* [curl](https://curl.se/download.html) (7.88.1)
-* xxd (2022-01-14) Note: macOS requires [coreutils installed via Homebrew](https://formulae.brew.sh/formula/coreutils)
-* [go](https://go.dev/doc/install) (go1.20.2)
-* [cosign](/open-source/sigstore/cosign/how-to-install-cosign/) ([v2.0.0](https://github.com/sigstore/cosign/releases/tag/v2.0.0))
-* [rekor-cli](/open-source/sigstore/rekor/how-to-install-rekor/) ([v1.0.1](https://github.com/sigstore/rekor/releases/tag/v1.0.1))
-
-## The blob
-
-A blob is an arbitrary collection of raw data like a picture or the executable binary that your source code produces. Cosign is capable of signing and verifying blobs.
-
-In our case, we’ll be signing a spooky message. Let’s write that message to a file.
-
-```bash
-echo 'Beware The Blob!' > message.txt
-```
-
-We’ll be using Cosign to sign this `.txt` file blob.
-
-## Keys
-
-Before we can sign our message we need to generate a key pair. A key pair is a set of two keys, one private and one public, that can both sign/verify and encrypt/decrypt data. The private key is generated by some algorithm and the public key is derived from the private.
-
-There are a handful of [different algorithms](https://youtu.be/T-Ncf628ZGQ) in use today, but the most common are RSA, ECDSA, and Ed25519. I fell deep down the rabbit hole learning about the differences between these algorithms, [potential NSA backdoors](https://youtu.be/nybVFJVXbww) and which versions of OpenSSL support a given algorithm. To keep things simple, we'll use RSA but I encourage you to chase the rabbit on your own.
-
-The RSA algorithm in use today is defined by the Public Key Cryptography Standards #1 (PKCS1) specification. Let's generate a 4096 bit RSA private key with OpenSSL.
-
-```bash
-$ openssl genrsa -out key.pem 4096
-Generating RSA private key, 4096 bit long modulus (2 primes)
-......................................................................................................................
-.............++++
-.................++++
-e is 65537 (0x010001)
-```
-
-And from that private key we can output the public key.
-
-```
-$ openssl rsa -in key.pem -pubout -out pub.pem
-writing RSA key
-```
-
-```bash
-$ cat key.pem
------BEGIN RSA PRIVATE KEY-----
-MIIJKgIBAAKCAgEA…
------END RSA PRIVATE KEY-----
-
-$ cat pub.pem
------BEGIN PUBLIC KEY-----
-MIICIjANBgkqhkiG9w0BAQEFAAOCAg8A…
------END PUBLIC KEY-----
-```
-
-We now have our keys but this is still a bit of magic. What is a PEM and what is this syntax? To answer that, let's look at doing the same thing we just did in Go (omitting errors for brevity).
-
-```go
-// main.go
-package main
-
-import (
- "crypto/rand"
- "crypto/rsa"
- "crypto/x509"
- "encoding/pem"
- "os"
-)
-
-func main() {
- key, _ := rsa.GenerateKey(rand.Reader, 4096)
- b := x509.MarshalPKCS1PrivateKey(key)
- priv := pem.EncodeToMemory(&pem.Block{
-  Type:  "RSA PRIVATE KEY",
-  Bytes: b,
- })
- os.WriteFile("key.pem", priv, 0600)
-
- b, _ = x509.MarshalPKIXPublicKey(key.Public())
- pub := pem.EncodeToMemory(&pem.Block{
-  Type:  "PUBLIC KEY",
-  Bytes: b,
- })
- os.WriteFile("pub.pem", pub, 0600)
-}
-```
-
-Go's crypto library is a joy to work with and the [implementation for `rsa.GenerateKey`](https://github.com/golang/go/blob/df08c9a82152fd6f2b2811db03b40fea8b6e5e9e/src/crypto/rsa/rsa.go#L239-L346) is worth peeking at. After calling it to generate our private key, we have a bunch of mathy bits that we need to represent somehow — enter Abstract Syntax Notation number One (ASN.1) and Distinguished Encoding Rules (DER).
-
-ASN.1 is the syntax we express our key in (think a .proto file) and DER is how we encode it (think Protobuf wire format). For a more detailed explanation, [Let's Encrypt has a great article](https://letsencrypt.org/docs/a-warm-welcome-to-asn1-and-der/). After calling `x509.MarshalPKCS1PrivateKey` our private key is an ASN.1 DER encoded PKCS1 byte array 😅.
-
-We still have one last step, however. Byte arrays aren't human readable and are difficult to copypasta. As we often do when transmitting binary data we need to Base64 encode our bytes. Slapping on a header (`-----BEGIN RSA PRIVATE KEY------`) and footer (`-----END RSA PRIVATE KEY-----`) to help parsers identify our content finally leaves us with our Privacy-Enhanced Mail (PEM) file. PEM is a standard container for certificates and keys and was created to send binary data over email without messing with their contents.
-
-Since PKCS1 is specific to RSA our public key is serialized to Public Key Infrastructure X.509 (PKIX) which is a generic public key representation that includes information like the key algorithm. X.509 is the standard that defines the format for public key certificates like those used in your web browser. You can see above that the header is the generic `-----BEGIN PUBLIC KEY-----`.
-
-## Time to sign
-
-With our keys created, we are ready to use them to sign our message. We could sign the file in its entirety, but that would require the full file when verifying the signature. This is fine for small text files but when signing and uploading 3 gigabyte containers, it's much more efficient to hash the payload and sign the digest. That way all that's needed to verify a signature is the public key and the hash value. SHA-256 is most commonly used today for computing a message digest.
-
-```bash
-openssl dgst -sha256 -sign key.pem -out message.txt.sig message.txt
-```
-
-We can confirm our signing was successful by verifying the signature with the public key.
-
-```bash
-openssl dgst -sha256 -verify pub.pem -signature message.txt.sig message.txt
-Verified OK
-```
-
-## Get transparent
-
-Now that we have our signature, we can upload everything to the Rekor transparency log so others can find and verify it. Rekor supports a handful of [different distinct](https://github.com/sigstore/rekor/tree/main/pkg/types) types including Java JARs and RPM packages. The basic type is known as a [Rekord](https://github.com/sigstore/rekor/blob/b14714fb19061381159abf1858af2f43aeb4112e/pkg/types/rekord/v0.0.1/rekord_v0_0_1_schema.json) but since we signed the hash of our file we'll use a [Hashed Rekord](https://github.com/sigstore/rekor/blob/b14714fb19061381159abf1858af2f43aeb4112e/pkg/types/hashedrekord/v0.0.1/hashedrekord_v0_0_1_schema.json).
-
-Most of the fields in Rekor's types require Base64 encoding, so let's store these values in environment variables to make writing the payload easier.
-
-```bash
-SIGSTORE_SIG_CONTENT=$(cat message.txt.sig | base64 | tr -d '\n')
-SIGSTORE_PUBLIC_KEY=$(cat pub.pem | base64 | tr -d '\n')
-SIGSTORE_HASH_CONTENT=$(shasum -a 256 message.txt | cut -d " " -f 1)
-```
-
-Next, we'll write out the payload to a file to make it easier to inspect and use in a request.
-
-```bash
-$ cat <<EOF > hashedrekord.json
-{
-  "apiVersion": "0.0.1",
-  "kind": "hashedrekord",
-  "spec": {
-    "data": {
-      "hash": {
-        "algorithm": "sha256",
-        "value": "$SIGSTORE_HASH_CONTENT"
-      }
-    },
-    "signature": {
-      "content": "$SIGSTORE_SIG_CONTENT",
-      "publicKey": {
-        "content": "$SIGSTORE_PUBLIC_KEY"
-      }
-    }
-  }
-}
-EOF
-```
-
-Do a quick sanity check that our payload was created successfully.
-
-```bash
-$ cat hashedrekord.json
-{
-  "apiVersion": "0.0.1",
-  "kind": "hashedrekord",
-  "spec": {
-    "data": {
-      "hash": {
-        "algorithm": "sha256",
-        "value": "d8d321
-…
-```
-
-We're now ready to send our data off to Rekor. Let's save the response to a file so we can poke around.
-
-```bash
-curl -X POST -H "Content-Type: application/json" --data-binary @hashedrekord.json https://rekor.sigstore.dev/api/v1/log/entries > response.json
-```
-
-The top-level key of the response will be the database shard ID (16 characters) + entry UUID (64 characters) in the transparency log.
-
-```bash
-# top level key
-$ jq -r 'keys[0]' response.json
-24296fb24b8ad77a7e53fd5d089af142b7909598d214e13ca76001cc575fddaad3210adbee86363e
-
-# shard id
-$ jq -r 'keys[0]' response.json | cut -c -16
-24296fb24b8ad77a
-
-# entry uuid
-$ jq -r 'keys[0]' response.json | cut -c 17-
-7e53fd5d089af142b7909598d214e13ca76001cc575fddaad3210adbee86363e
-```
-
-The entry UUID is actually the hash of the [Merkle Tree](https://en.wikipedia.org/wiki/Merkle_tree) leaf node for our entry. I won't attempt to explain Merkle Trees in depth, but the basic idea is that inclusion of a node can be cryptographically verified all the way up to the root hash of the tree. [RFC 6962](https://datatracker.ietf.org/doc/html/rfc6962) explains how this works and we'll step through this verification in a bit. For now, let's see where this hash comes from.
-
-The RFC states that the hash of a leaf node is SHA-256(0x00 || d(n)). That is, the SHA 256 sum of the hex byte 0x00 concatenated to the contents of the entry, which in our case is the Hashed Rekord. We can do this in bash with process substitution.
-
-```bash
-$ shasum -a 256 <(cat <(printf '\x00') <(jq -rcj '.' hashedrekord.json )) | cut -d ' ' -f 1
-7e53fd5d089af142b7909598d214e13ca76001cc575fddaad3210adbee86363e
-```
-
-Now let's retrieve the entry from Rekor using this ID and save it to a file. If you inspect the contents, you'll notice a handful of new fields.
-
-```bash
-curl https://rekor.sigstore.dev/api/v1/log/entries/24296fb24b8ad77a7e53fd5d089af142b7909598d214e13ca76001cc575fddaad3210adbee86363e > entry.json
-```
-
-First, let's check that our Hashed Rekord is in the body.
-
-```bash
-diff <(jq -rc '.[].body' entry.json | base64 -d) <(jq -rcj '.' hashedrekord.json)
-```
-
-The body matches, which confirms that our entry was created, but how would the recipient of our message go about verifying and proving that for themselves? That’s where our next step comes in.
-
-## Trust but verify
-
-Well, there are a few important things they must check:
-
-* That the message digest matches the signature for the public key inside the Hashed Rekord. (We'll leave this as an exercise for you, dear reader: you can reverse the steps from earlier.)
-* That we were in possession of the key when the message was signed. (You could check AWS/GCP KMS access logs)
-* That the entry is indeed included in the transparency log. (RFC 6962)
-
-The next thing that we can verify in the entry is the Signed Entry Timestamp. I'll leave this explanation to our friend Hayden Blauzvern:
-
-> As a transparency log, Rekor provides cryptographic proofs of inclusion in a log. Fetching an inclusion proof requires querying the log. The log returns a checkpoint (signed tree head) as a commitment to the current state of the log and the inclusion proof.
->
-> Requiring an online lookup for every entry that you're verifying could cause a lot of increased latency in a verifier, and requires that the log have very high availability. Ideally, Rekor could provide an inclusion proof that could be verified offline – Rekor does this with a "signed entry timestamp" (SET).
->
-> An SET is a structure signed with the same private key that signs Rekor's checkpoints. It is a "promise" of inclusion. It does not contain cryptographic proof, but since it is signed by the log, the log is committing to including the entry. A verifier that trusts Rekor can verify the SET without needing to do an online lookup. Asynchronously, for additional assurances, a log monitor can verify that an entry is truly present in the log for each SET a verifier views.
-
-We can start by fetching Rekor's current public key.
-
-```bash
-curl https://rekor.sigstore.dev/api/v1/log/publicKey > rekor.pub
-```
-
-Next we can pull the SET out of the entry into its own file.
-
-```bash
-jq -r '.[].verification.signedEntryTimestamp' entry.json | base64 -d > set.sig
-```
-
-The attestation and verification fields in the entry are not included in what is signed by the timestamping authority, so let's remove them.
-
-```bash
-jq -cj '.[] | del(.attestation, .verification)' entry.json > set.json
-```
-
-Finally, we can verify the SET.
-
-```bash
-$ openssl dgst -sha256 -verify rekor.pub -signature set.sig set.json
-Verified OK
-```
-
-The last thing we need to verify is that our entry was actually included in the Merkle tree. As mentioned earlier, this is defined in [RFC 6962](https://www.rfc-editor.org/rfc/rfc6962). [RFC 9162](https://www.rfc-editor.org/rfc/rfc9162) will eventually replace 6962 and the [pseudocode](https://datatracker.ietf.org/doc/rfc9162/#:~:text=2.1.3.2.%20%20Verifying%20an%20Inclusion%20Proof) is easier to follow (read through it first).
-
-What follows is a bash implementation of this algorithm that I am equally proud of and upset by. It builds on everything we've covered so far with the addition of the `xxd` tool. `xxd` is used to convert between binary and hex and we use it to build up the binary representation of our tree nodes from the hashes in our entry. These hashes should eventually compute to the `rootHash`.
-
-```bash
-#!/usr/bin/env bash
-
-set -euo pipefail
-
-# https://datatracker.ietf.org/doc/rfc9162/#:~:text=2.1.3.2.%20%20Verifying%20an%20Inclusion%20Proof
-
-entry=$(cat entry.json)
-mapfile -t hashes < <(jq -rc '.[].verification.inclusionProof.hashes | .[]' <<< "$entry")
-rootHash=$(jq -r '.[].verification.inclusionProof.rootHash' <<< "$entry")
-startHash=$(shasum -a 256 <(cat <(printf '\x00') <(jq -r '.[].body' <<< "$entry" | base64 -d)) | cut -d ' ' -f 1)
-logIndex=$(jq -r '.[].verification.inclusionProof.logIndex' <<< "$entry")
-treeSize=$(jq -r '.[].verification.inclusionProof.treeSize' <<< "$entry")
-
-if [[ $logIndex -ge $treeSize ]]; then
-  echo "verification failed! log index larger than tree size"
-  exit 1
-fi
-
-echo -e "0x00 || leaf\nstart: ${startHash}\n\n"
-echo -e "want: ${rootHash}\n\n"
-
-r="${startHash}"
-fn="${logIndex}"
-sn=$(( treeSize - 1 ))
-
-for i in "${!hashes[@]}"
-do
-  if [[ $sn -eq 0 ]]; then
-    echo "verification failed! tree is incomplete"
-    exit 1
-  fi
-
-  lsb=$(( fn & 1 ))
-
-  if [[ ($lsb -eq 1) || ($fn -eq $sn) ]]; then
-    echo "0x01 || ${hashes[i]} || ${r}"
-    r=$(shasum -a 256 <(cat <(printf '\x01') <(xxd -r -p <<< "${hashes[i]}") <(xxd -r -p <<< "${r}")) | cut -d ' ' -f 1)
-    while [[ ($lsb -eq 0) || $fn -eq 0 ]]; do
-      fn=$(( fn >> 1 ))
-      sn=$(( sn >> 1))
-      lsb=$(( fn & 1 ))
-    done
-  else
-    echo "0x01 || ${r} || ${hashes[i]}"
-    r=$(shasum -a 256 <(cat <(printf '\x01') <(xxd -r -p <<< "${r}") <(xxd -r -p <<< "${hashes[i]}")) | cut -d ' ' -f 1)
-  fi
-  fn=$(( fn >> 1 ))
-  sn=$(( sn >> 1))
-  echo -e "${r}\n\n"
-done
-
-if [[ "${r}" == "${rootHash}" ]]; then
-  echo "verification successful! got: ${r} want: ${rootHash}"
-  exit 0
-else
-  echo "verification failed! got: ${r} want: ${rootHash}"
-  exit 1
-fi
-```
-
-Running this monstrosity, we can see that verification was successful!
-
-```
-$ ./verify.sh
-./verify.sh
-0x00 || leaf
-start: 7e53fd5d089af142b7909598d214e13ca76001cc575fddaad3210adbee86363e
-
-want: b054e63c475d8751b14b51a54255918e4ae0aa26e0ee60c9c7ee3e333396c4ad
-
-0x01 || 2fb6c414fe3710a0ca820e20a352d827e920ef94de1a62cf032f0b508583d343 || 7e53fd5d089af142b7909598d214e13ca76001cc575fddaad3210adbee86363e
-16e4d477cd081846cd410daf07299d17056dc5b31f77c40a716e8520a0457b1c
-
-0x01 || af8df402b3a2f95a2e11e693d0401237c23ab1ef29844ff5b122ef7b868eb802 || 16e4d477cd081846cd410daf07299d17056dc5b31f77c40a716e8520a0457b1c
-6e76df3263704eccc1c047bbc1704bbf8071a817a0c5626a2308da7d9bf3cae9
-
-0x01 || 54b4fb9c6af94d6c8c9361176de175cb26334f26cf0c2238c8dda23ca256f7b1 || 6e76df3263704eccc1c047bbc1704bbf8071a817a0c5626a2308da7d9bf3cae9
-dff1cbc7728565c69328b8618b14fe7033baa5e8936098ec8933009c3988104e
-
-0x01 || dff1cbc7728565c69328b8618b14fe7033baa5e8936098ec8933009c3988104e || 7e12ab8d4338713ca3a427db4eb41ecdbe3e6ae15fd490716409d8c89c63ae1d
-6ad77f4dcac7a5d47d3087283129429d50cd2d9a4410f5d4900afd78e33ad40a
-
-0x01 || 94cc41349e90789f7f80dce5df0339373749400539d41c8a3ecca485e3c92603 || 6ad77f4dcac7a5d47d3087283129429d50cd2d9a4410f5d4900afd78e33ad40a
-4fdd278ae02e4cbae8dbc0650e4d3282e208ffec9603c68f73bcafe328488ac7
-
-0x01 || a50a2b2e4a506dd075f59dab6db168164eb52e437756f53162f04be6ce0b5c3b || 4fdd278ae02e4cbae8dbc0650e4d3282e208ffec9603c68f73bcafe328488ac7
-65cfed18ce41b642653912e86402b45d5df0109de29edbf0cb20c62f3444fdc0
-
-0x01 || 65cfed18ce41b642653912e86402b45d5df0109de29edbf0cb20c62f3444fdc0 || 52f10e8d704883a11ed3f157d079afffd814f563d5c013d5752ea81744aac4b5
-749a1795a60841356d1928b78af94814b127b7fea9aede093eb39b410e166f27
-
-0x01 || a0441f106e6bb9ec4acc5f3126beea2ae60b721648c3c7ba741368458cef89c6 || 749a1795a60841356d1928b78af94814b127b7fea9aede093eb39b410e166f27
-5d0ebe394bc76ddf46868b03466d3042b4efcb70760f997731ee6758c272208f
-
-0x01 || 5d0ebe394bc76ddf46868b03466d3042b4efcb70760f997731ee6758c272208f || df2f19f10ed0def555c68cda80b4fdd8f535ba929c1cfc36d9c789732d20e305
-9138f73ed31973bab8e005465ee04bec1cfb2a56e0f6eb9f316d964127c9877e
-
-0x01 || 9138f73ed31973bab8e005465ee04bec1cfb2a56e0f6eb9f316d964127c9877e || 93663301e472c817961f75499d26844b246665d275538e5a24e16b065cda7afe
-874589aee5388025c078a59e1f6e66ac65d185cdc766620860ba0680cfbd26bc
-
-0x01 || c2ed30483aafe58267a6740c2fb76408eb6366ceb48c9f0509c0f2c04b101f05 || 874589aee5388025c078a59e1f6e66ac65d185cdc766620860ba0680cfbd26bc
-0926480781b8d7bc2790d7e63972846bf98b79b47a1968a47f9c0992f319da44
-
-0x01 || b593f43b0ca6048ca4e1564817b0381f25f66d6c6b205673d6e6bc1c582a02bd || 0926480781b8d7bc2790d7e63972846bf98b79b47a1968a47f9c0992f319da44
-1af9b80f354a6c824fe9893f7278ce192dea39f4cb800707681947408b9f8c60
-
-0x01 || b8f5ef19b43c82a6deee74a4b36c41a4b7f030d46f9862913ae5ab74177d7a34 || 1af9b80f354a6c824fe9893f7278ce192dea39f4cb800707681947408b9f8c60
-b76bf4a5ee7dbf09372243c01c86d620fc3581e8c4b5659ce549b397ec9608bc
-
-0x01 || 0b4e9c3dce66ce4f393b3b3ae5f141a0d20902538d5fc99bd030348672b69b81 || b76bf4a5ee7dbf09372243c01c86d620fc3581e8c4b5659ce549b397ec9608bc
-31fcf995aaadf0cc7ce249b3ae06fb73653648c6279dd8401a75e59538a85718
-
-0x01 || 9a991dc567e6dd4fa21d6235df691252ca81eab5e1301c849c8aa2151363e6a7 || 31fcf995aaadf0cc7ce249b3ae06fb73653648c6279dd8401a75e59538a85718
-36a05fd84e2e4f497a41a3e6e633b59a49873d731e1d4e2e5c91ecb5ece28091
-
-0x01 || 732af72ebcc0c8a16dbdba657c7b755d2097691d08882f308dbc5b133372c170 || 36a05fd84e2e4f497a41a3e6e633b59a49873d731e1d4e2e5c91ecb5ece28091
-5219998b60322aa7e1aa3c02cf15bedc67d89876dfc46f1b89937c8e496aa947
-
-0x01 || 2747468d0ed5e5b1138bba7b7968367a9842437d9004b3166391f115cb867d1e || 5219998b60322aa7e1aa3c02cf15bedc67d89876dfc46f1b89937c8e496aa947
-b054e63c475d8751b14b51a54255918e4ae0aa26e0ee60c9c7ee3e333396c4ad
-
-verification successful! got: b054e63c475d8751b14b51a54255918e4ae0aa26e0ee60c9c7ee3e333396c4ad want: b054e63c475d8751b14b51a54255918e4ae0aa26e0ee60c9c7ee3e333396c4ad
-```
-
-This is the same flow that the Rekor CLI will step through.
-
-```
-$ rekor-cli verify --uuid 24296fb24b8ad77a7e53fd5d089af142b7909598d214e13ca76001cc575fddaad3210adbee86363e
-
-Current Root Hash: f0e0de7e6b03385bc086c46703b7a2abbbd16ae10fc28b3f480125b1898536fb
-Entry Hash: 24296fb24b8ad77a7e53fd5d089af142b7909598d214e13ca76001cc575fddaad3210adbee86363e
-Entry Index: 7155742
-Current Tree Size: 2995354
-Checkpoint:
-rekor.sigstore.dev - 2605736670972794746
-2995354
-8ODefmsDOFvAhsRnA7eiq7vRauEPwos/SAElsYmFNvs=
-Timestamp: 1668548431487913062
-
-— rekor.sigstore.dev wNI9ajBEAiB/Lcxmn82//9QIwqVPbVSgzEAfACmAnZNLD9RuIH9QiAIgLToW3Bd8Y26Wwz3JuuZBsC1/IhUExSbu1NET/nzoajc=
-
-Inclusion Proof:
-SHA256(0x01 | 24296fb24b8ad77a7e53fd5d089af142b7909598d214e13ca76001cc575fddaad3210adbee86363e | 2fb6c414fe3710a0ca820e20a352d827e920ef94de1a62cf032f0b508583d343) =
-        768fdb04aac9d523a34adbfeecd3268f920ff250ffc809867bae28bd10eb5f15
-…
-```
-
-Stay spooky…
-
-_Special thanks to [Appu Goundan](https://github.com/loosebazooka) and Hayden Blauzvern._
 
 ---
 
@@ -60509,213 +60439,6 @@ A Kubernetes admission controller used to validate signatures and attestations o
 
 ---
 
-### How to install Sigstore Policy Controller
-_Path: open-source/sigstore/policy-controller/how-to-install-policy-controller.md_
-
-The [Sigstore Policy Controller](https://docs.sigstore.dev/policy-controller/overview/) is a Kubernetes [admission controller](https://kubernetes.io/docs/reference/access-authn-authz/admission-controllers/) that can verify image signatures and policies. You can define policies using the [CUE](https://cuelang.org/) or [Rego](https://www.openpolicyagent.org/docs/latest/policy-language/) policy languages.
-
-This guide will demonstrate how to install the Policy Controller in your Kubernetes cluster and enable policy enforcement.
-
-## Prerequisites
-
-To follow along with this guide, you will need the following:
-
-* A Kubernetes cluster with administrative access. You can set up a local cluster using [**kind**](https://kind.sigs.k8s.io/docs/user/quick-start/#installation) or use an existing cluster.
-* **kubectl** — to work with your cluster. Install `kubectl` for your operating system by following the official [Kubernetes kubectl documentation](https://kubernetes.io/docs/tasks/tools/#kubectl).
-* The [Helm](https://helm.sh) command line tool to install the Policy Controller.
-
-Once you have everything in place you can continue to the next step and install the Policy Controller.
-
-## Step 1 — Creating the `cosign-system` Kubernetes namespace
-
-The first step that you need to complete is to create a Kubernetes `namespace` for the Policy Controller to run in. Call it `cosign-system` and run the following command to create it:
-
-```bash
-kubectl create namespace cosign-system
-```
-
-Now you can move on to the next step, which is installing the Policy Controller into the namespace you just created.
-
-## Step 2 — Installing the Policy Controller
-
-In this step we'll use the `helm` command line tool to install the Policy Controller.
-
-First, add the [Sigstore Helm Repository](https://sigstore.github.io/helm-charts) to your system with the following command:
-
-```bash
-helm repo add sigstore https://sigstore.github.io/helm-charts
-```
-
-You should receive output like this:
-
-```output
-"sigstore" has been added to your repositories
-```
-
-Next, update your local Helm repository information using the `helm repo update` command:
-
-```bash
-helm repo update
-```
-
-You'll receive output like the following:
-
-```output
-Hang tight while we grab the latest from your chart repositories...
-...Successfully got an update from the "sigstore" chart repository
-Update Complete. ⎈Happy Helming!⎈
-```
-
-Now install the Policy Controller into the `cosign-system` namespace that you created in the first step of this guide:
-
-```bash
-helm install policy-controller -n cosign-system sigstore/policy-controller --devel
-```
-
-The `--devel` flag will include any alpha, beta, or release candidate versions of a chart. You can specify a particular version with the `--version` flag if you prefer.
-
-It may take a few minutes for your cluster to deploy all of the manifests needed for the Policy Controller. Check the status of your cluster using the `kubectl wait` command like this:
-
-```bash
-kubectl -n cosign-system wait --for=condition=Available deployment/policy-controller-webhook && \
-kubectl -n cosign-system wait --for=condition=Available deployment/policy-controller-policy-webhook
-```
-
-Once the Policy Controller deployments are done you will receive output like the following:
-
-```output
-deployment.apps/policy-controller-webhook condition met
-deployment.apps/policy-controller-policy-webhook condition met
-```
-
-A full list of the resources that the Policy Controller deploys into your cluster is available at the end of this guide in [Appendix — Resource types](#appendix--resource-types).
-
-You have now deployed the Policy Controller into your cluster. The next step is to enable it for the namespaces that you want to enforce policies in.
-
-## Step 3 — Enabling the Policy Controller
-
-Now that you have the Policy Controller installed into your cluster, the next step is to decide which namespaces should use it. By default, namespaces must enroll into enforcement, so you will need to label any namespace that you will use with the Policy Controller.
-
-Run the following command to include the `default` namespace in image validation and policy enforcement:
-
-```bash
-kubectl label namespace default policy.sigstore.dev/include=true
-```
-
-Apply the same label to any other namespace that you want to use with the Policy Controller.
-
-Now you can test enforcement by running a sample pod:
-
-```bash
-kubectl run --image cgr.dev/chainguard/nginx:latest nginx
-```
-
-The Policy Controller will deny the admission request with a message like the following:
-
-```output
-Error from server (BadRequest): admission webhook "policy.sigstore.dev" denied the request: validation failed: no matching policies: spec.containers[0].image
-cgr.dev/chainguard/nginx@sha256:628a01724b84d7db2dc3866f645708c25fab8cce30b98d3e5b76696291d65c4a
-```
-
-The image is not admitted into the cluster because there are no `ClusterImagePolicy` (CIP) definitions that match it. In the next step you will define a policy that allows specific images and apply it to your cluster.
-
-## Step 4 — Defining a `ClusterImagePolicy`
-
-Now that you have the Policy Controller running in your cluster, and have the `default` namespace configured to use it, you can now define a `ClusterImagePolicy` to admit images.
-
-The following policy will allow any [Chainguard Image](https://www.chainguard.dev/chainguard-images) hosted on the `cgr.dev/chainguard` registry to run on a cluster, while denying any other images.
-
-Open a new file with `nano` or your preferred editor:
-
-```shell
-nano /tmp/cip.yaml
-```
-
-Copy the following policy to the `/tmp/cip.yaml` file:
-
-```yaml
-apiVersion: policy.sigstore.dev/v1beta1
-kind: ClusterImagePolicy
-metadata:
-  name: chainguard-image-policy
-spec:
-  images:
-    - glob: "cgr.dev/chainguard/**"
-  authorities:
-    - static:
-        action: pass
-```
-
-The `glob: "cgr.dev/chainguard/**"` line in combination with the `action: pass` portion of the `authorities` section will allow any image in the `cgr.dev/chainguard` image registry to be admitted into your cluster.
-
-Save the file and then apply the policy:
-
-```bash
-kubectl apply -f /tmp/cip.yaml
-```
-
-You will receive output showing the policy is created:
-
-```output
-clusterimagepolicy.policy.sigstore.dev/chainguard-image-policy created
-```
-
-Now run the `cgr.dev/chainguard/nginx:latest` image again:
-
-```bash
-kubectl run --image cgr.dev/chainguard/nginx:latest nginx
-```
-
-Since the image matches the policy, you will receive a message that the pod was created successfully:
-
-```output
-pod/nginx created
-```
-
-Delete the pod once you're done experimenting with it:
-
-```shell
-kubectl delete pod nginx
-```
-
-To learn more about how the Policy Controller admits images, review the [Admission of images page](https://docs.sigstore.dev/policy-controller/overview/#admission-of-images) Sigstore documentation.
-
-## Appendix — Resource types
-
-A complete Policy Controller installation consists of the following resources in a cluster:
-
-| Type | Name |
-| ---------- | ----- |
-| ClusterRole | `policy-controller-policy-webhook` |
-| | `policy-controller-webhook` |
-| ClusterRoleBinding | `policy-controller-policy-webhook` |
-| | `policy-controller-webhook` |
-| ConfigMap | `config-image-policies` |
-| | `config-policy-controller` |
-| | `policy-controller-policy-webhook-logging` |
-| | `policy-controller-webhook-logging` |
-| CustomResourceDefinition | `clusterimagepolicies.policy.sigstore.dev` |
-| Deployment | `policy-controller-policy-webhook` |
-| | `policy-controller-webhook` |
-| MutatingWebhookConfiguration | `defaulting.clusterimagepolicy.sigstore.dev` |
-| | `policy.sigstore.dev` |
-| Role | `policy-controller-policy-webhook` |
-| | `policy-controller-webhook` |
-| RoleBinding | `policy-controller-policy-webhook` |
-| | `policy-controller-webhook` |
-| Secret | `policy-webhook-certs` |
-| | `webhook-certs` |
-| Service | `policy-webhook` |
-| | `policy-controller-policy-webhook-metrics` |
-| | `policy-controller-webhook-metrics` |
-| | `webhook` |
-| ServiceAccount | `policy-controller-policy-webhook` |
-| | `policy-controller-webhook` |
-| ValidatingWebhookConfiguration | `validating.clusterimagepolicy.sigstore.dev` |
-| | `policy.sigstore.dev` |
-
----
-
 ### Maximum container image age
 _Path: open-source/sigstore/policy-controller/policies/maximum-image-age-policy-controller.md_
 
@@ -60727,7 +60450,7 @@ To follow along with this guide, you will need the following:
 
 * A Kubernetes cluster with administrative access. You can set up a local cluster using [**kind**](https://kind.sigs.k8s.io/docs/user/quick-start/#installation) or use an existing cluster.
 * **kubectl** — to work with your cluster. Install `kubectl` for your operating system by following the official [Kubernetes kubectl documentation](https://kubernetes.io/docs/tasks/tools/#kubectl).
-* [Sigstore Policy Controller](https://docs.sigstore.dev/policy-controller/overview/) installed in your cluster. Follow our [How to install Sigstore Policy Controller](/open-source/sigstore/policy-controller/how-to-install-policy-controller/) guide if you do not have it installed, and be sure to label any namespace that you intend to use with the `policy.sigstore.dev/include=true` label.
+* [Sigstore Policy Controller](https://docs.sigstore.dev/policy-controller/overview/) installed in your cluster. To install it, follow the [Policy Controller installation guide](https://docs.sigstore.dev/policy-controller/installation/) in the Sigstore docs, and be sure to label any namespace that you intend to use with the `policy.sigstore.dev/include=true` label.
 
 Once you have everything in place you can continue to the first step and confirm that the Policy Controller is working as expected.
 
@@ -60871,625 +60594,6 @@ To learn more about how the Policy Controller uses Cosign to verify and admit im
 
 ---
 
-### Disallowing run as root user
-_Path: open-source/sigstore/policy-controller/policies/disallowing-run-as-root-user-with-policy-controller.md_
-
-This guide demonstrates how to use the [Sigstore Policy Controller](https://docs.sigstore.dev/policy-controller/overview/) to prevent running containers as the `root` user in a Kubernetes cluster. You will create a `ClusterImagePolicy` that uses the [CUE](https://cuelang.org/) language to examine a pod spec, and only allow admission into a cluster if the pod is running as a non-root user.
-
-## Prerequisites
-
-To follow along with this guide, you will need the following:
-
-* A Kubernetes cluster with administrative access. You can set up a local cluster using [**kind**](https://kind.sigs.k8s.io/docs/user/quick-start/#installation) or use an existing cluster.
-* **kubectl** — to work with your cluster. Install `kubectl` for your operating system by following the official [Kubernetes kubectl documentation](https://kubernetes.io/docs/tasks/tools/#kubectl).
-* [Sigstore Policy Controller](https://docs.sigstore.dev/policy-controller/overview/) installed in your cluster. Follow our [How to install Sigstore Policy Controller](/open-source/sigstore/policy-controller/how-to-install-policy-controller/) guide if you do not have it installed, and be sure to label any namespace that you intend to use with the `policy.sigstore.dev/include=true` label.
-
-Once you have everything in place you can continue to the first step and confirm that the Policy Controller is working as expected.
-
-## Step 1 - Checking the Policy Controller is denying admission
-
-Before creating a `ClusterImagePolicy`, check that the Policy Controller is deployed and that your `default` namespace is labeled correctly. Run the following to check that the deployment is complete:
-
-```bash
-kubectl -n cosign-system wait --for=condition=Available deployment/policy-controller-webhook && \
-kubectl -n cosign-system wait --for=condition=Available deployment/policy-controller-policy-webhook
-```
-
-When both deployments are finished, verify the `default` namespace is using the Policy Controller:
-
-```
-kubectl get ns -l policy.sigstore.dev/include=true
-```
-
-You should receive output like the following:
-
-```
-NAME      STATUS   AGE
-default   Active   24s
-```
-
-Once you are sure that the Policy Controller is deployed and your `default` namespace is configured to use it, run a pod to make sure admission requests are handled and denied by default:
-
-```bash
-kubectl run --image cgr.dev/chainguard/nginx:latest nginx
-```
-
-Since there is no `ClusterImagePolicy` defined yet, the Policy Controller will deny the admission request with a message like the following:
-
-```
-Error from server (BadRequest): admission webhook "policy.sigstore.dev" denied the request: validation failed: no matching policies: spec.containers[0].image
-cgr.dev/chainguard/nginx@sha256:628a01724b84d7db2dc3866f645708c25fab8cce30b98d3e5b76696291d65c4a
-```
-
-In the next step, you will define a policy that ensures pods do not run as the root user and apply it to your cluster.
-
-## Step 2 — Creating a `ClusterImagePolicy`
-
-Now that you have the Policy Controller running in your cluster, and have the `default` namespace configured to use it, you can now define a `ClusterImagePolicy` to admit images.
-
-Open a new file with `nano` or your preferred editor:
-
-```shell
-nano /tmp/cip.yaml
-```
-
-Copy the following policy to the `/tmp/cip.yaml` file:
-
-```
-apiVersion: policy.sigstore.dev/v1beta1
-kind: ClusterImagePolicy
-metadata:
-  name: disallow-runasuser-root-cue
-spec:
-  match:
-  - version: "v1"
-    resource: "pods"
-  images: [glob: '**']
-  authorities: [static: {action: pass}]
-  mode: enforce
-  policy:
-    includeSpec: true
-    type: "cue"
-    data: |
-      spec: {
-        initContainers: [...{
-          securityContext: {
-            runAsUser: != 0
-          }
-        }]
-        containers: [...{
-          securityContext: {
-            runAsUser: != 0
-          }
-        }]
-        ephemeralContainers: [...{
-          securityContext: {
-            runAsUser: != 0
-          }
-        }]
-      }
-```
-
-This policy will ensure that any kind of container in a pod spec will only be admitted if the user is not root.
-
-Save the file and then apply the policy:
-
-```bash
-kubectl apply -f /tmp/cip.yaml
-```
-
-You will receive output showing the policy is created:
-
-```
-clusterimagepolicy.policy.sigstore.dev/disallow-runasuser-root-cue
-```
-
-Next you will test the policy with a failing pod spec. Once you have confirmed that the admission controller is rejecting pods running as root, you'll create a pod that runs as a non-root user and admit it into your cluster.
-
-## Step 3 — Testing a `ClusterImagePolicy`
-
-Now that you have a policy defined, you can test that it successfully rejects or accepts admission requests.
-
-Use `nano` or your preferred editor to create a new file `/tmp/pod.yaml` and copy in the following pod spec that runs as root:
-
-```
-apiVersion: v1
-kind: Pod
-metadata:
-  name: yolo
-spec:
-  containers:
-  - name: "app"
-    image: docker.io/ubuntu
-    securityContext:
-      # Violates restricted-capabilities
-      runAsUser: 0
-```
-
-Apply the pod spec and check for the Policy Controller admission denied message:
-
-```
-kubectl apply -f /tmp/pod.yaml
-```
-
-```
-Error from server (BadRequest): error when creating "/tmp/pod.yaml": admission webhook "policy.sigstore.dev" denied the request: validation failed: failed policy: disallow-runasuser-root-cue: spec.containers[0].image
-index.docker.io/library/ubuntu@sha256:2adf22367284330af9f832ffefb717c78239f6251d9d0f58de50b86229ed1427 failed evaluating cue policy for ClusterImagePolicy: failed to evaluate the policy with error: spec.containers.0.securityContext.runAsUser: invalid value 0 (out of bound !=0)
-```
-
-The first line shows the error message and the failing `ClusterImagePolicy` name. The second line contains the image ID, along with the specific CUE error message showing the policy violation.
-
-Edit the `/tmp/pod.yaml` file and change the `runAsUser` setting to use a non-root user:
-
-```
-    - runAsUser: 65532
-```
-
-Save and apply the spec:
-
-```
-kubectl apply -f /tmp/pod.yaml
-```
-
-The pod will be admitted into the cluster with the following message:
-
-```
-pod/yolo created
-```
-
-Since the pod spec now uses a non-root user to run its processes, the Policy Controller evaluates the pod spec against the CUE policy and admits the pod into the cluster.
-
-Delete the pod once you're done experimenting with it:
-
-```
-kubectl delete pod yolo
-```
-
----
-
-### Example policies
-_Path: open-source/sigstore/policy-controller/policies/chainguard-enforce-policy-examples.md_
-
-The [Sigstore Policy Controller](https://docs.sigstore.dev/policy-controller/overview/) allows users to create their own security policies that they can be enforced on Kubernetes clusters. Here are a few example policies to help you get started.
-
-You may also review the [Sigstore Policy Controller documentation](https://docs.sigstore.dev/policy-controller/overview). In particular, we encourage you to review the Policy Controller documentation relating to the [Admission of images](https://docs.sigstore.dev/policy-controller/overview/#admission-of-images) to learn how to admit images through the cluster image policy.
-
-## Policy enforcing signed containers
-
-```
-apiVersion: policy.sigstore.dev/v1beta1
-kind: ClusterImagePolicy
-metadata:
-  name: signed-keyless
-spec:
-  images:
-    # All images
-    - glob: "**"
-  authorities:
-    - keyless:
-        url: https://fulcio.sigstore.dev
-      ctlog:
-        url: https://rekor.sigstore.dev
-```
-
-Example using Chainguard Containers from Chainguard's registry:
-
-```
-...
-  images:
-    - glob: cgr.dev/chainguard/**
-...
-```
-
-An example using Docker Hub images:
-
-```
-...
-  images:
-    - glob: "index.docker.io/*"
-    - glob: "index.docker.io/*/*"
-...
-```
-
-An example using Google Cloud Registry:
-
-```
-...
-  images:
-    - glob: gcr.io/your-image-here/*
-...
-```
-
-## Policy enforcing signer identity through an OIDC provider and subject
-
-```
-apiVersion: policy.sigstore.dev/v1beta1
-kind: ClusterImagePolicy
-metadata:
-  name: enforce-signer-oidc
-spec:
-  images:
-    - glob: "**"
-  authorities:
-    - keyless:
-        identities: # <<<-- REPLACE the following with your OIDC provider & subject --> #
-          - issuer: https://token.actions.githubusercontent.com
-            subject: https://github.com/chainguard-dev/gke-demo/.github/workflows/release.yaml@refs/heads/main
-```
-
-An alternate issuer and subject:
-
-```
-...
-      - issuer: https://accounts.google.com
-        subject: your-gmail@gmail.com
-```
-
-## Policy enforcing that images have a signed SPDX SBOM attestation from a custom key
-
-This policy asserts that all images must have a signed SPDX SBOM attestation from a custom key.
-
-```
-apiVersion: policy.sigstore.dev/v1beta1
-kind: ClusterImagePolicy
-metadata:
-  name: custom-key-attestation-sbom-spdxjson
-spec:
-  images:
-    - glob: gcr.io/your-image-here/*
-  authorities:
-    - name: custom-key
-      key:
-        data: |
-          -----BEGIN PUBLIC KEY-----
-          ...
-          -----END PUBLIC KEY-----
-      attestations:
-        - name: must-have-spdxjson
-          predicateType: spdxjson
-          policy:
-            type: cue
-            data: |
-              predicateType: "https://spdx.dev/Document"
-```
-
-Set the `POLICY` and `IMAGES` environment variables appropriately, pointing to the sample policy and the image you would like to test.
-
-```sh
-POLICY="policies/custom-key-attestation-sbom-spdxjson.yaml"
-```
-
-Generate an SPDX SBOM, then attach the SBOM to your image:
-
-```sh
-cosign attest --type spdxjson
-```
-
-Next, sign it with a private key (for example, one located in a keys directory as in `keys/cosign.key`).
-
-```sh
-export COSIGN_PASSWORD=""
-
-cosign attest --yes --type spdxjson \
-  --predicate sboms/example.spdx.json \
-  --key keys/cosign.key \
-  "${IMAGE}"
-```
-
-## Policy enforcing that releases are signed by GitHub Actions
-
-```
-apiVersion: policy.sigstore.dev/v1beta1
-kind: ClusterImagePolicy
-metadata:
-  name: image-is-signed-by-github-actions
-spec:
-  images:
-    # This is the release v0.3.0
-    - glob: "gcr.io/projectsigstore/policy-webhook@sha256:d1e7af59381793687db4673277005276eb73a06cf555503138dd18eaa1ca47d6"
-  authorities:
-    - keyless:
-        # Signed by Fulcio
-        url: https://fulcio.sigstore.dev
-        identities:
-          # Matches the Github Actions OIDC issuer
-          - issuer: https://token.actions.githubusercontent.com
-            # Matches a specific GitHub workflow on main branch. Here we use the
-            # Sigstore policy controller example testing workflow as an example.
-            subject: "https://github.com/sigstore/policy-controller/.github/workflows/release.yaml@refs/tags/v0.3.0"
-```
-
-## Policy allowing trusted GKE images
-
-```
-apiVersion: policy.sigstore.dev/v1beta1
-kind: ClusterImagePolicy
-metadata:
-  name: gke-trusted
-spec:
-  images:
-    - glob: gke.gcr.io/**
-    - glob: gcr.io/gke-release/*
-  authorities:
-    - static:
-        action: pass
-```
-
-## Enforce that cert-manager is signed
-
-```
-apiVersion: policy.sigstore.dev/v1beta1
-kind: ClusterImagePolicy
-metadata:
-  name: certmanager-signed
-spec:
-  images:
-    - glob: quay.io/jetstack/cert-manager-*
-  authorities:
-    - key:
-        data: |
-          -----BEGIN PUBLIC KEY-----
-          MIICIjANBgkqhkiG9w0BAQEFAAOCAg8AMIICCgKCAgEAsZZKaaIRjOpzbiWYIDKO
-          yry9XGBqAfve1iOGmt5VO1jpjNoEseT6zewozHfWTM7osxayy2WjN8G+QV39MlT3
-          Vxo91/31g+Zcq8KcvxG+iB8GRaD9pNgLmghorv+eYDiPYMO/+fhsLImyG5WEoPct
-          MeCBD7umZ/A2t96U9DQxVDqQbTHlsNludno1p1wsgRnfUM3QHexNljDvJg5FcDMo
-          dCpVLpRNvbw0lbJVfybJ4siJ5o/MmXzy0QCJpw+yMIqvqMc8qgKJ1yooJtuTVF4t
-          4/luP+EG/oVIiSWCFeRMqYdbJ3R+CJi+4LN7vFNYQM1Q/NwOB52RteaR7wnqmcBz
-          qSYK32MM8xdPCQ5tioWwnPTRbPZuzsZsRmJsKBO9JUrBYdDntZX1xY5g4QNSufxi
-          QgJgJSU7E4VGMvagEzB1JzvOr6A/qNFCO1Z6JsA3jw3cJLV1rSHfxqfSXBACTLDf
-          6bOPWRILRKydTJA6uLKNKmo1/nFm3jvd5tHKOjy4VAQLJ/Vx9wBsAAiLa+06veun
-          Oz3AJ9sNh3wLp21RL11u9TuOKRBipE/TYsBYp8jpIyWPXDSV+JcD/TZqoT8y0Z6S
-          0damfUmspuK9DTQFL2crpeaqJSG9RA+OuPZLxGD1IMURTsPJB7kXhPtmceeirBnw
-          sVcRHHDitVt8oO/x4Wus1c0CAwEAAQ==
-          -----END PUBLIC KEY-----
-        hashAlgorithm: sha512
-```
-
-## Enforce that Chainguard agent is signed
-
-```
-apiVersion: policy.sigstore.dev/v1beta1
-kind: ClusterImagePolicy
-metadata:
-  name: chainguard-agent-is-signed
-spec:
-  images:
-    - glob: us.gcr.io/prod-enforce-fabc/**
-  authorities:
-    - ctlog:
-        url: https://rekor.sigstore.dev
-      keyless:
-        identities:
-          - issuer: https://token.actions.githubusercontent.com
-            subject: https://github.com/chainguard-dev/mono/.github/workflows/.release-drop.yaml@refs/heads/main
-          - issuer: https://token.actions.githubusercontent.com
-            subject: https://github.com/chainguard-dev/mono/.github/workflows/.build-drop.yaml@refs/heads/main
-        url: https://fulcio.sigstore.dev
-```
-
-## Enforce that Google's distroless images are signed
-
-```
-apiVersion: policy.sigstore.dev/v1beta1
-kind: ClusterImagePolicy
-metadata:
-  name: google-distroless-signed
-spec:
-  images:
-    - glob: gcr.io/distroless/static*
-  authorities:
-    - ctlog:
-        url: https://rekor.sigstore.dev
-      keyless:
-        identities:
-          - issuer: https://accounts.google.com
-            subject: keyless@distroless.iam.gserviceaccount.com
-        url: https://fulcio.sigstore.dev
-```
-
-## Enforce that Istio images are signed
-
-```
-apiVersion: policy.sigstore.dev/v1beta1
-kind: ClusterImagePolicy
-metadata:
-  name: istio-signed
-spec:
-  images:
-    - glob: index.docker.io/istio/*
-  authorities:
-    - key:
-        data: |
-          -----BEGIN PUBLIC KEY-----
-          MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEej5bv2n2vOecKineYGWwq1WaQa7C
-          7HTEVN+BkNI4D1+66ufzn1eGTrbaC9dceJqCAkhp37vMxhWOrGufpBUokg==
-          -----END PUBLIC KEY-----
-```
-
----
-
-### Disallowing unsafe sysctls
-_Path: open-source/sigstore/policy-controller/policies/disallowing-unsafe-sysctls-with-policy-controller.md_
-
-This guide demonstrates how to use the [Sigstore Policy Controller](https://docs.sigstore.dev/policy-controller/overview/) to only allow pods that use `sysctls` to modify kernel behaviour to run with the [safe set](https://kubernetes.io/docs/tasks/administer-cluster/sysctl-cluster/#safe-and-unsafe-sysctls) of parameters. You will create a `ClusterImagePolicy` that uses the [CUE](https://cuelang.org/) language to examine a pod spec that uses sysctls, and only allow admission into a cluster if the pod is running a safe set parameters.
-
-## Prerequisites
-
-To follow along with this guide, you will need the following:
-
-* A Kubernetes cluster with administrative access. You can set up a local cluster using [**kind**](https://kind.sigs.k8s.io/docs/user/quick-start/#installation) or use an existing cluster.
-* **kubectl** — to work with your cluster. Install `kubectl` for your operating system by following the official [Kubernetes kubectl documentation](https://kubernetes.io/docs/tasks/tools/#kubectl).
-* [Sigstore Policy Controller](https://docs.sigstore.dev/policy-controller/overview/) installed in your cluster. Follow our [How to install Sigstore Policy Controller](/open-source/sigstore/policy-controller/how-to-install-policy-controller/) guide if you do not have it installed, and be sure to label any namespace that you intend to use with the `policy.sigstore.dev/include=true` label.
-
-Once you have everything in place you can continue to the first step and confirm that the Policy Controller is working as expected.
-
-## Step 1 - Checking the Policy Controller is denying admission
-
-Before creating a `ClusterImagePolicy`, check that the Policy Controller is deployed and that your `default` namespace is labeled correctly. Run the following to check that the deployment is complete:
-
-```bash
-kubectl -n cosign-system wait --for=condition=Available deployment/policy-controller-webhook && \
-kubectl -n cosign-system wait --for=condition=Available deployment/policy-controller-policy-webhook
-```
-
-When both deployments are finished, verify the `default` namespace is using the Policy Controller:
-
-```
-kubectl get ns -l policy.sigstore.dev/include=true
-```
-
-You should receive output like the following:
-
-```
-NAME      STATUS   AGE
-default   Active   24s
-```
-
-Once you are sure that the Policy Controller is deployed and your `default` namespace is configured to use it, run a pod to make sure admission requests are handled and denied by default:
-
-```bash
-kubectl run --image docker.io/ubuntu ubuntu
-```
-
-Since there is no `ClusterImagePolicy` defined yet, the Policy Controller will deny the admission request with a message like the following:
-
-```
-Error from server (BadRequest): admission webhook "policy.sigstore.dev" denied the request: validation failed: no matching policies: spec.containers[0].image
-index.docker.io/library/ubuntu@sha256:854037bf6521e9c321c101c269272f756e481fb5f167ae032cb53da08aebcd5a
-```
-
-In the next step, you will define a `ClusterImagePolicy` that verifies a pod spec is using safe sysctl parameters.
-
-## Step 2 — Creating a `ClusterImagePolicy`
-
-Now that you have the Policy Controller running in your cluster, and have the `default` namespace configured to use it, you can now define a `ClusterImagePolicy` to admit images.
-
-Open a new file with `nano` or your preferred editor:
-
-```shell
-nano /tmp/cip.yaml
-```
-
-Copy the following policy to the `/tmp/cip.yaml` file:
-
-```
-apiVersion: policy.sigstore.dev/v1beta1
-kind: ClusterImagePolicy
-metadata:
-  name: unsafe-sysctls-mask-cue
-spec:
-  match:
-  - version: "v1"
-    resource: "pods"
-  images: [glob: '**']
-  authorities: [static: {action: pass}]
-  mode: enforce
-  policy:
-    includeSpec: true
-    type: "cue"
-    data: |
-      spec: {
-        securityContext:
-          sysctls: [...{
-            name: "kernel.shm_rmid_forced" |
-                  "net.ipv4.ip_local_port_range" |
-                  "net.ipv4.ip_unprivileged_port_start" |
-                  "net.ipv4.tcp_syncookies" |
-                  "net.ipv4.ping_group_range"
-          }]
-      }
-```
-
-This policy will ensure that any pod that has a sysctl defined in its spec will only be admitted if it matches a parameter from the list.
-
-Save the file and then apply the policy:
-
-```bash
-kubectl apply -f /tmp/cip.yaml
-```
-
-You will receive output showing the policy is created:
-
-```
-clusterimagepolicy.policy.sigstore.dev/unsafe-sysctls-mask-cue
-```
-
-Next, you will test the policy with a failing pod spec. Once you have confirmed that the admission controller is rejecting pods using unsafe sysctls, you'll create a pod with a safe parameter and admit it into your cluster.
-
-## Step 3 — Testing the `ClusterImagePolicy`
-
-Now that you have a policy defined, you can test that it successfully rejects or accepts admission requests.
-
-Use `nano` or your preferred editor to create a new file `/tmp/pod.yaml` and copy in the following pod spec that uses an unsafe sysctl:
-
-```
-apiVersion: v1
-kind: Pod
-metadata:
-  name: yolo
-spec:
-  securityContext:
-    sysctls:
-    - name: kernel.msgmax
-      value: "65536"
-  containers:
-  - name: "app"
-    image: docker.io/ubuntu
-```
-
-Apply the pod spec and check for the Policy Controller admission denied message:
-
-```
-kubectl apply -f /tmp/pod.yaml
-```
-
-```
-Error from server (BadRequest): error when creating "/tmp/pod.yaml": admission webhook "policy.sigstore.dev" denied the request: validation failed: failed policy: unsafe-sysctls-mask-cue: spec.containers[0].image
-index.docker.io/library/ubuntu@sha256:854037bf6521e9c321c101c269272f756e481fb5f167ae032cb53da08aebcd5a failed evaluating cue policy for ClusterImagePolicy: failed to evaluate the policy with error: spec.securityContext.sysctls.0.name: 5 errors in empty disjunction: (and 5 more errors)
-```
-
-The first line shows the error message and the failing `ClusterImagePolicy` name. The second line contains the image ID, along with the specific CUE error message showing the policy violation.
-
-Edit the `/tmp/pod.yaml` file and change the `sysctls` section to use the following safe parameter:
-
-```yaml
-sysctls:
-- name: net.ipv4.tcp_syncookies
-  value: "1"
-- name: net.ipv4.tcp_syncookies
-  value: "1"
-```
-
-```
-
-Save and apply the spec:
-
-```
-
-kubectl apply -f /tmp/pod.yaml
-
-```
-
-The pod will be admitted into the cluster with the following message:
-
-```
-
-pod/yolo created
-
-```
-
-Since the `net.ipv4.tcp_syncookies` sysctl is considered safe and only runs in specific Kubernetes namespaces, the Policy Controller evaluates the pod spec against the CUE policy and admits the pod into the cluster.
-
-Delete the pod once you're done experimenting with it:
-
-```
-
-kubectl delete pod yolo
-
-```
-
----
-
 ### Limit high or critical CVEs in your images workloads
 _Path: open-source/sigstore/policy-controller/policies/critical-cve-policy.md_
 
@@ -61499,7 +60603,7 @@ For engineers and security professionals working in these contexts, it’s essen
 
 ## Policy solution: vulnerability attestation with no high or critical CVEs
 
-One way of addressing this concern is to use Chainguard’s policy that checks an image’s attestation to determine whether the image has any high or critical CVEs. Used with an admissions controller or the open source [Sigstore policy-controller](/open-source/sigstore/policy-controller/how-to-install-policy-controller/)), this policy enables you to restrict images or receive a warning whenever an image fails to meet the policy’s requirements.
+One way of addressing this concern is to use Chainguard’s policy that checks an image’s attestation to determine whether the image has any high or critical CVEs. Used with an admissions controller or the open source [Sigstore Policy Controller](https://docs.sigstore.dev/policy-controller/overview/), this policy enables you to restrict images or receive a warning whenever an image fails to meet the policy’s requirements.
 
 For this policy to work, the image under inspection must have an attached attestation containing output from its vulnerability scan. These vulnerability attestations are typically generated by the upstream maintainer who inserts the output of an image’s vulnerability scan into a vulnerability attestation and then signs the attestation to assure downstream users of its integrity. If the image doesn’t have a vulnerability attestation or you want to double check the attestation, you can also create a vulnerability attestation yourself using a scanner like [Trivy](https://trivy.dev/). In either case, the vulnerability attestation is checked by this policy to determine whether the image contains any high or critical vulnerabilities.
 
@@ -61557,617 +60661,7 @@ spec:
 
 ## Implementing this policy
 
-You can use this policy freely with the open source [Sigstore policy-controller](/open-source/sigstore/policy-controller/how-to-install-policy-controller/) to block new deployments of images that don’t meet the policy’s requirements.
-
----
-
-### Rego policies
-_Path: open-source/sigstore/policy-controller/policies/chainguard-enforce-rego-policies.md_
-
-The [Sigstore Policy Controller](https://docs.sigstore.dev/policy-controller/overview/) supports the [Rego Policy Language](https://www.openpolicyagent.org/docs/latest/policy-language/), which is a declarative policy language that is used to evaluate structured input data such as Kubernetes manifests and JSON documents. This feature enables users to apply policies that can evaluate Kubernetes admission requests and object metadata to make comprehensive decisions about the workloads that are admitted to their clusters. Rego support also enables users to enhance existing cloud-native policies by adding additional software supply chain security checks.
-
-If you would like to write a Rego policy from scratch, or learn more about how to use this format, you can follow this guide.
-
-## Rego policy template
-
-```bash
-# Copyright 2022 Chainguard, Inc.
-# SPDX-License-Identifier: Apache-2.0
-
-apiVersion: policy.sigstore.dev/v1beta1
-kind: ClusterImagePolicy
-metadata:
-  name: my-rego-policy
-
-spec:
-  images: [glob: '**']
-  authorities: [static: {action: pass}]
-  mode: warn
-  policy:
-    includeSpec: true
-    type: rego
-    data: |
-      package sigstore
-      default isCompliant = false
-      isCompliant {
-
-        # Rego logic goes here; must evaluate to true for policy to pass
-
-      }
-```
-
-In this policy, you should change the `name` to be meaningful to you. The `spec` fields are defined at [ClusterImagePolicySpec](https://github.com/sigstore/policy-controller/blob/main/docs/api-types/index.md#clusterimagepolicyspec). By default, this policy will apply to all images, as noted with the `glob: '**'` parameter. If we keep this as is, this means that we are evaluating everything running in our cluster.
-
-The `authorities` field is used in evaluating image signatures. Since we aren’t using signatures in this policy, we will set it to pass. This will be a common setting in Rego-based policies unless you are also evaluating signatures simultaneously.
-
-The policy is being implemented in `warn` mode, which can generate an alert through `CloudEvents` to notify administrators of violations without blocking deployments. You can alternatively use `mode: enforce` to block deployments that violate the policy.
-
-The Rego policy itself is defined within the `policy` section. The first requirement is to include the input data that is to be evaluated. By default, the image in the registry is available. To include additional metadata, one of more of the following should be set:
-
-* `includeSpec:` allows you to access the fields in the `spec` portion of the Kubernetes manifest, including the container configuration, image names, replicas, resources, and more.
-* `includeObjectMeta:` allows you to access the fields in the `metadata:` portion of the manifest, including the object’s name and labels.
-* `includeTypeMeta:` allows access to the top level fields in the manifest, such as the `kind` and `apiVersion`.
-* `fetchConfigFile:` fetches the OCI config file from the registry, which contains metadata about the image in the registry.
-
-Rego policies must specify `type: rego` and the `data` field must contain `package sigstore`.
-
-For the policy to pass, the `isCompliant` field must evaluate to `true` within the curly braces. The `isCompliant` Boolean is set to `false` by default, and the logic in the braces must flip the boolean to `true` for the policy to pass.
-
-If you define multiple conditions within the `isCompliant` braces, these can be combined using the `AND` keyword to the Boolean logic, meaning that each condition must pass for `isCompliant` to resolve to `true`. You can also define multiple evaluations (meaning, multiple sets of `isCompliant` braces) in the same policy. You would combine these in your policy with the `OR` keyword, meaning that if _any_ of the stated conditions evaluate to `true`, then the `isCompliant` Boolean will _also_ be `true`.
-
-This same structure must be present in all Rego-based policies.
-
-## Rego policy to check metadata labels
-
-You can set a Rego policy to ensure that it is compliant with certain labels within your metadata.
-
-For example, within the production environment (with the "production" label) you can ensure that the compliance team is the approver.
-
-```sh
-      isCompliant {
-
-        input.metadata.labels.env == "production"
-        input.metadata.labels.approved-by == "compliance-team"
-      }
-```
-
-Here, the policy is requiring and checking that the labels exist in the `ObjectMeta` data. This policy will evaluate to true only if both labels exist in the metadata portion of the manifest.
-
-## Rego policy to check Kubernetes pod security
-
-As a cluster-level resource, a Kubernetes Pod Security Policy allows a cluster administrator to control security-sensitive aspects of a Pod's specification. This defines a set of conditions that a Pod must meet so that it can be allowed into the cluster. You can think of it as a built-in admission controller which enforces security policies on Pods across a cluster.
-
-This policy checks to make sure our Pod security specifications are properly set.
-
- ```sh
-       isCompliant {
-
-        input.spec.hostNetwork == "false"
-        input.spec.hostPID == "false"
-        input.spec.hostIPC == "false"
-      }
-```
-
-Here, `hostNetwork` refers to the host's networking namespace, `hostPID` refers to the host process ID namespace, and `hostPIC` refers to the IPC (interprocess communication) namespace.
-
-This policy will pass if all the restricted values are set to `false`.
-
-## Rego Policy that Disallows Specified Images
-
-In some cases, you may want to evaluate an item elsewhere in the manifest, such as an image source that is included within the container specs of the same manifest. For example, a manifest may have a snippet with a disallowed NGINX image from Docker Hub:
-
-```sh
-spec:
-  containers:
-  - name: "your-container-name"
-    image: nginx:latest
-  - name: "another-container-name"
-    image: nginx
-```
-
-In this case, within the `policy` section of your Rego policy, you’ll need to iterate over the image array and check all the relevant fields for the restricted value. You can use the `[_]` syntax to iterate through the array. You can use the `not` keyword in conjunction with the `contains()` built-in function to evaluate all the items within the array.
-
-```sh
-      isCompliant {
-
-        result:= input.spec.containers.image[_]
-        not contains(result,"docker.io")
-
-      }
-```
-
-This policy will not admit Pods that come from docker.io.
-
-## Rego Policy that Disallows Privilege Escalation in Pods
-
-This example Rego policy will disallow privilege escalation in Pods following the [Kubernetes Pod Security Baseline](https://kubernetes.io/docs/concepts/security/pod-security-standards/) Standard. The Baseline Standard is a minimally restrictive policy which prevents known privilege escalations and allows the default and minimally specified Pod configuration.
-
-```sh
-      isCompliant {
-
-        filteredContainers = [c | c := input.spec.containers[_]; c.securityContext.allowPrivilegeEscalation == true ]
-        filteredInitContainers = [c | c := input.spec.initContainers[_]; c.securityContext.allowPrivilegeEscalation == true ]
-        filteredEphemeralContainers = [c | c := input.spec.ephemeralContainers[_]; c.securityContext.allowPrivilegeEscalation == true ]
-        (count(filteredContainers) + count(filteredInitContainers) + count(filteredEphemeralContainers)) == 0
-
-      }
-```
-
-Setting the `allowPrivilegeEscalation` Boolean controls whether a process can gain more privileges than its parent process. This value will evaluate to `true` when the container is run as privileged. You can review more information about [how to configure a security context for a Pod or Container](https://kubernetes.io/docs/tasks/configure-pod-container/security-context/) on the Kubernetes docs.
-
-This Rego policy shows a method of declaring a variable and using it to count up all the instances of privilege escalation across Pod types, and evaluate that the final count is `0` in order for the policy to pass.
-
-## Rego Policy that Checks Maximum Age of Images
-
-This example Rego policy checks the maximum age (in days) allowed for an image running in your cluster. Policy Controller measures this through the `created` field of a container image's configuration. This ensures that your images are regularly updated and maintained.
-
-Note that some build tools may fail this check due to using a fixed time (like the Unix epoch) for creation in their reproducible builds. However, many of these tools support specifying `SOURCE_DATE_EPOCH`, which aligns creation time with the date of the source commit.
-
-```sh
-  policy:
-    fetchConfigFile: true
-    type: "rego"
-    data: |
-      package sigstore
-
-      nanosecs_per_second = 1000 * 1000 * 1000
-      nanosecs_per_day = 24 * 60 * 60 * nanosecs_per_second
-
-      # Change this to the maximum number of days you would like to allow
-      maximum_age = 30 * nanosecs_per_day
-
-      default isCompliant = false
-      isCompliant {
-        created := time.parse_rfc3339_ns(input.config[_].created)
-        time.now_ns() < created + maximum_age
-      }
-```
-
-Here, the policy defines a variable for the `maximum_age`, in this case set to `30`, which you can change to the number of days old you would permit an image to be.
-
-Within the `isCompliant` braces, the Rego policy leverages `time` to evaluate whether the current time is less than the maximum allowed age. To review the different methods of implementing `time` within Rego, review the [Time reference documentation](https://www.openpolicyagent.org/docs/latest/policy-reference/#time).
-
-## Rego Policies that Define Custom Error and Warning Messages
-
-Rego policies have the added benefit of allowing you to define custom error and warning messages.
-
-This example `attestations` block requires clusters to have a vulnerability report in order to be deemed compliant. Notice, though, that it also defines an `errorMsg` string.
-
-```
-  attestations:
-    - name: must-have-vuln-report
-      predicateType: vuln
-      policy:
-        type: rego
-        data: |
-          package sigstore
-          isCompliant[response] {
-            result = (input.predicateType == "chainguard.dev/attestation/vuln/v1")
-            errorMsg = "Not found expected predicate type 'chainguard.dev/attestation/vuln/v1'"
-            warnMsg = ""
-            response := {
-              "result" : result,
-              "error" : errorMsg,
-              "warning" : warnMsg
-            }
-          }
-```
-
-Here, the custom error message reads `Not found expected predicate type 'chainguard.dev/attestation/vuln/v1'`. Rather than returning the default error, Policy Controller will return this string as a custom error message.
-
-Notice, too, that the previous example defines a `warnMsg` variable. Policy Controller will only return a warning message to the caller if the policy in question is in `warn` mode, so in that case it was left as an empty string.
-
-The following `attestations` block is similar to the previous one, but this time it defines the `warnMsg` variable to be used as a custom warning message.
-
-```
-  attestations:
-    - name: must-have-vuln-report
-      predicateType: vuln
-      policy:
-        type: rego
-        data: |
-          package sigstore
-          isCompliant[response] {
-            result = (input.predicateType == "cosign.sigstore.dev/attestation/vuln/v1")
-            errorMsg = ""
-            warnMsg = "WARNING: Found an attestation with predicate type 'cosign.sigstore.dev/attestation/vuln/v1'"
-            response := {
-              "result" : result,
-              "error" : errorMsg,
-              "warning" : warnMsg
-            }
-          }
-```
-
-Defining custom error and warning messages with Rego can help with troubleshooting, as they can explain specific policy issues that otherwise may not be clearly understandable.
-
-## Learn More
-
-To understand more about the Rego policy format, you can review the [Rego Policy Reference](https://www.openpolicyagent.org/docs/latest/policy-reference/) which includes details on assignment and equality, arrays, objects, sets, and rules.
-
----
-
-### Disallowing non-default capabilities
-_Path: open-source/sigstore/policy-controller/policies/disallowing-non-default-capabilities-with-policy-controller.md_
-
-This guide demonstrates how to use the [Sigstore Policy Controller](https://docs.sigstore.dev/policy-controller/overview/) to prevent running containers with extra capabilities. You will create a `ClusterImagePolicy` that uses the [CUE](https://cuelang.org/) language to examine a pod spec, and only allow admission into a cluster if the pod is running with one or many [Linux capabilities](https://kubernetes.io/docs/tasks/configure-pod-container/security-context/#set-capabilities-for-a-container) from defined set of safe capabilities flags.
-
-## Prerequisites
-
-To follow along with this guide, you will need the following:
-
-* A Kubernetes cluster with administrative access. You can set up a local cluster using [**kind**](https://kind.sigs.k8s.io/docs/user/quick-start/#installation) or use an existing cluster.
-* **kubectl** — to work with your cluster. Install `kubectl` for your operating system by following the official [Kubernetes kubectl documentation](https://kubernetes.io/docs/tasks/tools/#kubectl).
-* [Sigstore Policy Controller](https://docs.sigstore.dev/policy-controller/overview/) installed in your cluster. Follow our [How to install Sigstore Policy Controller](/open-source/sigstore/policy-controller/how-to-install-policy-controller/) guide if you do not have it installed, and be sure to label any namespace that you intend to use with the `policy.sigstore.dev/include=true` label.
-
-Once you have everything in place you can continue to the first step and confirm that the Policy Controller is working as expected.
-
-## Step 1 - Checking the Policy Controller is denying admission
-
-Before creating a `ClusterImagePolicy`, check that the Policy Controller is deployed and that your `default` namespace is labeled correctly. Run the following to check that the deployment is complete:
-
-```bash
-kubectl -n cosign-system wait --for=condition=Available deployment/policy-controller-webhook && \
-kubectl -n cosign-system wait --for=condition=Available deployment/policy-controller-policy-webhook
-```
-
-When both deployments are finished, verify the `default` namespace is using the Policy Controller:
-
-```shell
-kubectl get ns -l policy.sigstore.dev/include=true
-```
-
-You should receive output like the following:
-
-```output
-NAME      STATUS   AGE
-default   Active   24s
-```
-
-Once you are sure that the Policy Controller is deployed and your `default` namespace is configured to use it, run a pod to make sure admission requests are handled and denied by default:
-
-```bash
-kubectl run --image cgr.dev/chainguard/nginx:latest nginx
-```
-
-Since there is no `ClusterImagePolicy` defined yet, the Policy Controller will deny the admission request with a message like the following:
-
-```
-Error from server (BadRequest): admission webhook "policy.sigstore.dev" denied the request: validation failed: no matching policies: spec.containers[0].image
-cgr.dev/chainguard/nginx@sha256:628a01724b84d7db2dc3866f645708c25fab8cce30b98d3e5b76696291d65c4a
-```
-
-In the next step, you will define a policy that ensures pods only run with safe capabilities and apply it to your cluster.
-
-## Step 2 — Creating a `ClusterImagePolicy`
-
-Now that you have the Policy Controller running in your cluster, and have the `default` namespace configured to use it, you can now define a `ClusterImagePolicy` to admit images.
-
-Open a new file with `nano` or your preferred editor:
-
-```shell
-nano /tmp/cip.yaml
-```
-
-Copy the following policy to the `/tmp/cip.yaml` file:
-
-```
-apiVersion: policy.sigstore.dev/v1beta1
-kind: ClusterImagePolicy
-metadata:
-  name: non-default-capabilities-cue
-spec:
-  match:
-  - version: "v1"
-    resource: "pods"
-  images: [glob: '**']
-  authorities: [static: {action: pass}]
-  mode: enforce
-  policy:
-    includeSpec: true
-    type: "cue"
-    data: |
-      #Allowed: "AUDIT_WRITE" |
-                "CHOWN" |
-                "DAC_OVERRIDE" |
-                "FOWNER" |
-                "FSETID" |
-                "KILL" |
-                "MKNOD" |
-                "NET_BIND_SERVICE" |
-                "SETFCAP" |
-                "SETGID" |
-                "SETPCAP" |
-                "SETUID" |
-                "SYS_CHROOT"
-      spec: {
-        initContainers: [...{
-          securityContext: {
-            capabilities: {
-              add: [...#Allowed]
-            }
-          }
-        }]
-        containers: [...{
-          securityContext: {
-            capabilities: {
-              add: [...#Allowed]
-            }
-          }
-        }]
-        ephemeralContainers: [...{
-          securityContext: {
-            capabilities: {
-              add: [...#Allowed]
-            }
-          }
-        }]
-      }
-```
-
-The Policy Controller will check each type of container's definition (`initContainers`, `containers`, and `ephemeralContainers`) in a pod spec for any added capabilities. The controller will only admit a pod if the added capabilities are in the `#Allowed` set.
-
-The set of allowed capabilities is defined in this portion of the CUE policy and can be added to or changed to match your specific workload's needs:
-
-```
-#Allowed: "AUDIT_WRITE" |
-                "CHOWN" |
-. . .
-```
-
-Save the file and then apply the policy:
-
-```bash
-kubectl apply -f /tmp/cip.yaml
-```
-
-You will receive output showing the policy is created:
-
-```
-clusterimagepolicy.policy.sigstore.dev/non-default-capabilities-cue
-```
-
-Next you will test the policy with a failing pod spec. Once you have confirmed that the admission controller is rejecting pods running with privileges, you'll create a pod that runs without unnecessary capabilities and admit it into your cluster.
-
-## Step 3 — Testing a `ClusterImagePolicy`
-
-Now that you have a policy defined, you can test that it successfully rejects or accepts admission requests.
-
-Use `nano` or your preferred editor to create a new file `/tmp/pod.yaml` and copy in the following pod spec that runs with elevated privileges:
-
-```
-apiVersion: v1
-kind: Pod
-metadata:
-  name: yolo
-spec:
-  containers:
-  - name: "app"
-    image: docker.io/ubuntu
-    securityContext:
-      capabilities:
-        add:
-        # Violates restricted-capabilities
-        - NET_ADMIN
-        drop:
-        - ALL
-```
-
-Apply the pod spec and check for the Policy Controller admission denied message:
-
-```
-kubectl apply -f /tmp/pod.yaml
-```
-
-```
-Error from server (BadRequest): error when creating "pod.yaml": admission webhook "policy.sigstore.dev" denied the request: validation failed: failed policy: non-default-capabilities-cue: spec.containers[0].image
-index.docker.io/library/ubuntu@sha256:2adf22367284330af9f832ffefb717c78239f6251d9d0f58de50b86229ed1427 failed evaluating cue policy for ClusterImagePolicy: failed to evaluate the policy with error: spec.containers.0.securityContext.capabilities.add.0: 12 errors in empty disjunction: (and 12 more errors)
-```
-
-The first line shows the error message and the failing `ClusterImagePolicy` name. The second line contains the image ID, along with the specific CUE error message showing the policy violation.
-
-Edit the `/tmp/pod.yaml` file and remove or edit the `add` portion of the `capabilities` section. If there are no extra capabilities then the section should look like the following:
-
-```
-    capabilities:
-        drop:
-        - ALL
-```
-
-Save and apply the spec:
-
-```
-kubectl apply -f /tmp/pod.yaml
-```
-
-The pod will be admitted into the cluster with the following message:
-
-```
-pod/yolo created
-```
-
-Since the pod spec now ensures the container does not have and extra capabilities, or only those from the `#Allowed` set, the Policy Controller evaluates the pod spec against the CUE policy and admits the pod into the cluster.
-
-Delete the pod once you're done experimenting with it:
-
-```
-kubectl delete pod yolo
-```
-
----
-
-### Disallowing privileged pods
-_Path: open-source/sigstore/policy-controller/policies/disallowing-privileged-containers-with-policy-controller.md_
-
-This guide demonstrates how to use the [Sigstore Policy Controller](https://docs.sigstore.dev/policy-controller/overview/) to prevent running containers with elevated privileges. You will create a `ClusterImagePolicy` that uses the [CUE](https://cuelang.org/) language to examine a pod spec, and only allow admission into a cluster if the pod is running without the `privileged: true` setting.
-
-## Prerequisites
-
-To follow along with this guide, you will need the following:
-
-* A Kubernetes cluster with administrative access. You can set up a local cluster using [**kind**](https://kind.sigs.k8s.io/docs/user/quick-start/#installation) or use an existing cluster.
-* **kubectl** — to work with your cluster. Install `kubectl` for your operating system by following the official [Kubernetes kubectl documentation](https://kubernetes.io/docs/tasks/tools/#kubectl).
-* [Sigstore Policy Controller](https://docs.sigstore.dev/policy-controller/overview/) installed in your cluster. Follow our [How to install Sigstore Policy Controller](/open-source/sigstore/policy-controller/how-to-install-policy-controller/) guide if you do not have it installed, and be sure to label any namespace that you intend to use with the `policy.sigstore.dev/include=true` label.
-
-Once you have everything in place you can continue to the first step and confirm that the Policy Controller is working as expected.
-
-## Step 1 - Checking the Policy Controller is denying admission
-
-Before creating a `ClusterImagePolicy`, check that the Policy Controller is deployed and that your `default` namespace is labeled correctly. Run the following to check that the deployment is complete:
-
-```bash
-kubectl -n cosign-system wait --for=condition=Available deployment/policy-controller-webhook && \
-kubectl -n cosign-system wait --for=condition=Available deployment/policy-controller-policy-webhook
-```
-
-When both deployments are finished, verify the `default` namespace is using the Policy Controller:
-
-```shell
-kubectl get ns -l policy.sigstore.dev/include=true
-```
-
-You should receive output like the following:
-
-```output
-NAME      STATUS   AGE
-default   Active   24s
-```
-
-Once you are sure that the Policy Controller is deployed and your `default` namespace is configured to use it, run a pod to make sure admission requests are handled and denied by default:
-
-```bash
-kubectl run --image cgr.dev/chainguard/nginx:latest nginx
-```
-
-Since there is no `ClusterImagePolicy` defined yet, the Policy Controller will deny the admission request with a message like the following:
-
-```output
-Error from server (BadRequest): admission webhook "policy.sigstore.dev" denied the request: validation failed: no matching policies: spec.containers[0].image
-cgr.dev/chainguard/nginx@sha256:628a01724b84d7db2dc3866f645708c25fab8cce30b98d3e5b76696291d65c4a
-```
-
-In the next step, you will define a policy that only admits unprivileged pods and apply it to your cluster.
-
-## Step 2 — Creating a `ClusterImagePolicy`
-
-Now that you have the Policy Controller running in your cluster, and have the `default` namespace configured to use it, you can now define a `ClusterImagePolicy` to admit images.
-
-Open a new file with `nano` or your preferred editor:
-
-```shell
-nano /tmp/cip.yaml
-```
-
-Copy the following policy to the `/tmp/cip.yaml` file:
-
-```
-apiVersion: policy.sigstore.dev/v1beta1
-kind: ClusterImagePolicy
-metadata:
-  name: privileged-containers-cue
-spec:
-  match:
-  - version: "v1"
-    resource: "pods"
-  images: [glob: '**']
-  authorities: [static: {action: pass}]
-  mode: enforce
-  policy:
-    includeSpec: true
-    type: "cue"
-    data: |
-      spec: {
-        initContainers: [...{
-          securityContext: {
-            privileged: false
-          }
-        }]
-        containers: [...{
-          securityContext: {
-            privileged: false
-          }
-        }]
-        ephemeralContainers: [...{
-          securityContext: {
-            privileged: false
-          }
-        }]
-      }
-```
-
-This policy will ensure that any kind of container in a pod spec will only be admitted if the `privileged` setting is not set, or is set to `false`.
-
-Save the file and then apply the policy:
-
-```bash
-kubectl apply -f /tmp/cip.yaml
-```
-
-You will receive output showing the policy is created:
-
-```
-clusterimagepolicy.policy.sigstore.dev/privileged-containers-cue
-```
-
-Next you will test the policy with a failing pod spec. Once you have confirmed that the admission controller is rejecting pods running with privileges, you'll create a pod that runs without elevated privileges and admit it into your cluster.
-
-## Step 3 — Testing a `ClusterImagePolicy`
-
-Now that you have a policy defined, you can test that it successfully rejects or accepts admission requests.
-
-Use `nano` or your preferred editor to create a new file `/tmp/pod.yaml` and copy in the following pod spec that runs with elevated privileges:
-
-```
-apiVersion: v1
-kind: Pod
-metadata:
-  name: yolo
-spec:
-  containers:
-  - name: "app"
-    image: docker.io/ubuntu
-    securityContext:
-      privileged: true
-```
-
-Apply the pod spec and check for the Policy Controller admission denied message:
-
-```
-kubectl apply -f /tmp/pod.yaml
-```
-
-```
-Error from server (BadRequest): error when creating "pod.yaml": admission webhook "policy.sigstore.dev" denied the request: validation failed: failed policy: privileged-containers-cue: spec.containers[0].image
-index.docker.io/library/ubuntu@sha256:2adf22367284330af9f832ffefb717c78239f6251d9d0f58de50b86229ed1427 failed evaluating cue policy for ClusterImagePolicy: failed to evaluate the policy with error: spec.containers.0.securityContext.privileged: conflicting values false and true
-```
-
-The first line shows the error message and the failing `ClusterImagePolicy` name. The second line contains the image ID, along with the specific CUE error message showing the policy violation.
-
-Edit the `/tmp/pod.yaml` file and change the `privileged` setting to `false`:
-
-```
-    privileged: false
-```
-
-Save and apply the spec:
-
-```
-kubectl apply -f /tmp/pod.yaml
-```
-
-The pod will be admitted into the cluster with the following message:
-
-```
-pod/yolo created
-```
-
-Since the pod spec now ensures the container does not have elevated privileges, the Policy Controller evaluates the pod spec against the CUE policy and admits the pod into the cluster.
-
-Delete the pod once you're done experimenting with it:
-
-```
-kubectl delete pod yolo
-```
+You can use this policy freely with the open source [Sigstore Policy Controller](https://docs.sigstore.dev/policy-controller/overview/) to block new deployments of images that don’t meet the policy’s requirements.
 
 ---
 
@@ -62182,7 +60676,7 @@ To follow along with this guide, you will need the following:
 
 * A Kubernetes cluster with administrative access. You can set up a local cluster using [**kind**](https://kind.sigs.k8s.io/docs/user/quick-start/#installation) or use an existing cluster.
 * **kubectl** — to work with your cluster. Install `kubectl` for your operating system by following the official [Kubernetes kubectl documentation](https://kubernetes.io/docs/tasks/tools/#kubectl).
-* [Sigstore Policy Controller](https://docs.sigstore.dev/policy-controller/overview/) installed in your cluster. Follow our [How to install Sigstore Policy Controller](/open-source/sigstore/policy-controller/how-to-install-policy-controller/) guide if you do not have it installed, and be sure to label any namespace that you intend to use with the `policy.sigstore.dev/include=true` label.
+* [Sigstore Policy Controller](https://docs.sigstore.dev/policy-controller/overview/) installed in your cluster. To install it, follow the [Policy Controller installation guide](https://docs.sigstore.dev/policy-controller/installation/) in the Sigstore docs, and be sure to label any namespace that you intend to use with the `policy.sigstore.dev/include=true` label.
 
 Once you have everything in place you can continue to the first step and confirm that the Policy Controller is working as expected.
 
@@ -62303,148 +60797,6 @@ To learn more about how the Policy Controller uses Cosign to verify and admit im
 
 ---
 
-### Enforce SBOM attestation with Policy Controller
-_Path: open-source/sigstore/policy-controller/policies/enforce-sbom-attestation-with-policy-controller.md_
-
-This guide demonstrates how to use the [Sigstore Policy Controller](https://docs.sigstore.dev/policy-controller/overview/) to verify image attestations before admitting an image into a Kubernetes cluster. In this guide, you will create a `ClusterImagePolicy` that checks the existence of a SBOM attestation attached to a container image, and then test the admission controller by running a `registry.enforce.dev/chainguard/node` image with SBOM attestations.
-
-## Prerequisites
-
-To follow along with this guide, you will need the following:
-
-* A Kubernetes cluster with administrative access. You can set up a local cluster using [**kind**](https://kind.sigs.k8s.io/docs/user/quick-start/#installation) or use an existing cluster.
-* **kubectl** — to work with your cluster. Install `kubectl` for your operating system by following the official [Kubernetes kubectl documentation](https://kubernetes.io/docs/tasks/tools/#kubectl).
-* [Sigstore Policy Controller](https://docs.sigstore.dev/policy-controller/overview/) installed in your cluster. Follow our [How to install Sigstore Policy Controller](/open-source/sigstore/policy-controller/how-to-install-policy-controller/) guide if you do not have it installed, and be sure to label any namespace that you intend to use with the `policy.sigstore.dev/include=true` label.
-
-Once you have everything in place you can continue to the first step and confirm that the Policy Controller is working as expected.
-
-## Step 1 - Checking the Policy Controller is denying admission
-
-Before creating a `ClusterImagePolicy`, check that the Policy Controller is deployed and that your `default` namespace is labeled correctly. Run the following to check that the deployment is complete:
-
-```bash
-kubectl -n cosign-system wait --for=condition=Available deployment/policy-controller-webhook && \
-kubectl -n cosign-system wait --for=condition=Available deployment/policy-controller-policy-webhook
-```
-
-When both deployments are finished, verify the `default` namespace is using the Policy Controller:
-
-```
-kubectl get ns -l policy.sigstore.dev/include=true
-```
-
-You should receive output like the following:
-
-```
-NAME      STATUS   AGE
-default   Active   24s
-```
-
-Once you are sure that the Policy Controller is deployed and your `default` namespace is configured to use it, run a pod to make sure admission requests are handled and denied by default:
-
-```bash
-kubectl run --image k8s.gcr.io/pause:3.9 test
-```
-
-Since there is no `ClusterImagePolicy` defined yet, the Policy Controller will deny the admission request with a message like the following:
-
-```
-Error from server (BadRequest): admission webhook "policy.sigstore.dev" denied the request: validation failed: no matching policies: spec.containers[0].image
-k8s.gcr.io/pause@sha256:7031c1b283388d2c2e09b57badb803c05ebed362dc88d84b480cc47f72a21097
-```
-
-In the next step, you will define a policy that verifies Chainguard's container images have a SBOM attestation and apply it to your cluster.
-
-## Step 2 — Creating a `ClusterImagePolicy`
-
-Now that you have the Policy Controller running in your cluster, and have the `default` namespace configured to use it, you can now define a `ClusterImagePolicy` to admit images.
-
-Open a new file with `nano` or your preferred editor:
-
-```shell
-nano /tmp/cip.yaml
-```
-
-Copy the following policy to the `/tmp/cip.yaml` file:
-
-```yaml
-# Copyright 2022 Chainguard, Inc.
-# SPDX-License-Identifier: Apache-2.0
-apiVersion: policy.sigstore.dev/v1beta1
-kind: ClusterImagePolicy
-metadata:
-  name: must-have-spdx-cue
-  annotations:
-    catalog.chainguard.dev/title: Enforce SBOM attestation
-    catalog.chainguard.dev/description: Enforce a signed SPDX SBOM attestation from a custom key
-    catalog.chainguard.dev/labels: attestation,cue
-spec:
-  images:
-    - glob: "**"
-  authorities:
-    - name: my-authority
-      keyless:
-        identities:
-          - issuer: "https://token.actions.githubusercontent.com"
-            subject: "https://github.com/chainguard-images/images/.github/workflows/release.yaml@refs/heads/main"
-      attestations:
-        - name: must-have-spdx-attestation
-          predicateType: https://spdx.dev/Document
-          policy:
-            type: cue
-            data: |
-              predicateType: "https://spdx.dev/Document"
-```
-
-The `glob: **` line, working in combination with the `authorities` and `policy` sections, will allow any image that has at least a SBOM attestation with predicate type `https://spdx.dev/Document` to be admitted into your cluster.
-
-Save the file and then apply the policy:
-
-```bash
-kubectl apply -f /tmp/cip.yaml
-```
-
-You will receive output showing the policy is created:
-
-```
-clusterimagepolicy.policy.sigstore.dev/must-have-spdx-cue created
-```
-
-Now run the `k8s.gcr.io/pause:3.9` image which does not have a SBOM attestation:
-
-```bash
-kubectl run --image k8s.gcr.io/pause:3.9 noattestedimage
-```
-
-Since the image does not contain any attached SBOM, you will receive a message that the pod was rejected:
-
-```
-Error from server (BadRequest): admission webhook "policy.sigstore.dev" denied the request: validation failed: failed policy: demo: spec.containers[0].image
-k8s.gcr.io/pause:3.9 no matching attestations with type https://spdx.dev/Document
-```
-
-Finally, we run `registry.enforce.dev/chainguard/node` image which contains a SBOM attestation of type `https://spdx.dev/Document`:
-
-```bash
-kubectl run --image registry.enforce.dev/chainguard/node mysbomattestedimage
-```
-
-Since the image has now a SBOM attestation, you will receive a message that the pod was created successfully:
-
-```
-pod/mysbomattestedimage created
-```
-
-Delete the pod once you're done experimenting with it:
-
-```
-kubectl delete pod mysbomattestedimage
-```
-
-To learn more about how the Policy Controller uses Cosign to verify and admit images, review the [Cosign](https://docs.sigstore.dev/cosign/signing/overview/) Sigstore documentation.
-
----
-
 ### Sigstore Policy Controller policies
 _Path: open-source/sigstore/policy-controller/policies/_index.md_
 
@@ -62465,7 +60817,7 @@ You should have the following in place before continuing:
 
 * The latest version of [Docker](https://docs.docker.com/get-docker/) and [Docker Compose](https://docs.docker.com/compose/install/) installed, and an account on Docker Hub. At the time of writing (June 2022), Docker Engine should be version 20.10 and Docker Compose should be version 2.6. If you are on macOS, you will need to use [Docker Desktop; refer to the official documentation](https://docs.docker.com/desktop/) for your operating system to ensure that your system meets the necessary requirements. Docker Desktop should be version 4.8 or higher.
 * Cosign installed, follow [How to install Cosign](/open-source/sigstore/cosign/how-to-install-cosign/).
-* The Rekor CLI installed, follow the [installation guide](/open-source/sigstore/rekor/how-to-install-rekor/)
+* The Rekor CLI installed. To install it, follow the [Rekor installation guide](https://docs.sigstore.dev/logging/installation/) in the Sigstore docs.
 * Familiarity with Git, GitHub, and GitHub Actions is helpful, but we'll provide some context and also walk you through setting up a GitHub account.
 
 With these prerequisites in place, let's begin.
@@ -62981,632 +61333,6 @@ Body: {
 ```
 
 Congratulations! You have signed a container with Cosign through GitHub Actions by using OIDC through Fulcio, and can verify this on the Rekor log.
-
----
-
-### How to install the Rekor CLI
-_Path: open-source/sigstore/rekor/how-to-install-rekor.md_
-
-_An earlier version of this material was published in the [Rekor chapter](https://learning.edx.org/course/course-v1:LinuxFoundationX+LFS182x+2T2022/block-v1:LinuxFoundationX+LFS182x+2T2022+type@sequential+block@e785fae1be184e2c929db62dbe7444fa/block-v1:LinuxFoundationX+LFS182x+2T2022+type@vertical+block@a48c33126e2c4ee6ad3bfa6b7bc9c957) of the Linux Foundation [Sigstore course](https://learning.edx.org/course/course-v1:LinuxFoundationX+LFS182x+2T2022/home)._
-
-Follow this tutorial for an overview of how to install `rekor-cli`.
-
-To install the Rekor command line interface (rekor-cli) with Go, you will need Go version 1.16 or greater. For Go installation instructions, refer to the [official Go documentation](https://go.dev/doc/install). If you have Go installed already, you can check your Go version via this command.
-
-```sh
-go version
-```
-
-If Go is installed, you'll receive output similar to the following.
-
-```
-go version go1.13.8 linux/amd64
-```
-
-You will also need to set your `$GOPATH`, the location of your Go workspace.
-
-```sh
-export GOPATH=$(go env GOPATH)
-```
-
-You can then install `rekor-cli`:
-
-```sh
-go install -v github.com/sigstore/rekor/cmd/rekor-cli@latest
-```
-
-Check that the installation of `rekor-cli` was successful using the following command:
-
-```sh
-rekor-cli version
-```
-
-You should receive output similar to that of below:
-
-```
-GitVersion:    v0.4.0-59-g2025bf8
-GitCommit:     2025bf8aa50b368fc3972bb276dfeae8b604d435
-GitTreeState:  clean
-BuildDate:     '2022-01-26T00:20:33Z'
-GoVersion:     go1.17.6
-Compiler:      gc
-Platform:      darwin/arm64
-```
-
-Now that you have the Rekor CLI tool successfully installed, you can start working with it.
-
----
-
-### How to sign and upload metadata to Rekor
-_Path: open-source/sigstore/rekor/how-to-sign-and-upload-metadata-to-rekor.md_
-
-_An earlier version of this material was published in the [Rekor chapter](https://learning.edx.org/course/course-v1:LinuxFoundationX+LFS182x+2T2022/block-v1:LinuxFoundationX+LFS182x+2T2022+type@sequential+block@e785fae1be184e2c929db62dbe7444fa/block-v1:LinuxFoundationX+LFS182x+2T2022+type@vertical+block@a48c33126e2c4ee6ad3bfa6b7bc9c957) of the Linux Foundation [Sigstore course](https://learning.edx.org/course/course-v1:LinuxFoundationX+LFS182x+2T2022/home)._
-
-This tutorial will walk you through signing and uploading metadata to the Rekor transparency log, which is a project of Sigstore. In order to follow along, you'll need the `rekor-cli` installed, which you can accomplish by following the "[How to install the Rekor CLI](/open-source/sigstore/rekor/how-to-install-rekor/)" tutorial.
-
-We will use SSH to sign a text document. SSH is often used to communicate securely over an unsecured network and can also be used to generate public and private keys appropriate for signing an artifact.
-
-First, generate a key pair. This command will generate a public key and a private key file. You'll be able to easily identify the public key because it uses  the .pub extension. The command below will create a new file in ~/.ssh called id_ed25519 but you may want to call it something else; you can do that by passing a different filename after the -f flag.
-
-```sh
-ssh-keygen -t ed25519 -f id_ed25519
-```
-
-Then, create a text file called README.txt with your favorite text editor. You can enter as little or as much text in that file as you would like.
-
-For example, we can use nano:
-
-```sh
-nano README.txt
-```
-
-Then within the file, we can type some text into it, such as the following.
-
-```
-[label README.txt]
-
-Hello, Rekor!
-```
-
-Save and close the file.
-
-Next, sign this file with the following command. This command produces a signature file ending in the .sig extension.
-
-```sh
-ssh-keygen -Y sign -n file -f id_ed25519 README.txt
-```
-
-You should receive the following output.
-
-```
-Signing file README.txt
-Write signature to README.txt.sig
-```
-
-Then, upload this artifact to the public instance of the Rekor log.
-
-```sh
-rekor-cli upload --artifact README.txt --signature README.txt.sig --pki-format=ssh --public-key=id_ed25519.pub
-```
-
-The returned value will include a string similar to:
-
-https://rekor.sigstore.dev/api/v1/log/entries/83140d699ebc33dc84b702d2f95b209dc71f47a3dce5cce19a197a401852ee97
-
-Save the UUID returned after using this command. In this example, the UUID is `83140d699ebc33dc84b702d2f95b209dc71f47a3dce5cce19a197a401852ee97`.
-
-Now you can query Rekor for your recently saved entry. Run the following command, replacing UUID with the UUID number obtained in the previous command.
-
-```sh
-rekor-cli get --uuid UUID
-```
-
-Once you receive output formatted as a JSON with details on the signature, you will know you have successfully stored a signed metadata entry in Rekor.
-
----
-
-### How to query Rekor
-_Path: open-source/sigstore/rekor/how-to-query-rekor.md_
-
-_An earlier version of this material was published in the [Rekor chapter](https://learning.edx.org/course/course-v1:LinuxFoundationX+LFS182x+2T2022/block-v1:LinuxFoundationX+LFS182x+2T2022+type@sequential+block@e785fae1be184e2c929db62dbe7444fa/block-v1:LinuxFoundationX+LFS182x+2T2022+type@vertical+block@a48c33126e2c4ee6ad3bfa6b7bc9c957) of the Linux Foundation [Sigstore course](https://learning.edx.org/course/course-v1:LinuxFoundationX+LFS182x+2T2022/home)._
-
-Rekor is the transparency log of Sigstore, which stores records of artifact metadata. Before querying Rekor, you should have the `rekor-cli` installed, which you can achieve by following the "[How to install the Rekor CLI](/open-source/sigstore/rekor/how-to-install-rekor/)" tutorial.
-
-In order to access the data stored in Rekor, the `rekor-cli` requires either the log index of an entry or the UUID of a software artifact.
-
-For instance, to retrieve entry number 100 from the public log, use this command:
-
-```sh
-rekor-cli get --rekor_server https://rekor.sigstore.dev --log-index 100
-```
-
-An abridged version of the output is below:
-
-```
-LogID: c0d23d6ad406973f9559f3ba2d1ca01f84147d8ffc5b8445c224f98b9591801d
-Index: 100
-IntegratedTime: 2021-01-19T19:38:52Z
-UUID: 2343d145e62b1051b6a2a54582b69a821b13f31054539660a020963bac0b33dc
-Body: {
-  "RekordObj": {
-    "data": {
-      "hash": {
-        "algorithm": "sha256",
-        "value": "bf9f7899c65cc4decf96658762c84015878e5e2e41171bdb39e6ac39b4d6b797"
-      }
-    },
-    "signature": {
-      "content": "LS0tL…S0=",
-      "format": "pgp",
-      "publicKey": {
-        "content": "LS…0tLS0="
-      }
-    }
-  }
-}
-```
-
-The next command will produce the same output but uses the UUID to retrieve the artifact:
-
-```sh
-rekor-cli get --uuid 2343d145e62b1051b6a2a54582b69a821b13f31054539660a020963bac0b33dc
-```
-
-It is also possible to use a web API to return results that are similar to those above. For instance, we can use curl to fetch the same artifact by its UUID with the following query:
-
-```sh
-curl -X GET "https://rekor.sigstore.dev/api/v1/log/entries/2343d145e62b1051b6a2a54582b69a821b13f31054539660a020963bac0b33dc"
-```
-
-By appending the UUID value returned by the `rekor-cli` get command that we ran before, we can obtain detailed information about a specific artifact that has been previously registered within the Rekor public instance.
-
----
-
-### How to set up an instance of Rekor locally
-_Path: open-source/sigstore/rekor/install-a-rekor-instance.md_
-
-_An earlier version of this material was published in the [Rekor chapter](https://learning.edx.org/course/course-v1:LinuxFoundationX+LFS182x+2T2022/block-v1:LinuxFoundationX+LFS182x+2T2022+type@sequential+block@e785fae1be184e2c929db62dbe7444fa/block-v1:LinuxFoundationX+LFS182x+2T2022+type@vertical+block@a48c33126e2c4ee6ad3bfa6b7bc9c957) of the Linux Foundation [Sigstore course](https://learning.edx.org/course/course-v1:LinuxFoundationX+LFS182x+2T2022/home)._
-
-While individual developers may not generally need to set up their own instance of Rekor, it may be worthwhile to set up your own local instance in order to further understand how Rekor works under the hood. We will have multiple terminal sessions running to set up the Rekor server. You may want to use a tool such as [tmux](https://github.com/tmux/tmux/wiki) to keep terminal sessions running in the background within the same window.
-
-## Create and run a database backend
-
-To start, we’ll need to create a database backend; while Sigstore accepts several different databases, we’ll work with MariaDB here, so make sure you have it installed.
-
-If you are on Debian or Ubuntu, you can install it with the following command.
-
-```sh
-sudo apt install -y mariadb-server
-```
-
-If you are on macOS, you can install it with Homebrew. If you don’t already have Homebrew installed, visit [brew.sh](https://brew.sh) to set it up.
-
-```sh
-brew install mariadb
-```
-
-If you’re using another operating system, review the [official MariaDB installation documentation](https://mariadb.com/docs/server/mariadb-quickstart-guides/installing-mariadb-server-guide).
-
-With MariaDB installed, start the database.
-
-For Debian or Ubuntu, you can run:
-
-```sh
-sudo mysql_secure_installation
-```
-
-For macOS, you can run:
-
-```sh
-brew services start mariadb && sudo mysql_secure_installation
-```
-
-Once you run the above command, you will be prompted to enter your system password, and then will receive a number of prompts as terminal output. You can answer “no” or `N` to the first question on changing the root password, and “yes” or `Y` to the remaining prompts.
-
-```
-Switch to unix_socket authentication [Y/n] n
-…
-Change the root password? [Y/n] n
-…
-Remove anonymous users? [Y/n] Y
-…
-Disallow root login remotely? [Y/n] Y
-…
-Remove test database and access to it? [Y/n] Y
-…
-Thanks for using MariaDB!
-```
-
-Once you receive the `Thanks for using MariaDB!` output, you’re ready to create your database. We’ll create a directory to store our work in this example, feel free to create a directory or move into a directory that is meaningful for you.
-
-```sh
-mkdir lf-sigstore && cd $_
-```
-
-From this directory, we’ll clone the Rekor GitHub repository.
-
-```sh
-git clone https://github.com/sigstore/rekor.git
-```
-
-Now, move into the directory of Rekor where the database creation script is held.
-
-```sh
-cd $HOME/lf-sigstore/rekor/scripts
-```
-
-From here, you can run the database creation script.
-
-```sh
-sudo sh -x createdb.sh
-```
-
-You should receive output that indicates that the test database and user were created.
-
-```
-+ DB=test
-+ USER=test
-+ PASS=zaphod
-+ ROOTPASS=
-+ echo -e 'Creating test database and test user account'
--e Creating test database and test user account
-+ mysql
-+ echo -e 'Loading table data..'
--e Loading table data..
-+ mysql -u test -pzaphod -D test
-```
-
-At this point, we are ready to move onto installing Trillian.
-
-## Install and set up Trillian
-
-Trillian offers a transparent, append-only, and cryptographically verifiable data store. Trillian will store its records in the MariaDB database we just created. We can install Trillian with Go.
-
-```sh
-go install github.com/google/trillian/cmd/trillian_log_server@latest
-go install github.com/google/trillian/cmd/trillian_log_signer@latest
-go install github.com/google/trillian/cmd/createtree@latest
-```
-
-We’ll start the Trillian log server, providing the API used by Rekor and the Certificate Transparency frontend.
-
-```sh
-$(go env GOPATH)/bin/trillian_log_server --logtostderr \
-  -http_endpoint=localhost:8090 -rpc_endpoint=localhost:8091
-```
-
-Your output will indicate that the server has started, and the session will hang.
-
-```
-I0629 18:11:27.222341    7395 quota_provider.go:46] Using MySQL QuotaManager
-I0629 18:11:27.222847    7395 main.go:141]          HTTP server starting on localhost:8090
-I0629 18:11:27.222851    7395 main.go:180]          RPC server starting on localhost:8091
-I0629 18:11:27.223757    7395 main.go:188]          Deleted tree GC started
-```
-
-Next, let’s start the log signer in a new terminal session (while keeping the previous session running), which will sequence data into cryptographically verifiable Merkle trees and periodically check the database.
-
-```sh
-$(go env GOPATH)/bin/trillian_log_signer --logtostderr --force_master --http_endpoint=localhost:8190 -rpc_endpoint=localhost:8191
-```
-
-You’ll receive output that indicates that the log signer has started. This session will also hang.
-
-```
-I0629 18:13:42.226319    8513 main.go:98] **** Log Signer Starting ****
-W0629 18:13:42.227281    8513 main.go:129] **** Acting as master for all logs ****
-…
-```
-
-The Trillian system can support multiple independent Merkle trees. We’ll have Trillian send a request to create a tree and save the log ID for future use. Run the following command in a third terminal session (while keeping the previous two sessions running).
-
-```sh
-$(go env GOPATH)/bin/createtree --admin_server localhost:8091 \
-  | tee $HOME/lf-sigstore/trillian.log_id
-```
-
-In the Trillian log server terminal, you should have output similar to the following:
-
-```
-Acting as master for 2 / 2 active logs: master for: <log-2703303398771250657> <log-5836066877012007666>
-```
-
-This log string will match the string output of the new terminal session. Trillian uses the gRPC API for requests, which is an open source Remote Procedure Call (RPC) framework that can run in any environment. We can now move onto the Rekor server.
-
-## Install and set up Redis
-
-Rekor server also requires a Redis instance. If you are on Debian or Ubuntu, you can install it with the following command.
-
-```sh
-sudo apt install -y redis-server
-```
-
-If you are on macOS, you can install it with Homebrew. If you don’t already have Homebrew installed, visit [brew.sh](https://brew.sh) to set it up.
-
-```sh
-brew install redis
-```
-
-If you’re using another operating system, review the [official Redis documentation](https://redis.io/docs/latest/operate/oss_and_stack/install/).
-
-With Redis installed, start it.
-
-For Debian or Ubuntu, you can run:
-
-```sh
-sudo systemctl start redis-server
-```
-
-For macOS, you can run:
-
-```sh
-brew services start redis
-```
-
-Now you can proceed to the next step, where you will install the Rekor server itself.
-
-## Install Rekor server
-
-Rekor provides a restful API-based server with a transparency log that allows for validating and storing. Let’s move into the main `rekor/` directory we set up.
-
-```sh
-cd $HOME/lf-sigstore/rekor
-```
-
-Now we’ll install the Rekor server from source with Go.
-
-```sh
-go install ./cmd/rekor-cli ./cmd/rekor-server
-```
-
-You can now start the Rekor server with Trillian and can leave this running.
-
-```sh
-$(go env GOPATH)/bin/rekor-server serve --trillian_log_server.port=8091 \
-  --enable_retrieve_api=false
-```
-
-Next, we’ll ensure that Rekor is working correctly.
-
-## Test Rekor
-
-Let’s upload a test artifact to Rekor. Open another terminal session and ensure that you are in your main Rekor directory.
-
-```sh
-cd $HOME/lf-sigstore/rekor
-```
-
-Now, let’s upload a test artifact to our Rekor instance.
-
-```sh
-$(go env GOPATH)/bin/rekor-cli upload --artifact tests/test_file.txt \
-  --public-key tests/test_public_key.key \
-  --signature tests/test_file.sig \
-  --rekor_server http://localhost:3000
-```
-
-Your terminal will output that you have created a log entry, and where it’s available. Note that your string will be different than what is indicated below. You can input the URL in a browser of your choice to inspect the resulting JSON.
-
-Created entry at index 0, available at: http://localhost:3000/api/v1/log/entries/d2f305428d7c222d7b77f56453dd4b6e6851752ecacc78e5992779c8f9b61dd9
-
-Next, we’ll upload the key to our Rekor instance and attach it to the container we built in the Cosign chapter. If you have not created a key or the container, you can do so now, or alternately use a key and software artifact of your choice.
-
-```sh
-$HOME/go/bin/cosign sign \
-  --key $HOME/cosign.key \
-  --rekor-url=http://localhost:3000 \
-  docker-username/hello-container
-```
-
-Now you can verify the container against both the mutable OCI attestation and the immutable Rekor record. If you signed your container using Gmail account with Google as the OIDC issuer, you can verify the image with the following command:
-
-```sh
-$HOME/go/bin/cosign verify \
-  --key $HOME/cosign.pub \
-  --rekor-url=http://localhost:3000 \
-  --certificate-identity username@gmail.com \
-  --certificate-oidc-issuer https://accounts.google.com \
-  docker-username/hello-container
-```
-
-If everything goes well, your resulting output after running the above command should be similar to this:
-
-```
-Verification for index.docker.io/docker-username/hello-container:latest --
-The following checks were performed on each of these signatures:
-- The cosign claims were validated
-- The claims were present in the transparency log
-- The signatures were integrated into the transparency log when the certificate was valid
-- The signatures were verified against the specified public key
-- Any certificates were verified against the Fulcio roots.
-[{"critical":{"identity":{"docker-reference":"index.docker.io/docker-username/hello-container"},"image":{"docker-manifest-digest":"sha256:35b25714b56211d548b97a858a1485b254228fe9889607246e96ed03ed77017d"},"type":"cosign container image signature"},"optional":{"Bundle":{"SignedEntryTimestamp":"MEUCIG...yoIY=","Payload":{"body":"...","integratedTime":1643917737,"logIndex":1,"logID":"4d2e4...97291"}}}}]
-```
-
-You can now also review the logs of your Rekor server, which will give you a URL on your localhost for this second log entry (at log entry 1). Once you are done with your Rekor instance, it is safe to exit each of the terminal sessions.
-
-Congratulations, you have set up your own Rekor server!
-
----
-
-### Rekor
-_Path: open-source/sigstore/rekor/_index.md_
-
-Rekor is Sigstore's transparency log: a tamper-resistant, append-only ledger of signing metadata from software supply chains. You can query it with the `rekor-cli` command-line tool to verify that an artifact's signature was recorded.
-
-To learn how Rekor works and why a transparency log matters, read [What is Rekor?](https://www.chainguard.dev/supply-chain-security-101/what-is-sigstore-rekor) in Supply Chain Security 101. The pages in this section show you how to install Rekor, query it, upload signed metadata, and run your own Rekor instance.
-
----
-
-### How to inspect and verify Fulcio certificates
-_Path: open-source/sigstore/fulcio/how-to-inspect-and-verify-fulcio-certificates.md_
-
-_An earlier version of this material was published in the [Fulcio chapter](https://learning.edx.org/course/course-v1:LinuxFoundationX+LFS182x+2T2022/block-v1:LinuxFoundationX+LFS182x+2T2022+type@sequential+block@2fbe6328019c4b1fbf934bd3bfb7e308/block-v1:LinuxFoundationX+LFS182x+2T2022+type@vertical+block@1f71fcbe8219471fb82e25731b18be11) of the Linux Foundation [Sigstore course](https://learning.edx.org/course/course-v1:LinuxFoundationX+LFS182x+2T2022/home)._
-
-To inspect a certificate generated by Fulcio, we will first decode it with the `base64` command line tool, which is used for encoding and decoding binary to text. Base64 is widely used on the world wide web for binary-to-text encoding. You can check whether the tool is installed by checking whether `base64 --help` will run. If not, install Base64 with the package manager of your choice, such as apt or [Homebrew for macOS](https://formulae.brew.sh/formula/base64).
-
-We will also use a third-party tool called `step` to inspect the decoded certificate. To install `step`, which is a tool related to public key infrastructure workflows, follow the instructions from their [official documentation](https://smallstep.com/docs/step-cli/installation).
-
-In addition to having `base64` and `step` installed on your machine, you should also have Cosign installed, which you can achieve by following the instructions described in [How to install Cosign](/open-source/sigstore/cosign/how-to-install-cosign/).
-
-With these prerequisites in place, you are ready to begin.
-
-First, we'll decode the certificate with Base64. If you don't have a certificate ready to inspect, you can generate one by following [How to generate a Fulcio certificate](/open-source/sigstore/fulcio/how-to-generate-a-fulcio-certificate/).
-
-```sh
-base64 -d < fulcio.crt.base64 > fulcio.crt
-```
-
-Then, inspect the certificate using `step`’s `inspect` command.
-
-```sh
-step certificate inspect fulcio.crt
-```
-
-A sample output is below. Pay attention especially to the `x509v3 Subject Alternative Name` field, which is the e-mail associated with the party that created the signature and the issuer, which is Sigstore. The ten minute time window of validity also details the period of time for which the signature is valid.
-
-```
-Certificate:
-    Data:
-        Version: 3 (0x2)
-        Serial Number: 445971695346061852979091305347141417164194935 (0x13ff8105719cba6ad0caa5ce9f34603ce9c477)
-    Signature Algorithm: ECDSA-SHA384
-        Issuer: O=Sigstore.dev,CN=sigstore
-        Validity
-            Not Before: Mar 24 20:14:37 2022 UTC
-            Not After : Mar 24 20:24:36 2022 UTC
-        Subject:
-        Subject Public Key Info:
-            Public Key Algorithm: ECDSA
-                Public-Key: (256 bit)
-                X:
-                    4b:fc:7d:9c:4a:56:30:75:67:fd:d6:1f:a6:f3:05:
-                    04:ff:c8:ad:c6:2c:5f:ea:59:f9:ed:07:fa:c2:ae:
-                    04:19
-                Y:
-                    15:44:38:f3:77:87:63:91:0c:08:b6:4f:ca:67:36:
-                    3f:38:dc:fc:bc:07:5c:8f:ec:d3:b2:31:66:a8:3d:
-                    fa:98
-                Curve: P-256
-        X509v3 extensions:
-            X509v3 Key Usage: critical
-                Digital Signature
-            X509v3 Extended Key Usage:
-                Code Signing
-            X509v3 Basic Constraints: critical
-                CA:FALSE
-            X509v3 Subject Key Identifier:
-                5A:F0:DE:DA:CF:D0:73:F1:5A:88:B2:9F:8E:03:5F:51:6E:8C:57:19
-            X509v3 Authority Key Identifier:
-                keyid:58:C0:1E:5F:91:45:A5:66:A9:7A:CC:90:A1:93:22:D0:2A:C5:C5:FA
-            X509v3 Subject Alternative Name: critical
-                email:email@example.com
-            1.3.6.1.4.1.57264.1.1:
-                https://github.com/login/oauth
-    Signature Algorithm: ECDSA-SHA384
-         30:65:02:31:00:98:00:17:7a:98:f2:d4:89:05:d2:7a:91:93:
-         73:92:e6:3f:9d:69:a5:7c:28:9f:60:72:29:e3:b7:d3:5e:2f:
-         1a:00:35:99:4f:92:da:02:cd:ec:83:49:f3:27:3a:39:21:02:
-         30:04:a6:0c:42:a4:38:d9:ac:da:8f:b5:2f:4c:f5:ad:4b:d4:
-         c6:7d:8b:43:46:91:c1:9d:80:43:44:a9:26:26:26:0f:cf:e2:
-         ab:aa:ef:6d:ec:1c:28:df:d3:ac:aa:fd:1b
-```
-
-We will then verify the certificate against the Fulcio certificate authority root, by using `step certificate verify` to execute the certificate path validation algorithm for x.509 certificates.
-
-```sh
-step certificate verify fulcio.crt --roots ~/.sigstore/root/targets/fulcio_intermediate_v1.crt.pem
-```
-
-The final command checks the signature in the `fulcio.sig` file, tracing the certificate up to the Fulcio root certificate. You'll need to use the identity flags `--certificate-identity` which corresponds to the email address of the signer, and `--certificate-oidc-issuer` which corresponds to the OIDC provider that the signer used. For example, a Gmail account using Google as the OIDC issuer, will be able to be verified with the following command:
-
-```sh
-cosign verify-blob test-file.txt \
-  --signature fulcio.sig \
-  --cert fulcio.crt.base64 \
-  --certificate-identity username@gmail.com \
-  --certificate-oidc-issuer https://accounts.google.com
-```
-
-You will receive output following this command.
-
-You should receive a `Verified OK` message if the signature, certificate, and identities match.
-
----
-
-### How to generate a Fulcio certificate
-_Path: open-source/sigstore/fulcio/how-to-generate-a-fulcio-certificate.md_
-
-_An earlier version of this material was published in the [Fulcio chapter](https://learning.edx.org/course/course-v1:LinuxFoundationX+LFS182x+2T2022/block-v1:LinuxFoundationX+LFS182x+2T2022+type@sequential+block@2fbe6328019c4b1fbf934bd3bfb7e308/block-v1:LinuxFoundationX+LFS182x+2T2022+type@vertical+block@1f71fcbe8219471fb82e25731b18be11) of the Linux Foundation [Sigstore course](https://learning.edx.org/course/course-v1:LinuxFoundationX+LFS182x+2T2022/home)._
-
-In this tutorial, we are going to create and examine a Fulcio certificate to demonstrate how Fulcio can work in practice. To follow along, you will need Cosign installed on your local system. If you haven't installed Cosign yet, you can follow the instructions described in [How to install Cosign](/open-source/sigstore/cosign/how-to-install-cosign/), or you can follow one of the installation methods described in the [official documentation](https://docs.sigstore.dev/cosign/system_config/installation/).
-
-Please note that using Cosign requires Go v1.16 or higher. The Go Project provides [official download instructions](https://go.dev/doc/install).
-
-To get started, place some text in a text file. For instance:
-
-```sh
-echo "test file contents" > test-file.txt
-```
-
-Next, let’s generate a key pair with Cosign:
-
-```sh
-cosign generate-key-pair
-```
-
-Enter and confirm a password after running this command.
-
-Then, use Cosign to sign this test-file.txt, outputting a Fulcio certificate named “fulcio.crt.base64”. The sign-blob subcommand allows Cosign to sign a blob. This command will open a browser tab and will require you to sign in through one of the OIDC providers: GitHub, Google, or Microsoft. This step represents the user proving their identity.
-
-```sh
-cosign sign-blob test-file.txt --output-certificate fulcio.crt.base64 --output-signature fulcio.sig
-```
-
-After authentication, you can close the browser tab. In your terminal, you will receive output similar to this:
-
-```
-Using payload from: test-file.txt
-Generating ephemeral keys...
-Retrieving signed certificate...
-
- Note that there may be personally identifiable information associated with this signed artifact.
- This may include the email address associated with the account with which you authenticate.
- This information will be used for signing this artifact and will be stored in public transparency logs and cannot be removed later.
-
-By typing 'y', you attest that you grant (or have permission to grant) and agree to have this information stored permanently in transparency logs.
-Are you sure you would like to continue? [y/N] y
-```
-
-If you agree, enter `y` and continue. You will receive output like this:
-
-Your browser will now be opened to:
-https://oauth2.sigstore.dev/auth/auth?access_type=online&client_id=sigstore&code_challenge=...
-Successfully verified SCT...
-using ephemeral certificate:
------BEGIN CERTIFICATE-----
-(...)
------END CERTIFICATE-----
-
-tlog entry created with index: 2494952
-Signature wrote in the file fulcio.sig
-using ephemeral certificate:
------BEGIN CERTIFICATE-----
-(...)
------END CERTIFICATE-----
-Certificate wrote in the file fulcio.crt.base64
-
-```
-
-The output indicates that Sigstore is using ephemeral keys to generate a certificate for `test-file.txt`. The certificate, which we'll verify in the next section, is saved to a file named `fulcio.crt.base64`.
-
----
-
-### Fulcio
-_Path: open-source/sigstore/fulcio/_index.md_
-
-Fulcio is Sigstore's certificate authority for code signing. It issues short-lived certificates bound to an OpenID Connect (OIDC) identity, which is what lets Cosign sign software without long-lived keys.
-
-To learn how Fulcio issues certificates and how it fits into Sigstore, read [What is Fulcio?](https://www.chainguard.dev/supply-chain-security-101/what-is-sigstore-fulcio) in Supply Chain Security 101. The pages in this section show you how to generate and inspect Fulcio certificates.
 
 ---
 
@@ -91055,6 +88781,12 @@ This guide outlines the following built-in roles provided by Chainguard:
     * `libraries.javascript.pull`: JavaScript library access
     * `libraries.javascript.pull_token_creator`: JavaScript library token management
     * `libraries.javascript.push`: `libraries.javascript.pull` access plus JavaScript library uploads
+    * `libraries.go.pull`: Go library access
+    * `libraries.go.pull_token_creator`: Go library token management
+    * `libraries.go.push`: `libraries.go.pull` access plus Go library uploads
+    * `libraries.dotnet.pull`: .NET library access
+    * `libraries.dotnet.pull_token_creator`: .NET library token management
+    * `libraries.dotnet.push`: `libraries.dotnet.pull` access plus .NET library uploads
 * **Guardener Roles**:
     * `guardener.user`: Minimum role for running Guardener sessions, including Guardener conversion, terms lookup, and registry pull access
     * `guardener.admin`: Extends `guardener.user` with permission to accept the legal terms required before Guardener sessions can start
@@ -91090,21 +88822,23 @@ A capability's name is its resource and its action, joined by a dot. For example
 | `build_report.list` | Access detailed build and scan reports for images and packages | <ul><li>`owner` (list)</li><li>`editor` (list)</li><li>`viewer` (list)</li><li>`limited_owner` (list)</li><li>`console_viewer` (list)</li></ul> |
 | `entitlements.get` | View the organization's plan and its product limits | <ul><li>`owner` (get)</li><li>`editor` (get)</li><li>`viewer` (get)</li><li>`limited_owner` (get)</li><li>`console_viewer` (get)</li></ul> |
 | `group_invites.create`<br>`group_invites.delete`<br>`group_invites.list` | Send and manage invitations to join Chainguard organization | <ul><li>`owner` (create, delete, list)</li><li>`editor` (list)</li><li>`viewer` (list)</li><li>`limited_owner` (create, delete, list)</li><li>`console_viewer` (list)</li></ul> |
-| `groups.create`<br>`groups.delete`<br>`groups.list`<br>`groups.rename`<br>`groups.update` | Manage organization and hierarchical structures | <ul><li>`owner` (create, delete, list, rename, update)</li><li>`editor` (list)</li><li>`viewer` (list)</li><li>`limited_owner` (list, rename)</li><li>`console_viewer` (list)</li><li>`registry.pull` (list)</li><li>`registry.pull_token_creator` (list)</li><li>`registry.push` (create, list)</li><li>`registry.editor` (list)</li><li>`apk.pull` (list)</li><li>`apk.push` (list)</li><li>`libraries.java.pull_token_creator` (list)</li><li>`libraries.python.pull_token_creator` (list)</li><li>`libraries.javascript.pull_token_creator` (list)</li><li>`guardener.user` (list)</li><li>`guardener.admin` (list)</li><li>`sandbox.user` (list)</li></ul> |
+| `groups.create`<br>`groups.delete`<br>`groups.list`<br>`groups.rename`<br>`groups.update` | Manage organization and hierarchical structures | <ul><li>`owner` (create, delete, list, rename, update)</li><li>`editor` (list)</li><li>`viewer` (list)</li><li>`limited_owner` (list, rename)</li><li>`console_viewer` (list)</li><li>`registry.pull` (list)</li><li>`registry.pull_token_creator` (list)</li><li>`registry.push` (create, list)</li><li>`registry.editor` (list)</li><li>`apk.pull` (list)</li><li>`apk.push` (list)</li><li>`libraries.java.pull_token_creator` (list)</li><li>`libraries.python.pull_token_creator` (list)</li><li>`libraries.javascript.pull_token_creator` (list)</li><li>`libraries.go.pull_token_creator` (list)</li><li>`libraries.dotnet.pull_token_creator` (list)</li><li>`guardener.user` (list)</li><li>`guardener.admin` (list)</li><li>`sandbox.user` (list)</li></ul> |
 | `guardener.actions.migrate` | Have Guardener migrate a repository's GitHub Actions to Chainguard Actions by opening a pull request | <ul><li>`owner` (migrate)</li><li>`editor` (migrate)</li><li>`viewer` (migrate)</li><li>`limited_owner` (migrate)</li><li>`guardener.user` (migrate)</li><li>`guardener.admin` (migrate)</li></ul> |
 | `guardener.association.list`<br>`guardener.association.manage` | View and manage the GitHub organizations connected through [the Chainguard App](/chainguard/guardener/github/app-connections/) | <ul><li>`owner` (list, manage)</li><li>`editor` (list)</li><li>`viewer` (list)</li><li>`limited_owner` (list, manage)</li><li>`guardener.user` (list)</li><li>`guardener.admin` (list, manage)</li></ul> |
 | `guardener.dfc.convert` | Convert Dockerfiles to use Chainguard images with [Guardener](/chainguard/guardener/dockerfile-migration/) | <ul><li>`owner` (convert)</li><li>`editor` (convert)</li><li>`viewer` (convert)</li><li>`limited_owner` (convert)</li><li>`guardener.user` (convert)</li><li>`guardener.admin` (convert)</li></ul> |
 | `guardener.entitlement.list` | View the organization's Guardener settings, such as which repositories Guardener can access | <ul><li>`owner` (list)</li><li>`editor` (list)</li><li>`viewer` (list)</li><li>`limited_owner` (list)</li><li>`console_viewer` (list)</li></ul> |
 | `guardener.images.migrate` | Request and view [container image migrations](/chainguard/guardener/github/image-migration/) for a repository | <ul><li>`owner` (migrate)</li><li>`editor` (migrate)</li><li>`viewer` (migrate)</li><li>`limited_owner` (migrate)</li><li>`guardener.user` (migrate)</li><li>`guardener.admin` (migrate)</li></ul> |
 | `guardener.scan.get`<br>`guardener.scan.list` | View the dependency scans Guardener runs on connected repositories | <ul><li>`owner` (get, list)</li><li>`editor` (get, list)</li><li>`viewer` (get, list)</li><li>`limited_owner` (get, list)</li><li>`console_viewer` (get, list)</li><li>`guardener.user` (get, list)</li><li>`guardener.admin` (get, list)</li></ul> |
-| `identity.create`<br>`identity.delete`<br>`identity.list`<br>`identity.update` | Create and manage user identities, service accounts, and pull tokens | <ul><li>`owner` (create, delete, list, update)</li><li>`editor` (list)</li><li>`viewer` (list)</li><li>`limited_owner` (create, list)</li><li>`console_viewer` (list)</li><li>`registry.pull_token_creator` (create)</li><li>`libraries.java.pull_token_creator` (create)</li><li>`libraries.python.pull_token_creator` (create)</li><li>`libraries.javascript.pull_token_creator` (create)</li></ul> |
+| `identity.create`<br>`identity.delete`<br>`identity.list`<br>`identity.update` | Create and manage user identities, service accounts, and pull tokens | <ul><li>`owner` (create, delete, list, update)</li><li>`editor` (list)</li><li>`viewer` (list)</li><li>`limited_owner` (create, list)</li><li>`console_viewer` (list)</li><li>`registry.pull_token_creator` (create)</li><li>`libraries.java.pull_token_creator` (create)</li><li>`libraries.python.pull_token_creator` (create)</li><li>`libraries.javascript.pull_token_creator` (create)</li><li>`libraries.go.pull_token_creator` (create)</li><li>`libraries.dotnet.pull_token_creator` (create)</li></ul> |
 | `identity_providers.create`<br>`identity_providers.delete`<br>`identity_providers.list`<br>`identity_providers.update` | Configure [custom identity providers](/platform/administration/custom-idps/custom-idps/) (OIDC, SAML) for authentication | <ul><li>`owner` (create, delete, list, update)</li><li>`editor` (list)</li><li>`viewer` (list)</li><li>`limited_owner` (list)</li><li>`console_viewer` (list)</li></ul> |
 | `identity_providers.scim.manage` | Turn on [SCIM provisioning](/platform/administration/custom-idps/scim-provisioning/scim-overview/) for a custom identity provider and manage its tokens | <ul><li>`owner` (manage)</li></ul> |
 | `identity_providers.scim.users.list` | View the users a custom identity provider provisioned through SCIM | <ul><li>`owner` (list)</li></ul> |
 | `libraries.artifacts.list` | View Chainguard Library artifact metadata and information | <ul><li>`owner` (list)</li><li>`editor` (list)</li><li>`viewer` (list)</li><li>`limited_owner` (list)</li><li>`console_viewer` (list)</li></ul> |
 | `libraries.aws_marketplace.subscriptions.create`<br>`libraries.aws_marketplace.subscriptions.list`<br>`libraries.aws_marketplace.subscriptions.update` | Manage Chainguard Libraries subscriptions bought through AWS Marketplace | <ul><li>`owner` (create, list, update)</li><li>`editor` (list)</li><li>`viewer` (list)</li><li>`limited_owner` (list)</li><li>`console_viewer` (list)</li></ul> |
 | `libraries.cache.invalidate`<br>`libraries.cache.list` | View and clear the organization's Chainguard Libraries resolution cache | <ul><li>`owner` (invalidate, list)</li><li>`editor` (list)</li><li>`viewer` (list)</li><li>`limited_owner` (list)</li><li>`console_viewer` (list)</li></ul> |
-| `libraries.entitlements.create`<br>`libraries.entitlements.delete`<br>`libraries.entitlements.list` | Manage access permissions for Chainguard Libraries | <ul><li>`owner` (create, delete, list)</li><li>`editor` (list)</li><li>`viewer` (list)</li><li>`limited_owner` (list)</li><li>`console_viewer` (list)</li><li>`libraries.java.pull` (list)</li><li>`libraries.java.pull_token_creator` (list)</li><li>`libraries.java.push` (list)</li><li>`libraries.python.pull` (list)</li><li>`libraries.python.pull_token_creator` (list)</li><li>`libraries.python.push` (list)</li><li>`libraries.javascript.pull` (list)</li><li>`libraries.javascript.pull_token_creator` (list)</li><li>`libraries.javascript.push` (list)</li></ul> |
+| `libraries.dotnet.create`<br>`libraries.dotnet.list` | Access [Chainguard Libraries for .NET](/chainguard/libraries/dotnet/overview/) | <ul><li>`owner` (create, list)</li><li>`limited_owner` (list)</li><li>`libraries.dotnet.pull` (list)</li><li>`libraries.dotnet.pull_token_creator` (list)</li><li>`libraries.dotnet.push` (create, list)</li></ul> |
+| `libraries.entitlements.create`<br>`libraries.entitlements.delete`<br>`libraries.entitlements.list` | Manage access permissions for Chainguard Libraries | <ul><li>`owner` (create, delete, list)</li><li>`editor` (list)</li><li>`viewer` (list)</li><li>`limited_owner` (list)</li><li>`console_viewer` (list)</li><li>`libraries.java.pull` (list)</li><li>`libraries.java.pull_token_creator` (list)</li><li>`libraries.java.push` (list)</li><li>`libraries.python.pull` (list)</li><li>`libraries.python.pull_token_creator` (list)</li><li>`libraries.python.push` (list)</li><li>`libraries.javascript.pull` (list)</li><li>`libraries.javascript.pull_token_creator` (list)</li><li>`libraries.javascript.push` (list)</li><li>`libraries.go.pull` (list)</li><li>`libraries.go.pull_token_creator` (list)</li><li>`libraries.go.push` (list)</li><li>`libraries.dotnet.pull` (list)</li><li>`libraries.dotnet.pull_token_creator` (list)</li><li>`libraries.dotnet.push` (list)</li></ul> |
+| `libraries.go.create`<br>`libraries.go.list` | Access [Chainguard Libraries for Go](/chainguard/libraries/go/overview/) | <ul><li>`owner` (create, list)</li><li>`limited_owner` (list)</li><li>`libraries.go.pull` (list)</li><li>`libraries.go.pull_token_creator` (list)</li><li>`libraries.go.push` (create, list)</li></ul> |
 | `libraries.java.create`<br>`libraries.java.list` | Access [Chainguard Libraries for Java](/chainguard/libraries/java/overview/) | <ul><li>`owner` (create, list)</li><li>`limited_owner` (list)</li><li>`libraries.java.pull` (list)</li><li>`libraries.java.pull_token_creator` (list)</li><li>`libraries.java.push` (create, list)</li></ul> |
 | `libraries.javascript.create`<br>`libraries.javascript.list` | Access Chainguard Libraries for JavaScript | <ul><li>`owner` (create, list)</li><li>`limited_owner` (list)</li><li>`libraries.javascript.pull` (list)</li><li>`libraries.javascript.pull_token_creator` (list)</li><li>`libraries.javascript.push` (create, list)</li></ul> |
 | `libraries.policy.create`<br>`libraries.policy.delete`<br>`libraries.policy.list`<br>`libraries.policy.update` | Create and manage the cooldown and malware policies applied to upstream library pulls | <ul><li>`owner` (create, delete, list, update)</li><li>`editor` (list)</li><li>`viewer` (list)</li><li>`limited_owner` (list)</li><li>`console_viewer` (list)</li></ul> |
@@ -91132,8 +88866,8 @@ A capability's name is its resource and its action, joined by a dot. For example
 | `registry.settings.list` | View the organization's registry settings, such as whether unique tags and the End-of-Life Grace Period are on by default | <ul><li>`owner` (list)</li><li>`editor` (list)</li><li>`viewer` (list)</li><li>`limited_owner` (list)</li><li>`console_viewer` (list)</li></ul> |
 | `repo.check_policies`<br>`repo.create`<br>`repo.delete`<br>`repo.list`<br>`repo.update` | Create and manage container repositories (including [Custom Assembly](/chainguard/containers/custom-assembly/) resources) | <ul><li>`owner` (check_policies, create, delete, list, update)</li><li>`editor` (create, delete, list, update)</li><li>`viewer` (list)</li><li>`limited_owner` (list)</li><li>`console_viewer` (list)</li><li>`registry.pull` (list)</li><li>`registry.pull_token_creator` (list)</li><li>`registry.push` (create, delete, list, update)</li><li>`registry.editor` (create, delete, list, update)</li><li>`guardener.user` (list)</li><li>`guardener.admin` (list)</li></ul> |
 | `repo.blobs.get` | Download container image binary content | <ul><li>`owner` (get)</li><li>`editor` (get)</li><li>`viewer` (get)</li><li>`limited_owner` (get)</li><li>`registry.pull` (get)</li><li>`registry.pull_token_creator` (get)</li><li>`registry.push` (get)</li><li>`registry.editor` (get)</li><li>`guardener.user` (get)</li><li>`guardener.admin` (get)</li></ul> |
-| `role_bindings.create`<br>`role_bindings.delete`<br>`role_bindings.list`<br>`role_bindings.update` | [Assign roles to identities](/platform/administration/iam-organizations/roles-role-bindings/roles-role-bindings/#managing-role-bindings) (users and service accounts) | <ul><li>`owner` (create, delete, list, update)</li><li>`editor` (list)</li><li>`viewer` (list)</li><li>`limited_owner` (create, delete, list)</li><li>`console_viewer` (list)</li><li>`registry.pull_token_creator` (create)</li><li>`libraries.java.pull_token_creator` (create)</li><li>`libraries.python.pull_token_creator` (create)</li><li>`libraries.javascript.pull_token_creator` (create)</li></ul> |
-| `roles.create`<br>`roles.delete`<br>`roles.list`<br>`roles.update` | Create, modify, and manage [custom Chainguard IAM roles](/platform/administration/iam-organizations/roles-role-bindings/roles-role-bindings/) | <ul><li>`owner` (create, delete, list, update)</li><li>`editor` (list)</li><li>`viewer` (list)</li><li>`limited_owner` (list)</li><li>`console_viewer` (list)</li><li>`registry.pull_token_creator` (list)</li><li>`libraries.java.pull_token_creator` (list)</li><li>`libraries.python.pull_token_creator` (list)</li><li>`libraries.javascript.pull_token_creator` (list)</li></ul> |
+| `role_bindings.create`<br>`role_bindings.delete`<br>`role_bindings.list`<br>`role_bindings.update` | [Assign roles to identities](/platform/administration/iam-organizations/roles-role-bindings/roles-role-bindings/#managing-role-bindings) (users and service accounts) | <ul><li>`owner` (create, delete, list, update)</li><li>`editor` (list)</li><li>`viewer` (list)</li><li>`limited_owner` (create, delete, list)</li><li>`console_viewer` (list)</li><li>`registry.pull_token_creator` (create)</li><li>`libraries.java.pull_token_creator` (create)</li><li>`libraries.python.pull_token_creator` (create)</li><li>`libraries.javascript.pull_token_creator` (create)</li><li>`libraries.go.pull_token_creator` (create)</li><li>`libraries.dotnet.pull_token_creator` (create)</li></ul> |
+| `roles.create`<br>`roles.delete`<br>`roles.list`<br>`roles.update` | Create, modify, and manage [custom Chainguard IAM roles](/platform/administration/iam-organizations/roles-role-bindings/roles-role-bindings/) | <ul><li>`owner` (create, delete, list, update)</li><li>`editor` (list)</li><li>`viewer` (list)</li><li>`limited_owner` (list)</li><li>`console_viewer` (list)</li><li>`registry.pull_token_creator` (list)</li><li>`libraries.java.pull_token_creator` (list)</li><li>`libraries.python.pull_token_creator` (list)</li><li>`libraries.javascript.pull_token_creator` (list)</li><li>`libraries.go.pull_token_creator` (list)</li><li>`libraries.dotnet.pull_token_creator` (list)</li></ul> |
 | `sandbox.identity.admin`<br>`sandbox.identity.create`<br>`sandbox.identity.use` | Create the [Chainguard identity a Workspaces session acts through](/chainguard/workspaces/credentials/#your-chainguard-identity-in-a-session), and define and use shared session identities | <ul><li>`owner` (admin, create, use)</li><li>`sandbox.user` (create)</li><li>`sandbox.identity.user` (use)</li></ul> |
 | `sandbox.run.cancel`<br>`sandbox.run.create`<br>`sandbox.run.list` | Start, view, and cancel [Chainguard Checks](/chainguard/checks/overview/) runs | <ul><li>`owner` (cancel, create, list)</li><li>`limited_owner` (cancel, create, list)</li><li>`sandbox.user` (cancel, create, list)</li></ul> |
 | `sandbox.session.create`<br>`sandbox.session.list` | Open [Chainguard Workspaces](/chainguard/workspaces/overview/) sessions, and list every user's sessions in the organization | <ul><li>`owner` (create, list)</li><li>`limited_owner` (create)</li><li>`sandbox.user` (create)</li></ul> |
@@ -91180,6 +88914,12 @@ The following table compares the general abilities of the built-in roles describ
 | `libraries.javascript.pull` | ✕ | ✕ | ✕ | ✕ | ✕ | ✅ |
 | `libraries.javascript.pull_token_creator` | ✕ | ✕ | ✕ | ✅ | ✅ | ✅ |
 | `libraries.javascript.push` | ✕ | ✕ | ✕ | ✕ | ✕ | ✅ |
+| `libraries.go.pull` | ✕ | ✕ | ✕ | ✕ | ✕ | ✅ |
+| `libraries.go.pull_token_creator` | ✕ | ✕ | ✕ | ✅ | ✅ | ✅ |
+| `libraries.go.push` | ✕ | ✕ | ✕ | ✕ | ✕ | ✅ |
+| `libraries.dotnet.pull` | ✕ | ✕ | ✕ | ✕ | ✕ | ✅ |
+| `libraries.dotnet.pull_token_creator` | ✕ | ✕ | ✕ | ✅ | ✅ | ✅ |
+| `libraries.dotnet.push` | ✕ | ✕ | ✕ | ✕ | ✕ | ✅ |
 | `guardener.user` | ✅ | ✅ | ✅ | ✕ | ✕ | ✕ |
 | `guardener.admin` | ✅ | ✅ | ✅ | ✕ | ✕ | ✕ |
 | `sandbox.user` | ✕ | ✕ | ✕ | ✕ | ✕ | ✕ |
@@ -91203,6 +88943,8 @@ The following roles are used for managing pull tokens for certain resources:
 * `libraries.java.pull_token_creator`
 * `libraries.python.pull_token_creator`
 * `libraries.javascript.pull_token_creator`
+* `libraries.go.pull_token_creator`
+* `libraries.dotnet.pull_token_creator`
 
 For example, the `libraries.*.pull_token_creator` roles are focused on their respective library ecosystems and don't have container registry access.
 
@@ -93810,6 +91552,8 @@ Bind the role that matches what the identity needs to pull:
 | Identity pulls | Role |
 | --- | --- |
 | Chainguard Containers images from `cgr.dev` | `registry.pull` |
+| Chainguard Libraries for .NET | `libraries.dotnet.pull` |
+| Chainguard Libraries for Go | `libraries.go.pull` |
 | Chainguard Libraries for Java | `libraries.java.pull` |
 | Chainguard Libraries for JavaScript | `libraries.javascript.pull` |
 | Chainguard Libraries for Python | `libraries.python.pull` |
@@ -93894,7 +91638,7 @@ chainctl iam identities create [[IDENTITY_NAME]] \
     --identity-issuer=[[ISSUER]] \
     --issuer-keys=[[ISSUER_KEYS]] \
     --subject=[[SUBJECT]] \
-    --group=[[ORGANIZATION]] \
+    --group=[[ORGANIZATION_NAME]] \
     --role=[[ROLE]]
 ```
 
@@ -96127,6 +93871,7 @@ pulls:
 | Workflow pulls | Role |
 | --- | --- |
 | Chainguard Containers images from `cgr.dev` | `registry.pull` |
+| Chainguard Libraries for Go | `libraries.go.pull` |
 | Chainguard Libraries for Java | `libraries.java.pull` |
 | Chainguard Libraries for JavaScript | `libraries.javascript.pull` |
 | Chainguard Libraries for Python | `libraries.python.pull` |
@@ -96192,7 +93937,7 @@ Substitute the numeric owner and repository IDs for `[[GITHUB_OWNER_ID]]` and
 
 ```hcl
 data "chainguard_group" "org" {
-  name = "[[ORGANIZATION]]"
+  name = "[[ORG_NAME]]"
 }
 
 resource "chainguard_identity" "my_identity_name" {
@@ -96240,7 +93985,7 @@ image from `cgr.dev`.
 Commit this workflow to the `main` branch of your repository as
 `.github/workflows/assume-and-explore.yaml`, substituting `[[IDENTITY_ID]]` with
 the UIDP of the assumable identity you created in the previous step and
-`[[ORGANIZATION]]` with the name of your Chainguard organization.
+`[[ORG_NAME]]` with the name of your Chainguard organization.
 
 ```yaml
 name: Assume and Explore
@@ -96263,10 +94008,10 @@ jobs:
         identity: [[IDENTITY_ID]]
 
     - run: |
-        chainctl image repo list --parent=[[ORGANIZATION]]
+        chainctl image repo list --parent=[[ORG_NAME]]
 
     - run: |
-        docker pull cgr.dev/[[ORGANIZATION]]/example-image:latest
+        docker pull cgr.dev/[[ORG_NAME]]/example-image:latest
 ```
 
 Once it's committed, you can trigger the workflow by navigating to
