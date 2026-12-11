@@ -33,7 +33,7 @@ Sign in to `chainctl` before you start:
 chainctl auth login
 ```
 
-The commands on this page use `[[ORGANIZATION]]` for your organization's name, such as `example.com`. To find the name, run `chainctl iam organizations list`. The registry path takes the organization's name. It doesn't accept the organization's ID.
+The commands on this page use `[[ORGANIZATION]]` for your organization. For a [verified organization](/platform/administration/iam-organizations/verified-orgs/), replace it with the organization's name, such as `example.com`. An organization created with a personal email address isn't verified, so replace it with the organization's ID. To find the name and the ID, run `chainctl iam organizations list`.
 
 ## Accept the upload terms
 
@@ -228,7 +228,7 @@ Helm appends the chart's name to the path you push to. Before you run `helm push
 When the registry denies access to an authenticated push or pull, it returns the same `403 Forbidden` whatever the cause, so a response never reveals whether a repository exists. When a push or pull returns `403`, check the following:
 
 * **The repository exists.** Run `chainctl registry repos list --parent [[ORGANIZATION]]`, and [create the repository](#create-a-repository) if it's missing. For a Helm chart, the repository name ends with the chart's name.
-* **The path uses your organization's name.** The path is `cgruser.dev/[[ORGANIZATION]]/[[REPOSITORY]]`, with the name that `chainctl iam organizations list` shows.
+* **The path identifies your organization.** The path is `cgruser.dev/[[ORGANIZATION]]/[[REPOSITORY]]`. A verified organization uses its name, and an organization that isn't verified uses its ID. `chainctl iam organizations list` shows both.
 * **An owner accepted the terms.** Pushes are refused until an owner [accepts the upload terms](#accept-the-upload-terms).
 * **Your sign-in is current.** The registry sign-in lasts 20 hours. Sign in again with the command in [Configure Docker](#configure-docker).
 * **The identity holds a role with `registry.use`.** A pull token needs the role described in [Pull from Kubernetes](#pull-from-kubernetes).
