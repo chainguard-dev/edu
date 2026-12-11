@@ -7,7 +7,7 @@ lead: "Reference for Chainguard's built-in roles and their specific capabilities
 description: "A resource documenting the capabilities and permissions of Chainguard's built-in IAM roles."
 type: "article"
 date: 2025-08-14T00:00:00Z
-lastmod: 2026-12-10T15:50:14+00:00
+lastmod: 2026-12-11T14:40:29+00:00
 draft: false
 tags: ["IAM", "Reference", "Product"]
 images: []
@@ -36,7 +36,7 @@ This guide outlines the following built-in roles provided by Chainguard:
     * `owner`: Full administrative access with all capabilities
     * `editor`: `viewer` access plus creating, updating, and deleting container repositories, editing Custom Assembly overlays, drafting library build requests, and managing event subscriptions
     * `viewer`: Read-only access across all resources, **can** pull images, can run Guardener sessions, and can call tools on Chainguard MCP servers
-    * `limited_owner`: Owner of a Starter organization, with `viewer` access plus pull tokens, library access, adding catalog images and Helm charts to the organization, invites limited to the organization's email domain, removing members, billing, and turning on Chainguard Checks and Chainguard Workspaces
+    * `limited_owner`: Owner of a Starter organization, with `viewer` access plus pull tokens, up to 3 CI identities, library access, adding catalog images and Helm charts to the organization, invites limited to the organization's email domain, removing members, billing, and turning on Chainguard Checks and Chainguard Workspaces
     * `console_viewer`: Read-only access across all resources and **cannot** pull images or APK packages, run Guardener sessions, call tools on Chainguard MCP servers, or view legal terms
 * **Registry and Container Roles:**
     * `registry.pull`: Container image access

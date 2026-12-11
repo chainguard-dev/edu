@@ -4,7 +4,7 @@ linktitle: "Authenticate"
 type: "article"
 description: "A guide on authenticating to Chainguard's registry to get container images"
 date: 2023-03-21T15:10:16+00:00
-lastmod: 2026-11-10T17:44:41+00:00
+lastmod: 2026-12-11T14:40:29+00:00
 tags: ["Chainguard Containers", "Registry"]
 draft: false
 images: []
@@ -190,7 +190,7 @@ If the Console won't let you create a pull token, your role is missing a capabil
 You can configure authentication with OIDC-aware CI platforms like GitHub Actions.
 
 {{< note >}}
-This approach requires an assumable identity, which [Chainguard Starter](/chainguard/containers/reference/catalog-starter/) organizations can't create. On Starter, authenticate your pipelines with a pull token instead. Refer to [Authenticate CI pipelines with a pull token](/chainguard/containers/reference/catalog-starter/#authenticate-ci-pipelines-with-a-pull-token).
+This approach requires an assumable identity. A [Chainguard Starter](/chainguard/containers/reference/catalog-starter/) organization can have up to 3 of them as CI identities, and can bind each one only to a pull role, such as `registry.pull`. Refer to [Authenticate CI pipelines with a CI identity](/chainguard/containers/reference/catalog-starter/#authenticate-ci-pipelines-with-a-ci-identity).
 {{< /note >}}
 
 First create an identity using `chainctl`, which can be limited to only allow OIDC federation from certain GitHub workflow runs. Replace `[[IDENTITY_NAME]]` with a name for the identity, `[[GITHUB_ORG]]` and `[[GITHUB_REPO]]` with the repository's owner and name, and `[[GITHUB_OWNER_ID]]` and `[[GITHUB_REPO_ID]]` with their numeric IDs:
