@@ -91,13 +91,9 @@ jobs:
       with:
         python-version: '3.13'
 
+    # Only what the compile scripts import; compile-requirements.txt says why.
     - name: Install dependencies
-      run: |
-        if [ -f scripts/requirements.txt ]; then
-          pip install -r scripts/requirements.txt
-        else
-          pip install pyyaml
-        fi
+      run: pip install -r scripts/compile-requirements.txt
 
     - name: Compile documentation
       run: |

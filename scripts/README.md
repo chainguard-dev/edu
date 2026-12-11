@@ -6,7 +6,8 @@ This directory contains scripts for compiling Chainguard documentation into a si
 
 - `compile_docs.py` - Main compilation script
 - `quick-start-guide.md` - Template for the Quick Start Guide
-- `requirements.txt` - Python dependencies
+- `compile-requirements.txt` - Python packages the compile workflow installs
+- `requirements.txt` - Python development and security tools: black, bandit, pylint, and safety
 
 ## Quick Start Guide Template
 
