@@ -8,7 +8,7 @@ lead: "Chainguard custom IdPs"
 description: "An introduction to and overview of Chainguard's custom IdP support features"
 type: "article"
 date: 2023-04-17T08:48:45+00:00
-lastmod: 2026-11-16T00:00:00+00:00
+lastmod: 2026-12-11T00:00:00+00:00
 draft: false
 tags: ["Chainguard Containers", "Overview"]
 images: []
@@ -263,11 +263,47 @@ The IAM capabilities `identity_providers.create`, `identity_providers.update`, `
 
 ## Backup accounts
 
-In the case of an outage or misconfiguration of your identity provider, it can be helpful to have an authentication mechanism to the Chainguard platform outside of your SSO identity provider for recovery purposes. To this end, you can use one of our OIDC login providers (currently Google, GitHub, or GitLab) to create a backup account.
+If your identity provider has an outage or a misconfiguration, you need another way to sign in to the Chainguard platform. We recommend keeping at least one backup account, sometimes called a *break-glass account*, that holds the `owner` role in your organization and doesn't sign in through your identity provider. You can use any of the following options:
 
-As an OIDC login account needs to be set up to bootstrap the SSO identity provider initially, it’s possible to keep this account as a backup account in case you need it for recovery. However, the nature of these OIDC provider accounts is such that it is difficult to share them as a backup resource since they’re often tied to a single user.
+- A Google, GitHub, or GitLab account
+- An email and password account
+- An assumable identity
 
-Instead of relying on an account with an OIDC login provider, you can alternatively set up an assumable identity to use as a backup account. Refer to our [conceptual guide on assumable identities](/platform/administration/assumable-ids/assumable-ids/) to learn more.
+If you plan to [disable social logins](/platform/administration/custom-idps/disabling-social-logins/) for your organization, make sure your backup account doesn't depend on the login you block.
+
+### A Google, GitHub, or GitLab account
+
+You need an account with one of Chainguard's built-in OIDC login providers (Google, GitHub, or GitLab) to bootstrap your identity provider, so you can keep that account as a backup. However, these accounts are usually tied to a single person, which makes them hard to share as a backup.
+
+### An email and password account
+
+Chainguard's email and password sign-in doesn't depend on your identity provider, but the address you choose matters. When you enter an email address on the Console login screen, the Console checks its domain. If the domain, or any parent domain of it, is one your organization registered with a custom identity provider, the Console sends you to that provider and never shows a password prompt. The Console has no setting that exempts a single address from this redirect.
+
+To create an email and password backup account, use an address in a domain your organization hasn't registered with its identity provider. A subdomain of a registered domain doesn't work either. For example, if your organization registered `example.com`, the Console sends both `admin@example.com` and `admin@it.example.com` to your identity provider, while an address at `example-recovery.com` reaches the password prompt.
+
+To add the account to your organization, follow these steps:
+
+1. Create an invite that grants the `owner` role and that only the backup address can accept, replacing `[[ORGANIZATION]]` with your organization's name and `[[BACKUP_EMAIL]]` with the backup address:
+
+    ```sh
+    chainctl iam invite create [[ORGANIZATION]] --role=owner --email=[[BACKUP_EMAIL]] --single-use
+    ```
+
+2. Accept the invite with the backup address, replacing `[[INVITE_CODE]]` with the code from the previous step:
+
+    ```sh
+    chainctl auth login --invite-code [[INVITE_CODE]] --social-login email
+    ```
+
+    You can also open the invite link from the previous step in a browser and enter the backup address on the login screen.
+
+For more on invites, refer to [Inviting others to an organization](/platform/administration/iam-organizations/how-to-manage-iam-organizations-in-chainguard/#inviting-others-to-an-organization).
+
+Chainguard, not your identity provider, manages multi-factor authentication (MFA) for email and password accounts. If the backup account uses MFA and you lose its authenticator device, you can't use the account until Chainguard support resets its MFA, and an owner in your organization has to open that support ticket. For the process, refer to [Change or reset your MFA device](/get-started/mfa-devices/).
+
+### An assumable identity
+
+Instead of a person's account, you can set up an assumable identity as a backup. Refer to the [conceptual guide on assumable identities](/platform/administration/assumable-ids/assumable-ids/) to learn more.
 
 ## Troubleshooting
 
