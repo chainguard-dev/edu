@@ -33,7 +33,7 @@ Before you start, you need the following:
 The examples in this guide use the following environment variables. Set them to match your organization and repository:
 
 ```shell
-export ORGANIZATION=example.com
+export ORGANIZATION=[[ORGANIZATION_NAME]]
 export REPO=python
 ```
 
