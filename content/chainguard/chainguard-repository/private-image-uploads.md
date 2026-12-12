@@ -12,7 +12,7 @@ toc: true
 weight: 30
 ---
 
-Private image uploads let your organization store the container images it builds in Chainguard Repository. You push them to a private registry at `cgruser.dev/[[ORGANIZATION_ID]]/`, separate from the Chainguard images you pull from `cgr.dev`. Only members and identities that hold a role in your organization can pull them, and Chainguard keeps an image until you delete it.
+Private image uploads let your organization store the container images it builds in Chainguard Repository. You push them to a private registry at `cgruser.dev/[[ORGANIZATION_ID]]/`, separate from the Chainguard images you pull from `cgr.dev`. Only members and identities with a role in your organization can pull them, and Chainguard keeps an image until you delete it.
 
 > **Note**: Private image uploads are in beta, and access is by request. At the moment, Chainguard reviews each request before approving it. Until Chainguard approves your organization, the registry refuses every push and pull with `403 Forbidden`. To request access, [contact Chainguard](https://www.chainguard.dev/contact).
 
@@ -23,7 +23,7 @@ To share a throwaway image with no account and no login, use [Chainguard Tempora
 You need the following:
 
 * A Chainguard organization that's approved for private image uploads.
-* The `owner` role in that organization. An owner can run every step on this page.
+* The `owner` role in that organization. As an owner, you can run every step on this page.
 * `chainctl` version 0.2.420 or later. To check your version, run `chainctl version`. To install or update `chainctl`, refer to [How to install chainctl](/platform/chainctl-usage/how-to-install-chainctl/).
 * Docker, or another client listed in [Supported clients](#supported-clients).
 
@@ -37,13 +37,13 @@ The commands on this page use `[[ORGANIZATION_ID]]` for your organization's ID. 
 
 ## Accept the upload terms
 
-Before anyone in your organization can push, an owner accepts the [Secured Platform Terms](https://www.chainguard.dev/legal/secure-platform-terms):
+Before anyone in your organization can push, accept the [Secured Platform Terms](https://www.chainguard.dev/legal/secure-platform-terms) as an owner:
 
 ```shell
 chainctl repository accept-terms --parent [[ORGANIZATION_ID]]
 ```
 
-An owner runs this command once, and it covers everyone who pushes for the organization. Until an owner accepts, the registry refuses every push. You can pull and delete without accepting the terms. For the command's options, refer to the [`chainctl repository accept-terms` reference](/platform/chainctl/chainctl-docs/chainctl_repository_accept-terms/).
+You run this command once, and it covers everyone who pushes for your organization. Until you do, the registry refuses every push. You can pull and delete without accepting the terms. For the command's options, refer to the [`chainctl repository accept-terms` reference](/platform/chainctl/chainctl-docs/chainctl_repository_accept-terms/).
 
 ## Create a repository
 
@@ -55,7 +55,7 @@ chainctl registry repos create [[REPOSITORY]] --parent [[ORGANIZATION_ID]]
 
 The command prints the new repository's name and ID. You need the ID to delete the repository later.
 
-Repository names are lowercase, and a name can have several segments separated by slashes. To record what a repository holds, add `--description`.
+Repository names are lowercase, and a name can have several segments separated by slashes. To record what a repository is for, add `--description`.
 
 ## Configure Docker
 
@@ -84,7 +84,7 @@ To let Docker authenticate to `cgruser.dev` with your Chainguard login, follow t
 
 Save the address with `chainctl config set`. The credential helper reads the setting on every push and pull, so an environment variable set for a single command isn't enough.
 
-The private registry needs a sign-in of its own, in addition to `chainctl auth login`. When you don't have one, `chainctl auth configure-docker --registered` opens your browser to sign in. That sign-in lasts 20 hours. When a push or pull fails after it expires, sign in again:
+You need a separate sign-in for the private registry, in addition to `chainctl auth login`. When you don't have one, `chainctl auth configure-docker --registered` opens your browser to sign in. That sign-in lasts 20 hours. When a push or pull fails after it expires, sign in again:
 
 ```shell
 chainctl auth login --audience https://console-api.enforce.dev,cgruser.dev
@@ -105,7 +105,7 @@ Pull the image from any machine where you [configured Docker](#configure-docker)
 docker pull cgruser.dev/[[ORGANIZATION_ID]]/[[REPOSITORY]]:latest
 ```
 
-A second push to the same tag moves the tag to the new image. The earlier image stays available by its digest. To run the same image you built, pull by the digest that `docker push` printed, replacing `[[DIGEST]]`:
+When you push to the same tag again, the tag moves to the new image. You can still pull the earlier image by its digest. To run the same image you built, pull by the digest that `docker push` printed, replacing `[[DIGEST]]`:
 
 ```shell
 docker pull cgruser.dev/[[ORGANIZATION_ID]]/[[REPOSITORY]]@sha256:[[DIGEST]]
@@ -125,7 +125,7 @@ To delete a tag or an image, use [crane](https://github.com/google/go-containerr
 crane delete cgruser.dev/[[ORGANIZATION_ID]]/[[REPOSITORY]]:[[TAG]]
 ```
 
-Deleting by tag removes only that tag. Deleting by digest removes the image and every tag that points to it.
+When you delete by tag, you remove only that tag. When you delete by digest, you remove the image and every tag that points to it.
 
 To delete a repository and the images in it, pass the repository's ID from the list:
 
@@ -137,7 +137,7 @@ A repository that you create later under the same name starts empty.
 
 ## Pull from Kubernetes
 
-A cluster can't sign in through a browser, so it pulls with a [pull token](/chainguard/containers/registry/authenticating/#authenticating-with-a-pull-token). A pull token's built-in role covers `cgr.dev` only. The private registry also checks the `registry.use` capability, so the token needs a role that includes it.
+Your cluster can't sign in through a browser, so it pulls with a [pull token](/chainguard/containers/registry/authenticating/#authenticating-with-a-pull-token). A pull token's built-in role covers `cgr.dev` only. The private registry also checks the `registry.use` capability, so your token needs a role that includes it.
 
 1. Create a pull token and load its credentials into your shell:
 
@@ -187,7 +187,7 @@ A cluster can't sign in through a browser, so it pulls with a [pull token](/chai
         - name: cgruser-pull
     ```
 
-The token can pull from every repository in your organization's private registry. It can't push.
+Your token can pull from every repository in your organization's private registry. It can't push.
 
 ## Log in with a token
 
@@ -218,10 +218,10 @@ Helm appends the chart's name to the path you push to. Before you run `helm push
 ## Limits and behavior
 
 * **Your plan limits storage.** A push that would go over your plan's storage limit fails with a `413` response. Refer to [Chainguard plans](/get-started/self-serve/plans/#plan-limits).
-* **Nothing expires.** Chainguard doesn't remove an image until you delete it or its repository.
-* **Every pull needs credentials.** The registry has no anonymous access.
+* **Nothing expires.** Chainguard doesn't remove an image until you delete it or its repository. On Chainguard Temporary Registry, a tag such as `1h` sets a lifetime. Here, it's an ordinary tag.
+* **You need credentials for every pull.** The registry has no anonymous access.
 * **The registry has no catalog endpoint.** To list repositories, use `chainctl registry repos list`.
-* **A layer uploads in one request.** The registry doesn't accept a layer that a client splits across several upload requests. A client can still stream the layer within that one request. The clients in [Supported clients](#supported-clients) upload this way and need no changes.
+* **Your client uploads each layer in one request.** The registry doesn't accept a layer that a client splits across several upload requests. A client can still stream the layer within that one request. The clients in [Supported clients](#supported-clients) upload this way and need no changes.
 
 ## Troubleshoot a refused request
 
@@ -231,7 +231,7 @@ When the registry denies access to an authenticated push or pull, it returns the
 * **The path uses your organization's ID.** The path is `cgruser.dev/[[ORGANIZATION_ID]]/[[REPOSITORY]]`, with the ID that `chainctl iam organizations list -o table` shows.
 * **An owner accepted the terms.** The registry refuses pushes until an owner [accepts the upload terms](#accept-the-upload-terms).
 * **Your sign-in is current.** The registry sign-in lasts 20 hours. Sign in again with the command in [Configure Docker](#configure-docker).
-* **The identity holds a role with `registry.use`.** A pull token needs the role described in [Pull from Kubernetes](#pull-from-kubernetes).
+* **Your identity has `registry.use` permission.** A pull token needs the role described in [Pull from Kubernetes](#pull-from-kubernetes).
 * **Chainguard approved your organization.** During the beta, Chainguard reviews each access request before approving it.
 
 The registry returns `401 Unauthorized` to a request that carries no credentials. That response is the first step of a registry login, and it doesn't indicate a problem.
