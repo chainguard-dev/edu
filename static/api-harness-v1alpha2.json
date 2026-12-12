@@ -30,6 +30,46 @@
         ],
         "type": "string"
       },
+      "chainguard.platform.harness.v1alpha2.HuntPhase": {
+        "default": "HUNT_PHASE_UNSPECIFIED",
+        "description": "HuntPhase is where a hunt is in its lifecycle. How an ended hunt ended is\nin its operation: see the Hunts service. Phases may be added. Show one you\ndon't know as in progress.\n\n - HUNT_PHASE_UNSPECIFIED: Not set.\n - HUNT_PHASE_QUEUED: Requested, and not yet started by a Chainguard operator. Only a queued\nhunt can be cancelled.\n - HUNT_PHASE_PREPARING: Started: getting its VM ready, researching the source and planning the\nlab.\n - HUNT_PHASE_RUNNING: Setting up the lab, hunting and writing the report.\n - HUNT_PHASE_IN_REVIEW: The run finished and Chainguard is reviewing the report. The hunt no\nlonger holds its uploads, but Operation.done is still false.\n - HUNT_PHASE_SUCCEEDED: The report was released. Operation.response is a HuntResult.\n - HUNT_PHASE_FAILED: Ended without a released report. Operation.error's code says why.\n - HUNT_PHASE_CANCELLED: Stopped before its VM started: the customer cancelled it, an operator\ndeclined or stopped it, or an upload expired first. Operation.error's\ncode is CANCELLED.",
+        "enum": [
+          "HUNT_PHASE_UNSPECIFIED",
+          "HUNT_PHASE_QUEUED",
+          "HUNT_PHASE_PREPARING",
+          "HUNT_PHASE_RUNNING",
+          "HUNT_PHASE_IN_REVIEW",
+          "HUNT_PHASE_SUCCEEDED",
+          "HUNT_PHASE_FAILED",
+          "HUNT_PHASE_CANCELLED"
+        ],
+        "type": "string"
+      },
+      "chainguard.platform.harness.v1alpha2.HuntSummary": {
+        "description": "HuntSummary is a hunt as an upload lists it.",
+        "properties": {
+          "displayName": {
+            "description": "display_name is HuntMetadata.display_name. Never empty.",
+            "readOnly": true,
+            "type": "string"
+          },
+          "huntId": {
+            "description": "hunt_id is HuntMetadata.hunt_id.",
+            "readOnly": true,
+            "type": "string"
+          },
+          "phase": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/chainguard.platform.harness.v1alpha2.HuntPhase"
+              }
+            ],
+            "description": "phase is HuntMetadata.phase.",
+            "readOnly": true
+          }
+        },
+        "type": "object"
+      },
       "chainguard.platform.harness.v1alpha2.Hunts.CancelHuntOperationBody": {
         "description": "CancelHuntOperationRequest names one hunt to cancel.",
         "properties": {
@@ -207,6 +247,10 @@
             "readOnly": true,
             "type": "string"
           },
+          "displayName": {
+            "description": "display_name labels the upload wherever it's listed. It's at most 64\nprintable characters, need not be unique, and is empty when none was\ngiven. Set it with CreateUpload or UpdateUpload.",
+            "type": "string"
+          },
           "droppedEntryCount": {
             "description": "dropped_entry_count is the number of candidate source entries omitted\nduring packaging because the bundle format could not represent them.\nZero until a hunt has opened the bundle.",
             "format": "int64",
@@ -219,11 +263,25 @@
             "readOnly": true,
             "type": "string"
           },
+          "expireTime": {
+            "description": "expire_time is when the upload and its bundle are due for deletion: 30\ndays after create_time, or 24 hours for an upload still\nUPLOAD_STATUS_PENDING. A hunt keeps its uploads from CreateHunt until it\nreaches HUNT_PHASE_IN_REVIEW or ends. Requesting a hunt doesn't extend it.",
+            "format": "date-time",
+            "readOnly": true,
+            "type": "string"
+          },
           "fileCount": {
             "description": "file_count is the number of regular files the bundle's manifest declares.\nZero until a hunt has opened the bundle.",
             "format": "int64",
             "readOnly": true,
             "type": "string"
+          },
+          "hunts": {
+            "description": "hunts are every hunt over the upload, newest first, as ListHuntOperations\nlists them with upload_id set. Not paged: an upload lives at most 30 days.\nAnyone who can read the upload sees them.\n\nIt's empty on every upload until the harness fills it, so an empty list\ndoesn't mean the upload has no hunts.",
+            "items": {
+              "$ref": "#/components/schemas/chainguard.platform.harness.v1alpha2.HuntSummary"
+            },
+            "readOnly": true,
+            "type": "array"
           },
           "id": {
             "description": "id is the upload's UIDP, a child of the submitting organization.",
@@ -292,7 +350,7 @@
       },
       "chainguard.platform.harness.v1alpha2.UploadStatus": {
         "default": "UPLOAD_STATUS_UNSPECIFIED",
-        "description": "UploadStatus is where an upload is in its lifecycle. An upload ends at\nUPLOAD_STATUS_READY or UPLOAD_STATUS_REJECTED.\n\n - UPLOAD_STATUS_UNSPECIFIED: Not set.\n - UPLOAD_STATUS_PENDING: The upload is recorded and accepts WriteUpload, but CompleteUpload has not\nverified a stored bundle. An upload left here is reclaimed.\n - UPLOAD_STATUS_READY: The sealed bundle is stored and its size and checksum matched. A hunt can\nbe started over it.\n - UPLOAD_STATUS_REJECTED: The upload was refused; see rejection_reason.",
+        "description": "UploadStatus is where an upload is in its lifecycle. An upload ends at\nUPLOAD_STATUS_READY or UPLOAD_STATUS_REJECTED.\n\n - UPLOAD_STATUS_UNSPECIFIED: Not set.\n - UPLOAD_STATUS_PENDING: The upload is recorded and accepts WriteUpload, but CompleteUpload has not\nverified a stored bundle. An upload left here is reclaimed.\n - UPLOAD_STATUS_READY: The sealed bundle is stored and its size and checksum matched. A hunt can\nbe requested over it.\n - UPLOAD_STATUS_REJECTED: The upload was refused; see rejection_reason.",
         "enum": [
           "UPLOAD_STATUS_UNSPECIFIED",
           "UPLOAD_STATUS_PENDING",
@@ -330,6 +388,10 @@
           "bundleSize": {
             "format": "int64",
             "title": "bundle_size is the size in bytes of the plaintext bundle, the\nharness-source-v1alpha1 bundle specified in\nhttps://github.com/chainguard-dev/sdk/blob/main/harness/upload-format.md",
+            "type": "string"
+          },
+          "displayName": {
+            "description": "display_name is the upload's label, Upload.display_name. Outside that\nfield's limits it fails with INVALID_ARGUMENT. Until the harness stores\nnames, a non-empty display_name fails with UNIMPLEMENTED and creates\nnothing.",
             "type": "string"
           },
           "envelopeSize": {
@@ -735,7 +797,7 @@
             }
           },
           {
-            "description": "status optionally narrows results to one lifecycle status.\n\n - UPLOAD_STATUS_UNSPECIFIED: Not set.\n - UPLOAD_STATUS_PENDING: The upload is recorded and accepts WriteUpload, but CompleteUpload has not\nverified a stored bundle. An upload left here is reclaimed.\n - UPLOAD_STATUS_READY: The sealed bundle is stored and its size and checksum matched. A hunt can\nbe started over it.\n - UPLOAD_STATUS_REJECTED: The upload was refused; see rejection_reason.",
+            "description": "status optionally narrows results to one lifecycle status.\n\n - UPLOAD_STATUS_UNSPECIFIED: Not set.\n - UPLOAD_STATUS_PENDING: The upload is recorded and accepts WriteUpload, but CompleteUpload has not\nverified a stored bundle. An upload left here is reclaimed.\n - UPLOAD_STATUS_READY: The sealed bundle is stored and its size and checksum matched. A hunt can\nbe requested over it.\n - UPLOAD_STATUS_REJECTED: The upload was refused; see rejection_reason.",
             "in": "query",
             "name": "status",
             "schema": {
@@ -796,6 +858,57 @@
       }
     },
     "/harness/v1alpha2/uploads/{id}": {
+      "delete": {
+        "description": "Afterward the upload reads as NOT_FOUND, its bundle is deleted within 6\nhours, and hunts that used it still list its id.",
+        "operationId": "Uploads_DeleteUpload",
+        "parameters": [
+          {
+            "description": "id is the upload's UIDP.",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "pattern": ".+",
+              "type": "string"
+            }
+          },
+          {
+            "description": "parent_id is the UIDP of the organization the upload belongs to. It is the\nIAM scope, and id must fall within its subtree.",
+            "in": "query",
+            "name": "parentId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "A successful response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/google.rpc.Status"
+                }
+              }
+            },
+            "description": "An unexpected error response."
+          }
+        },
+        "summary": "Delete Upload",
+        "tags": [
+          "Uploads"
+        ]
+      },
       "get": {
         "description": "GetUpload returns one upload's metadata.",
         "operationId": "Uploads_GetUpload",
@@ -843,6 +956,155 @@
           }
         },
         "summary": "Get Upload",
+        "tags": [
+          "Uploads"
+        ]
+      },
+      "patch": {
+        "description": "It emits no event, so the customer-typed display_name appears only in\nthis API's responses.",
+        "operationId": "Uploads_UpdateUpload",
+        "parameters": [
+          {
+            "description": "id is the upload's UIDP, a child of the submitting organization.",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "pattern": ".+",
+              "type": "string"
+            }
+          },
+          {
+            "description": "parent_id is the UIDP of the organization the upload belongs to. It is the\nIAM scope, and upload.id must fall within its subtree.",
+            "in": "query",
+            "name": "parentId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "*/*": {
+              "schema": {
+                "description": "upload is the upload to rename, by id, with its new display_name. An\nempty display_name clears it. Other fields are ignored.",
+                "properties": {
+                  "bundleSha256": {
+                    "description": "bundle_sha256 is the declared sha256 of the plaintext bundle, as\n\"sha256:\u003c64-hex\u003e\". Recorded as a claim and checked by a hunt over the\ndecrypted bytes.",
+                    "readOnly": true,
+                    "type": "string"
+                  },
+                  "bundleSize": {
+                    "description": "bundle_size is the declared size in bytes of the plaintext bundle. The\nfront end records it as a claim; a hunt is what checks it.",
+                    "format": "int64",
+                    "readOnly": true,
+                    "type": "string"
+                  },
+                  "contentBytes": {
+                    "description": "content_bytes is the total content size of those files. Zero until a hunt\nhas opened the bundle.",
+                    "format": "int64",
+                    "readOnly": true,
+                    "type": "string"
+                  },
+                  "createTime": {
+                    "description": "create_time is when the upload was recorded.",
+                    "format": "date-time",
+                    "readOnly": true,
+                    "type": "string"
+                  },
+                  "displayName": {
+                    "description": "display_name labels the upload wherever it's listed. It's at most 64\nprintable characters, need not be unique, and is empty when none was\ngiven. Set it with CreateUpload or UpdateUpload.",
+                    "type": "string"
+                  },
+                  "droppedEntryCount": {
+                    "description": "dropped_entry_count is the number of candidate source entries omitted\nduring packaging because the bundle format could not represent them.\nZero until a hunt has opened the bundle.",
+                    "format": "int64",
+                    "readOnly": true,
+                    "type": "string"
+                  },
+                  "envelopeSize": {
+                    "description": "envelope_size is the size in bytes of the sealed object, as declared at\nCreateUpload and verified against storage at CompleteUpload.",
+                    "format": "int64",
+                    "readOnly": true,
+                    "type": "string"
+                  },
+                  "expireTime": {
+                    "description": "expire_time is when the upload and its bundle are due for deletion: 30\ndays after create_time, or 24 hours for an upload still\nUPLOAD_STATUS_PENDING. A hunt keeps its uploads from CreateHunt until it\nreaches HUNT_PHASE_IN_REVIEW or ends. Requesting a hunt doesn't extend it.",
+                    "format": "date-time",
+                    "readOnly": true,
+                    "type": "string"
+                  },
+                  "fileCount": {
+                    "description": "file_count is the number of regular files the bundle's manifest declares.\nZero until a hunt has opened the bundle.",
+                    "format": "int64",
+                    "readOnly": true,
+                    "type": "string"
+                  },
+                  "hunts": {
+                    "description": "hunts are every hunt over the upload, newest first, as ListHuntOperations\nlists them with upload_id set. Not paged: an upload lives at most 30 days.\nAnyone who can read the upload sees them.\n\nIt's empty on every upload until the harness fills it, so an empty list\ndoesn't mean the upload has no hunts.",
+                    "items": {
+                      "$ref": "#/components/schemas/chainguard.platform.harness.v1alpha2.HuntSummary"
+                    },
+                    "readOnly": true,
+                    "type": "array"
+                  },
+                  "rejectionReason": {
+                    "allOf": [
+                      {
+                        "$ref": "#/components/schemas/chainguard.platform.harness.v1alpha2.UploadRejectionReason"
+                      }
+                    ],
+                    "description": "rejection_reason says why the upload was refused, and is set only when\nstatus is UPLOAD_STATUS_REJECTED.",
+                    "readOnly": true
+                  },
+                  "status": {
+                    "allOf": [
+                      {
+                        "$ref": "#/components/schemas/chainguard.platform.harness.v1alpha2.UploadStatus"
+                      }
+                    ],
+                    "description": "status is where the upload is in its lifecycle.",
+                    "readOnly": true
+                  },
+                  "updateTime": {
+                    "description": "update_time is when the upload last changed status.",
+                    "format": "date-time",
+                    "readOnly": true,
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          },
+          "description": "upload is the upload to rename, by id, with its new display_name. An\nempty display_name clears it. Other fields are ignored.",
+          "required": true,
+          "x-originalParamName": "upload"
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/chainguard.platform.harness.v1alpha2.Upload"
+                }
+              }
+            },
+            "description": "A successful response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/google.rpc.Status"
+                }
+              }
+            },
+            "description": "An unexpected error response."
+          }
+        },
+        "summary": "Update Upload",
         "tags": [
           "Uploads"
         ]

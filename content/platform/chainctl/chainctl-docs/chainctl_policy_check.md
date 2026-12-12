@@ -1,5 +1,5 @@
 ---
-date: 2026-12-10T11:40:57Z
+date: 2026-12-11T22:23:17Z
 title: "chainctl policy check"
 slug: chainctl_policy_check
 url: /platform/chainctl/chainctl-docs/chainctl_policy_check/
@@ -11,18 +11,24 @@ toc: true
 ---
 ## chainctl policy check
 
-Check an image against active policies.
+Check an image or library artifact against active policies.
 
 ### Synopsis
 
-Evaluate an image against any active policies and print the
-result for each.
+Evaluate an image or a library artifact against any active policies and
+print the result for each.
 
-Exit status is non-zero if any policy returned BLOCKED or ERROR, regardless
-of the policy's mode, so this command is suitable for use in CI.
+An image is named by its reference. A library artifact is named by a PURL
+that includes its version, and is checked in the organization given by
+--parent. Every tier the organization's Libraries entitlement grants is
+checked unless --tier names one, which the entitlement must grant.
+
+Exit status is non-zero if any policy returned BLOCKED or ERROR, in any tier
+checked and regardless of the policy's mode, so this command is suitable for
+use in CI.
 
 ```
-chainctl policy check IMAGE_REF [flags]
+chainctl policy check IMAGE_REF | PURL [flags]
 ```
 
 ### Examples
@@ -35,6 +41,19 @@ chainctl policy check cgr.dev/example.com/python:latest
 # Check an image by digest
 chainctl policy check cgr.dev/example.com/python@sha256:abc...
 
+# Check one version of a library
+chainctl policy check pkg:npm/left-pad@1.3.0 --parent example.com
+
+# Check one version of a library in the upstream tier only
+chainctl policy check pkg:pypi/requests@2.31.0 --parent example.com --tier upstream
+
+```
+
+### Options
+
+```
+      --parent string   The name or id of the organization to check a library artifact in. Refused for an image, which is checked in its repository. Defaults to the default.group config value (env: CHAINGUARD_DEFAULT_GROUP).
+      --tier string     Only check a library artifact in this tier: chainguard, upstream or remediated. Defaults to every tier the organization is entitled to. Refused for an image.
 ```
 
 ### Options inherited from parent commands

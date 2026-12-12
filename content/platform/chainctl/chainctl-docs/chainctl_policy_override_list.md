@@ -1,5 +1,5 @@
 ---
-date: 2026-12-10T11:40:57Z
+date: 2026-12-11T22:23:17Z
 title: "chainctl policy override list"
 slug: chainctl_policy_override_list
 url: /platform/chainctl/chainctl-docs/chainctl_policy_override_list/
@@ -16,13 +16,18 @@ List policy overrides.
 ### Synopsis
 
 List active policy overrides to see which artifacts have been
-waived and for which policy.
+waived, for which policy, and until when.
 
 Overrides are scoped to one organization: pass --parent, or omit it to
 use your configured default group, or (with no default configured) the
 single organization you can access — you are prompted when several are
 available. Each override shows its ID, the policy it waives, the
-targeted artifact, and the reason.
+targeted artifact, the reason, who created it and when, and when it
+expires: a time, "expired", or "never".
+
+Expired overrides are left out unless you pass --include-expired. Pass
+--expiring-within to list only the overrides that expire within that
+long, such as the ones to renew this week.
 
 ```
 chainctl policy override list [--parent ORGANIZATION_NAME | ORGANIZATION_ID] [--output=json|table] [flags]
@@ -36,12 +41,20 @@ chainctl policy override list [--parent ORGANIZATION_NAME | ORGANIZATION_ID] [--
   
   # List overrides for a specific organization
   chainctl policy override list --parent=engineering
+  
+  # List the overrides that expire in the next 7 days
+  chainctl policy override list --expiring-within=7d
+  
+  # List every override, including expired ones
+  chainctl policy override list --include-expired
 ```
 
 ### Options
 
 ```
-      --parent string   The name or id of the organization to list overrides for.
+      --expiring-within string         Only list overrides that expire within this long, in whole days (7d) or as a duration (36h). Overrides that never expire are left out.
+      --include-expired[=true|false]   Also list overrides that have already expired.
+      --parent string                  The name or id of the organization to list overrides for.
 ```
 
 ### Options inherited from parent commands

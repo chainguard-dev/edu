@@ -1,5 +1,5 @@
 ---
-date: 2026-12-10T11:40:57Z
+date: 2026-12-11T22:23:17Z
 title: "chainctl policy decision list"
 slug: chainctl_policy_decision_list
 url: /platform/chainctl/chainctl-docs/chainctl_policy_decision_list/
@@ -39,11 +39,13 @@ pkg:pypi/requests-oauthlib.
 Decisions are listed most recent first. By default the 20 most recent
 are shown; use --limit (1-100) to change how many are returned.
 
-For a multi-arch image the ARTIFACT ID column may show the index digest,
-while pulls are enforced against the per-platform child manifest; run
-"chainctl policy check" to find the child digest an override must
-target. The table view shortens the digest in a container artifact ID
-but leaves package PURLs whole; -o json returns the full value.
+For a multi-arch image the ARTIFACT ID column may show the index digest
+or a per-platform child digest. An override on the index digest also
+covers the platform images the index lists, so it unblocks a pull by tag
+on any of them, within the limit "chainctl policy override create
+--help" describes; override a child digest to waive one platform alone.
+The table view shortens the digest in a container artifact ID but leaves
+package PURLs whole; -o json returns the full value.
 
 Use --show-decision-details to print each decision as an expanded
 block, grouped by artifact. Every verdict is rendered, so a full digest
