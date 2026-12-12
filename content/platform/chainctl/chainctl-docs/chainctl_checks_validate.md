@@ -1,5 +1,5 @@
 ---
-date: 2026-12-10T11:40:57Z
+date: 2026-12-11T22:23:17Z
 title: "chainctl checks validate"
 slug: chainctl_checks_validate
 url: /platform/chainctl/chainctl-docs/chainctl_checks_validate/
@@ -21,7 +21,7 @@ PATH is a repository root, an authored file under .chainguard/, or a standalone 
 
 A repository's authored configuration (.chainguard/ci/, or the v1 .chainguard/*.yaml layout) is parsed the way the planner reads a pull request's; any problem the parser refuses is reported with its file and position. Each resolved workflow is then checked against the executor contract.
 
-The presubmit, postsubmit, and cron dependency graphs are checked first: every check a job needs, or reads a tree from, must run under each trigger the job runs under. The document is then checked against the executor's lowering rules. Warnings name fields the executor ignores; refusals are what the plane would reject. Git refs are resolved at admission; offline validation warns about unresolved refs without checking repository access or ref existence. The command exits non-zero when there is any parse problem, refusal or graph error.
+The presubmit, postsubmit, and cron dependency graphs are checked first: every check a job needs, or reads a tree from, must run under each trigger the job runs under. The document is then checked against the executor's lowering rules. Warnings name fields the executor ignores; refusals are what the plane would reject. Git refs are resolved at admission; offline validation warns about unresolved refs without checking repository access or ref existence. The command exits non-zero when there is any parse problem, refusal or graph error, or an issue with the dependency update agent.
 
 ```
 chainctl checks validate [PATH] [--output=json]
