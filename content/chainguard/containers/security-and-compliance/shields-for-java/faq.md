@@ -1,0 +1,113 @@
+---
+title: "Frequently asked questions about Java exploit shields"
+linktitle: "FAQ"
+type: "article"
+description: "Short, plain answers to the questions people ask first about Java exploit shields."
+date: 2026-12-09T15:00:00+00:00
+lastmod: 2026-12-09T15:00:00+00:00
+draft: true
+tags: ["Chainguard Containers", "Reference", "Java", "CVE"]
+images: []
+weight: 30
+toc: true
+---
+
+Short answers to the questions people ask first. Each one links to the page with the detail.
+
+## The basics
+
+### What is a shield, in one sentence?
+
+A small signed file that Java loads at startup, which blocks the input that triggers one known vulnerability until you deploy the image that fixes it.
+
+### Is a shield a patch?
+
+No. The fix is the patched image. A shield buys you time to deploy that image on your normal schedule. Plan to deploy the fix either way.
+
+### Does it change my image or my code?
+
+No. Your image stays the same and your code stays the same. You add one JVM option and restart.
+
+### Do I have to restart my application?
+
+Yes. Java loads a shield only when it starts. A restart here means starting the same image again. It isn't a build, and you don't retest your dependencies.
+
+### Does one shield cover every vulnerability?
+
+No. Each shield covers one vulnerability and is named for it. You can load several at once. [Available shields](/chainguard/containers/security-and-compliance/shields-for-java/available-shields/) lists them.
+
+### What does it cost my application?
+
+The shield adds a check in front of one method. Requests that don't touch that method never meet it.
+
+## Safety
+
+### Can a shield break my application?
+
+It starts in log-only mode, where it blocks nothing and only reports what it would block. Switch to blocking after the logs stay quiet under your real traffic. If it ever blocks something legitimate, switch back to log-only mode and restart. Refer to [A shield blocks legitimate traffic](/chainguard/containers/security-and-compliance/shields-for-java/troubleshooting/#a-shield-blocks-legitimate-traffic).
+
+### What if the shield can't be downloaded when my application starts?
+
+With `shield-fetch`, your application starts anyway, without the shield, and the log says why. If you'd rather the application not start without a shield, `--require` does that. Refer to [When the registry or shield is unavailable](/chainguard/containers/security-and-compliance/shields-for-java/when-a-cve-lands/#when-the-registry-or-shield-is-unavailable).
+
+One case to know: if you pass `-javaagent` yourself and the file is missing, the JVM doesn't start. Loading through `shield-fetch` avoids this.
+
+### How do I know the file really came from Chainguard?
+
+Every shield is signed. You verify the signature before you load the file, or `shield-fetch` does it for you at every start. Refer to [Get the shield and verify it](/chainguard/containers/security-and-compliance/shields-for-java/load-a-shield/#get-the-shield-and-verify-it).
+
+### Does a shield send data anywhere?
+
+No. A shield makes no network calls. It writes lines to your application's standard error and nothing else.
+
+### How was the shield tested?
+
+Before Chainguard publishes a shield, it runs a working exploit for the vulnerability on every supported Java version, with the shield loaded and without it. The results are signed and attached to the shield.
+
+### Can Chainguard take a shield back?
+
+Yes. If a shield turns out to be wrong, Chainguard withdraws it with a signed statement. `shield-fetch` checks for a withdrawal each time your application starts and doesn't load a withdrawn shield.
+
+## Day to day
+
+### How do I know it loaded?
+
+Look for a line that starts with `chainguard-shield` in the log right after startup. `status=installed` means it's guarding. Refer to [Read the startup log](/chainguard/containers/security-and-compliance/shields-for-java/load-a-shield/#read-the-startup-log).
+
+### What's the difference between log-only and blocking mode?
+
+In log-only mode the shield writes `event=would-block` and lets the input through. In blocking mode it refuses the input and writes `event=blocked`. Log-only is the default.
+
+### What happens when I deploy the patched image?
+
+Nothing you have to do. On a Java version with the fix, the shield logs `not needed` and does nothing. Remove the option when it's convenient.
+
+### How do I turn a shield off?
+
+Remove the `-javaagent` option and restart. With `shield-fetch`, you can also set `CHAINGUARD_SHIELD_DISABLE=1`. Refer to [How to turn a shield off](/chainguard/containers/security-and-compliance/shields-for-java/when-a-cve-lands/#how-to-turn-a-shield-off).
+
+### Do I have to edit my deployment for every new shield?
+
+Not if you set up `shield-fetch` with the catalog. Then a new shield is picked up at the next restart, in log-only mode, with no edit. Refer to [With the published catalog](/chainguard/containers/security-and-compliance/shields-for-java/when-a-cve-lands/#with-the-published-catalog-set-up-once-then-restart).
+
+## Compatibility
+
+### Which Java versions work?
+
+Every shield needs Java 8 or later. Each shield then says which Java versions it's needed on. Refer to [Available shields](/chainguard/containers/security-and-compliance/shields-for-java/available-shields/).
+
+### Does it work on images that aren't from Chainguard?
+
+A shield works on any image that runs a supported JDK. The guides here are written for Chainguard Containers, where each image's way of passing options to the JVM is known.
+
+### Does it work with FIPS images?
+
+Yes, with one rule: add to the image's Java options and never replace them. Refer to [Load a shield on Java FIPS images](/chainguard/containers/security-and-compliance/shields-for-java/fips/).
+
+### Does it work with Elasticsearch, Keycloak, and Kafka?
+
+Yes. Each one reads JVM options from its own variable or file. Refer to [Load a shield on Elasticsearch, Keycloak, and Kafka](/chainguard/containers/security-and-compliance/shields-for-java/application-images/).
+
+### Does it work in Kubernetes?
+
+Yes. `shield-fetch` runs in front of your application's command and loads the right shields at every start. Refer to [Load the shield in Kubernetes](/chainguard/containers/security-and-compliance/shields-for-java/load-a-shield/#load-the-shield-in-kubernetes).
