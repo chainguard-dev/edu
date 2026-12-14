@@ -1,7 +1,7 @@
 ---
 title: "Promotion codes for Chainguard Team"
 date: 2026-12-10T12:00:00+00:00
-lastmod: 2026-12-10T12:00:00+00:00
+lastmod: 2026-12-14T12:00:00+00:00
 linktitle: "Team promotion codes"
 description: "How a promotion code for Chainguard Team works: what it covers, how to redeem it with chainctl, which organizations and cards can use one, and what happens when a code is refused"
 type: "article"
@@ -23,6 +23,8 @@ When the free months end, billing starts on its own. You don't need to do anythi
 * After that, the full Team fee is charged on the 1st of each month (UTC).
 
 For example, if you redeem a 3-month code on October 4, Team is free until January 4. On January 4, your card is charged for January 4 to February 1. From February 1, you're charged the full fee on the 1st of each month. Applicable tax is added to each charge.
+
+Usage past Team's included amounts isn't billed, during the free months or after them. When your organization reaches a limit, that usage stops until you buy more Chainguard Credits.
 
 The code waives only the Team fee. Anything else you buy, such as Chainguard Credits, is billed as usual from the start. For how Team is billed, refer to [How Team is billed](/get-started/self-serve/upgrade-team/#how-team-is-billed).
 
@@ -99,7 +101,7 @@ To try again, [upgrade to Team](/get-started/self-serve/upgrade-team/) with anot
 
 ### Can I cancel during the free months?
 
-Yes. Cancel the same way as any Team plan. Refer to [Cancel Team](/get-started/self-serve/upgrade-team/#cancel-team). If you cancel before the free months end, you aren't charged the Team fee. Your organization can't use another promotion code later.
+Yes. Cancel the same way as any Team plan. Refer to [Cancel Team](/get-started/self-serve/upgrade-team/#cancel-team). If you cancel before the free months end, your organization keeps Team until they end, then moves back to Starter. You aren't charged the Team fee. Your organization can't use another promotion code later.
 
 ### When is my card first charged?
 
