@@ -1,7 +1,7 @@
 ---
 title: "Chainguard Checks FAQ"
 date: 2026-12-14T13:24:23+00:00
-lastmod: 2026-12-14T13:24:23+00:00
+lastmod: 2026-12-14T17:12:04+00:00
 linktitle: "FAQ"
 description: "Answers to common questions about Chainguard Checks, including what a check is, why checks run in microVMs, moving from GitHub Actions, running checks before a pull request, pricing, and the beta."
 type: "article"
@@ -68,10 +68,10 @@ For requirements that these don't cover, contact your Chainguard account team. I
 
 ## How is Chainguard Checks priced? {#pricing}
 
-By compute. Chainguard counts each check's vCPUs for as long as its VM runs, so a check with the [default resources](/chainguard/checks/configuration/#resources) uses 2 vCPU-hours for each hour it runs. Each plan includes a monthly allowance:
+By compute. Chainguard counts each check's vCPUs for as long as its VM runs, so a check with the [default resources](/chainguard/checks/configuration/#resources) uses 2 vCPU minutes for each minute it runs. Each plan includes a monthly allowance:
 
-- Chainguard Starter: 500 vCPU-hours a month. The allowance resets on the first day of each month (UTC). When it's used up, Chainguard Checks doesn't start new runs until it resets.
-- Chainguard Team: 1,000 vCPU-hours a month. Until January 1, 2027, Chainguard Checks keeps running past it, up to 2,000.
+- Chainguard Starter: 30,000 vCPU minutes (500 vCPU-hours) a month. The allowance resets on the first day of each month (UTC). When it's used up, Chainguard Checks doesn't start new runs until it resets.
+- Chainguard Team: 60,000 vCPU minutes (1,000 vCPU-hours) a month. Until January 1, 2027, Chainguard Checks keeps running past it, up to 120,000 (2,000 vCPU-hours).
 
 If your organization arranged access with its Chainguard account team, its allowance can differ. Refer to [Availability and limits](/chainguard/checks/overview/#availability-and-limits) and [Chainguard self-serve plans](/get-started/self-serve/plans/#plan-limits).
 
