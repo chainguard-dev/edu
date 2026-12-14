@@ -32,7 +32,7 @@ The code waives only the Team fee. Anything else you buy, such as Chainguard Cre
 
 You can redeem a promotion code only with `chainctl`. The Chainguard Console and the checkout page don't have a field for a code.
 
-Before you begin, make sure you meet the requirements in [Upgrade to Chainguard Team](/get-started/self-serve/upgrade-team/#before-you-begin). You also need a version of `chainctl` that has the `--promotion-code` flag. To update `chainctl`, run `sudo chainctl update`, or `brew upgrade chainctl` if you installed it with Homebrew.
+Before you begin, make sure you meet the requirements in [Upgrade to Chainguard Team](/get-started/self-serve/upgrade-team/#before-you-begin). You also need `chainctl` v0.2.428 or later, the first version with the `--promotion-code` flag. To check yours, run `chainctl version`. To update `chainctl`, run `sudo chainctl update`, or `brew upgrade chainctl` if you installed it with Homebrew.
 
 To redeem a code, complete the following steps:
 
