@@ -4,7 +4,7 @@ linktitle: "Configuration reference"
 description: "Reference for the .chainguard/ci.yaml file that defines Chainguard Checks: file layouts, packages, commands, network access, conditions, triggers, resources, and environment variables."
 type: "article"
 date: 2026-10-08T00:00:00+00:00
-lastmod: 2026-11-12T14:46:46+00:00
+lastmod: 2026-12-14T13:28:35+00:00
 draft: false
 tags: ["Chainguard Checks", "Configuration", "Reference"]
 images: []
@@ -282,12 +282,24 @@ checks:
 
 Each entry in `egress` can be one of the following:
 
-- A hostname, such as `registry.npmjs.org`, in lowercase and without a scheme or port.
+- A hostname, such as `registry.npmjs.org`, in lowercase and without a scheme.
 - A wildcard for a domain's subdomains, such as `*.githubusercontent.com`. A wildcard doesn't match the domain itself, so list `githubusercontent.com` too if the check needs it. A wildcard needs at least two labels after `*.`, so `*.co.uk` is accepted and `*.com` isn't.
 - An IPv4 address or CIDR range. A check that connects to an IP address without looking up a name needs one of these. IPv6 isn't supported.
 - `*`, which allows any hostname, but not a connection made directly to an IP address.
 
-An entry with a scheme or a port, such as `https://registry.npmjs.org` or `registry.npmjs.org:443`, passes validation but matches nothing. If you include a `network` key, `egress` must list at least one entry. To keep a check off the network, leave out `network` entirely.
+An entry without a port allows every port. To allow only one TCP port, add it after a colon, such as `github.com:443`, `"*.example.com:8443"`, or `203.0.113.0/24:5432`. An entry takes one port, so list a host once for each port that the check needs:
+
+```yaml
+network:
+  egress:
+    - proxy.golang.org   # every port
+    - github.com:443
+    - github.com:22
+```
+
+A port limits TCP connections only. Chainguard Checks answers a check's DNS lookups itself, so the check can look up any host it lists, and port `53` is refused. Validation also refuses a port outside 1 to 65535, a port with a leading zero, a port range such as `443-445`, and an entry with a scheme, such as `https://registry.npmjs.org`. A check whose identity has Chainguard hosts has more limits on ports. Refer to [Chainguard hosts](/chainguard/checks/identity-and-trust/#chainguard-hosts).
+
+If you include a `network` key, `egress` must list at least one entry. To keep a check off the network, leave out `network` entirely.
 
 The `policy` key controls what happens when the check tries to reach a host that isn't listed:
 

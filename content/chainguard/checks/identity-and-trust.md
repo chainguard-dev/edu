@@ -4,7 +4,7 @@ linktitle: "Identities and trust"
 description: "Learn how a Chainguard Checks check gets short-lived Google Cloud, AWS, Azure, or Chainguard credentials through a workload identity, how to limit which pull requests get one, and how to revoke access."
 type: "article"
 date: 2026-10-12T00:00:00+00:00
-lastmod: 2026-11-23T14:41:09+00:00
+lastmod: 2026-12-14T13:28:35+00:00
 draft: false
 tags: ["Chainguard Checks", "Configuration", "Security"]
 images: []
@@ -147,7 +147,10 @@ To grant less than a built-in role, such as `registry.push` without deletes, bin
 
 Write access to the Chainguard API lets code in the check create credentials that outlive the run. For example, a check that can create identities and role bindings can create an identity that trusts a key the check generated, and grant that identity access. Ending the run or changing the identity's ring doesn't remove what the check created, so delete it in Chainguard IAM. Bind write access only on a group set aside for the check's tests. Give the identity ring `2`, or a subring whose authors you trust, and never ring `0`. Refer to [Rings](#rings).
 
-A check that uses a Chainguard host must list it in `network.egress`, along with any host that the service redirects downloads to.
+A check that uses a Chainguard host must list it in `network.egress`, along with any host that the service redirects downloads to. Chainguard Checks delivers the credentials only on port 443, so the following rules apply to the check's `network.egress`:
+
+- At least one hostname must allow port 443, either with no port, such as `cgr.dev`, or with `:443`, such as `cgr.dev:443`. Addresses alone aren't enough.
+- A hostname can't be limited to a port other than 443, so `github.com:22` is refused. To reach a host on another port, list it with no port, which allows every port, or list its IP address with the port, such as `203.0.113.10:22`.
 
 ## Set up the provider
 
