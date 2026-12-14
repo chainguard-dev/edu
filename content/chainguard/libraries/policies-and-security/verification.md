@@ -6,7 +6,7 @@ description:
   Libraries using the chainctl tool for enhanced supply chain security"
 type: "article"
 date: 2025-07-03T12:00:00+00:00
-lastmod: 2026-12-14T15:23:38+00:00
+lastmod: 2026-12-14T18:12:52+00:00
 draft: false
 tags: ["Chainguard Libraries"]
 menu:
@@ -218,13 +218,13 @@ Chainguard Libraries for Java and Python publish a
 artifact. Chainguard Libraries is adding a second signature file beside each
 existing one:
 
-- **The existing file**, which every build includes.
+- **The existing file**, which doesn't change.
 - **The newer file**, which holds the same signature in the current Sigstore
   bundle format. Sigstore tools write this format by default.
 
 Java builds get the newer file first, and Python builds follow. Only builds
-published after the change include the newer file. Earlier builds keep only the
-existing file. The change adds files. It doesn't rename, replace, or remove the
+published after the change include the newer file. Earlier builds don't include
+it. The change adds files. It doesn't rename, replace, or remove the
 existing file.
 
 | Ecosystem | Existing file | Newer file |
@@ -236,17 +236,20 @@ existing file.
 
 In a Java build published after the change, each published file in the version
 directory has both signature files beside it. This includes the JAR, the SLSA
-provenance attestation, and the SBOM. For example, a build of Guava
-`33.5.0-jre` published after the change includes these signature files:
+provenance attestation, and the SBOM. For example, a build published after the
+change includes these signature files:
 
 ```
-guava-33.5.0-jre.jar.bundle.json
-guava-33.5.0-jre.jar.sigstore.json
-guava-33.5.0-jre.slsa-attestation.json.bundle.json
-guava-33.5.0-jre.slsa-attestation.json.sigstore.json
-guava-33.5.0-jre.spdx.json.bundle.json
-guava-33.5.0-jre.spdx.json.sigstore.json
+ARTIFACT-VERSION.jar.bundle.json
+ARTIFACT-VERSION.jar.sigstore.json
+ARTIFACT-VERSION.slsa-attestation.json.bundle.json
+ARTIFACT-VERSION.slsa-attestation.json.sigstore.json
+ARTIFACT-VERSION.spdx.json.bundle.json
+ARTIFACT-VERSION.spdx.json.sigstore.json
 ```
+
+A `.sigstore.json` file beside an artifact served from an upstream repository
+is the upstream project's own signature, not Chainguard's.
 
 ### Python signature files
 
@@ -266,7 +269,7 @@ The PEP 740 `provenance` URL also doesn't change. For details, refer to
 ### How to handle the second signature file
 
 - **chainctl**: No action is needed.
-- **cosign and other Sigstore tools**: Keep verifying with the existing file,
+- **cosign**: Keep verifying with the existing file,
   `FILE.bundle.json` for Java or `bundle.json` for Python. Don't switch to the
   newer file. Earlier builds don't have it, so a check that requires the newer
   file fails for every earlier build.
