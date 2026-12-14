@@ -1,7 +1,7 @@
 ---
 title: "Promotion codes for Chainguard Team"
 date: 2026-12-10T12:00:00+00:00
-lastmod: 2026-12-14T12:00:00+00:00
+lastmod: 2026-12-14T17:57:35+00:00
 linktitle: "Team promotion codes"
 description: "How a promotion code for Chainguard Team works: what it covers, how to redeem it with chainctl, which organizations and cards can use one, and what happens when a code is refused"
 type: "article"
@@ -24,7 +24,7 @@ When the free months end, billing starts on its own. You don't need to do anythi
 
 For example, if you redeem a 3-month code on October 4, Team is free until January 4. On January 4, your card is charged for January 4 to February 1. From February 1, you're charged the full fee on the 1st of each month. Applicable tax is added to each charge.
 
-Usage past Team's included amounts isn't billed, during the free months or after them. When your organization reaches a limit, that usage stops until you buy more Chainguard Credits.
+Usage past Team's included amounts isn't billed, during the free months or after them. Chainguard starts enforcing Team limits on January 1, 2027. From then, usage stops at each limit, and you can buy Chainguard Credits to go past one. Refer to [Chainguard self-serve plans](/get-started/self-serve/plans/#plan-limits).
 
 The code waives only the Team fee. Anything else you buy, such as Chainguard Credits, is billed as usual from the start. For how Team is billed, refer to [How Team is billed](/get-started/self-serve/upgrade-team/#how-team-is-billed).
 
@@ -32,7 +32,7 @@ The code waives only the Team fee. Anything else you buy, such as Chainguard Cre
 
 You can redeem a promotion code only with `chainctl`. The Chainguard Console and the checkout page don't have a field for a code.
 
-Before you begin, make sure you meet the requirements in [Upgrade to Chainguard Team](/get-started/self-serve/upgrade-team/#before-you-begin). You also need `chainctl` v0.2.428 or later, the first version with the `--promotion-code` flag. To check yours, run `chainctl version`. To update `chainctl`, run `sudo chainctl update`, or `brew upgrade chainctl` if you installed it with Homebrew.
+Before you begin, make sure you meet the requirements in [Upgrade to Chainguard Team](/get-started/self-serve/upgrade-team/#before-you-begin). You also need `chainctl` v0.2.428 or later, the first version with the `--promotion-code` flag. To check yours, run `chainctl version`. To update `chainctl`, run `sudo chainctl update`, or `brew upgrade chainctl` if you installed it with Homebrew. If you installed `chainctl` with Homebrew before November 24, 2026, you have the formula, which stays at version 0.2.407, so first [move to the cask](/platform/chainctl-usage/how-to-install-chainctl/#move-a-formula-installation-to-the-cask).
 
 To redeem a code, complete the following steps:
 
@@ -42,7 +42,7 @@ To redeem a code, complete the following steps:
     chainctl plans update --plan team --promotion-code [[CODE]]
     ```
 
-    `chainctl` checks the code, prints the terms of the promotion, and asks whether you accept them. If the code isn't valid, or your organization has already used a promotion code, `chainctl` says so before it opens the checkout page.
+    `chainctl` checks the code, prints the terms of the promotion, and asks whether you accept them. If the code isn't valid, or your organization has already used this code, `chainctl` says so before it opens the checkout page.
 
     If you belong to more than one organization, add `--parent` with the name of the organization to upgrade.
 
@@ -52,7 +52,7 @@ To redeem a code, complete the following steps:
 
 1. Wait for your organization to move to Team. With a promotion code, the move happens once the card is saved, not after a payment, and usually takes a minute or two. While you wait, `chainctl` checks for the upgrade and refreshes your credentials so they carry the `owner` role that the upgrade gives you.
 
-    If your organization hasn't moved to Team after 5 minutes, `chainctl` prints a note that the code was probably refused and keeps waiting. Refer to [If your code is refused after you save your card](#if-your-code-is-refused-after-you-save-your-card).
+    If your organization hasn't moved to Team 5 minutes after the checkout page opens, `chainctl` prints a note that the code was probably refused and keeps waiting. Refer to [If your code is refused after you save your card](#if-your-code-is-refused-after-you-save-your-card).
 
 1. Confirm the upgrade:
 
@@ -68,9 +68,9 @@ If you're working on a machine without a browser, such as over SSH, add `--no-br
 
 Each promotion code follows these rules:
 
-* **One promotion per organization, ever.** An organization that has used a promotion code can't use another one, even if it cancelled Team since.
-* **One promotion per card, ever.** A card that has been used with a promotion code can't be used with another one, in any organization.
-* **New Team purchases only.** An organization that's already on Team can't add a promotion code.
+* **Each organization can use a code once.** An organization that has used a promotion code can't use the same code again, even if it cancelled Team since.
+* **Each card can be used with a code once.** A card that has been used with a promotion code can't be used with the same code again, in any organization.
+* **Starter organizations only.** An organization that's already on Team can't add a promotion code.
 * **Codes can expire.** After a code's end date, it's no longer valid.
 
 ### Cards you can use
@@ -83,11 +83,13 @@ The following cards can't be used with a promotion code:
 
 A digital wallet gives the checkout a card number that's specific to your device, not your card's own number. The same card added to two phones looks like two different cards, so Chainguard can't check that it hasn't been used with a promotion code before. To use a code, enter your card's details directly on the checkout page.
 
+The checkout page refuses a prepaid card, so you can enter another card right away. Chainguard checks the other rules after you save your card.
+
 These rules apply only when you check out with a promotion code. Without one, you can use any card the checkout page accepts.
 
 ## If your code is refused after you save your card
 
-Some checks can only run once your card is saved, such as whether the card has been used with a promotion code before, or whether it was saved through a digital wallet. If your code is refused at that point:
+Chainguard checks most of the rules only after your card is saved. If your code is refused at that point:
 
 * Your organization stays on Starter.
 * Nothing is charged. Chainguard never switches you to the full price on its own.
@@ -95,13 +97,23 @@ Some checks can only run once your card is saved, such as whether the card has b
 
 The checkout page still shows that your card was saved, because the refusal happens afterward.
 
-To try again, [upgrade to Team](/get-started/self-serve/upgrade-team/) with another card that meets the rules, or without the promotion code at the regular price. If your organization has already used a promotion code, check out without one.
+The email gives one of the following reasons:
+
+* Your organization has already used this code.
+* The card has already been used with this code.
+* The card was added through Apple Pay, Google Pay, or another digital wallet.
+* The card is a prepaid card.
+* The card's security code (CVC) didn't match the card.
+* Chainguard couldn't verify the card.
+* The code ended before your checkout finished.
+
+If the reason is about the card, run the same `chainctl plans update` command again and type in the details of a different credit or debit card. If your organization has already used the code, or the code has ended, [upgrade to Team](/get-started/self-serve/upgrade-team/) without the code, at the regular price.
 
 ## Frequently asked questions
 
 ### Can I cancel during the free months?
 
-Yes. Cancel the same way as any Team plan. Refer to [Cancel Team](/get-started/self-serve/upgrade-team/#cancel-team). If you cancel before the free months end, your organization keeps Team until they end, then moves back to Starter. You aren't charged the Team fee. Your organization can't use another promotion code later.
+Yes. Cancel the same way as any Team plan. Refer to [Cancel Team](/get-started/self-serve/upgrade-team/#cancel-team). If you cancel before the free months end, your organization keeps Team until they end, then moves back to Starter. You aren't charged the Team fee. Your organization can't use the same code again.
 
 ### When is my card first charged?
 
@@ -109,7 +121,7 @@ Your card is first charged when the free months end, counted to the hour from wh
 
 ### Can I use a promotion code if my organization is already on Team?
 
-No. Promotion codes are only for organizations moving to Team for the first time. An organization that had Team before and cancelled can't use one either.
+No. Only a Starter organization can use a promotion code.
 
 ### Can I use a code in the Chainguard Console?
 
