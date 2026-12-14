@@ -6,7 +6,7 @@ description:
   Libraries using the chainctl tool for enhanced supply chain security"
 type: "article"
 date: 2025-07-03T12:00:00+00:00
-lastmod: 2026-12-14T19:35:20+00:00
+lastmod: 2026-12-14T20:02:20+00:00
 draft: false
 tags: ["Chainguard Libraries"]
 menu:
@@ -264,7 +264,8 @@ https://libraries.cgr.dev/python/integrity/PACKAGE/VERSION/FILE/bundle.json
 https://libraries.cgr.dev/python/integrity/PACKAGE/VERSION/FILE/sigstore.json
 ```
 
-The Python index doesn't list these URLs, so the index itself doesn't change.
+The Python index lists the `bundle.json` URL but doesn't add the
+`sigstore.json` URL, so the index itself doesn't change.
 The PEP 740 `provenance` URL also doesn't change. For details, refer to
 [SBOM and attestation files](/chainguard/libraries/python/overview/#sbom-and-attestation-files).
 
