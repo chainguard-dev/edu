@@ -6,7 +6,7 @@ description:
   Libraries using the chainctl tool for enhanced supply chain security"
 type: "article"
 date: 2025-07-03T12:00:00+00:00
-lastmod: 2026-11-25T12:00:00+00:00
+lastmod: 2026-12-14T17:19:26+00:00
 draft: false
 tags: ["Chainguard Libraries"]
 menu:
@@ -988,6 +988,22 @@ chainctl help libraries verify
 ### Why might I see 0% coverage when verifying Java artifacts?
 
 A result of no packages built by Chainguard (0% coverage in JSON output and older releases) is expected when verifying a fat JAR, uber JAR, or shaded JAR. Those packaging formats merge dependency contents into a single archive, so `chainctl libraries verify` cannot trace merged classes back to the original JARs.
+
+### Why does `pip` show as unverified in my Python virtual environment?
+
+Tools that create a virtual environment, such as `python -m venv`, virtualenv,
+and Poetry, install their own copy of `pip` into it. That copy comes bundled
+with the tool, not from your package index, so `chainctl libraries verify`
+reports it as unverified even when every dependency you installed is verified.
+
+To replace it with the Chainguard build, reinstall `pip` from Chainguard
+Libraries inside the virtual environment, with your Chainguard index configured:
+
+```shell
+python -m pip install --force-reinstall --no-cache-dir pip
+```
+
+If your application doesn't need `pip` at runtime, you can ignore this result.
 
 ## Resources
 

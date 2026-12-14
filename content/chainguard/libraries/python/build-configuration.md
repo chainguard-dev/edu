@@ -4,7 +4,7 @@ linktitle: "Configure build tools"
 description: "Configuring Chainguard Libraries for Python on your workstation"
 type: "article"
 date: 2025-03-25T08:04:00+00:00
-lastmod: 2026-12-02T09:00:00+00:00
+lastmod: 2026-12-14T17:19:26+00:00
 draft: false
 tags: ["Chainguard Libraries", "Python"]
 menu:
@@ -25,11 +25,12 @@ applications or downloads libraries, including CI/CD infrastructure such as
 Jenkins, TeamCity, or GitHub Actions.
 
 The `https://libraries.cgr.dev/python/` endpoint is also the [Chainguard
-Repository](/chainguard/chainguard-repository/overview/) endpoint for Python. By
-default, it serves only Chainguard-built artifacts. When [upstream
-fallback](/chainguard/libraries/introduction/overview/#upstream-fallback-and-controls) is
-enabled for your organization, the same endpoint can also serve requested
-versions from PyPI under Chainguard security controls.
+Repository](/chainguard/chainguard-repository/overview/) endpoint for Python. It
+serves Chainguard-built artifacts first. With [upstream
+fallback](/chainguard/libraries/introduction/overview/#upstream-fallback-and-controls),
+the same endpoint also serves requested versions from PyPI that Chainguard
+hasn't built, under Chainguard security controls. Upstream fallback is on by
+default for new entitlements and is the recommended setup.
 
 This guide outlines how to configure your build tool. If you are looking for something else, refer to the following guides depending on your goals:
 
@@ -307,23 +308,24 @@ Example for `~/.pip/pip.conf`:
 index-url = https://[[IDENTITY_ID]]:[[PULL_TOKEN]]@libraries.cgr.dev/python/simple/
 ```
 
-Note that `pip` supports installing Python libraries from one main repository
-URL specified with `index-url` and one or more additional repositories specified
-with `extra-index-url` without any specific prioritization beyond resolving
-semantic versions. The following example uses authentication from a local
-`.netrc` file and places the remediated repository first as the primary source,
-falling back to the standard Chainguard Libraries repository when a remediated
-version is not available:
+To use remediated versions with `pip`, add the remediated index as a second
+index. The following example uses authentication from a local `.netrc` file:
 
 ```
 --index-url https://libraries.cgr.dev/python-remediated/simple/
 --extra-index-url https://libraries.cgr.dev/python/simple/
 ```
 
-If you are using `pip` and prefer to pull from multiple repositories while
-prioritizing Chainguard Libraries for Python, we recommend using a repository
-manager. Alternatively, other Python package managers, detailed in the following
-sections, provide support for index priority resolution behavior.
+`pip` doesn't give priority to `index-url` over `extra-index-url`. It collects
+the versions from both indexes and installs the latest version that matches
+your requirement, so the order of the two lines doesn't matter. Remediated
+versions are still selected, because `pip` treats a version such as
+`2.0.0+cgr.1` as later than `2.0.0`, and a requirement such as `flask==2.0.0`
+matches both.
+
+If you want to control which index `pip` uses for a package, use a repository
+manager. Alternatively, Poetry and uv, detailed in the following sections,
+support index priority.
 
 Refer to a demonstration using `pip` under [Minimal example projects](#pip-minimal).
 
