@@ -85,7 +85,7 @@ Your organization keeps its name, members, and images, and gets the following:
 
 After the upgrade, `chainctl starter status` and `chainctl starter add-images` work as they did on Starter.
 
-Chainguard starts enforcing Team limits on January 1, 2027. Until then, Team storage and Checks and Workspaces compute keep running past their included amounts. Compute stops at 120,000 vCPU minutes (2,000 vCPU-hours) a month, or at the included amount if you created your organization with a personal email address. From January 1, Team pull tokens last at most 7 days, so use a CI identity for CI pipelines. Refer to [Chainguard self-serve plans](/get-started/self-serve/plans/#plan-limits).
+Chainguard starts enforcing Team limits on January 1, 2027. Until then, Team storage and Checks and Workspaces compute keep running past their included amounts. Compute stops at 120,000 vCPU minutes (2,000 vCPU-hours) a month, or at the included amount if you created your organization with a personal email address. Team pull tokens already last at most 30 days, so use a CI identity for CI pipelines. Refer to [Chainguard self-serve plans](/get-started/self-serve/plans/#plan-limits).
 
 ## Add a catalog image outside your picks
 

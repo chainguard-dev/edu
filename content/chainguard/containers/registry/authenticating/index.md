@@ -4,7 +4,7 @@ linktitle: "Authenticate"
 type: "article"
 description: "A guide on authenticating to Chainguard's registry to get container images"
 date: 2023-03-21T15:10:16+00:00
-lastmod: 2026-12-11T14:28:07+00:00
+lastmod: 2026-12-14T18:21:27+00:00
 tags: ["Chainguard Containers", "Registry"]
 draft: false
 images: []
@@ -93,7 +93,7 @@ This token expires in 30 days by default, which can be modified using the
 `--ttl` flag. It sets the duration for the validity of the token. The maximum
 valid value is `8760h` (equivalent to 365 days), Valid unit strings range from
 nanoseconds to hours and are `ns`, `us`, `ms`, `s`, `m`, and `h`, for example
-`--ttl=24h`.
+`--ttl=24h`. On the Starter and Team plans, the maximum is `720h` (30 days).
 
 Pulls authenticated in this way are associated with a Chainguard identity, which is associated with the organization selected when the pull token was created.
 

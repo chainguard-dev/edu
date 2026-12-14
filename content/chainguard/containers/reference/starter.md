@@ -4,7 +4,7 @@ linktitle: "Containers on Starter"
 type: "article"
 description: "Learn about the five free Chainguard container images in Chainguard Starter, and how to choose and pull them."
 date: 2026-03-09T07:52:00+02:00
-lastmod: 2026-12-11T14:43:17+00:00
+lastmod: 2026-12-14T18:21:27+00:00
 draft: false
 tags: ["Chainguard Containers"]
 images: []
@@ -86,7 +86,7 @@ jobs:
 
 This workflow doesn't need the `id-token: write` permission, because it federates no OIDC token.
 
-Pull tokens expire. The default lifetime is 30 days and the maximum is one year (`--ttl=8760h`), so rotate the secret before it expires. Refer to [Authenticate to Chainguard's Registry](/chainguard/containers/registry/authenticating/#authenticating-with-a-pull-token) for the rest of the pull token options.
+Pull tokens expire. On Starter, a pull token lasts at most 30 days, which is also the default, so rotate the secret before it expires. A longer `--ttl` fails with a message that begins `Starter plan allows pull tokens up to 30 days`. A token created with a longer lifetime before December 14, 2026 keeps its expiry. To avoid rotating a secret at all, use a CI identity. Refer to [Authenticate to Chainguard's Registry](/chainguard/containers/registry/authenticating/#authenticating-with-a-pull-token) for the rest of the pull token options.
 
 #### Authenticate CI pipelines with a CI identity
 
@@ -109,7 +109,7 @@ When your organization already has 3 bound CI identities, the next role binding 
 Starter plan allows 3 CI identities (3 used). Upgrade: https://www.chainguard.dev/pricing or run: chainctl plans update --plan team
 ```
 
-To free a place, delete one identity's role binding with `chainctl iam role-bindings delete`. The `limited_owner` role can't delete identities, so the identity stays in the list, but it no longer counts. A binding to a role other than a pull role fails with `starter organizations may bind identities only to pull roles`.
+To free a place, delete one of the identities with `chainctl iam identity delete`, or delete its role binding with `chainctl iam role-bindings delete`. An identity without a role binding stays in the list, but it no longer counts. If `chainctl iam identity delete` is refused, delete the role binding instead. A binding to a role other than a pull role fails with `starter organizations may bind identities only to pull roles`.
 
 ### 3. Upgrade when you’re ready
 
@@ -192,10 +192,10 @@ Starter allows users to try out Chainguard Containers, but it comes with certain
 * [Chainguard's CVE SLA](https://www.chainguard.dev/legal/cve-policy) does not apply to container images obtained through Starter.
 * If your organization uses [Chainguard Libraries](/chainguard/libraries/introduction/overview/), its [cooldown period](/chainguard/chainguard-repository/library-policies/#cooldown-limits-by-plan) is fixed at 7 days. You can't change it, and you can't add an override that lets a package version skip the cooldown.
 * User management is limited. You can invite colleagues and remove members, but you can't bind roles to members, so you can't grant them custom roles. An invite can give only a role whose permissions you also have. An organization created with a personal email address can have up to 5 members, including you. Everyone in your organization uses the same five images.
-* The user who creates a Starter organization gets the `limited_owner` role, which lets them browse the Console, pull images, create pull tokens and CI identities, invite colleagues whose email address is in your organization's domain or one of its subdomains, and remove members. It doesn't include access to features like [Custom Assembly](/chainguard/containers/custom-assembly/).
+* The user who creates a Starter organization gets the `limited_owner` role, which lets them browse the Console, pull images, create and delete pull tokens and CI identities, invite colleagues whose email address is in your organization's domain or one of its subdomains, and remove members. It doesn't include access to features like [Custom Assembly](/chainguard/containers/custom-assembly/).
 * You can create pull tokens and up to 3 CI identities, and you can bind each CI identity only to a pull role, such as `registry.pull`. Refer to [Authenticate CI pipelines with a CI identity](#authenticate-ci-pipelines-with-a-ci-identity). Other identity types, such as AWS identities, fail with `Starter plan does not include self-managed identities`.
 * The [`setup-chainctl`](https://github.com/chainguard-dev/setup-chainctl) GitHub Action works with Starter when the identity it assumes is one of your CI identities. The same applies to the OIDC federation examples for GitLab, CircleCI, Buildkite, Jenkins, and Kubernetes. Some of these examples bind the `viewer` role, which Starter refuses. Bind `registry.pull` instead.
-* Revoking a pull token takes a different path. On the Console's **Access Tokens** page, the **Delete** and **Edit** actions are unavailable, and `chainctl iam identity delete` fails, because the `limited_owner` role can't delete identities. To revoke a token, delete its role binding instead: run `chainctl iam role-bindings list` to find the binding, then `chainctl iam role-bindings delete [[ROLE_BINDING_ID]]`. This removes the token's access, although the identity itself remains in the list.
+* To revoke a pull token, delete it with `chainctl iam identity delete [[IDENTITY_ID]]`. If that's refused, delete its role binding instead: run `chainctl iam role-bindings list` to find the binding, then `chainctl iam role-bindings delete [[ROLE_BINDING_ID]]`. Either way, the token stops working. A Starter organization can't delete most other kinds of identity: the request fails with `starter organizations may delete only pull tokens, CI identities and delegates`. On the Console's **Access Tokens** page, the **Edit** action is unavailable, because the `limited_owner` role can't update identities.
 * Neither Custom Assembly nor Commercial Builds, Chainguard's bespoke paid build services, are included in the Starter plan.
 * Starter cannot be combined with an existing Chainguard Containers license. Existing customers remain on their current paid plans; this free offering can’t be used to subsidize or partially offset paid image counts.
 
