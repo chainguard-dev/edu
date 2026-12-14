@@ -4,7 +4,7 @@ linktitle: "Access"
 description: "Learn how to access Chainguard Libraries for enhanced security in Java and Python dependencies, including authentication and organization setup"
 type: "article"
 date: 2025-03-25T00:08:04+00:00
-lastmod: 2026-12-10T15:35:06+00:00
+lastmod: 2026-12-13T20:04:01+00:00
 draft: false
 tags: ["Chainguard Libraries"]
 menu:
@@ -100,22 +100,30 @@ Valid! Id: 8a4141a........7d9904d98c
 
 ## Roles for Chainguard Libraries
 
-Each Chainguard Libraries ecosystem has its own pull token and push
-creator roles. Bind the role a task needs to the user, group, or [assumable
+You grant access to Chainguard Libraries with roles. A role is a set of
+capabilities, and each capability allows one action. Bind the role a task needs
+to the user, group, or [assumable
 identity](/platform/administration/assumable-ids/assumable-ids/) that performs
-it. In the following table, replace `[[ECOSYSTEM]]` with `java`, `javascript`,
-`python`, `go`, or `dotnet`.
+it.
+
+Each ecosystem has its own pull, push, and pull token creator roles. In the
+following table, replace `[[ECOSYSTEM]]` with the language ecosystem, such as
+`java`, `javascript`, `python`, `go`, or `dotnet`.
 
 | Task | Role |
 | --- | --- |
-| Download packages | `libraries.[[ECOSYSTEM]].pull` |
-| Create [pull tokens](#pull-token) | `libraries.[[ECOSYSTEM]].pull_token_creator` or `owner` |
-| Upload packages | `libraries.[[ECOSYSTEM]].push`, which inherits the `libraries.[[ECOSYSTEM]].pull` permissions. |
-| List [library policies](#policy) | `owner`, `editor`, or `viewer` |
+| Download packages | `libraries.[[ECOSYSTEM]].pull`, `owner`, or `limited_owner` |
+| Create [pull tokens](#pull-token) | `libraries.[[ECOSYSTEM]].pull_token_creator`, `owner`, or `limited_owner` |
+| Upload packages | `libraries.[[ECOSYSTEM]].push` or `owner`. The push role includes everything in the `libraries.[[ECOSYSTEM]].pull` role. |
+| List [library policies](#policy) | `owner`, `limited_owner`, `editor`, or `viewer` |
 | Create, update, delete, and bind library policies | `owner`, or a [custom role](#custom-policy-role) |
 
-The `editor` and `viewer` roles can't download libraries. A user who needs to
-download packages also the pull role for each ecosystem they use.
+If you have a Starter organization, the person who created the organization
+has the `limited_owner` role. The `limited_owner` role can download packages, create
+pull tokens, and list policies, but it can't change policies.
+
+The `editor` and `viewer` roles can't download packages. To let someone with
+one of those roles download, also bind the `libraries.[[ECOSYSTEM]].pull` role.
 
 <a id="custom-policy-role"></a>
 
@@ -128,11 +136,10 @@ with the policy capabilities, and bind it to that user or group:
 
 ```shell
 chainctl iam roles create library-policy-admin \
-  --capabilities=libraries.policy.create,libraries.policy.update,libraries.policy.delete,libraries.policy.list,libraries.policy.binding.create,libraries.policy.binding.update,libraries.policy.binding.delete,libraries.policy.binding.list
+  --capabilities=groups.list,libraries.policy.create,libraries.policy.update,libraries.policy.delete,libraries.policy.list,libraries.policy.binding.create,libraries.policy.binding.update,libraries.policy.binding.delete,libraries.policy.binding.list
 ```
 
-The `list` capabilities let the role view the policies it manages. For each
-capability and the built-in roles that hold it, see the [capabilities
+For each capability and the built-in roles that hold it, see the [capabilities
 reference](/platform/administration/iam-organizations/roles-role-bindings/capabilities-reference/).
 
 <a id="session-tokens"></a>
@@ -150,7 +157,8 @@ Chainguard Libraries accepts two kinds of credentials:
 - **Pull token**: a username and password for a separate identity that holds
   only a pull role. It works in any tool that supports basic authentication and
   doesn't need `chainctl`, but it stays valid until its TTL ends or you delete
-  it. Creating one requires a `pull_token_creator` role. For details, see
+  it. Creating one requires the `pull_token_creator` role for the ecosystem,
+  `owner`, or `limited_owner`. For details, see
   [Creating pull tokens for libraries](#pull-token).
 
 Build tools get session tokens from `chainctl` in the following ways:
@@ -228,9 +236,9 @@ For environments where short-lived credentials are not suitable, such as some
 CI/CD platforms, you can generate a pull token, which provides longer-lived
 access to Chainguard Libraries.
 
-To create a pull token you must have the relevant [entitlement](#entitlement)
-for the ecosystem and the `libraries.[[ECOSYSTEM]].pull_token_creator` or `owner`
-role. For the role for each task, see [Roles for Chainguard Libraries](#roles).
+To create a pull token, your organization needs the relevant
+[entitlement](#entitlement) for the ecosystem, and you need one of these roles:
+`libraries.[[ECOSYSTEM]].pull_token_creator`, `owner`, or `limited_owner`.
 
 ### Creating pull tokens with chainctl
 
@@ -675,6 +683,6 @@ Ecosystem Library Entitlements for example (45a0...p7q)
 
 ## Manage library policies
 
-Users with the `owner` role can create, enable, and disable library policies using [`chainctl libraries policy`](/platform/chainctl/chainctl-docs/chainctl_libraries_policy/) commands. Users with the `editor` or `viewer` role can list them. To let someone else change policies, see [Let a non-owner manage library policies](#custom-policy-role). These policies apply to all packages pulled through Chainguard Repository. The [upstream fallback](/chainguard/libraries/introduction/overview/#upstream-fallback-and-controls) must be enabled for an ecosystem in order to use policies.
+Users with the `owner` role can create, update, enable, disable, and list library policies using [`chainctl libraries policy`](/platform/chainctl/chainctl-docs/chainctl_libraries_policy/) commands. Users with the `limited_owner`, `editor`, or `viewer` role can list them. To let someone else change policies, see [Let a non-owner manage library policies](#custom-policy-role). These policies apply to all packages pulled through Chainguard Repository. The [upstream fallback](/chainguard/libraries/introduction/overview/#upstream-fallback-and-controls) must be enabled for an ecosystem in order to use policies.
 
 Learn about how to manage policies in the [Libraries policies page](/chainguard/chainguard-repository/library-policies/).

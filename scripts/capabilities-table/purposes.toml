@@ -56,6 +56,8 @@ omitted_resources = [
     "harness.uploads",
     # SCIM group provisioning, which waits on /Groups reaching GA.
     "identity_providers.scim.groups",
+    # Library build requests, which are being deprecated.
+    "libraries.request_groups",
 ]
 
 # The Purpose column, one entry per resource. A resource is a capability name
@@ -96,8 +98,6 @@ omitted_resources = [
 "libraries.policy.binding" = "Apply Chainguard Libraries policies to the organization"
 "libraries.policy.block_event" = "View the library pulls a policy blocked"
 "libraries.python" = "Access [Chainguard Libraries for Python](/chainguard/libraries/python/overview/)"
-"libraries.request_groups" = "Request library versions for Chainguard to build, and track those requests"
-"libraries.request_groups.items" = "Edit the individual libraries in a draft build request"
 "libraries.storage_usage" = "View how much storage the organization's uploaded libraries use in each ecosystem"
 "manifest" = "Access and manage container image manifests"
 "manifest.metadata" = "View container image manifest metadata and attestations"

@@ -4,7 +4,7 @@ type: "article"
 linktitle: "Migrate to Chainguard"
 description: "How to migrate an existing Python project to pull dependencies from Chainguard Libraries"
 date: 2026-07-14T00:00:00+00:00
-lastmod: 2026-11-23T15:21:33+00:00
+lastmod: 2026-12-13T20:04:01+00:00
 tags: ["Chainguard Libraries", "Python"]
 menu:
   docs:
@@ -76,7 +76,7 @@ For authentication, you need a pull token or the Python keyring provider.
 
 {{< tab title="Pull token" >}}
 
-If you plan to use a repository manager, or a non-interactive environment such as CI/CD, you will need a pull token. You must have the `owner` role or have the `libraries.python.pull_token_creator` permission to create one.
+If you plan to use a repository manager, or a non-interactive environment such as CI/CD, you will need a pull token. Creating a pull token requires one of these roles: `libraries.python.pull_token_creator`, `owner`, or `limited_owner`.
 
 ```shell
 chainctl auth pull-token create --repository=python --name=my-python-token --ttl=720h
