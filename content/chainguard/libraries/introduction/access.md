@@ -4,7 +4,7 @@ linktitle: "Access"
 description: "Learn how to access Chainguard Libraries for enhanced security in Java and Python dependencies, including authentication and organization setup"
 type: "article"
 date: 2025-03-25T00:08:04+00:00
-lastmod: 2026-12-13T20:04:01+00:00
+lastmod: 2026-12-14T16:48:27+00:00
 draft: false
 tags: ["Chainguard Libraries"]
 menu:
@@ -35,7 +35,9 @@ of the one you want to use. You can then pass it to `chainctl` commands with the
 ### Direct access vs. artifact manager
 
 There are two approaches to access: Using an artifact manager or
-direct access.
+direct access. An artifact manager authenticates to Chainguard Libraries with a
+pull token. For direct access, you can use a short-lived session token or a pull
+token.
 
 #### Artifact manager
 
@@ -45,13 +47,9 @@ provides centralized access controls and consistent uptime.
 
 #### Direct access
 
-Set up authentication directly in each project's build
-configuration. This option allows for faster initial setup, but it does not
-allow for global configuration. It requires configuration per project and
-workstation, which creates more overhead as you scale across teams and projects.
-
-An artifact manager authenticates to Chainguard Libraries with a pull token.
-For direct access, you can use a session token or a pull token.
+Set up authentication directly in each project's build configuration. This is
+the fastest way to start pulling from Chainguard Libraries, and each project and
+workstation must be configured.
 
 <a id="choose-auth"></a>
 
@@ -59,14 +57,13 @@ For direct access, you can use a session token or a pull token.
 
 Chainguard Libraries supports both short-lived credentials and long-lived pull
 tokens. Chainguard recommends short-lived credentials where your tools and
-workflows support them, because they expire on their own and are tied to a
-person or workload. Pull tokens work with every build tool and artifact
-manager.
+workflows support them. They expire within an hour, and are attributable to the
+user or workload that created them. Pull tokens have a longer lifetime and can
+be used across build tools and artifact manager configuration.
 
 | Option | How it works | Lifetime | Good fit |
 | --- | --- | --- | --- |
-| Session token with a `chainctl` helper (recommended) | Chainguard provides authentication helpers that retrieve a token using `chainctl`. Helpers are available for Python ([Python keyring provider](#python-keyring)), JavaScript ([`chainctl auth configure-npm`](/chainguard/libraries/javascript/build-configuration/)), and .NET ([`chainctl auth configure nuget`](/chainguard/libraries/dotnet/build-configuration/)). | Up to one hour | Workstations with direct access, with the use of a `chainctl` helper |
-| Session token from `chainctl auth token` | You supply the token to your build tool as a password, and get a new one when it expires. | Up to one hour | Scripts and short sessions with build tools that have no helper |
+| Session token (recommended) | Chainguard provides authentication helpers that retrieve a token using `chainctl`, for Python ([Python keyring provider](#python-keyring)), JavaScript ([`chainctl auth configure npm`](/chainguard/libraries/javascript/build-configuration/)), and .NET ([`chainctl auth configure nuget`](/chainguard/libraries/dotnet/build-configuration/)). For languages and build tools without a `chainctl` helper, generate a session token with `chainctl auth token` and supply it as a password. | Up to one hour | Workstations with direct access, and scripts or short sessions |
 | Assumable identity (recommended for CI/CD) | Your CI/CD platform exchanges its OIDC token for a Chainguard token. See [assumable identities](/platform/administration/assumable-ids/assumable-ids/). | Up to one hour | CI/CD platforms that support OIDC, such as GitHub Actions |
 | [Pull token](#pull-token) | A username and password for an identity that can only pull. Store it in a secrets manager or password manager and load it from [environment variables](#env). | The TTL you set, 30 days by default and up to 365 days | Any build tool, artifact managers, CI/CD platforms without OIDC, and teams that share one credential |
 
@@ -166,14 +163,14 @@ Build tools get session tokens from `chainctl` in the following ways:
 - The [Python keyring provider](#python-keyring) runs `chainctl auth token
   --audience=libraries.cgr.dev` each time pip or uv needs credentials, so no
   token is written to your configuration files.
-- [`chainctl auth
-  configure-npm`](/platform/chainctl/chainctl-docs/chainctl_auth_configure-npm/)
-  writes your session token to the project `.npmrc`. Re-run the command when
-  the token expires.
+- [`chainctl auth configure
+  npm`](/platform/chainctl/chainctl-docs/chainctl_auth_configure-npm/)
+  writes your session token to the project `.npmrc`. Because the token is
+  written to a file, it has to be refreshed: re-run the command locally when it
+  expires, or run it as a pipeline step so each build writes a fresh one.
 - [`chainctl auth configure
   nuget`](/chainguard/libraries/dotnet/build-configuration/) writes your session
-  token to the NuGet configuration file. Re-run the command when the token
-  expires.
+  token to the NuGet configuration file, and is refreshed the same way.
 - Other build tools, such as Maven, Gradle, and Go, accept a session token in
   place of a pull token. Use `_token` as the username and the output of
   [`chainctl auth
@@ -226,19 +223,19 @@ Follow these guidelines for whichever option you choose:
 
 ## Creating pull tokens for libraries
 
-Pull tokens authenticate requests to download library artifacts from Chainguard. You can create the pull tokens:
+For environments where short-lived credentials are not suitable, including
+artifact manager setups, a pull token provides longer-lived access to Chainguard
+Libraries. It authenticates requests to download library artifacts from
+Chainguard. You can create one:
 
 - With [the chainctl command](#creating-pull-tokens-with-chainctl), or
 - [Using the Chainguard
   console](#creating-pull-tokens-with-the-chainguard-console).
 
-For environments where short-lived credentials are not suitable, such as some
-CI/CD platforms, you can generate a pull token, which provides longer-lived
-access to Chainguard Libraries.
-
 To create a pull token, your organization needs the relevant
 [entitlement](#entitlement) for the ecosystem, and you need one of these roles:
-`libraries.[[ECOSYSTEM]].pull_token_creator`, `owner`, or `limited_owner`.
+`libraries.[[ECOSYSTEM]].pull_token_creator`, `owner`, or `limited_owner`. For
+more details, see [Roles for Chainguard Libraries](#roles).
 
 ### Creating pull tokens with chainctl
 
@@ -261,7 +258,7 @@ chainctl auth pull-token --repository=java --ttl=8670h
   `us`, `ms`, `s`, `m`, and `h`.
 
 Use the optional `--name` flag to supply a meaningful and short name for the
-token, to be able to locate it easier at a later stage.
+token, to be able to locate it more easily later.
 
 If you belong to a single organization, `chainctl` selects it automatically. If
 you have access to more than one, it asks “With which location is the pull token
