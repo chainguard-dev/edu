@@ -4,7 +4,7 @@ linktitle: "Getting started"
 description: "Sign up for Chainguard Checks, add checks to one of your GitHub repositories, and see them run on a pull request."
 type: "article"
 date: 2026-10-08T00:00:00+00:00
-lastmod: 2026-11-20T14:18:15+00:00
+lastmod: 2026-12-14T13:24:23+00:00
 draft: false
 tags: ["Chainguard Checks", "Getting Started", "GitHub", "Procedural"]
 images: []
@@ -65,7 +65,7 @@ Get a first check passing with the [quick start](#quick-start), or learn each pa
     EOF
     ```
 
-    The check lists the files in its working directory and needs no packages or network access, so it passes on any repository.
+    A check is a named command that Chainguard Checks runs in its own VM on every pull request. This one lists the files in its working directory and needs no packages or network access, so it passes on any repository.
 
 1. **Open a pull request**
 
