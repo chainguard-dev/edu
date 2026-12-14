@@ -4,7 +4,7 @@ type: "article"
 linktitle: "Migrate to Chainguard"
 description: "How to migrate an existing Java project to pull dependencies from Chainguard Libraries"
 date: 2026-07-02T00:00:00+00:00
-lastmod: 2026-11-11T17:15:41+00:00
+lastmod: 2026-12-13T20:04:01+00:00
 tags: ["Chainguard Libraries", "Java"]
 menu:
   docs:
@@ -92,7 +92,7 @@ All dependencies should download from Central and tests should pass. This gives 
 
 ## Step 2: Generate a pull token
 
-You must be an Owner or have the `libraries.java.pull_token_creator` permission to create a pull token.
+Creating a pull token requires one of these roles: `libraries.java.pull_token_creator`, `owner`, or `limited_owner`.
 You can [create a pull token in the Chainguard Console](/chainguard/libraries/introduction/access/#creating-pull-tokens-with-the-chainguard-console), or via `chainctl`.
 
 The following command creates the token and populates environment variables directly. If you have access to more than one Chainguard organization, add `--parent=[[ORGANIZATION]]` to choose which one the token belongs to:

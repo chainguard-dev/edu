@@ -4,7 +4,7 @@ type: "article"
 linktitle: "Migrate to Chainguard"
 description: "How to migrate an existing JavaScript project to pull dependencies from Chainguard Libraries"
 date: 2026-06-01T00:00:00+00:00
-lastmod: 2026-11-11T17:15:41+00:00
+lastmod: 2026-12-13T20:04:01+00:00
 tags: ["Chainguard Libraries", "JavaScript"]
 menu:
   docs:
@@ -68,8 +68,9 @@ It can take up to 30 minutes for the fallback and cooldown policies to take effe
 ### Create a pull token
 
 If you plan to use a repository manager, or a non-interactive environment such
-as CI/CD, you will need a pull token. You must be an Owner or have the
-`libraries.javascript.pull_token_creator` permission to create one.
+as CI/CD, you will need a pull token. Creating a pull token requires one of
+these roles: `libraries.javascript.pull_token_creator`, `owner`, or
+`limited_owner`.
 
 You can [create a pull token in the Chainguard Console](/chainguard/libraries/introduction/access/#creating-pull-tokens-with-the-chainguard-console), or via `chainctl`:
 

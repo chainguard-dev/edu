@@ -4,7 +4,7 @@ type: "article"
 linktitle: "Migrate to Chainguard"
 description: "How to migrate an existing Go project to pull dependencies from Chainguard Libraries"
 date: 2026-09-25T00:00:00+00:00
-lastmod: 2026-12-07T21:36:13+00:00
+lastmod: 2026-12-12T14:45:55+00:00
 draft: false
 tags: ["Chainguard Libraries", "Go"]
 menu:
@@ -53,8 +53,8 @@ It can take up to 30 minutes for configured policies to take effect. Learn more 
 
 ### Create a pull token
 
-Creating a pull token requires the `libraries.go.pull_token_creator` or `owner`
-role. The token's identity holds the `libraries.go.pull` role. For the roles
+Creating a pull token requires one of these roles:
+`libraries.go.pull_token_creator`, `owner`, or `limited_owner`. The token's identity holds the `libraries.go.pull` role. For the roles
 for other tasks, see [Roles for Chainguard
 Libraries](/chainguard/libraries/introduction/access/#roles).
 
