@@ -4,7 +4,7 @@ linktitle: "Overview"
 description: "Learn how Chainguard Checks runs your repository's CI checks in isolated microVMs on every GitHub pull request, with no network access unless a check asks for it."
 type: "article"
 date: 2026-10-08T00:00:00+00:00
-lastmod: 2026-12-14T13:24:23+00:00
+lastmod: 2026-12-14T14:09:17+00:00
 draft: false
 tags: ["Chainguard Checks", "Overview", "GitHub"]
 images: []
@@ -59,6 +59,10 @@ checks:
 ```
 
 This file defines two checks, `vet` and `test`, and installs Go in each check's VM. Each check runs in a fresh VM with no network access unless it asks for some, so both list the Go module proxy and checksum database under `network.egress` to download the modules your code depends on. Refer to the [configuration reference](/chainguard/checks/configuration/) for every option.
+
+A string `cmd`, like these two, runs without a shell, so it can't use pipes, redirects, variables, or command substitution. For a command that needs shell syntax, use `script` instead, which runs with `sh -e`. Refer to [The script key](/chainguard/checks/configuration/#the-script-key).
+
+Before you push a new or changed configuration file, run `chainctl checks validate .` in your repository. It reads the file the same way Chainguard Checks does, without running anything, and prints each problem with its line number. It needs no network access or Chainguard account. Refer to [Validate your configuration offline](/chainguard/checks/run-checks/#validate-your-configuration-offline).
 
 On a pull request where both checks pass, the **Checks** tab shows one entry from Chainguard Checks, **Chainguard Checks (presubmit)**, titled **All 2 check(s) passed**. If `test` fails, it shows two: the summary check, titled **1 of 2 check(s) failed**, and **presubmit / ci / test**, whose title gives the exit code and whose output shows the end of the check's log.
 
