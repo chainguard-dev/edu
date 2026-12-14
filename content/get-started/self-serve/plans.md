@@ -1,7 +1,7 @@
 ---
 title: "Chainguard self-serve plans"
 date: 2026-11-03T16:30:40+00:00
-lastmod: 2026-12-11T14:28:07+00:00
+lastmod: 2026-12-14T17:12:04+00:00
 linktitle: "Self-serve plans"
 description: "Compare the Chainguard Starter and Chainguard Team self-serve plans, including the limits that apply to each"
 type: "article"
@@ -36,8 +36,8 @@ The following table lists what each self-serve plan includes:
 | Package pulls | 50,000 a month | 1,000,000 a month |
 | Cooldown period | Fixed at 7 days, no per-package override | 0 to 7 days |
 | **Chainguard Checks and Chainguard Workspaces** | | |
-| Checks compute | 500 vCPU-hours a month | 1,000 vCPU-hours a month |
-| Workspaces compute | 500 vCPU-hours a month | 1,000 vCPU-hours a month |
+| Checks compute | 30,000 vCPU minutes (500 vCPU-hours) a month | 60,000 vCPU minutes (1,000 vCPU-hours) a month |
+| Workspaces compute | 30,000 vCPU minutes (500 vCPU-hours) a month | 60,000 vCPU minutes (1,000 vCPU-hours) a month |
 | Workspaces sessions | 3 per organization, 1 per member | 3 per organization, 1 per member |
 | **Guardener** | | |
 | Model tokens | 1,000,000 a month | 5,000,000 a month |
@@ -79,7 +79,7 @@ From January 1, 2027, Team pull tokens last at most 7 days. To authenticate CI p
 A plan limit is a cap, an included amount, or a feature the plan doesn't include:
 
 * **A cap** refuses the next request that would go past it. Work that's already running, such as an image pull, finishes.
-* **An included amount** keeps serving you past the limit. Until January 1, 2027, Team storage and Checks and Workspaces compute are included amounts, and Team compute past 2,000 vCPU-hours a month is refused. From January 1, they're caps.
+* **An included amount** keeps serving you past the limit. Until January 1, 2027, Team storage and Checks and Workspaces compute are included amounts, and Team compute past 120,000 vCPU minutes (2,000 vCPU-hours) a month is refused. From January 1, they're caps.
 * **A feature the plan doesn't include**, such as SSO, is refused whenever you try to use it.
 
 Until January 1, 2027, a Team organization created with a personal email address, rather than a business email domain, can't go past its included compute.
