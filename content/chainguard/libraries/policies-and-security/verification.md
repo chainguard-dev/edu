@@ -6,7 +6,7 @@ description:
   Libraries using the chainctl tool for enhanced supply chain security"
 type: "article"
 date: 2025-07-03T12:00:00+00:00
-lastmod: 2026-12-14T18:12:52+00:00
+lastmod: 2026-12-14T19:35:20+00:00
 draft: false
 tags: ["Chainguard Libraries"]
 menu:
@@ -213,9 +213,9 @@ command in CI/CD:
 
 ## Signature files for Java and Python
 
-Chainguard Libraries for Java and Python publish a
-[Sigstore bundle](https://docs.sigstore.dev/about/bundle/) that signs each
-artifact. Chainguard Libraries is adding a second signature file beside each
+Chainguard Libraries for Java and Python publish
+[Sigstore bundles](https://docs.sigstore.dev/about/bundle/) that sign their
+artifacts. Chainguard Libraries is adding a second signature file beside each
 existing one:
 
 - **The existing file**, which doesn't change.
@@ -235,13 +235,15 @@ existing file.
 ### Java signature files
 
 In a Java build published after the change, each published file in the version
-directory has both signature files beside it. This includes the JAR, the SLSA
-provenance attestation, and the SBOM. For example, a build published after the
-change includes these signature files:
+directory has both signature files beside it. This includes the JAR, the POM,
+the SLSA provenance attestation, and the SBOM. For example, a build published
+after the change includes these signature files:
 
 ```
 ARTIFACT-VERSION.jar.bundle.json
 ARTIFACT-VERSION.jar.sigstore.json
+ARTIFACT-VERSION.pom.bundle.json
+ARTIFACT-VERSION.pom.sigstore.json
 ARTIFACT-VERSION.slsa-attestation.json.bundle.json
 ARTIFACT-VERSION.slsa-attestation.json.sigstore.json
 ARTIFACT-VERSION.spdx.json.bundle.json
@@ -268,7 +270,9 @@ The PEP 740 `provenance` URL also doesn't change. For details, refer to
 
 ### How to handle the second signature file
 
-- **chainctl**: No action is needed.
+- **chainctl**: No action is needed. `chainctl libraries verify` checks the
+  existing file against Chainguard's signing identity and doesn't read
+  `.sigstore.json` files.
 - **cosign**: Keep verifying with the existing file,
   `FILE.bundle.json` for Java or `bundle.json` for Python. Don't switch to the
   newer file. Earlier builds don't have it, so a check that requires the newer
