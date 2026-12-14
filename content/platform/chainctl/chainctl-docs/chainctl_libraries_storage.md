@@ -1,5 +1,5 @@
 ---
-date: 2026-12-10T11:40:57Z
+date: 2026-12-11T22:23:17Z
 title: "chainctl libraries storage"
 slug: chainctl_libraries_storage
 url: /platform/chainctl/chainctl-docs/chainctl_libraries_storage/
@@ -21,7 +21,7 @@ ecosystem, and delete a version your organization uploaded.
 Only artifacts your organization uploaded count, and only they can be deleted;
 Chainguard-built and mirrored upstream artifacts cannot. Go reports usage
 everywhere. Java, Python, JavaScript and .NET report it where the service
-reads them, and otherwise "list" fails with FAILED_PRECONDITION.
+reads them, and otherwise "usage" fails with FAILED_PRECONDITION.
 
 ### Options inherited from parent commands
 
@@ -43,4 +43,5 @@ reads them, and otherwise "list" fails with FAILED_PRECONDITION.
 * [chainctl libraries](/platform/chainctl/chainctl-docs/chainctl_libraries/)	 - Ecosystem library related commands.
 * [chainctl libraries storage delete](/platform/chainctl/chainctl-docs/chainctl_libraries_storage_delete/)	 - Delete a version your organization uploaded to Libraries.
 * [chainctl libraries storage list](/platform/chainctl/chainctl-docs/chainctl_libraries_storage_list/)	 - List storage usage per ecosystem.
+* [chainctl libraries storage usage](/platform/chainctl/chainctl-docs/chainctl_libraries_storage_usage/)	 - Show storage usage per ecosystem.
 

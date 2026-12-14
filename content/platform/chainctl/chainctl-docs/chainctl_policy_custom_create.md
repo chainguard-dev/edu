@@ -1,5 +1,5 @@
 ---
-date: 2026-12-10T11:40:57Z
+date: 2026-12-11T22:23:17Z
 title: "chainctl policy custom create"
 slug: chainctl_policy_custom_create
 url: /platform/chainctl/chainctl-docs/chainctl_policy_custom_create/
@@ -73,7 +73,9 @@ full type:
 
 The resource type is set at create time and cannot be changed later.
 Within an organization, (name, resource type) is unique. The same name
-may be reused across different resource types.
+may be reused across different resource types. Names reserved for
+Chainguard policies are refused: blocklist, cooldown, licenses, malware,
+no-eol, support-window, and any name starting with "cg-".
 
 A manifest whose rule reads the same for every ecosystem may name them
 all at once with the repeated `supported_resource_types` in place of the

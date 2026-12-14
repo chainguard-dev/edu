@@ -1,5 +1,5 @@
 ---
-date: 2026-12-10T11:40:57Z
+date: 2026-12-11T22:23:17Z
 title: "chainctl packages"
 slug: chainctl_packages
 url: /platform/chainctl/chainctl-docs/chainctl_packages/
@@ -31,5 +31,6 @@ Interact with Chainguard packages
 ### SEE ALSO
 
 * [chainctl](/platform/chainctl/chainctl-docs/chainctl/)	 - Chainguard Control
+* [chainctl packages man](/platform/chainctl/chainctl-docs/chainctl_packages_man/)	 - Show manual pages from Chainguard OS packages.
 * [chainctl packages versions](/platform/chainctl/chainctl-docs/chainctl_packages_versions/)	 - Package version related commands for the Chainguard platform.
 

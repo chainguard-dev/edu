@@ -1,5 +1,5 @@
 ---
-date: 2026-12-10T11:40:57Z
+date: 2026-12-11T22:23:17Z
 title: "chainctl images overlays"
 slug: chainctl_images_overlays
 url: /platform/chainctl/chainctl-docs/chainctl_images_overlays/
@@ -96,7 +96,10 @@ Custom Assembly. Contact your Chainguard account team to enroll.
 * [chainctl images overlays create](/platform/chainctl/chainctl-docs/chainctl_images_overlays_create/)	 - Create a Custom Assembly overlay.
 * [chainctl images overlays delete](/platform/chainctl/chainctl-docs/chainctl_images_overlays_delete/)	 - Delete a Custom Assembly overlay.
 * [chainctl images overlays detach](/platform/chainctl/chainctl-docs/chainctl_images_overlays_detach/)	 - Detach a Custom Assembly overlay from a repo.
+* [chainctl images overlays diff](/platform/chainctl/chainctl-docs/chainctl_images_overlays_diff/)	 - Show the configuration change between two revisions of a Custom Assembly overlay.
+* [chainctl images overlays history](/platform/chainctl/chainctl-docs/chainctl_images_overlays_history/)	 - Show a Custom Assembly overlay's revisions.
 * [chainctl images overlays list](/platform/chainctl/chainctl-docs/chainctl_images_overlays_list/)	 - List Custom Assembly overlays and their bindings.
+* [chainctl images overlays rollback](/platform/chainctl/chainctl-docs/chainctl_images_overlays_rollback/)	 - Restore an earlier configuration of a Custom Assembly overlay.
 * [chainctl images overlays update](/platform/chainctl/chainctl-docs/chainctl_images_overlays_update/)	 - Update a Custom Assembly overlay's name or configuration.
 * [chainctl images overlays update-binding](/platform/chainctl/chainctl-docs/chainctl_images_overlays_update-binding/)	 - Change which tags a Custom Assembly overlay binding applies to.
 
