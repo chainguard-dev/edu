@@ -1,7 +1,7 @@
 ---
 title: "Create an assumable identity for HCP Terraform"
 date: 2026-10-19T14:34:54+00:00
-lastmod: 2026-11-24T18:47:52+00:00
+lastmod: 2026-12-14T14:23:46+00:00
 linktitle: "HCP Terraform"
 description: "Authenticate the Chainguard Terraform provider in HCP Terraform with a workload identity token, then manage your other Chainguard identities in Terraform."
 type: "article"
@@ -53,14 +53,14 @@ Workspace and project names can change, but the workspace ID can't. The identity
 
 ## Create the bootstrap identity
 
-Run the following command, replacing each placeholder with your own values. `<organization>` is your Chainguard organization, not your HCP Terraform organization:
+Run the following command. Replace `[[ORGANIZATION]]` with your Chainguard organization, not your HCP Terraform organization. Replace `[[HCP_ORGANIZATION]]`, `[[WORKSPACE]]`, and `[[WORKSPACE_ID]]` with the values you collected:
 
 ```sh
 chainctl iam identities create hcp-terraform \
-  --parent=<organization> \
+  --parent=[[ORGANIZATION]] \
   --identity-issuer=https://app.terraform.io \
-  --subject-pattern='^organization:<hcp-organization>:project:[^:]+:workspace:<workspace>:run_phase:(plan|apply)$' \
-  --claim-pattern='terraform_workspace_id:^<workspace-id>$' \
+  --subject-pattern='^organization:[[HCP_ORGANIZATION]]:project:[^:]+:workspace:[[WORKSPACE]]:run_phase:(plan|apply)$' \
+  --claim-pattern='terraform_workspace_id:^[[WORKSPACE_ID]]$' \
   --role=owner
 ```
 
@@ -75,7 +75,7 @@ This command does the following:
 Plan runs get the same access as applies. The identity accepts plan-phase tokens, and VCS-driven workspaces run speculative plans on pull requests by default. A plan runs your configuration's data sources, so code in a pull request can act with this identity's role before anyone reviews it. For the bootstrap identity, use a CLI-driven or API-driven workspace, or turn off **Automatic Speculative Plans** in the workspace's version control settings. The provider takes a single `identity_id`, so one identity serves both phases.
 {{< /alert >}}
 
-The command prints the new identity's ID, which has the form `<organization-id>/<identity-suffix>`. Copy it for the next steps. To find it later, run `chainctl iam identities list --parent=<organization>`.
+The command prints the new identity's ID, which has the form `<organization-id>/<identity-suffix>`. Copy it for the next steps. To find it later, run `chainctl iam identities list --parent=[[ORGANIZATION]]`.
 
 ## Configure the workspace
 
@@ -90,7 +90,7 @@ If another tool in the workspace already uses `TFC_WORKLOAD_IDENTITY_AUDIENCE` w
 
 ## Configure the provider
 
-In your Terraform configuration, set `identity_id` to the bootstrap identity's ID:
+In your Terraform configuration, set `identity_id` to the bootstrap identity's ID, replacing `[[IDENTITY_ID]]` in the following example:
 
 ```hcl
 terraform {
@@ -104,7 +104,7 @@ terraform {
 
 provider "chainguard" {
   login_options {
-    identity_id = "<identity-id>"
+    identity_id = "[[IDENTITY_ID]]"
   }
 }
 ```
@@ -118,7 +118,7 @@ A provider block on its own doesn't make the provider sign in. To confirm that t
 ```hcl
 data "chainguard_group" "org" {
   parent_id = "/"
-  name      = "<organization>"
+  name      = "[[ORGANIZATION]]"
 }
 
 output "org_id" {
@@ -130,7 +130,7 @@ Start a run in HCP Terraform. If the plan shows a value for `org_id`, the worksp
 
 ## Manage other identities in Terraform
 
-With the bootstrap identity in place, the workspace can manage the rest of your identities. For example, the following configuration creates an identity that a GitHub Actions workflow can assume, and lets it pull images:
+With the bootstrap identity in place, the workspace can manage the rest of your identities. For example, the following configuration creates an identity that a GitHub Actions workflow can assume, and lets it pull images. Replace `[[GITHUB_OWNER]]` and `[[GITHUB_REPO]]` with the repository's owner and name:
 
 ```hcl
 resource "chainguard_identity" "github_ci" {
@@ -140,7 +140,7 @@ resource "chainguard_identity" "github_ci" {
 
   claim_match {
     issuer          = "https://token.actions.githubusercontent.com"
-    subject_pattern = "^repo:<github-owner>/<github-repo>:.*$"
+    subject_pattern = "^repo:[[GITHUB_OWNER]]/[[GITHUB_REPO]]:.*$"
   }
 }
 
@@ -176,7 +176,7 @@ The token doesn't carry the workspace ID that the bootstrap identity requires. T
 * Nothing: the token isn't from HCP Terraform. Most often it's a Chainguard token, such as the output of `chainctl auth token`, which can't be exchanged again. Remove it from `identity_token`, from the `TF_CHAINGUARD_IDENTITY_TOKEN` environment variable, and from any Terraform variable that feeds them, and let the provider read HCP Terraform's token.
 * A workspace ID: the token came from a different workspace than the identity trusts, or the ID in the claim pattern is wrong. Compare the ID in the message with the workspace's **Settings > General** page.
 
-To see the identity's current claim match, run `chainctl iam identities describe <identity-id> -o json`.
+To see the identity's current claim match, run `chainctl iam identities describe [[IDENTITY_ID]] -o json`.
 
 ### Invalid subject
 
