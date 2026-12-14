@@ -7,7 +7,7 @@ lead: "Chainguard's chainctl images commands enable discovery, analysis, and com
 description: "Learn how to use chainctl images commands to discover, examine version history, and compare Chainguard's security-hardened container images in your registry"
 type: "article"
 date: 2025-03-06T08:49:15+00:00
-lastmod: 2026-10-08T13:25:53+00:00
+lastmod: 2026-12-14T14:40:26+00:00
 draft: false
 tags: ["chainctl"]
 images: []
@@ -166,6 +166,8 @@ This will present you with a menu like this:
 Once you make a selection, the details will be returned for that variant.
 
 ## Compare Chainguard container images
+
+The `chainctl images diff` command uses Grype to scan both images for vulnerabilities, so [install Grype](https://github.com/anchore/grype#installation) before you run it.
 
 When you want to compare two Chainguard images, enter the following, replacing `[[FROM_IMAGE]]` and `[[TO_IMAGE]]` with the images to compare:
 
