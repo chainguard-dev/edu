@@ -5,7 +5,7 @@ type: "article"
 description: "Find out who created a pull token or other identity in your Chainguard organization, using the Chainguard Console, chainctl, or the Chainguard API."
 lead: "Chainguard records who created each pull token and identity, so you can trace a token back to the person or workload that made it."
 date: 2026-11-19T00:00:00+00:00
-lastmod: 2026-12-14T18:30:38+00:00
+lastmod: 2026-12-14T19:08:51+00:00
 draft: false
 tags: ["Console", "chainctl", "IAM", "Procedural", "Reference"]
 images: []
@@ -93,7 +93,7 @@ The identity resource includes these values as output-only fields:
 
 The creator ID appears whenever the API returns an identity. The creator email appears only when you get or list identities with API v2. API v1 doesn't return it. Because both fields are output only, the API ignores any value you send for them.
 
-If you subscribe to [Chainguard events](/platform/administration/cloudevents/events-reference/), the `actor.subject` of each `dev.chainguard.api.iam.identity.created.v1` event names the identity that created it. Events never include the creator email, so email addresses aren't sent to your event subscriptions.
+If you subscribe to [Chainguard events](/platform/administration/cloudevents/events-reference/), the `actor.subject` of each `dev.chainguard.api.iam.identity.created.v1` event names the identity that created it. For an identity that a Chainguard service creates, `actor.subject` isn't an identity ID. Events never include the creator email, so email addresses aren't sent to your event subscriptions.
 
 ## Match a creator ID to a person
 
