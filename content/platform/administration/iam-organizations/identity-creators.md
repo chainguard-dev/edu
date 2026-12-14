@@ -5,7 +5,7 @@ type: "article"
 description: "Find out who created a pull token or other identity in your Chainguard organization, using the Chainguard Console, chainctl, or the Chainguard API."
 lead: "Chainguard records who created each pull token and identity, so you can trace a token back to the person or workload that made it."
 date: 2026-11-19T00:00:00+00:00
-lastmod: 2026-12-10T00:00:00+00:00
+lastmod: 2026-12-14T18:30:38+00:00
 draft: false
 tags: ["Console", "chainctl", "IAM", "Procedural", "Reference"]
 images: []
@@ -43,13 +43,15 @@ In each case, the **Created by** ID is still available.
 
 Some identities have no creator recorded:
 
-* **Identities created before November 24, 2026.** Chainguard didn't record creators before then, and can't add a creator to these identities later.
+* **Identities created before November 25, 2026.** Chainguard didn't record creators before then, and can't add a creator to these identities later.
 * **Identities created by Chainguard services.** Some identities are created by Chainguard itself rather than by an identity, so there's no creator to record.
 * **Your own user identity.** The identity Chainguard creates when you first sign in has no creator, because no one else made it.
 
 If you need to know who created an older pull token, check your own records, such as the CI configuration or secret store where the token is used. If no one claims the token, consider [revoking it](/chainguard/containers/registry/authenticating/#revoking-a-pull-token) and creating a new one, which records its creator.
 
 ## View the creator in the Chainguard Console
+
+The Console shows the creator for pull tokens only. For other identities, use `chainctl` or the API.
 
 1. In the [Chainguard Console](https://console.chainguard.dev), go to **Settings** and open **Access Tokens**.
 2. Find the token in the list. The **Created by** column shows one of the following:
@@ -98,7 +100,7 @@ If you subscribe to [Chainguard events](/platform/administration/cloudevents/eve
 If you have a creator ID but no email, you can look it up in your organization's role bindings:
 
 ```sh
-chainctl iam role-bindings list --parent=ORGANIZATION_NAME
+chainctl iam role-bindings list --parent=ORGANIZATION_NAME --output=table
 ```
 
-Find the creator ID in the **Identity** column to see that identity's name and email. If the ID doesn't appear, the creator no longer holds a role in your organization.
+Find the creator ID in the **IDENTITY** column. The **NAME / EMAIL** column on the same row shows that identity's name or email. If the ID doesn't appear, the creator no longer holds a role in your organization.
