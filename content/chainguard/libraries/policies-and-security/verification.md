@@ -6,7 +6,7 @@ description:
   Libraries using the chainctl tool for enhanced supply chain security"
 type: "article"
 date: 2025-07-03T12:00:00+00:00
-lastmod: 2026-11-25T12:00:00+00:00
+lastmod: 2026-12-14T14:58:30+00:00
 draft: false
 tags: ["Chainguard Libraries"]
 menu:
@@ -210,6 +210,72 @@ command in CI/CD:
 - For JavaScript lockfiles, entries that the registry couldn't answer for,
   because of an outage or rejected credentials, are reported as unchecked
   rather than unverified.
+
+## Signature files for Java and Python
+
+Chainguard Libraries for Java and Python publish a
+[Sigstore bundle](https://docs.sigstore.dev/about/bundle/) that signs each
+artifact. Chainguard Libraries is adding a second signature file beside each
+existing one:
+
+- **The existing file**, which every build includes.
+- **The newer file**, which holds the same signature in the current Sigstore
+  bundle format. Sigstore tools write this format by default.
+
+Java builds get the newer file first, and Python builds follow. Only builds
+published after the change include the newer file. Earlier builds keep only the
+existing file. The change adds files. It doesn't rename, replace, or remove the
+existing file.
+
+| Ecosystem | Existing file | Newer file |
+|---|---|---|
+| Java | `FILE.bundle.json` | `FILE.sigstore.json` |
+| Python | `bundle.json` URL | `sigstore.json` URL |
+
+### Java signature files
+
+In a Java build published after the change, each published file in the version
+directory has both signature files beside it. This includes the JAR, the SLSA
+provenance attestation, and the SBOM. For example, a build of Guava
+`33.5.0-jre` published after the change includes these signature files:
+
+```
+guava-33.5.0-jre.jar.bundle.json
+guava-33.5.0-jre.jar.sigstore.json
+guava-33.5.0-jre.slsa-attestation.json.bundle.json
+guava-33.5.0-jre.slsa-attestation.json.sigstore.json
+guava-33.5.0-jre.spdx.json.bundle.json
+guava-33.5.0-jre.spdx.json.sigstore.json
+```
+
+### Python signature files
+
+For Python builds published after the change, each wheel and source
+distribution has a `sigstore.json` URL in the integrity context beside the
+existing `bundle.json` URL:
+
+```
+https://libraries.cgr.dev/python/integrity/PACKAGE/VERSION/FILE/bundle.json
+https://libraries.cgr.dev/python/integrity/PACKAGE/VERSION/FILE/sigstore.json
+```
+
+The Python index doesn't list these URLs, so the index itself doesn't change.
+The PEP 740 `provenance` URL also doesn't change. For details, refer to
+[SBOM and attestation files](/chainguard/libraries/python/overview/#sbom-and-attestation-files).
+
+### What to do
+
+- **chainctl**: No action is needed.
+- **cosign and other Sigstore tools**: Keep verifying with the existing file,
+  `FILE.bundle.json` for Java or `bundle.json` for Python. Don't switch to the
+  newer file. Earlier builds don't have it, so a check that requires the newer
+  file fails for every earlier build.
+- **Your own tooling**: Before the change reaches your builds, make sure your
+  tooling accepts an additional
+  `.sigstore.json` file beside a Java artifact. Checks that can fail include a
+  rule that every file in a version directory has a known type, a file count,
+  or a checksum list. Python adds only a URL, so it doesn't affect checks that
+  read the index.
 
 ## File analysis
 

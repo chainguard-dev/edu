@@ -4,7 +4,7 @@ linktitle: "Java overview"
 description: "Learn about Chainguard Libraries for Java, providing enhanced security for Maven dependencies through automated vulnerability patching and supply chain protection"
 type: "article"
 date: 2025-03-25T08:04:00+00:00
-lastmod: 2026-11-25T09:00:00+00:00
+lastmod: 2026-12-14T14:58:30+00:00
 draft: false
 tags: ["Chainguard Libraries", "Java", "Overview"]
 menu:
@@ -246,6 +246,14 @@ following extensions:
 
 * `.slsa-attestation.json` for the SLSA provenance attestation
 * `.spdx.json` for the SBOM information
+
+Each published file also has a Sigstore signature file beside it, named by
+appending `.bundle.json` to the full filename, for example
+`commons-compress-1.23.0.jar.bundle.json`. Chainguard Libraries is adding a
+second signature file in the current Sigstore bundle format, named by appending
+`.sigstore.json`. Only builds published after the change include it. For details and guidance on which file to verify with, refer
+to [Signature files for Java and
+Python](/chainguard/libraries/policies-and-security/verification/#signature-files-for-java-and-python).
 
 For example, the files for artifactId `commons-compress` and version
 `1.23.0` are located in the version directory
