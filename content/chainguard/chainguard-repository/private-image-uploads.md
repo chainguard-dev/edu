@@ -4,7 +4,7 @@ linktitle: "Private image uploads"
 description: "Push the container images you build to a private registry in Chainguard Repository at cgruser.dev, pull them with your Chainguard login, and manage their repositories with chainctl"
 type: "article"
 date: 2026-12-03T22:12:12+00:00
-lastmod: 2026-12-11T22:00:00+00:00
+lastmod: 2026-12-15T22:00:00+00:00
 draft: false
 tags: ["Chainguard Containers", "Procedural", "OCI"]
 images: []
@@ -14,7 +14,7 @@ weight: 30
 
 Private image uploads let your organization store the container images it builds in Chainguard Repository. You push them to a private registry at `cgruser.dev/[[ORGANIZATION_ID]]/`, separate from the Chainguard images you pull from `cgr.dev`. Only members and identities with a role in your organization can pull them, and Chainguard keeps an image until you delete it.
 
-> **Note**: Private image uploads are in beta, and access is by request. At the moment, Chainguard reviews each request before approving it. Until Chainguard approves your organization, the registry refuses every push and pull with `403 Forbidden`. To request access, [contact Chainguard](https://www.chainguard.dev/contact).
+> **Note**: Private image uploads are in beta.
 
 To share a throwaway image with no account and no login, use [Chainguard Temporary Registry](/chainguard/containers/registry/temporary-registry/) instead. Anyone who has the reference can pull an image from it, and its images expire within 24 hours.
 
@@ -22,8 +22,8 @@ To share a throwaway image with no account and no login, use [Chainguard Tempora
 
 You need the following:
 
-* A Chainguard organization that's approved for private image uploads.
-* The `owner` role in that organization. As an owner, you can run every step on this page.
+* A Chainguard organization. A Starter organization works.
+* The `owner` role in that organization, or the `limited_owner` role in a Starter organization. With either role, you can run every step on this page.
 * `chainctl` version 0.2.420 or later. To check your version, run `chainctl version`. To install or update `chainctl`, refer to [How to install chainctl](/platform/chainctl-usage/how-to-install-chainctl/).
 * Docker, or another client listed in [Supported clients](#supported-clients).
 
@@ -47,7 +47,7 @@ You run this command once, and it covers everyone who pushes for your organizati
 
 ## Create a repository
 
-The registry never creates a repository during a push. Create each repository before you push to it, replacing `[[REPOSITORY]]` with a name such as `my-app` or `team/my-app`:
+When you push to a repository that doesn't exist, the registry creates it. To create a repository before you push, replacing `[[REPOSITORY]]` with a name such as `my-app` or `team/my-app`, run the following command:
 
 ```shell
 chainctl registry repos create [[REPOSITORY]] --parent [[ORGANIZATION_ID]]
@@ -137,7 +137,7 @@ A repository that you create later under the same name starts empty.
 
 ## Pull from Kubernetes
 
-Your cluster can't sign in through a browser, so it pulls with a [pull token](/chainguard/containers/registry/authenticating/#authenticating-with-a-pull-token). A pull token's built-in role covers `cgr.dev` only. The private registry also checks the `registry.use` capability, so your token needs a role that includes it.
+Your cluster can't sign in through a browser, so it pulls with a [pull token](/chainguard/containers/registry/authenticating/#authenticating-with-a-pull-token). A pull token's built-in role covers `cgr.dev` only. To pull from the private registry, the token also needs the built-in `registry.private.pull` role.
 
 1. Create a pull token and load its credentials into your shell:
 
@@ -149,21 +149,14 @@ Your cluster can't sign in through a browser, so it pulls with a [pull token](/c
 
     The command sets `CHAINGUARD_IDENTITY_ID` to the token's username and `CHAINGUARD_TOKEN` to its password. Your plan sets how long a pull token can last, as described in [Chainguard plans](/get-started/self-serve/plans/).
 
-2. Create a role that can pull from the private registry. You create this role once and reuse it for later tokens:
-
-    ```shell
-    chainctl iam roles create private-image-pull --parent=[[ORGANIZATION_ID]] \
-      --capabilities=registry.use,repo.list,repo.blobs.get,manifest.list,manifest.metadata.list,tag.list
-    ```
-
-3. Bind the role to the pull token:
+2. Bind the `registry.private.pull` role to the pull token:
 
     ```shell
     chainctl iam role-bindings create --parent=[[ORGANIZATION_ID]] \
-      --identity="$CHAINGUARD_IDENTITY_ID" --role=private-image-pull
+      --identity="$CHAINGUARD_IDENTITY_ID" --role=registry.private.pull
     ```
 
-4. Store the credentials in the cluster as an image pull secret:
+3. Store the credentials in the cluster as an image pull secret:
 
     ```shell
     kubectl create secret docker-registry cgruser-pull \
@@ -172,7 +165,7 @@ Your cluster can't sign in through a browser, so it pulls with a [pull token](/c
       --docker-password="$CHAINGUARD_TOKEN"
     ```
 
-5. Add the secret to each Pod that runs a private image:
+4. Add the secret to each Pod that runs a private image:
 
     ```yaml
     apiVersion: v1
@@ -213,7 +206,7 @@ The private registry works with standard OCI clients. Chainguard has pushed and 
 * Cosign, which stores a signature as a referrer of the image it signs
 * Kubernetes, with an image pull secret
 
-Helm appends the chart's name to the path you push to. Before you run `helm push demo-0.1.0.tgz oci://cgruser.dev/[[ORGANIZATION_ID]]/charts`, create the repository `charts/demo`.
+Helm appends the chart's name to the path you push to. When you run `helm push demo-0.1.0.tgz oci://cgruser.dev/[[ORGANIZATION_ID]]/charts`, Helm pushes to the repository `charts/demo`.
 
 ## Limits and behavior
 
@@ -231,8 +224,7 @@ When a push or pull ends with `401 Unauthorized` or `Authentication required`, y
 
 When the registry denies access to an authenticated push or pull, it returns the same `403 Forbidden` whatever the cause, so a response never reveals whether a repository exists. When a push or pull returns `403`, check the following:
 
-* **The repository exists.** Run `chainctl registry repos list --parent [[ORGANIZATION_ID]]`, and [create the repository](#create-a-repository) if it's missing. For a Helm chart, the repository name ends with the chart's name.
-* **The path uses your organization's ID.** The path is `cgruser.dev/[[ORGANIZATION_ID]]/[[REPOSITORY]]`, with the ID that `chainctl iam organizations list -o table` shows.
+* **The repository exists, for a pull.** A push creates a missing repository, but a pull from one fails. Run `chainctl registry repos list --parent [[ORGANIZATION_ID]]` to check. For a Helm chart, the repository name ends with the chart's name.
+* **The path uses your organization's ID.** The path is `cgruser.dev/[[ORGANIZATION_ID]]/[[REPOSITORY]]`, with the ID that `chainctl iam organizations list -o table` shows. For an organization that isn't verified, a path with the organization's name returns `403`.
 * **An owner accepted the terms.** The registry refuses pushes until an owner [accepts the upload terms](#accept-the-upload-terms).
-* **Your identity has the `registry.use` capability.** A pull token needs the role described in [Pull from Kubernetes](#pull-from-kubernetes).
-* **Chainguard approved your organization.** During the beta, Chainguard reviews each access request before approving it.
+* **Your identity has the `registry.use` capability.** A pull token needs the `registry.private.pull` role, as described in [Pull from Kubernetes](#pull-from-kubernetes).
