@@ -6,7 +6,7 @@ aliases:
 description: "Configure and enforce policies that control which Chainguard Libraries package versions your organization can pull, in the Chainguard Console or with chainctl"
 type: "article"
 date: 2026-07-31T00:00:00+00:00
-lastmod: 2026-12-15T19:45:12+00:00
+lastmod: 2026-12-15T19:59:47+00:00
 draft: false
 tags: ["Chainguard Libraries"]
 menu:
@@ -45,7 +45,7 @@ with `--parent` instead.
 
 Your organization's plan determines which `chainctl` commands manage its library policies:
 
-* **Starter and Team**: Use `chainctl policy`, the same commands that manage [container image policies](/chainguard/chainguard-repository/container-policies/). On the Team plan, you turn on Chainguard-managed policies, such as `cooldown`, for each ecosystem. On the Starter plan, you can view library policies but not change them. Refer to [Manage policies on the Starter and Team plans](#manage-policies-on-the-starter-and-team-plans).
+* **Starter and Team**: Use `chainctl policy`, the same commands that manage [container image policies](/chainguard/chainguard-repository/container-policies/). On the Team plan, you turn on Chainguard-managed policies, such as `cooldown`, for each ecosystem. On the Starter plan, you can view library policies, including the 7-day cooldown, but not change them. Refer to [Manage policies on the Starter and Team plans](#manage-policies-on-the-starter-and-team-plans).
 * **Enterprise**: Use `chainctl libraries policy`. One custom policy per ecosystem can be enabled at a time, and it holds every rule you need: a cooldown period, block rules, and allow rules. Refer to [Manage policies on the Enterprise plan](#manage-policies-on-the-enterprise-plan).
 
 If you run `chainctl libraries policy` in a Starter or Team organization, the command prints a deprecation warning that names the `chainctl policy` command to use instead, and refuses changes.
@@ -112,7 +112,7 @@ Organizations on the Starter and Team plans manage library policies with `chainc
 
 Every policy you turn on for an ecosystem applies at the same time, and a package is allowed only when each of them allows it.
 
-On the Starter plan, you can view your organization's library policies, but you can't change them or create overrides. The organization's owner has the `limited_owner` role, which can't change policies, as described in [Libraries access](/chainguard/libraries/introduction/access/#policy). The tasks in this section that change a policy or create an override need the Team plan.
+On the Starter plan, you can view your organization's library policies, but you can't change them or create overrides. A Starter organization's library policies are the default 7-day cooldown and malware blocking. The organization's owner has the `limited_owner` role, which can't change policies, as described in [Libraries access](/chainguard/libraries/introduction/access/#policy). The tasks in this section that change a policy or create an override need the Team plan.
 
 Each command in this section takes `--resource-type`, which names the ecosystem: `DotNet`, `Go`, `Java`, `Javascript`, or `Python`. These values are case-sensitive. If you leave out `--resource-type`, a policy name such as `cooldown` refers to the container image policy, not a library policy.
 
