@@ -1,7 +1,7 @@
 ---
 title: "Promotion codes for Chainguard Team"
 date: 2026-12-10T12:00:00+00:00
-lastmod: 2026-12-15T13:09:31+00:00
+lastmod: 2026-12-15T14:58:42+00:00
 linktitle: "Team promotion codes"
 description: "How a promotion code for Chainguard Team works: what it covers, how to redeem it with chainctl, which organizations and cards can use one, and what happens when Chainguard refuses a code"
 type: "article"
@@ -23,6 +23,8 @@ When the free months end, billing starts on its own. You don't need to do anythi
 * After that, Chainguard charges the full Team fee on the 1st of each month (UTC).
 
 For example, if you save your card with a 3-month code on October 4, Team is free until January 4. On January 4, Chainguard charges your card for January 4 to February 1. From February 1, Chainguard charges the full fee on the 1st of each month. Each charge includes applicable tax.
+
+To avoid the first charge, cancel at least five calendar days before the free months end. Refer to [Can I cancel during the free months?](#can-i-cancel-during-the-free-months)
 
 Chainguard doesn't bill for usage past Team's included amounts, during the free months or after them. Chainguard starts enforcing Team limits on January 1, 2027. From then, usage stops at each limit, and you can buy Chainguard Credits to go past one. Refer to [Chainguard self-serve plans](/get-started/self-serve/plans/#plan-limits).
 
@@ -72,6 +74,7 @@ Each promotion code follows these rules:
 * **Each card works with a code once.** After someone uses a card with a promotion code, no one can use that card with the same code again, in any organization.
 * **Only Starter organizations can use a code.** An organization that's already on Team can't add a promotion code.
 * **Codes can expire.** After a code's end date, it's no longer valid.
+* **Some codes have extra conditions.** For example, a code might be only for first-time customers.
 
 ### Cards you can't use
 
@@ -113,7 +116,7 @@ If the reason is about the card, run the same `chainctl plans update` command ag
 
 ### Can I cancel during the free months?
 
-Yes. Cancel the same way as any Team plan. Refer to [Cancel Team](/get-started/self-serve/upgrade-team/#cancel-team). If you cancel before the free months end, your organization keeps Team until they end, then moves back to Starter. Chainguard doesn't charge you the Team fee. Your organization can't use the same code again.
+Yes. Cancel the same way as any Team plan. Refer to [Cancel Team](/get-started/self-serve/upgrade-team/#cancel-team). To avoid a charge, cancel at least five calendar days before the free months end. Your organization keeps Team until they end, then moves back to Starter, and Chainguard doesn't charge you the Team fee. If you cancel later than that, Chainguard can charge your card when the free months end. Your organization can't use the same code again.
 
 ### When is my card first charged?
 
