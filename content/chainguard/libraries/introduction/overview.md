@@ -6,7 +6,7 @@ description: "Learn about Chainguard Libraries, providing enhanced security for
     patching and comprehensive supply chain protection."
 type: "article"
 date: 2025-03-25T08:04:00+00:00
-lastmod: 2026-12-15T15:50:34+00:00
+lastmod: 2026-12-15T19:45:12+00:00
 draft: false
 tags: ["Chainguard Libraries", "Overview"]
 menu:
@@ -186,7 +186,7 @@ Two settings control how the repository serves packages:
 * Your **entitlement** controls whether the repository serves upstream packages. Use the [`chainctl
   libraries entitlements`
   command](/platform/chainctl/chainctl-docs/chainctl_libraries_entitlements_create/) to change it.
-* A **library policy** controls the cooldown period. On the Starter and Team plans, use the `chainctl policy` command to change it. On the Enterprise plan, use `chainctl libraries policy`.
+* A **library policy** controls the cooldown period. On the Team plan, use the `chainctl policy` command to change it. On the Enterprise plan, use `chainctl libraries policy`.
 
 The cooldown only applies when upstream fallback is on for the ecosystem. When it applies, it applies to Chainguard-built packages and upstream packages alike. When upstream fallback is off, the repository serves only Chainguard-built packages and no cooldown applies to them.
 

@@ -4,7 +4,7 @@ linktitle: "Access"
 description: "Learn how to access Chainguard Libraries for enhanced security in Java and Python dependencies, including authentication and organization setup"
 type: "article"
 date: 2025-03-25T00:08:04+00:00
-lastmod: 2026-12-15T15:50:34+00:00
+lastmod: 2026-12-15T19:45:12+00:00
 draft: false
 tags: ["Chainguard Libraries"]
 menu:
@@ -683,6 +683,6 @@ Ecosystem Library Entitlements for example (45a0...p7q)
 
 ## Manage library policies
 
-Users with the `owner` role can create, update, enable, disable, and list library policies. On the Starter and Team plans, they use [`chainctl policy`](/platform/chainctl/chainctl-docs/chainctl_policy/) commands. On the Enterprise plan, they use [`chainctl libraries policy`](/platform/chainctl/chainctl-docs/chainctl_libraries_policy/) commands. Users with the `limited_owner`, `editor`, or `viewer` role can list them. To let someone else change policies, see [Let a non-owner manage library policies](#custom-policy-role). These policies apply to all packages pulled through Chainguard Repository. The [upstream fallback](/chainguard/libraries/introduction/overview/#upstream-fallback-and-controls) must be enabled for an ecosystem in order to use policies.
+Users with the `owner` role can create, update, enable, disable, and list library policies. On the Team plan, they use [`chainctl policy`](/platform/chainctl/chainctl-docs/chainctl_policy/) commands. On the Enterprise plan, they use [`chainctl libraries policy`](/platform/chainctl/chainctl-docs/chainctl_libraries_policy/) commands. Users with the `limited_owner`, `editor`, or `viewer` role can list them. To let someone else change policies, see [Let a non-owner manage library policies](#custom-policy-role). These policies apply to all packages pulled through Chainguard Repository. The [upstream fallback](/chainguard/libraries/introduction/overview/#upstream-fallback-and-controls) must be enabled for an ecosystem in order to use policies.
 
 Learn about how to manage policies in the [Libraries policies page](/chainguard/chainguard-repository/library-policies/).
