@@ -6,7 +6,7 @@ aliases:
 description: "Configure and enforce policies that control which Chainguard Libraries package versions your organization can pull, in the Chainguard Console or with chainctl"
 type: "article"
 date: 2026-07-31T00:00:00+00:00
-lastmod: 2026-12-11T14:28:07+00:00
+lastmod: 2026-12-15T15:50:34+00:00
 draft: false
 tags: ["Chainguard Libraries"]
 menu:
@@ -39,9 +39,18 @@ beta; refer to [Repositories](/chainguard/libraries/repositories/overview/#polic
 In the Console, you can't set a policy on a named repository. Use `chainctl`
 with `--parent` instead.
 
-One custom policy per ecosystem can be enabled at a time. This policy should include all the rules you need, which may include a cooldown period, package block rules, and any allow rules.
-
 > **Note**: [Upstream fallback](/chainguard/libraries/introduction/overview/#upstream-fallback-and-controls) must be enabled for an ecosystem before you can use library policies. Library policies require `chainctl` v0.2.313 or newer; refer to the [`chainctl` documentation](/get-started/getting-started-with-chainctl/#update-chainctl-to-the-latest-release) for instructions on updating.
+
+## Choose the commands for your plan
+
+Your organization's plan determines which `chainctl` commands manage its library policies:
+
+* **Starter and Team**: Use `chainctl policy`, the same commands that manage [container image policies](/chainguard/chainguard-repository/container-policies/). You turn on Chainguard-managed policies, such as `cooldown`, for each ecosystem. Refer to [Manage policies on the Starter and Team plans](#manage-policies-on-the-starter-and-team-plans).
+* **Enterprise**: Use `chainctl libraries policy`. One custom policy per ecosystem can be enabled at a time, and it holds every rule you need: a cooldown period, block rules, and allow rules. Refer to [Manage policies on the Enterprise plan](#manage-policies-on-the-enterprise-plan).
+
+If you run `chainctl libraries policy` in a Starter or Team organization, the command prints a deprecation warning that names the `chainctl policy` command to use instead, and refuses changes.
+
+Some parts of this page apply to every plan: [checking blocked packages](#check-blocked-packages), [creating and deleting overrides](#exceptions-to-a-policy), and [cooldown limits by plan](#cooldown-limits-by-plan).
 
 ## Manage policies in the Chainguard Console or with chainctl
 
@@ -61,7 +70,7 @@ This page uses the following terms:
 
 * **Policy**: A reusable set of rules that defines how a package or version is allowed or blocked.
 * **Ecosystem**: The package ecosystem to which a policy applies: Java, JavaScript, or Python.
-* **Preview mode**: Records what a policy would block without preventing package installs. In the Console, this mode is called **Dry run**.
+* **Preview mode**: Records what a policy would block without preventing package installs. In the Console and in `chainctl policy`, this mode is called *dry run* (`DRY_RUN`).
 * **Enforce mode**: Blocks packages that violate the policy.
 * **Override**: A standalone waiver that lets one package, or one package version, through one policy. Creating an override doesn't change the policy.
 
@@ -69,7 +78,7 @@ Chainguard Libraries supports the following types of policy rules:
 
 * **Cooldown**: Delays newly published package versions for a set number of days after the upstream registry publish date. The cooldown only applies when upstream fallback is enabled, and then to Chainguard-built and upstream packages alike. Cooldowns end at 00:00 UTC, as described in [When a version becomes available](#when-a-version-becomes-available).
 * **Block**: Deny a package or version outright. Use a block rule when your organization never wants to allow a package or version.
-* **Allow**: Permit a package or version that would otherwise be denied by a malware policy. An allow rule is an entry in the policy's allow list.
+* **Allow**: Permit a package or version that would otherwise be denied by a malware policy. An allow rule is an entry in the policy's allow list. Only `chainctl libraries policy` policies, on the Enterprise plan, have allow rules. On the Starter and Team plans, use an [override](#exceptions-to-a-policy) instead.
     * An allow rule takes precedence over a block rule.
 
 To let a package through without changing your policy, create an [override](#exceptions-to-a-policy) instead.
@@ -93,7 +102,224 @@ Append `@[[VERSION]]` to target one version. For example:
 * `pkg:npm/lodash@4.17.20`, `pkg:npm/%40angular/core@17.0.0`
 * `pkg:maven/com.fasterxml.jackson.core/jackson-databind@2.15.0`
 
-## Manage policies
+## Manage policies on the Starter and Team plans
+
+Organizations on the Starter and Team plans manage library policies with `chainctl policy`. Instead of writing one custom policy per ecosystem, you turn on Chainguard-managed policies for each ecosystem and set their parameters:
+
+* `cooldown`: Delays newly published package versions. Its `days` parameter sets the cooldown period.
+* `blocklist`: Blocks the packages and versions you list. Its `blocked_purls` parameter holds the list.
+* `malware`: Blocks packages that Chainguard flags as malware or greyware.
+
+Every policy you turn on for an ecosystem applies at the same time, and a package is allowed only when each of them allows it.
+
+Each command in this section takes `--resource-type`, which names the ecosystem: `DotNet`, `Go`, `Java`, `Javascript`, or `Python`. These values are case-sensitive. If you leave out `--resource-type`, a policy name such as `cooldown` refers to the container image policy, not a library policy.
+
+> **Note**: Update `chainctl` to the latest release before you use these commands. Refer to [Update chainctl to the latest release](/get-started/getting-started-with-chainctl/#update-chainctl-to-the-latest-release).
+
+<!-- TODO(starter-team): confirm which bindings a Starter or Team organization has by default: cooldown with days=7 and malware for each entitled ecosystem? -->
+
+### View policies and bindings
+
+See which policies are available for an ecosystem, inspect a policy's parameters, and see which policies are on.
+
+{{< tabs label="Method for viewing policies on Starter and Team" >}}
+
+{{< tab title="chainctl" >}}
+
+To list the policies available for an ecosystem, run the following command:
+
+```bash
+chainctl policy list --resource-type=Javascript
+```
+
+To see a policy's parameters and their defaults, describe it:
+
+```bash
+chainctl policy describe --policy=cooldown --resource-type=Javascript
+```
+
+To see which policies are on, with their modes and parameters, list your bindings:
+
+```bash
+chainctl policy binding list --resource-type=Javascript
+```
+
+To see every binding, for container images and all ecosystems, leave out `--resource-type`.
+
+{{< /tab >}}
+
+{{< tab title="Chainguard Console" >}}
+
+1. On the **Repositories** page, open the **Policies** tab.
+1. To show only one ecosystem's policies, filter the list by resource type and select the ecosystem.
+1. To see a policy's details, click its row.
+
+<!-- TODO(console): confirm that the Policies tab lists cooldown, blocklist, and malware for each library ecosystem in a Starter or Team organization. -->
+
+{{< /tab >}}
+
+{{< /tabs >}}
+
+### Set the cooldown period
+
+To set the cooldown period for an ecosystem, enable the `cooldown` policy with a `days` value. The value must be 1 or more, and your plan sets the maximum, as described in [Cooldown limits by plan](#cooldown-limits-by-plan).
+
+{{< tabs label="Method for setting the cooldown period on Starter and Team" >}}
+
+{{< tab title="chainctl" >}}
+
+For example, the following command sets a 5-day cooldown for JavaScript and enforces it:
+
+```bash
+chainctl policy enable --policy=cooldown --resource-type=Javascript \
+  --mode=ENFORCE --param=days=5
+```
+
+When you enable a policy that's already on, the command replaces every parameter of its binding. If you leave out `--param`, the cooldown returns to its default of 7 days. To change only the mode, include the current `days` value.
+
+{{< /tab >}}
+
+{{< tab title="Chainguard Console" >}}
+
+1. On the **Repositories** page, open the **Policies** tab.
+1. In the row of the `cooldown` policy for the ecosystem, click the three-dot menu, then click **Edit**.
+1. Scroll down to the **Mode** drop-down, and select **Enforce**.
+1. Set the `days` parameter to the cooldown period.
+1. Click **Update binding**.
+
+<!-- TODO(console): confirm the label of the days field for a library cooldown policy. -->
+
+{{< /tab >}}
+
+{{< /tabs >}}
+
+### Preview a policy before you enforce it
+
+To see what a policy would block without blocking anything, enable it in dry run mode. `DRY_RUN` replaces the `PREVIEW` mode of `chainctl libraries policy`.
+
+{{< tabs label="Method for previewing a policy on Starter and Team" >}}
+
+{{< tab title="chainctl" >}}
+
+```bash
+chainctl policy enable --policy=cooldown --resource-type=Javascript \
+  --mode=DRY_RUN --param=days=5
+```
+
+To see what the policy would have blocked, refer to [Review policy decisions](#review-policy-decisions). To enforce the policy, run the command again with `--mode=ENFORCE`.
+
+{{< /tab >}}
+
+{{< tab title="Chainguard Console" >}}
+
+1. On the **Repositories** page, open the **Policies** tab.
+1. In the policy's row, click the three-dot menu, then click **Edit**.
+1. Scroll down to the **Mode** drop-down, and select **Dry run**.
+1. Click **Update binding**.
+
+To enforce the policy, follow the same steps and select **Enforce**.
+
+{{< /tab >}}
+
+{{< /tabs >}}
+
+### Turn off the cooldown
+
+> **Warning**: Turning off the `cooldown` policy for an ecosystem removes the cooldown entirely. It doesn't restore the 7-day default. To return to the default, [set the cooldown period](#set-the-cooldown-period) to 7 days instead. Malware and greyware scanning still applies when the cooldown is off.
+
+To turn off the cooldown, you need the `owner` role or the `policies.binding.delete` capability.
+
+{{< tabs label="Method for turning off the cooldown on Starter and Team" >}}
+
+{{< tab title="chainctl" >}}
+
+Replace `[[ORGANIZATION]]` with your organization's name:
+
+```bash
+chainctl policy disable --policy=cooldown --resource-type=Javascript \
+  --parent=[[ORGANIZATION]]
+```
+
+{{< /tab >}}
+
+{{< tab title="Chainguard Console" >}}
+
+1. On the **Repositories** page, open the **Policies** tab.
+1. In the row of the `cooldown` policy for the ecosystem, click the three-dot menu, then click **Edit**.
+1. Scroll down to the **Mode** drop-down, and select **Off**.
+1. Click **Update binding**.
+1. To confirm, click **Turn off**.
+
+{{< /tab >}}
+
+{{< /tabs >}}
+
+### Block packages
+
+To block packages or versions, enable the `blocklist` policy with a `blocked_purls` value: a comma-separated list of [purls](#identify-packages-with-a-purl). For example, the following command blocks `colourama`, a typosquat of the `colorama` package, and one version of `requests`:
+
+```bash
+chainctl policy enable --policy=blocklist --resource-type=Python \
+  --mode=ENFORCE --param=blocked_purls=pkg:pypi/colourama,pkg:pypi/requests@2.31.0
+```
+
+Keep the following in mind when you change the block list:
+
+* Each command replaces the whole list. To add an entry, include every existing entry along with the new one. To remove an entry, send the list without it. To see the current list, run `chainctl policy binding list --policy=blocklist --resource-type=Python`.
+* Each entry must be a valid purl, with the purl type for the ecosystem: `pkg:pypi/colourama`, not `pkg:python/colourama`.
+* In an ecosystem with namespaces, such as npm scopes or Maven groups, an entry without a namespace blocks that name in every namespace.
+
+<!-- TODO(console): can you edit blocked_purls on the Policies tab, and in what form? -->
+
+### Let a package through
+
+To let one package, or one package version, through the `cooldown` or `malware` policy, create an override with `--policy` set to that policy. For example, the following command lets one version of `undici` through the JavaScript cooldown:
+
+```bash
+chainctl policy override create --policy=cooldown --resource-type=Javascript \
+  --artifact-id=pkg:npm/undici@8.4.1 \
+  --reason="urgent patch, approved in SEC-1234"
+```
+
+An override replaces the allow rules of `chainctl libraries policy`. For details, and for the Console steps, refer to [Exceptions to a policy](#exceptions-to-a-policy).
+
+### Check a package before you pull it
+
+To find out whether your active policies allow a package version, check it with `chainctl policy check`. Replace `[[ORGANIZATION]]` with your organization's name:
+
+```bash
+chainctl policy check pkg:npm/left-pad@1.3.0 --parent=[[ORGANIZATION]]
+```
+
+The output lists each policy that applies, with its mode and result. The command exits with a non-zero status when any policy blocks the package or returns an error, whatever the policy's mode, so you can use it to gate a CI pipeline.
+
+### Review policy decisions
+
+Each time a package is pulled and evaluated against an active policy, Chainguard records the result as a *decision*. To list the packages your policies blocked in the last day, run the following command:
+
+```bash
+chainctl policy decision list --resource-type=Javascript --result=BLOCKED --since=1d
+```
+
+To see what a dry run policy would have blocked, add `--mode=DRY_RUN`. For more filters, refer to [`chainctl policy decision list`](/platform/chainctl/chainctl-docs/chainctl_policy_decision_list/). In the Console, decisions are on the **Activities** tab, as described in [Check blocked packages](#check-blocked-packages).
+
+### Commands that replace chainctl libraries policy
+
+If you used `chainctl libraries policy` before, the following table lists the `chainctl policy` command for each task. Add `--resource-type` to each `enable`, `disable`, and `override create` command.
+
+| Task | `chainctl libraries policy` | `chainctl policy` |
+| --- | --- | --- |
+| Set the cooldown | `update --cooldown-days=N` | `enable --policy=cooldown --param=days=N` |
+| Turn off the cooldown | `disable` or `delete` | `disable --policy=cooldown` |
+| Allow a package | `update --allow=PURL` | `override create --policy=cooldown --artifact-id=PURL --reason="…"` |
+| Remove an allowed package | `update --remove-allow=PURL` | `override delete OVERRIDE_ID` |
+| Block packages | `update --block=PURL` | `enable --policy=blocklist --param=blocked_purls=PURL,PURL` |
+| Inspect a policy | `describe POLICY` | `list`, `describe`, `binding list`, and `override list` |
+| Preview a policy | `enable --mode=PREVIEW` | `enable --mode=DRY_RUN` |
+
+## Manage policies on the Enterprise plan
+
+The tasks in this section use `chainctl libraries policy`, for organizations on the Enterprise plan. On the Starter and Team plans, refer to [Manage policies on the Starter and Team plans](#manage-policies-on-the-starter-and-team-plans).
 
 ### Create a policy
 
@@ -318,7 +544,7 @@ chainctl libraries policy delete team-policy
 
 ## Cooldown policies
 
-The default cooldown period is 7 days. It applies only when upstream fallback is enabled for the ecosystem, and then to Chainguard-built and upstream packages alike. You cannot change the default policy, but you can create and enable a new policy to replace the default, within the range your plan allows.
+The default cooldown period is 7 days. It applies only when upstream fallback is enabled for the ecosystem, and then to Chainguard-built and upstream packages alike. You can change the cooldown period within the range your plan allows. On the Starter and Team plans, refer to [Set the cooldown period](#set-the-cooldown-period). On the Enterprise plan, create and enable a policy that replaces the default, as described in [Create and enable a cooldown policy](#create-and-enable-a-cooldown-policy).
 
 > **Note**: While a version is inside the cooldown window, Chainguard withholds it from the package's metadata, not only from installs. The version does not appear in version listings, and metadata such as its publish time is absent. Only a request for the exact version returns the block reason. Automated tooling that reads version metadata to decide whether a fix is available can misread a withheld version as one that does not exist. For how this surfaces in each package manager, see [Error messages](/chainguard/libraries/troubleshooting/errors/).
 
@@ -344,6 +570,8 @@ Your organization's plan sets the cooldown periods you can choose and whether yo
 
 The Starter plan is the free plan described in [Chainguard self-serve plans](/get-started/self-serve/plans/).
 
+On the Team plan, the `cooldown` policy's `days` value must be at least 1. For no cooldown, [turn off the cooldown](#turn-off-the-cooldown).
+
 Chainguard checks the limits when you create a policy, change a policy's cooldown period, add a cooldown override, or enable a policy in enforce mode. The limits don't change a cooldown that's already in force.
 
 If a request falls outside your plan's limits, Chainguard refuses it. The error message names your plan's limit and what you requested. For example, a Team organization that tries to set a 14-day cooldown gets this message:
@@ -360,6 +588,8 @@ Starter plan allows only a library cooldown of 7 days (a cooldown bypass for pkg
 <!-- TODO(console): does a Starter organization see the same message in the Console, or is the Create override button unavailable? -->
 
 ### Create and enable a cooldown policy
+
+This task applies to the Enterprise plan. On the Starter and Team plans, refer to [Set the cooldown period](#set-the-cooldown-period).
 
 When upstream fallback is enabled, users with the `owner` role can set a cooldown period. The cooldown period provides an additional layer of defense on top of malware and greyware scanning, giving the broader security community time to surface threats that may not be immediately detectable.
 
@@ -399,7 +629,7 @@ Then [enable the policy](#enable-a-policy). To see the effect before you enforce
 
 ### Disable cooldown
 
-To disable the cooldown, set it to 0.
+On the Enterprise plan, you disable the cooldown by setting it to 0. On the Starter and Team plans, refer to [Turn off the cooldown](#turn-off-the-cooldown).
 
 {{< tabs label="Method for disabling the cooldown" >}}
 
@@ -425,6 +655,8 @@ Follow the steps in [Create and enable a cooldown policy](#create-and-enable-a-c
 ## Block policies
 
 ### Block a package or version
+
+This task applies to the Enterprise plan. On the Starter and Team plans, refer to [Block packages](#block-packages).
 
 Create a custom policy with one or more `--block` entries to deny packages explicitly. Block rules are helpful if your organization has deliberately decided not to allow certain packages. To understand the impact before enforcing a block, [preview the policy](#preview-a-policy).
 
@@ -481,7 +713,9 @@ chainctl libraries packages blocked --ecosystem=JAVASCRIPT
 
 For versions blocked by a cooldown, the output shows when each version becomes available. The `UNBLOCKS` column in the default table output shows the date, and the `unblocksAt` field in `--output json` shows the exact time, which is 00:00 UTC on that date. Versions blocked by malware detection or a block rule show `never (flagged)` or `never (policy)`, because they don't become available on their own.
 
-If you have policies enabled in preview mode, you can check successful pulls that *would have been blocked* in the last 30 days if the policy were to be enforced. For example:
+On the Starter and Team plans, you can also list decisions with `chainctl policy decision list`, as described in [Review policy decisions](#review-policy-decisions).
+
+On the Enterprise plan, if you have policies enabled in preview mode, you can check successful pulls that *would have been blocked* in the last 30 days if the policy were to be enforced. For example:
 
 ```bash
 chainctl libraries policy enable example-policy --ecosystem=JAVASCRIPT --mode=PREVIEW
@@ -520,6 +754,7 @@ You can let a package or version through a policy that would otherwise deny it i
 | Effect on the policy | None. The override is a separate object. | Changes the policy's rules |
 | Reason | Required | Required only for malware and greyware exceptions |
 | Managed in | The Console **Overrides** tab, or `chainctl policy override` | A custom policy's expression in the Console, or `chainctl libraries policy` |
+| Plans | Team and Enterprise | Enterprise |
 
 Both identify the package with a purl. A purl with a version targets that version, and a purl without a version targets all versions of the package.
 
@@ -539,7 +774,7 @@ An override lets one package, or one package version, through one policy without
 
 {{< tab title="chainctl" >}}
 
-Use `chainctl policy override create`. For example, to let one version of a package through a JavaScript policy named `team-policy`:
+Use `chainctl policy override create`. On the Starter and Team plans, set `--policy` to `cooldown` or `malware`. On the Enterprise plan, set it to the name of your custom policy. For example, to let one version of a package through a JavaScript policy named `team-policy`:
 
 ```bash
 chainctl policy override create \
@@ -549,8 +784,8 @@ chainctl policy override create \
   --reason="urgent patch, approved in SEC-1234"
 ```
 
-* `--policy`: The name of the policy to waive, which you chose when you [created the policy](#create-a-policy).
-* `--resource-type`: The policy's ecosystem: `Java`, `Javascript`, or `Python`. `chainctl` uses it to identify the policy you refer to by name.
+* `--policy`: The name of the policy to waive.
+* `--resource-type`: The policy's ecosystem: `DotNet`, `Go`, `Java`, `Javascript`, or `Python`. `chainctl` uses it to identify the policy you refer to by name. These values are case-sensitive.
 * `--artifact-id`: The package's purl. Include a version to target one version, or omit it to target all versions.
 * `--reason`: Why you're making the exception.
 
@@ -605,6 +840,8 @@ To delete an override, click the three-dot menu in its row, then click **Delete*
 
 ### Add an allow rule to a policy
 
+This task applies to the Enterprise plan. On the Starter and Team plans, policies have no allow list; [create an override](#create-an-override) instead.
+
 Use `--allow` with `chainctl libraries policy update` to add an entry to a policy's allow list. The entry permits a package that a policy would otherwise block, such as a package flagged as malware. If the allow list already has an entry for the same purl, the new entry replaces it. Allow rules take precedence over block rules.
 
 In the Console, you set allow rules in the policy expression of a [custom policy](#create-a-policy).
@@ -628,6 +865,12 @@ chainctl libraries policy update team-policy \
 ```
 
 ## Troubleshooting and FAQ
+
+### Why does `chainctl libraries policy` print a deprecation warning?
+
+Your organization is on the Starter or Team plan, and manages library policies with `chainctl policy`. The warning names the `chainctl policy` command that replaces the one you ran, and `chainctl libraries policy` refuses changes. Refer to [Manage policies on the Starter and Team plans](#manage-policies-on-the-starter-and-team-plans).
+
+The warning prints to standard error, so `-o json` output on standard output stays parseable. A script that redirects standard error into a JSON parser, such as with `2>&1`, sees the warning line.
 
 ### Why does `chainctl` return "Invalid argument: enable takes no arguments"?
 

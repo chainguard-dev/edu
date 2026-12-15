@@ -6,7 +6,7 @@ description: "Learn about Chainguard Libraries, providing enhanced security for
     patching and comprehensive supply chain protection."
 type: "article"
 date: 2025-03-25T08:04:00+00:00
-lastmod: 2026-12-09T16:12:59+00:00
+lastmod: 2026-12-15T15:50:34+00:00
 draft: false
 tags: ["Chainguard Libraries", "Overview"]
 menu:
@@ -186,7 +186,7 @@ Two settings control how the repository serves packages:
 * Your **entitlement** controls whether the repository serves upstream packages. Use the [`chainctl
   libraries entitlements`
   command](/platform/chainctl/chainctl-docs/chainctl_libraries_entitlements_create/) to change it.
-* A **library policy** controls the cooldown period. Use the `chainctl libraries policy` command to change it.
+* A **library policy** controls the cooldown period. On the Starter and Team plans, use the `chainctl policy` command to change it. On the Enterprise plan, use `chainctl libraries policy`.
 
 The cooldown only applies when upstream fallback is on for the ecosystem. When it applies, it applies to Chainguard-built packages and upstream packages alike. When upstream fallback is off, the repository serves only Chainguard-built packages and no cooldown applies to them.
 
@@ -209,7 +209,13 @@ To serve only Chainguard-built packages, set the policy to `CHAINGUARD` instead:
 chainctl libraries entitlements create --ecosystems=JAVASCRIPT --policy=CHAINGUARD
 ```
 
-To change the cooldown, create a library policy and enable it for the ecosystem. Your plan sets the range you can choose, as described in [Cooldown limits by plan](/chainguard/chainguard-repository/library-policies/#cooldown-limits-by-plan). For example, on a plan that allows it, the following commands disable the cooldown for JavaScript:
+You can change the cooldown for each ecosystem. Your plan sets the range you can choose, as described in [Cooldown limits by plan](/chainguard/chainguard-repository/library-policies/#cooldown-limits-by-plan). For example, the following command sets a 5-day cooldown for JavaScript on the Team plan:
+
+```bash
+chainctl policy enable --policy=cooldown --resource-type=Javascript --mode=ENFORCE --param=days=5
+```
+
+On the Enterprise plan, create a library policy and enable it for the ecosystem instead. For example, the following commands disable the cooldown for JavaScript:
 
 ```bash
 chainctl libraries policy create --name=no-cooldown --cooldown-days=0

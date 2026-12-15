@@ -7,7 +7,7 @@ linktitle: "Container pull policies"
 type: "article"
 description: "Configure and enforce policies that control which Chainguard container and artifact versions your organization can pull, in the Chainguard Console or with chainctl"
 date: 2026-05-21T08:48:45+00:00
-lastmod: 2026-12-08T21:40:52+00:00
+lastmod: 2026-12-15T15:50:34+00:00
 draft: false
 tags: ["Overview"]
 images: []
@@ -250,6 +250,10 @@ chainctl policies check cgr.dev/[[ORGANIZATION]]/python@sha256:abc... || echo "i
 ```
 
 Note that a `DRY_RUN` denial also produces a non-zero exit, so a passing `check` is stricter than what enforcement alone would block, which is useful as an early warning while you stage policies.
+
+> **Note**: With `-o json`, `check` returns results as `RESULT_ALLOWED`, `RESULT_BLOCKED`, or `RESULT_ERROR`, and modes with a `POLICY_MODE_` prefix, such as `POLICY_MODE_ENFORCE`. Earlier releases of `chainctl` returned `ALLOWED`, `DENIED`, or `ERROR`. If a script parses this output, update it. Exit codes are unchanged.
+
+`check` also accepts a library package's purl. To check a package against your library policies, refer to [Check a package before you pull it](/chainguard/chainguard-repository/library-policies/#check-a-package-before-you-pull-it).
 
 ## Policy decisions
 

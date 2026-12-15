@@ -4,7 +4,7 @@ type: "article"
 linktitle: "Migrate to Chainguard"
 description: "How to migrate an existing Java project to pull dependencies from Chainguard Libraries"
 date: 2026-07-02T00:00:00+00:00
-lastmod: 2026-12-13T20:04:01+00:00
+lastmod: 2026-12-15T15:50:34+00:00
 tags: ["Chainguard Libraries", "Java"]
 menu:
   docs:
@@ -48,6 +48,8 @@ You can also configure cooldown policies after you enable upstream fallback. For
 chainctl libraries policy create --name=java-disable-cooldown --cooldown-days=0
 chainctl libraries policy enable java-disable-cooldown --ecosystem=JAVA --mode=ENFORCE
 ```
+
+These commands are for the Enterprise plan. On the Starter and Team plans, use `chainctl policy` with `--resource-type=Java`, as described in [Manage policies on the Starter and Team plans](/chainguard/chainguard-repository/library-policies/#manage-policies-on-the-starter-and-team-plans).
 
 It can take up to 30 minutes for the fallback and cooldown policies to take effect. Learn more about cooldown and other policies in the [Libraries policies documentation](/chainguard/chainguard-repository/library-policies/).
 

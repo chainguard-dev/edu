@@ -4,7 +4,7 @@ type: "article"
 linktitle: "Migrate to Chainguard"
 description: "How to migrate an existing Go project to pull dependencies from Chainguard Libraries"
 date: 2026-09-25T00:00:00+00:00
-lastmod: 2026-12-12T14:45:55+00:00
+lastmod: 2026-12-15T15:50:34+00:00
 draft: false
 tags: ["Chainguard Libraries", "Go"]
 menu:
@@ -48,6 +48,8 @@ You can configure a cooldown policy once your organization is entitled to Go. Cr
 chainctl libraries policy create --name=go-cooldown-14d --cooldown-days=14
 chainctl libraries policy enable go-cooldown-14d --ecosystem=GO --mode=ENFORCE
 ```
+
+These commands are for the Enterprise plan. On the Starter and Team plans, use `chainctl policy` with `--resource-type=Go`, as described in [Manage policies on the Starter and Team plans](/chainguard/chainguard-repository/library-policies/#manage-policies-on-the-starter-and-team-plans).
 
 It can take up to 30 minutes for configured policies to take effect. Learn more about cooldown and other policies in the [Libraries policies documentation](/chainguard/chainguard-repository/library-policies/).
 
