@@ -4,7 +4,7 @@ linktitle: "Getting started"
 description: "Sign up for Chainguard Checks, add checks to one of your GitHub repositories, and see them run on a pull request."
 type: "article"
 date: 2026-10-08T00:00:00+00:00
-lastmod: 2026-12-14T13:24:23+00:00
+lastmod: 2026-12-15T18:11:53+00:00
 draft: false
 tags: ["Chainguard Checks", "Getting Started", "GitHub", "Procedural"]
 images: []
@@ -38,6 +38,8 @@ Get a first check passing with the [quick start](#quick-start), or learn each pa
     ```
 
     If you already have `chainctl`, you need 0.2.386 or later. Update it with `sudo chainctl update`, or with `brew upgrade chainctl` if you installed it with Homebrew.
+
+    {{% blurb/brew-upgrade-chainctl %}}
 
 1. **Sign up**
 

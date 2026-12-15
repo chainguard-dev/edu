@@ -1,7 +1,7 @@
 ---
 title: "Upgrade to Chainguard Team"
 date: 2026-11-03T16:40:38+00:00
-lastmod: 2026-12-14T17:12:04+00:00
+lastmod: 2026-12-15T18:11:53+00:00
 linktitle: "Upgrade to Team"
 description: "Move a Chainguard Starter organization to the paid Chainguard Team plan in the Console or with chainctl, pay by card, and manage or cancel the plan"
 type: "article"
@@ -21,6 +21,8 @@ You need the following:
 * The `limited_owner` or `owner` role in that organization. The person who created a Starter organization has the `limited_owner` role.
 * To upgrade with `chainctl`, `chainctl` 0.2.410 or later. To update it, run `sudo chainctl update`, or `brew upgrade chainctl` if you installed it with Homebrew.
 * A credit or debit card and its billing address.
+
+{{% blurb/brew-upgrade-chainctl %}}
 
 ## Upgrade your organization
 
