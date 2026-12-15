@@ -6,7 +6,7 @@ linktitle: "Getting started"
 type: "article"
 description: "Deploy and verify your first Chainguard FIPS container"
 date: 2025-10-16T08:00:00+00:00
-lastmod: 2026-10-09T00:00:00+00:00
+lastmod: 2026-12-15T00:00:00+00:00
 draft: false
 tags: ["FIPS", "Tutorial", "Getting Started"]
 images: []
@@ -111,7 +111,7 @@ This confirms the container is using OpenSSL for cryptographic operations.
 Every Chainguard image includes a Software Bill of Materials (SBOM). Verify FIPS-required packages:
 
 ```bash
-cosign download attestation cgr.dev/[[ORGANIZATION]]/python-fips:latest | jq -r .payload | base64 -d | jq '.predicate.buildDefinition.externalParameters."image-configuration".contents.packages' | grep -E "libcrypto|openssl-config"
+cosign download attestation --predicate-type https://slsa.dev/provenance/v1 cgr.dev/[[ORGANIZATION]]/python-fips:latest | jq -rs 'map(.payload // empty) + map(.dsseEnvelope.payload // empty) | first' | base64 -d | jq '.predicate.buildDefinition.externalParameters."image-configuration".contents.packages' | grep -E "libcrypto|openssl-config"
 ```
 
 Look for:
