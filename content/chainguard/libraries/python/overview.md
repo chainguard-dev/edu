@@ -4,7 +4,7 @@ linktitle: "Python overview"
 description: "Learn about Chainguard Libraries for Python, providing enhanced security for PyPI packages through automated vulnerability patching and supply chain protection"
 type: "article"
 date: 2025-04-09T04:00:00+00:00
-lastmod: 2026-12-03T09:00:00+00:00
+lastmod: 2026-12-14T14:58:30+00:00
 draft: false
 tags: ["Chainguard Libraries", "Python", "Overview"]
 menu:
@@ -549,6 +549,13 @@ A Sigstore bundle file is available
 as `bundle.json` from the integrity context at
 `https://libraries.cgr.dev/python/integrity/PACKAGE/VERSION/FILE/bundle.json`
 specifically for each package, version, and file.
+
+Chainguard Libraries is adding a second Sigstore bundle at
+`https://libraries.cgr.dev/python/integrity/PACKAGE/VERSION/FILE/sigstore.json`.
+It holds the same signature in the current Sigstore bundle format. Only builds
+published after the change include it. For details
+and guidance on which file to verify with, refer to [Signature files for Java
+and Python](/chainguard/libraries/policies-and-security/verification/#signature-files-for-java-and-python).
 
 ## Upstream fallback policy and controls
 
