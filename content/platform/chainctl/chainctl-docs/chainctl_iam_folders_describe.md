@@ -1,5 +1,5 @@
 ---
-date: 2026-12-11T22:23:17Z
+date: 2026-12-14T09:13:44Z
 title: "chainctl iam folders describe"
 slug: chainctl_iam_folders_describe
 url: /platform/chainctl/chainctl-docs/chainctl_iam_folders_describe/

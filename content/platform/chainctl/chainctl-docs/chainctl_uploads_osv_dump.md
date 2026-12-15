@@ -1,5 +1,5 @@
 ---
-date: 2026-12-11T22:23:17Z
+date: 2026-12-14T09:13:44Z
 title: "chainctl uploads osv dump"
 slug: chainctl_uploads_osv_dump
 url: /platform/chainctl/chainctl-docs/chainctl_uploads_osv_dump/
