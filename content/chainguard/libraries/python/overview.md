@@ -4,7 +4,7 @@ linktitle: "Python overview"
 description: "Learn about Chainguard Libraries for Python, providing enhanced security for PyPI packages through automated vulnerability patching and supply chain protection"
 type: "article"
 date: 2025-04-09T04:00:00+00:00
-lastmod: 2026-12-15T13:53:17+00:00
+lastmod: 2026-12-15T13:57:33+00:00
 draft: false
 tags: ["Chainguard Libraries", "Python", "Overview"]
 menu:
@@ -83,12 +83,12 @@ from PyPI. Chainguard Libraries for Python are rebuilt from source and require
 that source be available. Therefore, packages that do not provide a valid source
 URL cannot be rebuilt within the Chainguard Factory.
 
-Chainguard Libraries for Python can be consumed through [Chainguard
-Repository](/chainguard/chainguard-repository/overview/), which provides a
-single endpoint for Python package retrieval and includes protected upstream
-fallback. Upstream fallback is on by default for new entitlements. This allows
-builds to prefer Chainguard-built packages first while still covering packages
-and wheel files that are not built by Chainguard. Configure this endpoint
+Chainguard Libraries for Python is served through the [Chainguard
+Repository](/chainguard/chainguard-repository/overview/), a single endpoint
+that serves Chainguard-built packages first. For packages and wheel files that
+Chainguard hasn't built, the endpoint falls back to PyPI and scans each package
+for malware before serving it. Upstream fallback is on by default for new
+entitlements. Configure this endpoint
 [globally through a repository
 manager](/chainguard/libraries/python/global-configuration/) for centralized
 access control across your organization, or use it [directly from individual
