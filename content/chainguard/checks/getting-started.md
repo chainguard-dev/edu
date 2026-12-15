@@ -4,7 +4,7 @@ linktitle: "Getting started"
 description: "Sign up for Chainguard Checks, add checks to one of your GitHub repositories, and see them run on a pull request."
 type: "article"
 date: 2026-10-08T00:00:00+00:00
-lastmod: 2026-12-15T17:39:52+00:00
+lastmod: 2026-12-15T18:11:53+00:00
 draft: false
 tags: ["Chainguard Checks", "Getting Started", "GitHub", "Procedural"]
 images: []
@@ -37,7 +37,9 @@ Get a first check passing with the [quick start](#quick-start), or learn each pa
     sudo install -o $UID -g $(id -g) -m 0755 chainctl /usr/local/bin/
     ```
 
-    If you already have `chainctl`, you need 0.2.386 or later. Update it with `sudo chainctl update`, or with `brew upgrade chainctl` if you installed it with Homebrew. If `brew upgrade chainctl` fails with `Refusing to load cask`, [move your formula installation to the cask](/platform/chainctl-usage/how-to-install-chainctl/#move-a-formula-installation-to-the-cask).
+    If you already have `chainctl`, you need 0.2.386 or later. Update it with `sudo chainctl update`, or with `brew upgrade chainctl` if you installed it with Homebrew.
+
+    {{% blurb/brew-upgrade-chainctl %}}
 
 1. **Sign up**
 

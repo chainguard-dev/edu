@@ -1,7 +1,7 @@
 ---
 title: "Promotion codes for Chainguard Team"
 date: 2026-12-10T12:00:00+00:00
-lastmod: 2026-12-15T14:58:42+00:00
+lastmod: 2026-12-15T18:11:53+00:00
 linktitle: "Team promotion codes"
 description: "How a promotion code for Chainguard Team works: what it covers, how to redeem it with chainctl, which organizations and cards can use one, and what happens when Chainguard refuses a code"
 type: "article"
@@ -34,7 +34,9 @@ The code waives only the Team fee. Chainguard bills anything else you buy, such 
 
 You can redeem a promotion code only with `chainctl`. The Chainguard Console and the checkout page don't have a field for a code.
 
-Before you begin, make sure you meet the requirements in [Upgrade to Chainguard Team](/get-started/self-serve/upgrade-team/#before-you-begin). You also need `chainctl` v0.2.428 or later, the first version with the `--promotion-code` flag. To check yours, run `chainctl version`. To update `chainctl`, run `sudo chainctl update`, or `brew upgrade chainctl` if you installed it with Homebrew. If you installed `chainctl` with Homebrew before November 24, 2026, you have the formula, which stays at version 0.2.407, so first [move to the cask](/platform/chainctl-usage/how-to-install-chainctl/#move-a-formula-installation-to-the-cask).
+Before you begin, make sure you meet the requirements in [Upgrade to Chainguard Team](/get-started/self-serve/upgrade-team/#before-you-begin). You also need `chainctl` v0.2.428 or later, the first version with the `--promotion-code` flag. To check yours, run `chainctl version`. To update `chainctl`, run `sudo chainctl update`, or `brew upgrade chainctl` if you installed it with Homebrew.
+
+{{% blurb/brew-upgrade-chainctl %}}
 
 To redeem a code, complete the following steps:
 
