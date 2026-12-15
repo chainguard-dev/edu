@@ -1,5 +1,5 @@
 ---
-date: 2026-12-11T22:23:17Z
+date: 2026-12-14T09:13:44Z
 title: "chainctl libraries cache opt-out"
 slug: chainctl_libraries_cache_opt-out
 url: /platform/chainctl/chainctl-docs/chainctl_libraries_cache_opt-out/

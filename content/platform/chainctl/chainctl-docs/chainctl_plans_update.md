@@ -1,5 +1,5 @@
 ---
-date: 2026-12-11T22:23:17Z
+date: 2026-12-14T09:13:44Z
 title: "chainctl plans update"
 slug: chainctl_plans_update
 url: /platform/chainctl/chainctl-docs/chainctl_plans_update/
@@ -26,6 +26,14 @@ once the card is charged, which usually follows within a minute but can
 take up to an hour. Until then it stays on Starter and
 'chainctl plans describe' still reads Starter.
 
+With --promotion-code, Team's checkout redeems a promotion code, such as
+one for free months. The terms state what it waives and when the Team
+fee starts. The organization moves to Team once the card is saved, with
+nothing charged then. An organization or a card can redeem only one
+promotion, and some cards, such as prepaid ones, are refused. If the
+organization isn't on Team 5 minutes after the page opens, the command
+says the promotion may have been refused and keeps waiting.
+
 The upgrade makes the purchaser an owner of the organization. The
 command waits up to 15 minutes for that, refreshing your local token
 until it carries the owner role. With --no-wait or --output json it
@@ -38,7 +46,7 @@ ask Chainguard for the change.
 To cancel Team, contact Chainguard support.
 
 ```
-chainctl plans update --plan team|enterprise|starter [--parent ORG] [--no-browser] [--no-wait] [--yes] [--output=json|table] [flags]
+chainctl plans update --plan team|enterprise|starter [--promotion-code CODE] [--parent ORG] [--no-browser] [--no-wait] [--yes] [--output=json|table] [flags]
 ```
 
 ### Options
@@ -48,6 +56,7 @@ chainctl plans update --plan team|enterprise|starter [--parent ORG] [--no-browse
       --no-wait[=true|false]      Exit once the checkout page is shown, instead of waiting for the organization to move to Team.
       --parent string             The name or id of the organization whose plan to change.
       --plan string               The plan to move to: team, enterprise, or starter.
+      --promotion-code string     A promotion code for Team, such as one for free months. Only with --plan team.
   -y, --yes[=true|false]          Accept the plan's terms without asking. The terms are still printed.
 ```
 

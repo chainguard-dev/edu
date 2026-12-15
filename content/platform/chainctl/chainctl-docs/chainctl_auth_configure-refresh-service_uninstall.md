@@ -1,5 +1,5 @@
 ---
-date: 2026-12-11T22:23:17Z
+date: 2026-12-14T09:13:44Z
 title: "chainctl auth configure-refresh-service uninstall"
 slug: chainctl_auth_configure-refresh-service_uninstall
 url: /platform/chainctl/chainctl-docs/chainctl_auth_configure-refresh-service_uninstall/

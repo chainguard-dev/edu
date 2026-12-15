@@ -8565,6 +8565,112 @@
         },
         "type": "object"
       },
+      "chainguard.platform.libraries.MalwareBlockedVersion": {
+        "description": "MalwareBlockedVersion combines advisory evidence for a single coordinate.",
+        "properties": {
+          "blockedAt": {
+            "description": "Earliest known block date among matching evidence; absent if unknown.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "evidence": {
+            "items": {
+              "$ref": "#/components/schemas/chainguard.platform.libraries.MalwareBlockListEntry"
+            },
+            "title": "Separate advisory rows retain their MAL ID, source and block date.\nEvidence is a mass noun; keep the public field grammatical.\nprotolint:disable:next REPEATED_FIELD_NAMES_PLURALIZED",
+            "type": "array"
+          },
+          "status": {
+            "$ref": "#/components/schemas/chainguard.platform.libraries.MalwarePackageStatus"
+          },
+          "version": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "chainguard.platform.libraries.MalwarePackageGroup": {
+        "description": "MalwarePackageGroup is a complete package group with a bounded version page.",
+        "properties": {
+          "blockedAt": {
+            "description": "Earliest known block date among all matching coordinates.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "ecosystem": {
+            "type": "string"
+          },
+          "nextVersionPageToken": {
+            "type": "string"
+          },
+          "packageBlock": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/chainguard.platform.libraries.MalwareBlockedVersion"
+              }
+            ],
+            "description": "Present for a package-wide block. Its version is empty and it means all\nversions; it does not inflate version_count or fabricate version rows."
+          },
+          "packageName": {
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/chainguard.platform.libraries.MalwarePackageStatus"
+          },
+          "versionCount": {
+            "description": "Distinct explicitly blocked versions, excluding package-wide blocks.",
+            "format": "int64",
+            "type": "string"
+          },
+          "versions": {
+            "description": "Ordered by blocked_at descending, then version ascending (not semver).",
+            "items": {
+              "$ref": "#/components/schemas/chainguard.platform.libraries.MalwareBlockedVersion"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "chainguard.platform.libraries.MalwarePackageGroupList": {
+        "description": "MalwarePackageGroupList orders packages by blocked_at descending, then name.\nDates and statuses describe matching current entries,\nnot historical removals.",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/chainguard.platform.libraries.MalwarePackageGroup"
+            },
+            "type": "array"
+          },
+          "nextPageToken": {
+            "type": "string"
+          },
+          "stale": {
+            "type": "boolean"
+          },
+          "syncedAt": {
+            "description": "Same source freshness semantics as MalwareBlockListEntryList.synced_at.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "totalCount": {
+            "description": "Number of matching packages, not versions or advisory rows.",
+            "format": "int64",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "chainguard.platform.libraries.MalwarePackageStatus": {
+        "default": "MALWARE_PACKAGE_STATUS_UNSPECIFIED",
+        "description": "MalwarePackageStatus is derived from authoritative blocklist evidence, not\nscan progress or review state. Unclassified is not assumed to be malware.",
+        "enum": [
+          "MALWARE_PACKAGE_STATUS_UNSPECIFIED",
+          "MALWARE_PACKAGE_STATUS_MALWARE",
+          "MALWARE_PACKAGE_STATUS_GREYWARE",
+          "MALWARE_PACKAGE_STATUS_UNCLASSIFIED"
+        ],
+        "type": "string"
+      },
       "chainguard.platform.libraries.MalwareScope": {
         "default": "MALWARE_SCOPE_UNKNOWN",
         "description": "MalwareScope indicates whether a block list entry applies to a single\npackage version or to every version of the package.\n\n - MALWARE_SCOPE_VERSION: MALWARE_SCOPE_VERSION blocks a single version of the package.\n - MALWARE_SCOPE_PACKAGE: MALWARE_SCOPE_PACKAGE blocks every version of the package.",
@@ -27066,6 +27172,130 @@
           }
         },
         "summary": "Get Block List Statistics",
+        "tags": [
+          "Malware"
+        ]
+      }
+    },
+    "/libraries/v1/malware/package-groups": {
+      "get": {
+        "description": "ListPackageGroups groups the current blocklist by canonical package before\npagination. It does not include temporary scan or cooldown holds.",
+        "operationId": "Malware_ListPackageGroups",
+        "parameters": [
+          {
+            "description": "Required canonical ecosystem, for example npm, PyPI, Maven, Go or NuGet.",
+            "in": "query",
+            "name": "ecosystem",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Exact canonical package match; also required when expanding versions.",
+            "in": "query",
+            "name": "packageName",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Substring match on canonical package names, case-insensitive and\nnormalized for the ecosystem. Applied after grouping all stored spellings.",
+            "in": "query",
+            "name": "packageSearch",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Only evidence in [since, before) contributes to groups and their status.",
+            "in": "query",
+            "name": "since",
+            "schema": {
+              "format": "date-time",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "before",
+            "schema": {
+              "format": "date-time",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Applied after grouping. Malware takes precedence across versions, then\nunclassified, then greyware. UNSPECIFIED includes all statuses.",
+            "in": "query",
+            "name": "status",
+            "schema": {
+              "default": "MALWARE_PACKAGE_STATUS_UNSPECIFIED",
+              "enum": [
+                "MALWARE_PACKAGE_STATUS_UNSPECIFIED",
+                "MALWARE_PACKAGE_STATUS_MALWARE",
+                "MALWARE_PACKAGE_STATUS_GREYWARE",
+                "MALWARE_PACKAGE_STATUS_UNCLASSIFIED"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "Default 50, maximum 100 packages. Negative values are invalid.",
+            "in": "query",
+            "name": "pageSize",
+            "schema": {
+              "format": "int32",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Opaque cursor; filters must match. A changed result set invalidates it;\nrestart the listing rather than combining pages from different snapshots.",
+            "in": "query",
+            "name": "pageToken",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Version preview/expansion size: default 3, maximum 100.",
+            "in": "query",
+            "name": "versionsPageSize",
+            "schema": {
+              "format": "int32",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Expands the exact package_name, using its next_version_page_token.\nCannot be combined with page_token. Other filters must match the preview.",
+            "in": "query",
+            "name": "versionPageToken",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/chainguard.platform.libraries.MalwarePackageGroupList"
+                }
+              }
+            },
+            "description": "A successful response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/google.rpc.Status"
+                }
+              }
+            },
+            "description": "An unexpected error response."
+          }
+        },
+        "summary": "List Package Groups",
         "tags": [
           "Malware"
         ]
