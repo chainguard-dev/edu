@@ -13,7 +13,7 @@ aliases:
 type: "article"
 description: "Learn how to verify Chainguard Container signatures and attestations with Cosign for supply chain security, ensuring image authenticity and integrity"
 date: 2024-03-18T08:59:52-07:00
-lastmod: 2026-12-10T00:00:00+00:00
+lastmod: 2026-12-15T00:00:00+00:00
 draft: false
 tags: ["Chainguard Containers"]
 images: []
@@ -122,7 +122,7 @@ IMAGE=go
 cosign download attestation \
   --predicate-type=https://spdx.dev/Document \
   --platform=linux/amd64 \
-  cgr.dev/chainguard/${IMAGE} | jq -r .payload | base64 -d | jq .predicate
+  cgr.dev/chainguard/${IMAGE} | jq -rs 'map(.payload // empty) + map(.dsseEnvelope.payload // empty) | first' | base64 -d | jq .predicate
 ```
 
 ### Private/dedicated registry
@@ -132,7 +132,7 @@ IMAGE=go
 cosign download attestation \
   --predicate-type=https://spdx.dev/Document \
   --platform=linux/amd64 \
-  cgr.dev/${PARENT}/${IMAGE} | jq -r .payload | base64 -d | jq .predicate
+  cgr.dev/${PARENT}/${IMAGE} | jq -rs 'map(.payload // empty) + map(.dsseEnvelope.payload // empty) | first' | base64 -d | jq .predicate
 ```
 
 ## Verifying container image attestations
@@ -158,13 +158,6 @@ The following checks were performed on each of these signatures:
   - The cosign claims were validated
   - Existence of the claims in the transparency log was verified offline
   - The code-signing certificate was verified using trusted certificate authority certificates
-Certificate subject: https://github.com/chainguard-images/images/.github/workflows/release.yaml@refs/heads/main
-Certificate issuer URL: https://token.actions.githubusercontent.com
-GitHub Workflow Trigger: push
-GitHub Workflow SHA: 4bc8d30b4798deb8c19aa20f601d73bbe3fed617
-GitHub Workflow Name: .github/workflows/release.yaml
-GitHub Workflow Repository: chainguard-images/images
-GitHub Workflow Ref: refs/heads/main
 ...
 ```
 

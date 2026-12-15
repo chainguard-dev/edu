@@ -4,7 +4,7 @@ linktitle: "Guarded Components"
 type: "article"
 description: "How to turn on experimental -theseus images, which replace core open source components with memory-safe Guarded Components, for one repository or your whole organization."
 date: 2026-12-09T00:00:00+00:00
-lastmod: 2026-12-10T16:46:13+00:00
+lastmod: 2026-12-15T00:00:00+00:00
 draft: false
 tags: ["Chainguard Containers", "Procedural", "Custom Assembly", "chainctl"]
 images: []
@@ -177,7 +177,7 @@ cosign download attestation \
   --platform linux/amd64 \
   --predicate-type=https://spdx.dev/Document \
   cgr.dev/$ORGANIZATION/nginx-theseus:latest \
-  | jq -r '.payload // .dsseEnvelope.payload' | base64 -d \
+  | jq -rs 'map(.payload // empty) + map(.dsseEnvelope.payload // empty) | first' | base64 -d \
   | jq -r '.predicate.packages[] | "\(.name) \(.versionInfo)"' | grep '^cg-pcre2' | sort -u
 ```
 
