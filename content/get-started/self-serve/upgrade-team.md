@@ -24,6 +24,8 @@ You need the following:
 
 ## Upgrade your organization
 
+If you have a promotion code for Team, refer to [Promotion codes for Chainguard Team](/get-started/self-serve/team-promotion-codes/) instead.
+
 To upgrade to Team with `chainctl`, complete the following steps:
 
 1. Run `chainctl plans update` with `--plan team`:
