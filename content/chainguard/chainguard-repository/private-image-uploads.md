@@ -24,7 +24,7 @@ You need the following:
 
 * A Chainguard organization. A Starter organization works.
 * The `owner` role in that organization, or the `limited_owner` role in a Starter organization. With either role, you can run every step on this page.
-* `chainctl` version 0.2.420 or later. To check your version, run `chainctl version`. To install or update `chainctl`, refer to [How to install chainctl](/platform/chainctl-usage/how-to-install-chainctl/).
+* `chainctl` version 0.2.429 or later. To check your version, run `chainctl version`. To install or update `chainctl`, refer to [How to install chainctl](/platform/chainctl-usage/how-to-install-chainctl/).
 * Docker, or another client listed in [Supported clients](#supported-clients).
 
 Sign in to `chainctl` before you start:
@@ -59,30 +59,20 @@ Repository names are lowercase, and a name can have several segments separated b
 
 ## Configure Docker
 
-To let Docker authenticate to `cgruser.dev` with your Chainguard login, follow these steps:
+To let Docker authenticate to `cgruser.dev` with your Chainguard login, add the registry to the hosts that Docker authenticates with the `chainctl` credential helper:
 
-1. Save the registry's address in your `chainctl` configuration:
+```shell
+chainctl auth configure-docker --registered
+```
 
-    ```shell
-    chainctl config set platform.registered-registry cgruser.dev
-    ```
+The output lists `cgruser.dev` with the other Chainguard hosts:
 
-2. Add the registry to the hosts that Docker authenticates with the `chainctl` credential helper:
-
-    ```shell
-    chainctl auth configure-docker --registered
-    ```
-
-    The output lists `cgruser.dev` with the other Chainguard hosts:
-
-    ```output
-    Updated auth config for cgr.dev
-    Updated auth config for skills.cgr.dev
-    Updated auth config for uploads.cgr.dev
-    Updated auth config for cgruser.dev
-    ```
-
-Save the address with `chainctl config set`. The credential helper reads the setting on every push and pull, so an environment variable set for a single command isn't enough.
+```output
+Updated auth config for cgr.dev
+Updated auth config for skills.cgr.dev
+Updated auth config for uploads.cgr.dev
+Updated auth config for cgruser.dev
+```
 
 You need a separate sign-in for the private registry, in addition to `chainctl auth login`. When you don't have one, `chainctl auth configure-docker --registered` opens your browser to sign in. That sign-in lasts 20 hours. When a push or pull fails after it expires, sign in again:
 
@@ -220,7 +210,7 @@ Helm appends the chart's name to the path you push to. When you run `helm push d
 
 The registry returns `401 Unauthorized` to a request that carries no credentials. That response is the first step of a registry login, and it doesn't indicate a problem.
 
-When a push or pull ends with `401 Unauthorized` or `Authentication required`, your client sent no valid credentials. Run `chainctl auth configure-docker --registered`. If the output is `configure platform.registered-registry as a canonical registry host without a scheme or path`, the registry's address isn't saved. Run the first step in [Configure Docker](#configure-docker), then run the command again. If the command succeeds and the push or pull still ends with a `401`, sign in again with the command in [Configure Docker](#configure-docker). The registry sign-in lasts 20 hours.
+When a push or pull ends with `401 Unauthorized` or `Authentication required`, your client sent no valid credentials. Run `chainctl auth configure-docker --registered`. If the output is `configure platform.registered-registry as a canonical registry host without a scheme or path`, your `chainctl` is earlier than version 0.2.429. Update `chainctl`, then run the command again. If the command succeeds and the push or pull still ends with a `401`, sign in again with the command in [Configure Docker](#configure-docker). The registry sign-in lasts 20 hours.
 
 When the registry denies access to an authenticated push or pull, it returns the same `403 Forbidden` whatever the cause, so a response never reveals whether a repository exists. When a push or pull returns `403`, check the following:
 
