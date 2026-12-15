@@ -4,7 +4,7 @@ linktitle: "Configure build tools"
 description: "Configuring Chainguard Libraries for Python on your workstation"
 type: "article"
 date: 2025-03-25T08:04:00+00:00
-lastmod: 2026-12-14T17:19:26+00:00
+lastmod: 2026-12-15T13:53:17+00:00
 draft: false
 tags: ["Chainguard Libraries", "Python"]
 menu:
@@ -30,7 +30,7 @@ serves Chainguard-built artifacts first. With [upstream
 fallback](/chainguard/libraries/introduction/overview/#upstream-fallback-and-controls),
 the same endpoint also serves requested versions from PyPI that Chainguard
 hasn't built, under Chainguard security controls. Upstream fallback is on by
-default for new entitlements and is the recommended setup.
+default for new entitlements.
 
 This guide outlines how to configure your build tool. If you are looking for something else, refer to the following guides depending on your goals:
 
