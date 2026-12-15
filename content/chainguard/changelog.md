@@ -4,7 +4,7 @@ linktitle: "Changelog"
 type: "article"
 description: "Weekly changelog of Chainguard product updates — product announcements, breaking changes, container images reaching end-of-life or the end of their grace period, and images newly added to it."
 date: 2026-07-28T00:00:00+00:00
-lastmod: 2026-12-08T15:47:51+00:00
+lastmod: 2026-12-15T14:18:04+00:00
 draft: false
 tags: ["Chainguard Containers", "Changelog"]
 images: []
@@ -16,6 +16,109 @@ tocEndLevel: 2
 This page logs Chainguard product updates week by week, newest first: product announcements, breaking changes, container images that reached end-of-life or the end of their grace period, and images newly added to the catalog. Each event is listed once, in the week it first appeared.
 
 Breaking changes and product announcements cover the entire Chainguard portfolio, while end-of-life, availability, and new-image entries relate specifically to Chainguard Containers. This page summarizes the changes most likely to affect your work rather than every change Chainguard ships. Routine updates, such as new tags for existing images, are not listed individually. For the current tags and versions of any container image, refer to its entry in the [Chainguard Directory](https://images.chainguard.dev/directory).
+
+## Week of 2026-12-14
+
+{{< changelog-label "Product Announcements" >}}
+
+### Chainguard Repository adds private uploads, virtual repositories, and a temporary registry (beta)
+
+_Launched December 8, 2026._
+
+Chainguard Repository now stores the packages and images you build next to the open source you pull from Chainguard. Five features are in beta:
+
+- **Private package uploads:** publish your own JavaScript, Java, Go, Python, and .NET packages and pull them from the same endpoint as your open source. This extends the Go and Java beta from November 2026. Ask your account team to join.
+- **Private image uploads:** push the container images you build to `cgruser.dev` under the same Chainguard login you use for Chainguard Containers. An organization owner accepts the upload terms once, with `chainctl repository accept-terms`, before the first push.
+- **Temporary registry:** push and pull an image with no account. Each image deletes itself within 24 hours. For details, refer to [Chainguard Temporary Registry](/chainguard/containers/registry/temporary-registry/).
+- **Virtual repositories:** give each environment, such as production or development, its own endpoint with its own upstream settings, cooldown, blocklist, and allowlist. Manage them with `chainctl`.
+- **Policy management in the Chainguard Console:** view each policy in effect, see what it blocked and why, test a policy with a dry run, and grant an override for a specific artifact. The console covers [container policies](/chainguard/chainguard-repository/container-policies/) now; to manage [library policies](/chainguard/chainguard-repository/library-policies/) there, contact your account team.
+
+For details, read [Chainguard Repository is now your trusted place to pull and store artifacts](https://www.chainguard.dev/unchained/chainguard-repository-is-now-your-trusted-place-to-pull-and-store-artifacts) and the [Chainguard Repository overview](/chainguard/chainguard-repository/overview/).
+
+### cg-pcre2 and experimental `-theseus` images
+
+_Launched December 10, 2026._
+
+cg-pcre2 is a memory-safe Rust rewrite of PCRE2, the regular expression library in about a quarter of the Chainguard Containers catalog, including `nginx`, `php`, and `haproxy`. It matches the ABI of PCRE2 10.49, so software built against PCRE2 loads it directly. It's the third Guarded Component from Chainguard Project Theseus, after challoc and Thwart, and its source is on [GitHub](https://github.com/chainguard-project-theseus/cg-pcre2).
+
+cg-pcre2 ships in new experimental `-theseus` images, such as `nginx-theseus` and `php-theseus`, listed under this week's new images. A `-theseus` image is the standard image with every applicable Guarded Component swapped in. Run them in test or staging environments, not production.
+
+To get `-theseus` images, opt in with a Custom Assembly overlay, for one repository or your whole organization. Your organization needs an entitlement for each matching standard image, such as `nginx` for `nginx-theseus`. For the steps, refer to [Test Guarded Components with experimental -theseus images](/chainguard/containers/guarded-components/). For background, read [Introducing cg-pcre2: A memory-safe rewrite of PCRE2 available in experimental images](https://www.chainguard.dev/unchained/introducing-cg-pcre2-a-memory-safe-rewrite-of-pcre2-available-in-experimental-images).
+
+{{< changelog-label "EOL" >}}
+
+Chainguard offers [a grace period](/chainguard/containers/concepts/lifecycle-and-eol/eol-grace-period/) for eligible end-of-life images: up to six months of continued rebuilds and security updates while you complete your upgrade.
+
+### Images that have reached end-of-life
+
+The following container images reached end-of-life and entered their grace period:
+
+| Image | End-of-life | Grace period ends |
+| --- | --- | --- |
+| `py3-numpy:2.2` | 2026-12-09 | 2027-06-09 |
+
+{{< changelog-label "New Images" >}}
+
+Chainguard built 70 new container images this week, including both standard and FIPS variants.
+
+<table class="cl-images">
+<thead><tr><th>Image</th><th>Tier</th><th>Added</th></tr></thead>
+<tbody>
+<tr><td><a href="https://images.chainguard.dev/directory/image/falco-driver-loader/versions"><code>falco-driver-loader</code></a></td><td>application +fips</td><td>2026-12-07</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/istio-proxy-openssl-fips/versions"><code>istio-proxy-openssl-fips</code></a></td><td>fips</td><td>2026-12-07</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/neo4j-fips/versions"><code>neo4j-fips</code></a></td><td>fips</td><td>2026-12-07</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/apparmor-loader/versions"><code>apparmor-loader</code></a></td><td>application +fips</td><td>2026-12-08</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/opensandbox-execd/versions"><code>opensandbox-execd</code></a></td><td>application</td><td>2026-12-08</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/opensandbox-image-committer/versions"><code>opensandbox-image-committer</code></a></td><td>application</td><td>2026-12-08</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/opensandbox-ingress/versions"><code>opensandbox-ingress</code></a></td><td>application</td><td>2026-12-08</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/openstack-manila-csi-plugin/versions"><code>openstack-manila-csi-plugin</code></a></td><td>application +fips</td><td>2026-12-08</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/shield-fetch/versions"><code>shield-fetch</code></a></td><td>application</td><td>2026-12-08</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/signoz-schema-migrator/versions"><code>signoz-schema-migrator</code></a></td><td>application +fips</td><td>2026-12-08</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/activemq-artemis-broker-kubernetes/versions"><code>activemq-artemis-broker-kubernetes</code></a></td><td>application</td><td>2026-12-09</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/aerospike-kubernetes-operator/versions"><code>aerospike-kubernetes-operator</code></a></td><td>application</td><td>2026-12-09</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/docker-dind-rootless/versions"><code>docker-dind-rootless</code></a></td><td>application +fips</td><td>2026-12-09</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/gdal-theseus/versions"><code>gdal-theseus</code></a></td><td>application</td><td>2026-12-09</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/git-sync-theseus/versions"><code>git-sync-theseus</code></a></td><td>application</td><td>2026-12-09</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/git-theseus/versions"><code>git-theseus</code></a></td><td>application</td><td>2026-12-09</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/haproxy-ingress-theseus/versions"><code>haproxy-ingress-theseus</code></a></td><td>application</td><td>2026-12-09</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/haproxy-theseus/versions"><code>haproxy-theseus</code></a></td><td>application</td><td>2026-12-09</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/httpd-theseus/versions"><code>httpd-theseus</code></a></td><td>application</td><td>2026-12-09</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/ingress-nginx-controller-theseus/versions"><code>ingress-nginx-controller-theseus</code></a></td><td>application</td><td>2026-12-09</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/ingress-nginx-custom-error-pages-theseus/versions"><code>ingress-nginx-custom-error-pages-theseus</code></a></td><td>application</td><td>2026-12-09</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/mariadb-theseus/versions"><code>mariadb-theseus</code></a></td><td>application</td><td>2026-12-09</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/nginx-theseus/versions"><code>nginx-theseus</code></a></td><td>application</td><td>2026-12-09</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/openbao-plugin-kms-azure/versions"><code>openbao-plugin-kms-azure</code></a></td><td>application +fips</td><td>2026-12-09</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/openresty-theseus/versions"><code>openresty-theseus</code></a></td><td>application</td><td>2026-12-09</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/openscap-theseus/versions"><code>openscap-theseus</code></a></td><td>application</td><td>2026-12-09</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/php-theseus/versions"><code>php-theseus</code></a></td><td>base</td><td>2026-12-09</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/postgis-theseus/versions"><code>postgis-theseus</code></a></td><td>application</td><td>2026-12-09</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/r-base-theseus/versions"><code>r-base-theseus</code></a></td><td>base</td><td>2026-12-09</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/semgrep-theseus/versions"><code>semgrep-theseus</code></a></td><td>application</td><td>2026-12-09</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/activemq-artemis-broker-init/versions"><code>activemq-artemis-broker-init</code></a></td><td>application</td><td>2026-12-10</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/apache-kyuubi/versions"><code>apache-kyuubi</code></a></td><td>application +fips</td><td>2026-12-10</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/boky-postfix-theseus/versions"><code>boky-postfix-theseus</code></a></td><td>application</td><td>2026-12-10</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/clamav-theseus/versions"><code>clamav-theseus</code></a></td><td>application</td><td>2026-12-10</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/cloud-provider-harvester/versions"><code>cloud-provider-harvester</code></a></td><td>application</td><td>2026-12-10</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/commercial-tyk-gateway-ee/versions"><code>commercial-tyk-gateway-ee</code></a></td><td>commercial +fips</td><td>2026-12-10</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/hive/versions"><code>hive</code></a></td><td>application +fips</td><td>2026-12-10</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/kestra/versions"><code>kestra</code></a></td><td>application</td><td>2026-12-10</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/multus-cni-thick/versions"><code>multus-cni-thick</code></a></td><td>application +fips</td><td>2026-12-10</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/numaflow/versions"><code>numaflow</code></a></td><td>application +fips</td><td>2026-12-10</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/openstack-cloud-controller-manager/versions"><code>openstack-cloud-controller-manager</code></a></td><td>application +fips</td><td>2026-12-10</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/signoz/versions"><code>signoz</code></a></td><td>application +fips</td><td>2026-12-10</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/supabase-studio-fips/versions"><code>supabase-studio-fips</code></a></td><td>fips</td><td>2026-12-10</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/datahub-actions/versions"><code>datahub-actions</code></a></td><td>application</td><td>2026-12-11</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/datahub-mae-consumer/versions"><code>datahub-mae-consumer</code></a></td><td>application +fips</td><td>2026-12-11</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/celery-exporter/versions"><code>celery-exporter</code></a></td><td>application +fips</td><td>2026-12-14</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/cloudnative-pg-timescaledb-oss/versions"><code>cloudnative-pg-timescaledb-oss</code></a></td><td>application</td><td>2026-12-14</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/concourse-oci-build-task/versions"><code>concourse-oci-build-task</code></a></td><td>application</td><td>2026-12-14</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/helmunittest-helm-unittest/versions"><code>helmunittest-helm-unittest</code></a></td><td>application +fips</td><td>2026-12-14</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/maxmindinc-geoipupdate/versions"><code>maxmindinc-geoipupdate</code></a></td><td>application</td><td>2026-12-14</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/pelias-libpostal-service/versions"><code>pelias-libpostal-service</code></a></td><td>application +fips</td><td>2026-12-14</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/trino-gateway/versions"><code>trino-gateway</code></a></td><td>application</td><td>2026-12-14</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/wildbitca-provider-family-cloudflare/versions"><code>wildbitca-provider-family-cloudflare</code></a></td><td>application</td><td>2026-12-14</td></tr>
+</tbody>
+</table>
 
 ## Week of 2026-12-07
 
