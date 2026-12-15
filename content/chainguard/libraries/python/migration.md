@@ -4,7 +4,7 @@ type: "article"
 linktitle: "Migrate to Chainguard"
 description: "How to migrate an existing Python project to pull dependencies from Chainguard Libraries"
 date: 2026-07-14T00:00:00+00:00
-lastmod: 2026-12-13T20:04:01+00:00
+lastmod: 2026-12-15T14:04:37+00:00
 tags: ["Chainguard Libraries", "Python"]
 menu:
   docs:
@@ -180,16 +180,16 @@ env | grep -i pip
 ```
 
 Then create a project-scoped config file rather than editing the global
-`~/.pip/pip.conf`. This example sets the remediated repository first, with
-the standard repository as a fallback, and embeds [pull token credentials](#authentication-prerequisites) directly in
+`~/.pip/pip.conf`. This example sets the standard repository as the index,
+adds the remediated repository as an extra index, and embeds [pull token credentials](#authentication-prerequisites) directly in
 each URL:
 
 ```shell
 mkdir -p .pip
 cat > .pip/pip.conf << EOF
 [global]
-index-url = https://${CHAINGUARD_PYTHON_IDENTITY_ID}:${CHAINGUARD_PYTHON_TOKEN}@libraries.cgr.dev/python-remediated/simple/
-extra-index-url = https://${CHAINGUARD_PYTHON_IDENTITY_ID}:${CHAINGUARD_PYTHON_TOKEN}@libraries.cgr.dev/python/simple/
+index-url = https://${CHAINGUARD_PYTHON_IDENTITY_ID}:${CHAINGUARD_PYTHON_TOKEN}@libraries.cgr.dev/python/simple/
+extra-index-url = https://${CHAINGUARD_PYTHON_IDENTITY_ID}:${CHAINGUARD_PYTHON_TOKEN}@libraries.cgr.dev/python-remediated/simple/
 EOF
 ```
 
@@ -246,12 +246,14 @@ Note that Chainguard publishes both standard and [remediated Python indexes](/ch
 
 {{< tab title="pip" >}}
 
-If you configured authentication via `.netrc` or the Python keyring provider, run the following commands to set the remediated repository first, then the simple repository:
+If you configured authentication via `.netrc` or the Python keyring provider, run the following commands to set the standard repository as the index and add the remediated repository as an extra index:
 
 ```bash
-pip config set global.index-url https://libraries.cgr.dev/python-remediated/simple/
-pip config set global.extra-index-url https://libraries.cgr.dev/python/simple/
+pip config set global.index-url https://libraries.cgr.dev/python/simple/
+pip config set global.extra-index-url https://libraries.cgr.dev/python-remediated/simple/
 ```
+
+pip doesn't prioritize one index over the other. It installs the latest matching version from either index, and remediated `+cgr.N` versions count as later than the base version.
 
 If you configured authentication via pull token credentials in `pip.conf`, this step
 is already done; the `index-url` you set in `.pip/pip.conf` already points

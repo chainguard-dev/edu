@@ -4,7 +4,7 @@ linktitle: "Python overview"
 description: "Learn about Chainguard Libraries for Python, providing enhanced security for PyPI packages through automated vulnerability patching and supply chain protection"
 type: "article"
 date: 2025-04-09T04:00:00+00:00
-lastmod: 2026-12-03T09:00:00+00:00
+lastmod: 2026-12-15T14:04:37+00:00
 draft: false
 tags: ["Chainguard Libraries", "Python", "Overview"]
 menu:
@@ -45,11 +45,11 @@ Libraries for Python and how to access individual libraries manually.
 The Chainguard Libraries for Python indexes use the PyPI repository format and
 only include release artifacts of the libraries built by Chainguard from source.
 
-URLs for the repositories:
+URLs for the indexes:
 
 ```
-https://libraries.cgr.dev/python/
-https://libraries.cgr.dev/python-remediated/
+https://libraries.cgr.dev/python/simple/
+https://libraries.cgr.dev/python-remediated/simple/
 https://libraries.cgr.dev/cu[**version**]/simple/
 ```
 
@@ -63,6 +63,14 @@ CUDA version-specific indexes which include libraries with
 GPU-accelerated Python wheels. You can find more details in the [CUDA
 Enabled Libraries](#cuda-enabled-libraries) section.
 
+Use these URLs, including `simple/`, when you pull directly with pip, uv, or
+Poetry. Without `simple/`, your build tool can't find any packages. Refer to
+[Configure Python build
+tools](/chainguard/libraries/python/build-configuration/#direct-access). In a
+repository manager, set the upstream URL without `simple/`, for example
+`https://libraries.cgr.dev/python/`. Refer to [Global
+configuration](/chainguard/libraries/python/global-configuration/).
+
 The `https://libraries.cgr.dev/python/` and
 `https://libraries.cgr.dev/python-remediated/` URLs are your organization's
 default repository. To use a different upstream fallback setting or policy for
@@ -75,12 +83,12 @@ from PyPI. Chainguard Libraries for Python are rebuilt from source and require
 that source be available. Therefore, packages that do not provide a valid source
 URL cannot be rebuilt within the Chainguard Factory.
 
-Chainguard Libraries for Python can be consumed through [Chainguard
-Repository](/chainguard/libraries/javascript/overview/), which provides a
-single endpoint for Python package retrieval and includes protected upstream
-fallback, which is on by default for new entitlements. This allows builds to prefer
-Chainguard-built packages first while still covering packages or wheel files
-that Chainguard does not currently serve directly. Configure this endpoint
+Chainguard Libraries for Python are served through the [Chainguard
+Repository](/chainguard/chainguard-repository/overview/), a single endpoint
+that serves Chainguard-built packages first. It includes an upstream fallback
+for PyPI packages that Chainguard has not built. Chainguard scans each new
+upstream release for malware before serving it. Upstream fallback is on by
+default for new entitlements. Configure this endpoint
 [globally through a repository
 manager](/chainguard/libraries/python/global-configuration/) for centralized
 access control across your organization, or use it [directly from individual
