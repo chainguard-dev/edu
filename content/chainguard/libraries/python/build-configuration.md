@@ -4,7 +4,7 @@ linktitle: "Configure build tools"
 description: "Configuring Chainguard Libraries for Python on your workstation"
 type: "article"
 date: 2025-03-25T08:04:00+00:00
-lastmod: 2026-12-15T13:53:17+00:00
+lastmod: 2026-12-15T14:04:37+00:00
 draft: false
 tags: ["Chainguard Libraries", "Python"]
 menu:
@@ -29,7 +29,8 @@ Repository](/chainguard/chainguard-repository/overview/) endpoint for Python. It
 serves Chainguard-built artifacts first. With [upstream
 fallback](/chainguard/libraries/introduction/overview/#upstream-fallback-and-controls),
 the same endpoint also serves requested versions from PyPI that Chainguard
-hasn't built, under Chainguard security controls. Upstream fallback is on by
+has not built, under Chainguard security controls, including malware and
+greyware scanning. Upstream fallback is on by
 default for new entitlements.
 
 This guide outlines how to configure your build tool. If you are looking for something else, refer to the following guides depending on your goals:
@@ -308,24 +309,26 @@ Example for `~/.pip/pip.conf`:
 index-url = https://[[IDENTITY_ID]]:[[PULL_TOKEN]]@libraries.cgr.dev/python/simple/
 ```
 
-To use remediated versions with `pip`, add the remediated index as a second
-index. The following example uses authentication from a local `.netrc` file:
+`pip` installs Python libraries from one main repository URL, set with
+`index-url`, and one or more additional repositories, set with
+`extra-index-url`. To use remediated versions, keep the standard Chainguard
+Libraries index as `index-url` and add the remediated index with
+`extra-index-url`. The following example uses authentication from a local
+`.netrc` file:
 
 ```
---index-url https://libraries.cgr.dev/python-remediated/simple/
---extra-index-url https://libraries.cgr.dev/python/simple/
+--index-url https://libraries.cgr.dev/python/simple/
+--extra-index-url https://libraries.cgr.dev/python-remediated/simple/
 ```
 
 `pip` doesn't give priority to `index-url` over `extra-index-url`. It collects
-the versions from both indexes and installs the latest version that matches
-your requirement, so the order of the two lines doesn't matter. Remediated
-versions are still selected, because `pip` treats a version such as
-`2.0.0+cgr.1` as later than `2.0.0`, and a requirement such as `flask==2.0.0`
-matches both.
+the versions from all configured indexes and installs the latest version that
+matches your requirement. Remediated versions are still selected, because
+`pip` treats a version such as `2.0.0+cgr.1` as later than `2.0.0`, and a
+requirement such as `flask==2.0.0` matches both.
 
-If you want to control which index `pip` uses for a package, use a repository
-manager. Alternatively, Poetry and uv, detailed in the following sections,
-support index priority.
+If you need to control which index is used for a package, use uv or Poetry,
+detailed in the following sections, which support index priority.
 
 Refer to a demonstration using `pip` under [Minimal example projects](#pip-minimal).
 
