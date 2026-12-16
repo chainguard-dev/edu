@@ -4,7 +4,7 @@ linktitle: "Add a package"
 description: "Choose how to add a package to a Chainguard Container, find the package name, apply the change, and confirm the package reached the finished image."
 type: "article"
 date: 2026-09-09T00:00:00+00:00
-lastmod: 2026-10-13T14:42:18+00:00
+lastmod: 2026-12-15T00:00:00+00:00
 draft: false
 tags: ["Chainguard Containers", "Custom Assembly", "Procedural"]
 images: []
@@ -228,7 +228,7 @@ Custom Assembly builds run on Chainguard's infrastructure and normally finish in
       --platform linux/amd64 \
       --predicate-type https://spdx.dev/Document \
       cgr.dev/[[ORGANIZATION]]/[[CONTAINER]]:latest \
-      | jq -r '.payload' | base64 -d \
+      | jq -rs 'map(.payload // empty) + map(.dsseEnvelope.payload // empty) | first' | base64 -d \
       | jq -r '.predicate.packages[]
                | select(.externalRefs[]?.referenceLocator? // "" | startswith("pkg:apk/"))
                | .name'

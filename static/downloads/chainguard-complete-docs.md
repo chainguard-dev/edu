@@ -1,6 +1,6 @@
 # Chainguard Documentation Bundle
 
-_Compiled on: 2026-12-15 02:17:01_
+_Compiled on: 2026-12-16 02:12:15_
 
 This document contains Chainguard documentation compiled from multiple sources.
 
@@ -239,6 +239,109 @@ _Path: chainguard/changelog.md_
 This page logs Chainguard product updates week by week, newest first: product announcements, breaking changes, container images that reached end-of-life or the end of their grace period, and images newly added to the catalog. Each event is listed once, in the week it first appeared.
 
 Breaking changes and product announcements cover the entire Chainguard portfolio, while end-of-life, availability, and new-image entries relate specifically to Chainguard Containers. This page summarizes the changes most likely to affect your work rather than every change Chainguard ships. Routine updates, such as new tags for existing images, are not listed individually. For the current tags and versions of any container image, refer to its entry in the [Chainguard Directory](https://images.chainguard.dev/directory).
+
+## Week of 2026-12-14
+
+{{< changelog-label "Product Announcements" >}}
+
+### Chainguard Repository adds private uploads, virtual repositories, and a temporary registry (beta)
+
+_Launched December 8, 2026._
+
+Chainguard Repository now stores the packages and images you build next to the open source you pull from Chainguard. Five features are in beta:
+
+- **Private package uploads:** publish your own JavaScript, Java, Go, Python, and .NET packages and pull them from the same endpoint as your open source. This extends the Go and Java beta from November 2026. Ask your account team to join.
+- **Private image uploads:** push the container images you build to `cgruser.dev` under the same Chainguard login you use for Chainguard Containers. An organization owner accepts the upload terms once, with `chainctl repository accept-terms`, before the first push.
+- **Temporary registry:** push and pull an image with no account. Each image deletes itself within 24 hours. For details, refer to [Chainguard Temporary Registry](/chainguard/containers/registry/temporary-registry/).
+- **Virtual repositories:** give each environment, such as production or development, its own endpoint with its own upstream settings, cooldown, blocklist, and allowlist. Manage them with `chainctl`.
+- **Policy management in the Chainguard Console:** view each policy in effect, see what it blocked and why, test a policy with a dry run, and grant an override for a specific artifact. The console covers [container policies](/chainguard/chainguard-repository/container-policies/) now; to manage [library policies](/chainguard/chainguard-repository/library-policies/) there, contact your account team.
+
+For details, read [Chainguard Repository is now your trusted place to pull and store artifacts](https://www.chainguard.dev/unchained/chainguard-repository-is-now-your-trusted-place-to-pull-and-store-artifacts) and the [Chainguard Repository overview](/chainguard/chainguard-repository/overview/).
+
+### cg-pcre2 and experimental `-theseus` images
+
+_Launched December 10, 2026._
+
+cg-pcre2 is a memory-safe Rust rewrite of PCRE2, the regular expression library in about a quarter of the Chainguard Containers catalog, including `nginx`, `php`, and `haproxy`. It matches the ABI of PCRE2 10.49, so software built against PCRE2 loads it directly. It's the third Guarded Component from Chainguard Project Theseus, after challoc and Thwart, and its source is on [GitHub](https://github.com/chainguard-project-theseus/cg-pcre2).
+
+cg-pcre2 ships in new experimental `-theseus` images, such as `nginx-theseus` and `php-theseus`, listed under this week's new images. A `-theseus` image is the standard image with every applicable Guarded Component swapped in. Run them in test or staging environments, not production.
+
+To get `-theseus` images, opt in with a Custom Assembly overlay, for one repository or your whole organization. Your organization needs an entitlement for each matching standard image, such as `nginx` for `nginx-theseus`. For the steps, refer to [Test Guarded Components with experimental -theseus images](/chainguard/containers/guarded-components/). For background, read [Introducing cg-pcre2: A memory-safe rewrite of PCRE2 available in experimental images](https://www.chainguard.dev/unchained/introducing-cg-pcre2-a-memory-safe-rewrite-of-pcre2-available-in-experimental-images).
+
+{{< changelog-label "EOL" >}}
+
+Chainguard offers [a grace period](/chainguard/containers/concepts/lifecycle-and-eol/eol-grace-period/) for eligible end-of-life images: up to six months of continued rebuilds and security updates while you complete your upgrade.
+
+### Images that have reached end-of-life
+
+The following container images reached end-of-life and entered their grace period:
+
+| Image | End-of-life | Grace period ends |
+| --- | --- | --- |
+| `py3-numpy:2.2` | 2026-12-09 | 2027-06-09 |
+
+{{< changelog-label "New Images" >}}
+
+Chainguard built 70 new container images this week, including both standard and FIPS variants.
+
+<table class="cl-images">
+<thead><tr><th>Image</th><th>Tier</th><th>Added</th></tr></thead>
+<tbody>
+<tr><td><a href="https://images.chainguard.dev/directory/image/falco-driver-loader/versions"><code>falco-driver-loader</code></a></td><td>application +fips</td><td>2026-12-07</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/istio-proxy-openssl-fips/versions"><code>istio-proxy-openssl-fips</code></a></td><td>fips</td><td>2026-12-07</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/neo4j-fips/versions"><code>neo4j-fips</code></a></td><td>fips</td><td>2026-12-07</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/apparmor-loader/versions"><code>apparmor-loader</code></a></td><td>application +fips</td><td>2026-12-08</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/opensandbox-execd/versions"><code>opensandbox-execd</code></a></td><td>application</td><td>2026-12-08</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/opensandbox-image-committer/versions"><code>opensandbox-image-committer</code></a></td><td>application</td><td>2026-12-08</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/opensandbox-ingress/versions"><code>opensandbox-ingress</code></a></td><td>application</td><td>2026-12-08</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/openstack-manila-csi-plugin/versions"><code>openstack-manila-csi-plugin</code></a></td><td>application +fips</td><td>2026-12-08</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/shield-fetch/versions"><code>shield-fetch</code></a></td><td>application</td><td>2026-12-08</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/signoz-schema-migrator/versions"><code>signoz-schema-migrator</code></a></td><td>application +fips</td><td>2026-12-08</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/activemq-artemis-broker-kubernetes/versions"><code>activemq-artemis-broker-kubernetes</code></a></td><td>application</td><td>2026-12-09</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/aerospike-kubernetes-operator/versions"><code>aerospike-kubernetes-operator</code></a></td><td>application</td><td>2026-12-09</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/docker-dind-rootless/versions"><code>docker-dind-rootless</code></a></td><td>application +fips</td><td>2026-12-09</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/gdal-theseus/versions"><code>gdal-theseus</code></a></td><td>application</td><td>2026-12-09</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/git-sync-theseus/versions"><code>git-sync-theseus</code></a></td><td>application</td><td>2026-12-09</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/git-theseus/versions"><code>git-theseus</code></a></td><td>application</td><td>2026-12-09</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/haproxy-ingress-theseus/versions"><code>haproxy-ingress-theseus</code></a></td><td>application</td><td>2026-12-09</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/haproxy-theseus/versions"><code>haproxy-theseus</code></a></td><td>application</td><td>2026-12-09</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/httpd-theseus/versions"><code>httpd-theseus</code></a></td><td>application</td><td>2026-12-09</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/ingress-nginx-controller-theseus/versions"><code>ingress-nginx-controller-theseus</code></a></td><td>application</td><td>2026-12-09</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/ingress-nginx-custom-error-pages-theseus/versions"><code>ingress-nginx-custom-error-pages-theseus</code></a></td><td>application</td><td>2026-12-09</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/mariadb-theseus/versions"><code>mariadb-theseus</code></a></td><td>application</td><td>2026-12-09</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/nginx-theseus/versions"><code>nginx-theseus</code></a></td><td>application</td><td>2026-12-09</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/openbao-plugin-kms-azure/versions"><code>openbao-plugin-kms-azure</code></a></td><td>application +fips</td><td>2026-12-09</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/openresty-theseus/versions"><code>openresty-theseus</code></a></td><td>application</td><td>2026-12-09</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/openscap-theseus/versions"><code>openscap-theseus</code></a></td><td>application</td><td>2026-12-09</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/php-theseus/versions"><code>php-theseus</code></a></td><td>base</td><td>2026-12-09</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/postgis-theseus/versions"><code>postgis-theseus</code></a></td><td>application</td><td>2026-12-09</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/r-base-theseus/versions"><code>r-base-theseus</code></a></td><td>base</td><td>2026-12-09</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/semgrep-theseus/versions"><code>semgrep-theseus</code></a></td><td>application</td><td>2026-12-09</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/activemq-artemis-broker-init/versions"><code>activemq-artemis-broker-init</code></a></td><td>application</td><td>2026-12-10</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/apache-kyuubi/versions"><code>apache-kyuubi</code></a></td><td>application +fips</td><td>2026-12-10</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/boky-postfix-theseus/versions"><code>boky-postfix-theseus</code></a></td><td>application</td><td>2026-12-10</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/clamav-theseus/versions"><code>clamav-theseus</code></a></td><td>application</td><td>2026-12-10</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/cloud-provider-harvester/versions"><code>cloud-provider-harvester</code></a></td><td>application</td><td>2026-12-10</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/commercial-tyk-gateway-ee/versions"><code>commercial-tyk-gateway-ee</code></a></td><td>commercial +fips</td><td>2026-12-10</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/hive/versions"><code>hive</code></a></td><td>application +fips</td><td>2026-12-10</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/kestra/versions"><code>kestra</code></a></td><td>application</td><td>2026-12-10</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/multus-cni-thick/versions"><code>multus-cni-thick</code></a></td><td>application +fips</td><td>2026-12-10</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/numaflow/versions"><code>numaflow</code></a></td><td>application +fips</td><td>2026-12-10</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/openstack-cloud-controller-manager/versions"><code>openstack-cloud-controller-manager</code></a></td><td>application +fips</td><td>2026-12-10</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/signoz/versions"><code>signoz</code></a></td><td>application +fips</td><td>2026-12-10</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/supabase-studio-fips/versions"><code>supabase-studio-fips</code></a></td><td>fips</td><td>2026-12-10</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/datahub-actions/versions"><code>datahub-actions</code></a></td><td>application</td><td>2026-12-11</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/datahub-mae-consumer/versions"><code>datahub-mae-consumer</code></a></td><td>application +fips</td><td>2026-12-11</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/celery-exporter/versions"><code>celery-exporter</code></a></td><td>application +fips</td><td>2026-12-14</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/cloudnative-pg-timescaledb-oss/versions"><code>cloudnative-pg-timescaledb-oss</code></a></td><td>application</td><td>2026-12-14</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/concourse-oci-build-task/versions"><code>concourse-oci-build-task</code></a></td><td>application</td><td>2026-12-14</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/helmunittest-helm-unittest/versions"><code>helmunittest-helm-unittest</code></a></td><td>application +fips</td><td>2026-12-14</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/maxmindinc-geoipupdate/versions"><code>maxmindinc-geoipupdate</code></a></td><td>application</td><td>2026-12-14</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/pelias-libpostal-service/versions"><code>pelias-libpostal-service</code></a></td><td>application +fips</td><td>2026-12-14</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/trino-gateway/versions"><code>trino-gateway</code></a></td><td>application</td><td>2026-12-14</td></tr>
+<tr><td><a href="https://images.chainguard.dev/directory/image/wildbitca-provider-family-cloudflare/versions"><code>wildbitca-provider-family-cloudflare</code></a></td><td>application</td><td>2026-12-14</td></tr>
+</tbody>
+</table>
 
 ## Week of 2026-12-07
 
@@ -5100,6 +5203,80 @@ command in CI/CD:
   because of an outage or rejected credentials, are reported as unchecked
   rather than unverified.
 
+## Signature files for Java and Python
+
+Chainguard Libraries for Java and Python publish
+[Sigstore bundles](https://docs.sigstore.dev/about/bundle/) that sign their
+artifacts. Chainguard Libraries is adding a second signature file beside each
+existing one:
+
+- **The existing file**, which doesn't change.
+- **The newer file**, which holds the same signature in the current Sigstore
+  bundle format. Sigstore tools write this format by default.
+
+Java builds get the newer file first, and Python builds follow. Only builds
+published after the change include the newer file. Earlier builds don't include
+it. The change adds files. It doesn't rename, replace, or remove the
+existing file.
+
+| Ecosystem | Existing file | Newer file |
+|---|---|---|
+| Java | `FILE.bundle.json` | `FILE.sigstore.json` |
+| Python | `bundle.json` URL | `sigstore.json` URL |
+
+### Java signature files
+
+In a Java build published after the change, each published file in the version
+directory has both signature files beside it. This includes the JAR, the POM,
+the SLSA provenance attestation, and the SBOM. For example, a build published
+after the change includes these signature files:
+
+```
+ARTIFACT-VERSION.jar.bundle.json
+ARTIFACT-VERSION.jar.sigstore.json
+ARTIFACT-VERSION.pom.bundle.json
+ARTIFACT-VERSION.pom.sigstore.json
+ARTIFACT-VERSION.slsa-attestation.json.bundle.json
+ARTIFACT-VERSION.slsa-attestation.json.sigstore.json
+ARTIFACT-VERSION.spdx.json.bundle.json
+ARTIFACT-VERSION.spdx.json.sigstore.json
+```
+
+A `.sigstore.json` file beside an artifact served from an upstream repository
+is the upstream project's own signature, not Chainguard's.
+
+### Python signature files
+
+For Python builds published after the change, each wheel and source
+distribution has a `sigstore.json` URL in the integrity context beside the
+existing `bundle.json` URL:
+
+```
+https://libraries.cgr.dev/python/integrity/PACKAGE/VERSION/FILE/bundle.json
+https://libraries.cgr.dev/python/integrity/PACKAGE/VERSION/FILE/sigstore.json
+```
+
+The Python index lists the `bundle.json` URL but doesn't add the
+`sigstore.json` URL, so the index itself doesn't change.
+The PEP 740 `provenance` URL also doesn't change. For details, refer to
+[SBOM and attestation files](/chainguard/libraries/python/overview/#sbom-and-attestation-files).
+
+### How to handle the second signature file
+
+- **chainctl**: No action is needed. `chainctl libraries verify` checks the
+  existing file against Chainguard's signing identity and doesn't read
+  `.sigstore.json` files.
+- **cosign**: Keep verifying with the existing file,
+  `FILE.bundle.json` for Java or `bundle.json` for Python. Don't switch to the
+  newer file. Earlier builds don't have it, so a check that requires the newer
+  file fails for every earlier build.
+- **Your own tooling**: Before the change reaches your builds, make sure your
+  tooling accepts an additional
+  `.sigstore.json` file beside a Java artifact. Checks that can fail include a
+  rule that every file in a version directory has a known type, a file count,
+  or a checksum list. Python adds only a URL, so it doesn't affect checks that
+  read the index.
+
 ## File analysis
 
 To save available Software Bills of Materials (SBOMs) and attestations while
@@ -7596,6 +7773,13 @@ as `bundle.json` from the integrity context at
 `https://libraries.cgr.dev/python/integrity/PACKAGE/VERSION/FILE/bundle.json`
 specifically for each package, version, and file.
 
+Chainguard Libraries is adding a second Sigstore bundle at
+`https://libraries.cgr.dev/python/integrity/PACKAGE/VERSION/FILE/sigstore.json`.
+It holds the same signature in the current Sigstore bundle format. Only builds
+published after the change include it. For details
+and guidance on which file to verify with, refer to [Signature files for Java
+and Python](/chainguard/libraries/policies-and-security/verification/#signature-files-for-java-and-python).
+
 ## Upstream fallback policy and controls
 
 Chainguard Libraries for Python includes a built-in, policy-governed fallback to
@@ -9904,6 +10088,14 @@ following extensions:
 
 * `.slsa-attestation.json` for the SLSA provenance attestation
 * `.spdx.json` for the SBOM information
+
+A Sigstore signature file sits beside the file it signs and is named by
+appending `.bundle.json` to the full filename, for example
+`commons-compress-1.23.0.jar.bundle.json`. Chainguard Libraries is adding a
+second signature file in the current Sigstore bundle format, named by appending
+`.sigstore.json`. Only builds published after the change include it. For details and guidance on which file to verify with, refer
+to [Signature files for Java and
+Python](/chainguard/libraries/policies-and-security/verification/#signature-files-for-java-and-python).
 
 For example, the files for artifactId `commons-compress` and version
 `1.23.0` are located in the version directory
@@ -20447,7 +20639,7 @@ cosign download attestation \
   --platform linux/amd64 \
   --predicate-type=https://spdx.dev/Document \
   cgr.dev/$ORGANIZATION/nginx-theseus:latest \
-  | jq -r '.payload // .dsseEnvelope.payload' | base64 -d \
+  | jq -rs 'map(.payload // empty) + map(.dsseEnvelope.payload // empty) | first' | base64 -d \
   | jq -r '.predicate.packages[] | "\(.name) \(.versionInfo)"' | grep '^cg-pcre2' | sort -u
 ```
 
@@ -20656,7 +20848,7 @@ Every container also ships with a signed SBOM. Download the SPDX document to see
 cosign download attestation \
   --platform linux/amd64 \
   --predicate-type https://spdx.dev/Document \
-  cgr.dev/chainguard/node | jq -r '.payload' | base64 -d | jq -r '.predicate'
+  cgr.dev/chainguard/node | jq -rs 'map(.payload // empty) + map(.dsseEnvelope.payload // empty) | first' | base64 -d | jq -r '.predicate'
 ```
 
 For the rest of the available attestations and the commands that verify them, refer to [verifying containers and metadata signatures](/chainguard/containers/security-and-compliance/verifying-chainguard-images-and-metadata-signatures-with-cosign/) and [retrieving SBOMs and attestations](/chainguard/containers/security-and-compliance/retrieve-image-sboms/).
@@ -21929,6 +22121,8 @@ chainctl iam identities list
 ```
 
 To revoke a token, delete the associated identity, replacing `[[IDENTITY_ID]]` with its ID from the list:
+
+To find out who created a pull token before you revoke it, see [See who created a pull token or identity](/platform/administration/iam-organizations/identity-creators/).
 
 ```sh
 chainctl iam identity delete [[IDENTITY_ID]]
@@ -28534,16 +28728,22 @@ This guide covers two deployment patterns. The first demonstrates how to generat
 
 ## Prerequisites
 
-Both examples require Docker and access to the Chainguard private registry. Example 2 also requires `kubectl`, `helm`, and `kind`.
+Both examples require Docker and access to your organization's Chainguard registry. Example 2 also requires `kubectl`, `helm`, and `kind`.
 
 - [Docker](https://docs.docker.com/get-docker/) installed and running
-- Chainguard customer credentials for `cgr.dev/chainguard-private`
+- Access to the `spark-fips` and `spark-operator-fips` images in your organization's registry
 - For Example 2: [`kubectl`](https://kubernetes.io/docs/tasks/tools/), [`helm`](https://helm.sh/docs/intro/install/), and [`kind`](https://kind.sigs.k8s.io/docs/user/quick-start/)
 
 Authenticate your Docker client to the Chainguard registry:
 
 ```shell
 chainctl auth configure-docker
+```
+
+Set an environment variable for the name of your Chainguard organization, replacing `[[ORGANIZATION]]`. The commands in this guide use it in image references:
+
+```shell
+export ORGANIZATION=[[ORGANIZATION]]
 ```
 
 ## Understanding BCFKS keystores
@@ -28572,8 +28772,8 @@ Create a working directory, then run the keystore generation inside the containe
 Set your keystore passwords as environment variables. Use the same values throughout both examples:
 
 ```shell
-export KEY_PASSWORD=$KEY_PASSWORD
-export TRUSTSTORE_PASSWORD=$TRUSTSTORE_PASSWORD
+export KEY_PASSWORD=[[KEY_PASSWORD]]
+export TRUSTSTORE_PASSWORD=[[TRUSTSTORE_PASSWORD]]
 ```
 
 ```shell
@@ -28586,7 +28786,7 @@ docker run --rm --user 0:0 \
   -e KEY_PASSWORD=$KEY_PASSWORD \
   -e TRUSTSTORE_PASSWORD=$TRUSTSTORE_PASSWORD \
   --entrypoint /bin/sh \
-  cgr.dev/chainguard-private/spark-fips:latest -c '
+  cgr.dev/$ORGANIZATION/spark-fips:latest -c '
 set -e
 BC_JAR=/usr/share/java/bouncycastle-fips/bc-fips.jar
 BC_DIR=/usr/share/java/bouncycastle-fips
@@ -28655,7 +28855,7 @@ docker run --rm --user 0:0 \
   -v "$(pwd)/spark-ssl":/out \
   -e KEY_PASSWORD=$KEY_PASSWORD \
   --entrypoint /bin/sh \
-  cgr.dev/chainguard-private/spark-fips:latest -c '
+  cgr.dev/$ORGANIZATION/spark-fips:latest -c '
 BC_JAR=/usr/share/java/bouncycastle-fips/bc-fips.jar
 BC_DIR=/usr/share/java/bouncycastle-fips
 env -u JAVA_TOOL_OPTIONS -u JDK_JAVA_OPTIONS \
@@ -28681,7 +28881,7 @@ docker run --rm --user 0:0 \
   -v "$(pwd)/spark-ssl":/ssl \
   -e KEY_PASSWORD=$KEY_PASSWORD \
   -e TRUSTSTORE_PASSWORD=$TRUSTSTORE_PASSWORD \
-  cgr.dev/chainguard-private/spark-fips:latest \
+  cgr.dev/$ORGANIZATION/spark-fips:latest \
   spark-submit \
   --master local[1] \
   --class org.apache.spark.examples.SparkPi \
@@ -28695,7 +28895,7 @@ docker run --rm --user 0:0 \
   --conf spark.ssl.trustStoreProvider=BCFIPS \
   --conf spark.ssl.trustStorePassword=$TRUSTSTORE_PASSWORD \
   --conf "spark.driver.extraJavaOptions=-Dorg.bouncycastle.fips.approved_only=true -Djavax.net.ssl.keyStore=/ssl/keystore.bcfks -Djavax.net.ssl.keyStoreType=BCFKS -Djavax.net.ssl.keyStoreProvider=BCFIPS -Djavax.net.ssl.keyStorePassword=$KEY_PASSWORD -Djavax.net.ssl.trustStore=/ssl/truststore.bcfks -Djavax.net.ssl.trustStoreType=BCFKS -Djavax.net.ssl.trustStoreProvider=BCFIPS -Djavax.net.ssl.trustStorePassword=$TRUSTSTORE_PASSWORD" \
-  /usr/lib/spark/examples/jars/spark-examples.jar 10
+  /opt/spark/examples/jars/spark-examples.jar 10
 ```
 
 A successful run prints output similar to:
@@ -28706,7 +28906,7 @@ Pi is roughly 3.14...
 
 ## Example 2: Deploy on Kubernetes with the Spark Operator
 
-In Kubernetes cluster mode, Spark creates a driver pod and one or more executor pods. At driver pod startup, the Spark Operator mounts a runtime ConfigMap at `/usr/lib/spark/conf`, which overwrites any files baked into the image at that path. This means you cannot rely on keystores or `spark-defaults.conf` files placed there at image build time.
+In Kubernetes cluster mode, Spark creates a driver pod and one or more executor pods. At driver pod startup, the Spark Operator mounts a runtime ConfigMap at `/opt/spark/conf`, which overwrites any files baked into the image at that path. This means you cannot rely on keystores or `spark-defaults.conf` files placed there at image build time.
 
 The solution is to store keystores in a Kubernetes Secret and mount it at a path outside the Spark configuration directory. Spark properties, including the TLS configuration, go into the `sparkConf` section of the SparkApplication resource. The operator writes those values directly into the driver and executor configurations at submission time, bypassing the mounted ConfigMap entirely.
 
@@ -28718,17 +28918,20 @@ Create a kind cluster for testing:
 kind create cluster --name spark-fips-test
 ```
 
-Pull the Chainguard images and load them into the kind cluster. Kind nodes do not share the host Docker image cache, so this step is required for local testing:
+Kind nodes don't share the host's Docker image cache, so pull the Chainguard images and load them into the cluster. Save only your machine's platform: Docker's containerd image store keeps the layers for that platform alone, and `kind load docker-image` fails with `content digest ... not found` when it tries to import the others. The `--platform` option of `docker save` requires Docker 28 or later:
 
 ```shell
-docker pull cgr.dev/chainguard-private/spark-fips:latest
-docker pull cgr.dev/chainguard-private/spark-operator-fips:latest
+docker pull cgr.dev/$ORGANIZATION/spark-fips:latest
+docker pull cgr.dev/$ORGANIZATION/spark-operator-fips:latest
 
-kind load docker-image cgr.dev/chainguard-private/spark-fips:latest \
-  --name spark-fips-test
+platform=$(docker version --format '{{.Server.Os}}/{{.Server.Arch}}')
+docker save --platform "$platform" -o spark-fips.tar \
+  cgr.dev/$ORGANIZATION/spark-fips:latest
+docker save --platform "$platform" -o spark-operator-fips.tar \
+  cgr.dev/$ORGANIZATION/spark-operator-fips:latest
 
-kind load docker-image cgr.dev/chainguard-private/spark-operator-fips:latest \
-  --name spark-fips-test
+kind load image-archive spark-fips.tar --name spark-fips-test
+kind load image-archive spark-operator-fips.tar --name spark-fips-test
 ```
 
 For production clusters, configure an image pull secret for `cgr.dev` rather than pre-loading images. Refer to the [Chainguard registry authentication documentation](/chainguard/containers/registry/authenticating/) for details.
@@ -28771,16 +28974,16 @@ helm repo update
 helm install spark-operator spark-operator/spark-operator \
   --namespace spark-operator \
   --set image.registry=cgr.dev \
-  --set image.repository=chainguard-private/spark-operator-fips \
+  --set image.repository=$ORGANIZATION/spark-operator-fips \
   --set image.tag=latest \
   --set image.pullPolicy=Never \
   --set "spark.jobNamespaces[0]=spark-jobs"
 ```
 
-Wait for the operator to become ready:
+Wait for the operator's controller and webhook to become ready:
 
 ```shell
-kubectl wait deployment/spark-operator-controller \
+kubectl wait deployment/spark-operator-controller deployment/spark-operator-webhook \
   --namespace spark-operator \
   --for=condition=Available \
   --timeout=120s
@@ -28788,9 +28991,10 @@ kubectl wait deployment/spark-operator-controller \
 
 ### Run a SparkApplication with FIPS TLS
 
-Save the following manifest as `spark-pi-fips.yaml`. It runs the built-in SparkPi example in cluster mode with FIPS TLS configured. The keystores are mounted from the Secret at `/keystores`, and the FIPS TLS settings are passed through `sparkConf` so they apply to both the driver and executor JVMs.
+Create the manifest `spark-pi-fips.yaml`. It runs the built-in SparkPi example in cluster mode with FIPS TLS configured. The keystores are mounted from the Secret at `/keystores`, and the FIPS TLS settings are passed through `sparkConf` so they apply to both the driver and executor JVMs. The shell fills in the image and passwords from the `ORGANIZATION`, `KEY_PASSWORD`, and `TRUSTSTORE_PASSWORD` variables you set earlier. In a new shell, set them again first.
 
-```yaml
+```shell
+cat > spark-pi-fips.yaml <<EOF
 apiVersion: sparkoperator.k8s.io/v1beta2
 kind: SparkApplication
 metadata:
@@ -28799,10 +29003,10 @@ metadata:
 spec:
   type: Scala
   mode: cluster
-  image: cgr.dev/chainguard-private/spark-fips:latest
+  image: cgr.dev/$ORGANIZATION/spark-fips:latest
   imagePullPolicy: Never
   mainClass: org.apache.spark.examples.SparkPi
-  mainApplicationFile: local:///usr/lib/spark/examples/jars/spark-examples.jar
+  mainApplicationFile: local:///opt/spark/examples/jars/spark-examples.jar
   arguments:
     - "10"
   sparkVersion: "4.1.2"
@@ -28864,6 +29068,7 @@ spec:
           -Djavax.net.ssl.trustStoreType=BCFKS
           -Djavax.net.ssl.trustStoreProvider=BCFIPS
           -Djavax.net.ssl.trustStorePassword=$TRUSTSTORE_PASSWORD
+EOF
 ```
 
 The `JDK_JAVA_OPTIONS` value in the driver and executor sections overrides the image's default, which sets only the trust store type. The full value here adds FIPS approved-only mode and JSSE settings for both the keystore and truststore. The `JAVA_TOOL_OPTIONS` override in `sparkConf` extends the image's default module path with the EC and CRYPTOKI modules that Bouncy Castle FIPS requires at runtime.
@@ -28875,6 +29080,8 @@ Apply the manifest:
 ```shell
 kubectl apply -f spark-pi-fips.yaml
 ```
+
+The operator's webhook checks each SparkApplication, and it can take a minute after installation to accept requests. If `kubectl apply` fails with `connection refused` or `certificate signed by unknown authority`, wait a minute and run it again.
 
 ### Verify the job
 
@@ -28910,11 +29117,12 @@ The output includes `-Dorg.bouncycastle.fips.approved_only=true`.
 
 ### Clean up
 
-Delete the SparkApplication and the kind cluster when you're done:
+Delete the SparkApplication, the kind cluster, and the image archives when you're done:
 
 ```shell
 kubectl delete -f spark-pi-fips.yaml
 kind delete cluster --name spark-fips-test
+rm spark-fips.tar spark-operator-fips.tar
 ```
 
 ---
@@ -29572,7 +29780,7 @@ Custom Assembly builds run on Chainguard's infrastructure and normally finish in
       --platform linux/amd64 \
       --predicate-type https://spdx.dev/Document \
       cgr.dev/[[ORGANIZATION]]/[[CONTAINER]]:latest \
-      | jq -r '.payload' | base64 -d \
+      | jq -rs 'map(.payload // empty) + map(.dsseEnvelope.payload // empty) | first' | base64 -d \
       | jq -r '.predicate.packages[]
                | select(.externalRefs[]?.referenceLocator? // "" | startswith("pkg:apk/"))
                | .name'
@@ -31876,7 +32084,7 @@ IMAGE=go
 cosign download attestation \
   --predicate-type=https://spdx.dev/Document \
   --platform=linux/amd64 \
-  cgr.dev/chainguard/${IMAGE} | jq -r .payload | base64 -d | jq .predicate
+  cgr.dev/chainguard/${IMAGE} | jq -rs 'map(.payload // empty) + map(.dsseEnvelope.payload // empty) | first' | base64 -d | jq .predicate
 ```
 
 ### Private/dedicated registry
@@ -31886,7 +32094,7 @@ IMAGE=go
 cosign download attestation \
   --predicate-type=https://spdx.dev/Document \
   --platform=linux/amd64 \
-  cgr.dev/${PARENT}/${IMAGE} | jq -r .payload | base64 -d | jq .predicate
+  cgr.dev/${PARENT}/${IMAGE} | jq -rs 'map(.payload // empty) + map(.dsseEnvelope.payload // empty) | first' | base64 -d | jq .predicate
 ```
 
 ## Verifying container image attestations
@@ -31912,13 +32120,6 @@ The following checks were performed on each of these signatures:
   - The cosign claims were validated
   - Existence of the claims in the transparency log was verified offline
   - The code-signing certificate was verified using trusted certificate authority certificates
-Certificate subject: https://github.com/chainguard-images/images/.github/workflows/release.yaml@refs/heads/main
-Certificate issuer URL: https://token.actions.githubusercontent.com
-GitHub Workflow Trigger: push
-GitHub Workflow SHA: 4bc8d30b4798deb8c19aa20f601d73bbe3fed617
-GitHub Workflow Name: .github/workflows/release.yaml
-GitHub Workflow Repository: chainguard-images/images
-GitHub Workflow Ref: refs/heads/main
 ...
 ```
 
@@ -33609,7 +33810,7 @@ This example command downloads the SPDX attestation for Chainguard's [php image]
 cosign download attestation \
   --platform linux/amd64 \
   --predicate-type https://spdx.dev/Document \
-  cgr.dev/chainguard/php | jq -r '.payload' | base64 -d | jq -r '.predicate'
+  cgr.dev/chainguard/php | jq -rs 'map(.payload // empty) + map(.dsseEnvelope.payload // empty) | first' | base64 -d | jq -r '.predicate'
 ```
 
 Cosign returns the attestation in a signed envelope, with the SBOM stored as a base64-encoded payload. The command pipes the output through jq to extract the payload, decodes it with base64, and then uses jq again to print the attestation’s predicate, which contains the SBOM.
@@ -50416,6 +50617,8 @@ For every subcommand and flag, refer to the [`chainctl checks` reference](/chain
 
 If `chainctl checks validate .` reports that validating a directory isn't supported, or `chainctl` doesn't recognize a command on this site, your `chainctl` is out of date. Update it with `sudo chainctl update`, or with `brew upgrade chainctl` if you installed it with Homebrew.
 
+{{% blurb/brew-upgrade-chainctl %}}
+
 ## chainctl checks status reports no platform verdict {#chainctl-checks-status-reports-no-platform-verdict}
 
 When you pass a commit SHA or a directory to `chainctl checks status`, `chainctl checks logs`, or another command that inspects runs, it looks for the commit's newest run. With no argument, these commands use the current directory, as described in [Name a run](/chainguard/checks/chainctl-checks-reference/#name-a-run). They report no platform verdict when Chainguard Checks has no run for the commit, such as in the following cases:
@@ -50433,6 +50636,8 @@ chainctl checks status "[[OWNER]]/[[REPO]]#[[NUMBER]]" --parent [[ORGANIZATION]]
 ```
 
 If the command still reports no platform verdict for a pull request whose checks appear on GitHub, check that you typed the owner and repository exactly as GitHub shows them, including capital letters. With a `chainctl` release older than the [minimum version](/get-started/checks-and-workspaces/set-up/#install-or-update-chainctl), pull requests also report no platform verdict. Update it with `sudo chainctl update`, or with `brew upgrade chainctl` if you installed it with Homebrew.
+
+{{% blurb/brew-upgrade-chainctl %}}
 
 For a run after merging, pass the run's ID. The ID is the part after `/runs/` in the **Details** link of **Chainguard Checks (postsubmit)**. You can also read the results on GitHub, as described in [Run checks after merging](/chainguard/checks/github/#run-checks-after-merging).
 
@@ -53305,6 +53510,8 @@ Get a first check passing with the [quick start](#quick-start), or learn each pa
 
     If you already have `chainctl`, you need 0.2.386 or later. Update it with `sudo chainctl update`, or with `brew upgrade chainctl` if you installed it with Homebrew.
 
+    {{% blurb/brew-upgrade-chainctl %}}
+
 1. **Sign up**
 
     In the root of a local clone of a GitHub repository that you can push to, run the following command:
@@ -54371,6 +54578,8 @@ This page describes common problems with Chainguard Workspaces sessions and how 
 For every subcommand and flag, refer to the [`chainctl checks` reference](/chainguard/checks/chainctl-checks-reference/) and the [`chainctl develop` reference](/chainguard/workspaces/chainctl-develop-reference/).
 
 If `chainctl` reports that `develop` is an unknown command, or doesn't recognize a flag or subcommand on this site, your `chainctl` is out of date. Update it with `sudo chainctl update`, or with `brew upgrade chainctl` if you installed it with Homebrew.
+
+{{% blurb/brew-upgrade-chainctl %}}
 
 ## chainctl develop init fails {#chainctl-develop-init-fails}
 
@@ -56837,7 +57046,7 @@ Every Chainguard container image ships with a signed SBOM and provenance attesta
   cosign download attestation \
     --platform linux/amd64 \
     --predicate-type https://spdx.dev/Document \
-    cgr.dev/[[ORGANIZATION]]/[[IMAGE]] | jq -r '.payload' | base64 -d | jq -r '.predicate'
+    cgr.dev/[[ORGANIZATION]]/[[IMAGE]] | jq -rs 'map(.payload // empty) + map(.dsseEnvelope.payload // empty) | first' | base64 -d | jq -r '.predicate'
   ```
 
 - **With `syft`.** Generate an SBOM locally from an image you've pulled. Use this for images you've customized, where you want an SBOM of the final artifact.
@@ -57242,6 +57451,8 @@ sudo chainctl update
 ```
 
 If you installed `chainctl` with Homebrew, run `brew upgrade chainctl` instead. Refer to [Updating chainctl](/platform/chainctl-usage/how-to-install-chainctl/#updating-chainctl) for details.
+
+{{% blurb/brew-upgrade-chainctl %}}
 
 Updating doesn't change the sessions you already have. A session created with `chainctl` 0.2.382 or earlier doesn't keep running while it's busy. Unless you keep it running, it parks about 10 minutes after you detach, as described in [Keep a session running while you're away](/chainguard/workspaces/manage-sessions/#keep-a-session-running-while-youre-away).
 
@@ -58205,6 +58416,132 @@ After provisioning completes, authenticate and deploy your charts by following [
 
 ---
 
+### Promotion codes for Chainguard Team
+_Path: get-started/self-serve/team-promotion-codes.md_
+
+A promotion code for [Chainguard Team](/get-started/self-serve/plans/) waives the monthly Team fee for a set number of months. You redeem it with `chainctl` when you upgrade a Chainguard Starter organization to Team. This page covers what a code gives you, how to redeem one, the rules a code follows, and what happens if Chainguard refuses a code.
+
+## What a promotion code gives you
+
+A promotion code waives the monthly Team fee for the number of months on the code. For the fee, refer to the [Chainguard pricing page](https://www.chainguard.dev/pricing). Your organization gets everything Team includes from the start. For details, refer to [What changes when you upgrade](/get-started/self-serve/upgrade-team/#what-changes-when-you-upgrade).
+
+When the free months end, billing starts on its own. You don't need to do anything, and Chainguard charges the card you saved at checkout:
+
+* The first charge covers the rest of that month, prorated by the hour.
+* After that, Chainguard charges the full Team fee on the 1st of each month (UTC).
+
+For example, if you save your card with a 3-month code on October 4, Team is free until January 4. On January 4, Chainguard charges your card for January 4 to February 1. From February 1, Chainguard charges the full fee on the 1st of each month. Each charge includes applicable tax.
+
+To avoid the first charge, cancel at least five calendar days before the free months end. Refer to [Can I cancel during the free months?](#can-i-cancel-during-the-free-months)
+
+Chainguard doesn't bill for usage past Team's included amounts, during the free months or after them. Chainguard starts enforcing Team limits on January 1, 2027. From then, usage stops at each limit, and you can buy Chainguard Credits to go past one. Refer to [Chainguard self-serve plans](/get-started/self-serve/plans/#plan-limits).
+
+The code waives only the Team fee. Chainguard bills anything else you buy, such as Chainguard Credits, as usual from the start. For how Team is billed, refer to [How Team is billed](/get-started/self-serve/upgrade-team/#how-team-is-billed).
+
+## Redeem a promotion code
+
+You can redeem a promotion code only with `chainctl`. The Chainguard Console and the checkout page don't have a field for a code.
+
+Before you begin, make sure you meet the requirements in [Upgrade to Chainguard Team](/get-started/self-serve/upgrade-team/#before-you-begin). You also need `chainctl` v0.2.428 or later, the first version with the `--promotion-code` flag. To check yours, run `chainctl version`. To update `chainctl`, run `sudo chainctl update`, or `brew upgrade chainctl` if you installed it with Homebrew.
+
+{{% blurb/brew-upgrade-chainctl %}}
+
+To redeem a code, complete the following steps:
+
+1. Run `chainctl plans update` with `--plan team` and your code. Replace `[[CODE]]` with your promotion code, which isn't case-sensitive:
+
+    ```shell
+    chainctl plans update --plan team --promotion-code [[CODE]]
+    ```
+
+    `chainctl` checks the code, prints the terms of the promotion, and asks whether you accept them. If the code isn't valid, or your organization has already used this code, `chainctl` says so before it opens the checkout page.
+
+    If you belong to more than one organization, add `--parent` with the name of the organization to upgrade.
+
+    If you're working on a machine without a browser, for example over SSH, add `--no-browser`. The command prints the checkout page's URL, which you can open on another device.
+
+1. On the checkout page that opens in your browser, enter your card's details and billing address, select the checkbox to accept the terms, then save your card. Type the card number in directly rather than choosing a saved wallet card, such as one from Apple Pay or Google Pay. Refer to [Cards you can't use](#cards-you-cant-use).
+
+    Saving the card doesn't charge it.
+
+1. Wait for your organization to move to Team. With a promotion code, the move happens once you save the card, not after a payment, and usually takes a minute or two. While you wait, `chainctl` checks for the upgrade and refreshes your credentials so they carry the `owner` role that the upgrade gives you.
+
+    If your organization hasn't moved to Team 5 minutes after the checkout page opens, `chainctl` prints a note that Chainguard probably refused the code and keeps waiting. Refer to [If your code is refused after you save your card](#if-your-code-is-refused-after-you-save-your-card).
+
+1. Confirm the upgrade:
+
+    ```shell
+    chainctl plans describe
+    ```
+
+    The output names the Team plan.
+
+## Rules for promotion codes
+
+Each promotion code follows these rules:
+
+* **Each organization can use a code once.** An organization that has used a promotion code can't use the same code again, even if it has since canceled Team.
+* **Each card works with a code once.** After someone uses a card with a promotion code, no one can use that card with the same code again, in any organization.
+* **Only Starter organizations can use a code.** An organization that's already on Team can't add a promotion code.
+* **Codes can expire.** After a code's end date, it's no longer valid.
+* **Some codes have extra conditions.** For example, a code might be only for first-time customers.
+
+### Cards you can't use
+
+You can't use the following cards with a promotion code:
+
+* Prepaid cards
+* Cards that fail the security code (CVC) check
+* Cards saved through Apple Pay, Google Pay, or another digital wallet
+
+A digital wallet gives the checkout a card number that's specific to your device, not your card's own number. The same card added to two phones looks like two different cards, so Chainguard can't check whether someone already used it with a promotion code. To use a code, enter your card's details directly on the checkout page.
+
+The checkout page refuses a prepaid card, so you can enter another card right away. If a prepaid card gets past the checkout page, Chainguard refuses the code after you save the card. Chainguard checks the other rules after you save your card.
+
+These rules apply only when you check out with a promotion code. Without one, you can use any card the checkout page accepts.
+
+## If your code is refused after you save your card
+
+Chainguard checks most of the rules only after you save your card. If Chainguard refuses your code at that point:
+
+* Your organization stays on Starter.
+* Chainguard doesn't charge anything, and never switches you to the full price on its own.
+* Chainguard emails your organization the reason it refused the code.
+
+The checkout page still shows your card as saved, because the refusal happens afterward.
+
+The email gives one of the following reasons:
+
+* Your organization has already used this code.
+* The card has already been used with this code.
+* The card was added through Apple Pay, Google Pay, or another digital wallet.
+* The card is a prepaid card.
+* The card's security code (CVC) didn't match the card.
+* Chainguard couldn't verify the card.
+* The code ended before your checkout finished.
+
+If the reason is about the card, run the same `chainctl plans update` command again and type in the details of a different credit or debit card. If your organization has already used the code, or the code has ended, [upgrade to Team](/get-started/self-serve/upgrade-team/) without the code, at the regular price.
+
+## Frequently asked questions
+
+### Can I cancel during the free months?
+
+Yes. Cancel the same way as any Team plan. Refer to [Cancel Team](/get-started/self-serve/upgrade-team/#cancel-team). To avoid a charge, cancel at least five calendar days before the free months end. Your organization keeps Team until they end, then moves back to Starter, and Chainguard doesn't charge you the Team fee. If you cancel later than that, Chainguard can charge your card when the free months end. Your organization can't use the same code again.
+
+### When is my card first charged?
+
+Chainguard first charges your card when the free months end, counting to the hour from when you saved it. That first charge covers the rest of that month. After that, Chainguard charges the full Team fee on the 1st of each month. Refer to [What a promotion code gives you](#what-a-promotion-code-gives-you).
+
+### Can I use a promotion code if my organization is already on Team?
+
+No. Only a Starter organization can use a promotion code.
+
+### Can I use a code in the Chainguard Console?
+
+No. The Console's upgrade flow doesn't accept a promotion code. Use `chainctl plans update --plan team --promotion-code [[CODE]]`.
+
+---
+
 ### Upgrade to Chainguard Team
 _Path: get-started/self-serve/upgrade-team.md_
 
@@ -58219,7 +58556,11 @@ You need the following:
 * To upgrade with `chainctl`, `chainctl` 0.2.410 or later. To update it, run `sudo chainctl update`, or `brew upgrade chainctl` if you installed it with Homebrew.
 * A credit or debit card and its billing address.
 
+{{% blurb/brew-upgrade-chainctl %}}
+
 ## Upgrade your organization
+
+If you have a promotion code for Team, refer to [Promotion codes for Chainguard Team](/get-started/self-serve/team-promotion-codes/) instead.
 
 To upgrade to Team with `chainctl`, complete the following steps:
 
@@ -58343,6 +58684,8 @@ You need the following:
 
 * `chainctl` 0.2.400 or later. To install it, refer to [How to install chainctl](/platform/chainctl-usage/how-to-install-chainctl/). To update an existing installation, run `sudo chainctl update`, or `brew upgrade chainctl` if you installed it with Homebrew.
 * A verified email address on one of these accounts: GitHub, GitLab, Google, or an email-and-password account. For GitHub and GitLab, Chainguard uses the account's primary email address.
+
+{{% blurb/brew-upgrade-chainctl %}}
 
 Your email address decides what kind of organization you get. With a business address, Chainguard names your organization after your email domain, and you can invite people whose addresses are in that domain. A personal email address, such as a Gmail address, creates an organization that isn't tied to any domain. It can have up to 5 members, including you, and you can invite people at most email addresses. Only an organization created with a business address is a [verified organization](/platform/administration/iam-organizations/verified-orgs/#how-an-organization-gets-verified), and you can't verify an organization after you create it.
 
@@ -69982,6 +70325,14 @@ once the card is charged, which usually follows within a minute but can
 take up to an hour. Until then it stays on Starter and
 'chainctl plans describe' still reads Starter.
 
+With --promotion-code, Team's checkout redeems a promotion code, such as
+one for free months. The terms state what it waives and when the Team
+fee starts. The organization moves to Team once the card is saved, with
+nothing charged then. An organization or a card can redeem only one
+promotion, and some cards, such as prepaid ones, are refused. If the
+organization isn't on Team 5 minutes after the page opens, the command
+says the promotion may have been refused and keeps waiting.
+
 The upgrade makes the purchaser an owner of the organization. The
 command waits up to 15 minutes for that, refreshing your local token
 until it carries the owner role. With --no-wait or --output json it
@@ -69994,7 +70345,7 @@ ask Chainguard for the change.
 To cancel Team, contact Chainguard support.
 
 ```
-chainctl plans update --plan team|enterprise|starter [--parent ORG] [--no-browser] [--no-wait] [--yes] [--output=json|table] [flags]
+chainctl plans update --plan team|enterprise|starter [--promotion-code CODE] [--parent ORG] [--no-browser] [--no-wait] [--yes] [--output=json|table] [flags]
 ```
 
 ### Options
@@ -70004,6 +70355,7 @@ chainctl plans update --plan team|enterprise|starter [--parent ORG] [--no-browse
       --no-wait[=true|false]      Exit once the checkout page is shown, instead of waiting for the organization to move to Team.
       --parent string             The name or id of the organization whose plan to change.
       --plan string               The plan to move to: team, enterprise, or starter.
+      --promotion-code string     A promotion code for Team, such as one for free months. Only with --plan team.
   -y, --yes[=true|false]          Accept the plan's terms without asking. The terms are still printed.
 ```
 
@@ -70499,7 +70851,7 @@ _Path: platform/chainctl/chainctl-docs/chainctl_auth_pull-token_list.md_
 List all pull-tokens
 
 ```
-chainctl auth pull-token list [--parent=PARENT] [--expired=true|false] [--repository={oci|apk|swift|javascript_athena|go_athena|php|python|java_athena|dotnet_athena|go|rust|rust_athena|python_athena|php_athena|swift_athena|java|javascript|dotnet|ruby|ruby_athena}] [flags]
+chainctl auth pull-token list [--parent=PARENT] [--expired=true|false] [--repository={oci|apk|javascript_athena|dotnet|ruby_athena|rust|php_athena|java_athena|dotnet_athena|go|php|python|javascript|go_athena|swift_athena|python_athena|ruby|rust_athena|swift|java}] [flags]
 ```
 
 ### Examples
@@ -70526,7 +70878,7 @@ chainctl auth pull-token list [--parent=PARENT] [--expired=true|false] [--reposi
 ```
       --expired[=true|false]   If true return only expired pull tokens.
       --parent string          The IAM organization or folder with which the pull-token identity is associated.
-      --repository string      The repository type to list pull tokens for. Must be one of: oci, apk, swift, javascript_athena, go_athena, php, python, java_athena, dotnet_athena, go, rust, rust_athena, python_athena, php_athena, swift_athena, java, javascript, dotnet, ruby, ruby_athena
+      --repository string      The repository type to list pull tokens for. Must be one of: oci, apk, javascript_athena, dotnet, ruby_athena, rust, php_athena, java_athena, dotnet_athena, go, php, python, javascript, go_athena, swift_athena, python_athena, ruby, rust_athena, swift, java
 ```
 
 ### Options inherited from parent commands
@@ -71928,7 +72280,7 @@ chainctl auth pull-token [flags]
       --description string   Optional description for the pull token.
       --name string          Optional name for the pull token. (default "pull-token")
       --parent string        Name or UIDP of the organization or folder the pull token belongs to. Pass ORG/REPO, such as example.com/prod, for a token that pulls only from one Libraries repository.
-      --repository string    Comma-separated repository types to create one pull token for, each one of: oci, apk, swift, javascript_athena, go_athena, php, python, java_athena, dotnet_athena, go, rust, rust_athena, python_athena, php_athena, swift_athena, java, javascript, dotnet, ruby, ruby_athena. "all" selects oci and apk. The token gets one role binding per repository type. This names the kind of registry, not a Libraries repository: pass that in --parent as ORG/REPO. (default "oci")
+      --repository string    Comma-separated repository types to create one pull token for, each one of: oci, apk, javascript_athena, dotnet, ruby_athena, rust, php_athena, java_athena, dotnet_athena, go, php, python, javascript, go_athena, swift_athena, python_athena, ruby, rust_athena, swift, java. "all" selects oci and apk. The token gets one role binding per repository type. This names the kind of registry, not a Libraries repository: pass that in --parent as ORG/REPO. (default "oci")
       --save[=true|false]    Save the OCI registry pull token to the Docker configuration.
       --ttl ns               Time To Live for the validity of the pull token. Valid unit strings range from nanoseconds to hours and are ns, `us`, `ms`, `s`, `m`, and `h`. The maximum depends on the organization's plan: 720h (30 days) for Starter and Team, and 8760h (one year) for other plans. (default 720h0m0s)
 ```
@@ -82235,7 +82587,7 @@ repository's URL, never from the default repository or another repository,
 and grants no right to change the repository.
 
 ```
-chainctl auth pull-token create [--save=true|false] [--name=NAME] [--description=DESC] [--ttl=NUM_HOURS_ACTIVE] [--parent=PARENT] [--repository={oci|apk|swift|javascript_athena|go_athena|php|python|java_athena|dotnet_athena|go|rust|rust_athena|python_athena|php_athena|swift_athena|java|javascript|dotnet|ruby|ruby_athena}[,...] | --repository=all] [flags]
+chainctl auth pull-token create [--save=true|false] [--name=NAME] [--description=DESC] [--ttl=NUM_HOURS_ACTIVE] [--parent=PARENT] [--repository={oci|apk|javascript_athena|dotnet|ruby_athena|rust|php_athena|java_athena|dotnet_athena|go|php|python|javascript|go_athena|swift_athena|python_athena|ruby|rust_athena|swift|java}[,...] | --repository=all] [flags]
 ```
 
 ### Examples
@@ -82281,7 +82633,7 @@ chainctl auth pull-token create [--save=true|false] [--name=NAME] [--description
       --description string   Optional description for the pull token.
       --name string          Optional name for the pull token. (default "pull-token")
       --parent string        Name or UIDP of the organization or folder the pull token belongs to. Pass ORG/REPO, such as example.com/prod, for a token that pulls only from one Libraries repository.
-      --repository string    Comma-separated repository types to create one pull token for, each one of: oci, apk, swift, javascript_athena, go_athena, php, python, java_athena, dotnet_athena, go, rust, rust_athena, python_athena, php_athena, swift_athena, java, javascript, dotnet, ruby, ruby_athena. "all" selects oci and apk. The token gets one role binding per repository type. This names the kind of registry, not a Libraries repository: pass that in --parent as ORG/REPO. (default "oci")
+      --repository string    Comma-separated repository types to create one pull token for, each one of: oci, apk, javascript_athena, dotnet, ruby_athena, rust, php_athena, java_athena, dotnet_athena, go, php, python, javascript, go_athena, swift_athena, python_athena, ruby, rust_athena, swift, java. "all" selects oci and apk. The token gets one role binding per repository type. This names the kind of registry, not a Libraries repository: pass that in --parent as ORG/REPO. (default "oci")
       --save[=true|false]    Save the OCI registry pull token to the Docker configuration.
       --ttl ns               Time To Live for the validity of the pull token. Valid unit strings range from nanoseconds to hours and are ns, `us`, `ms`, `s`, `m`, and `h`. The maximum depends on the organization's plan: 720h (30 days) for Starter and Team, and 8760h (one year) for other plans. (default 720h0m0s)
 ```
@@ -83438,6 +83790,8 @@ Once you are subscribed to Chainguard events, you will start receiving HTTP POST
 
 The `actor` field is the identity of the actor in your Chainguard account that triggered the event, such as a team member or a Kubernetes cluster. The `body` field contains the specific data about the event, for example the response status for an invite creation request, or a cluster delete request.
 
+A break-glass sign-in event has a `body` and no `actor`: who signed in is left out, because your organization's break-glass administrators are shown only to those who can change them.
+
 ## UIDP Identifiers
 
 Each Chainguard event includes a `Ce-Subject` header that contains a UIDP (UID Path) identifier. Identifiers follow POSIX directory semantics and components are separated by `/` delimiters. A UIDP is comprised of:
@@ -83491,6 +83845,43 @@ match it. Verify those deliveries using the OIDC token in the
 
 The following list of services and methods show example HTTP headers and bodies for public facing Chainguard events.
 
+## Service: Break-glass - Sign-in
+
+### Method: SignedIn
+
+#### Example HTTP Headers
+
+```
+POST / HTTP/1.1
+Host: console-api.enforce.dev
+Accept-Encoding: gzip
+Authorization: Bearer oidctoken
+Ce-Audience: customer
+Ce-Group: UID of parent group
+Ce-Id: cloudevent generated UUID
+Ce-Source: https://issuer.enforce.dev
+Ce-Specversion: 1.0
+Ce-Subject: UIDP of the organization signed in to
+Ce-Time: 2026-12-14T09:13:58.031991751Z
+Ce-Type: dev.chainguard.oidc.sso_only.break_glass.signed_in.v1
+Content-Length: 101
+Content-Type: application/json
+User-Agent: Chainguard Enforce
+
+```
+
+#### Example HTTP Body
+
+```json
+{
+  "body": {
+    "organization": "UIDP of the organization signed in to",
+    "when": "2026-12-14T09:13:58.030483"
+  }
+}
+
+```
+
 ## Service: Registry - Pull
 
 ### Method: Pulled
@@ -83508,7 +83899,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: cgr.dev
 Ce-Specversion: 1.0
 Ce-Subject: The identifier of the repository being pulled from
-Ce-Time: 2026-12-11T22:23:31.150167898Z
+Ce-Time: 2026-12-14T09:13:58.031742467Z
 Ce-Type: dev.chainguard.registry.pull.v1
 Content-Length: 1518
 Content-Type: application/json
@@ -83545,7 +83936,7 @@ User-Agent: Chainguard Enforce
     "tag": "The tag of the image being pulled",
     "type": "Type determines whether the object being pulled is a manifest or blob",
     "user_agent": "The user-agent of the client who pulled",
-    "when": "2026-12-11T22:23:31.149079"
+    "when": "2026-12-14T09:13:58.030509"
   }
 }
 
@@ -83568,7 +83959,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: cgr.dev
 Ce-Specversion: 1.0
 Ce-Subject: The identifier of the repository being pushed to
-Ce-Time: 2026-12-11T22:23:31.149359535Z
+Ce-Time: 2026-12-14T09:13:58.030737162Z
 Ce-Type: dev.chainguard.registry.push.v1
 Content-Length: 707
 Content-Type: application/json
@@ -83597,7 +83988,7 @@ User-Agent: Chainguard Enforce
     "tag": "The tag of the image being pushed",
     "type": "Type determines whether the object being pushed is a manifest or blob",
     "user_agent": "The user-agent of the client who pushed",
-    "when": "2026-12-11T22:23:31.149053"
+    "when": "2026-12-14T09:13:58.030506"
   }
 }
 
@@ -83620,7 +84011,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/auth/v1/register
 Ce-Specversion: 1.0
 Ce-Subject: Chainguard UIDP
-Ce-Time: 2026-12-11T22:23:31.163996459Z
+Ce-Time: 2026-12-14T09:13:58.045221852Z
 Ce-Type: dev.chainguard.api.auth.registered.v1
 Content-Length: 154
 Content-Type: application/json
@@ -83660,7 +84051,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/events/v1/subscriptions
 Ce-Specversion: 1.0
 Ce-Subject: UIDP identifier of the subscription
-Ce-Time: 2026-12-11T22:23:31.168612836Z
+Ce-Time: 2026-12-14T09:13:58.036213629Z
 Ce-Type: dev.chainguard.api.events.subscription.created.v1
 Content-Length: 152
 Content-Type: application/json
@@ -83698,7 +84089,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/events/v1/subscriptions
 Ce-Specversion: 1.0
 Ce-Subject: UIDP identifier of the subscription to delete
-Ce-Time: 2026-12-11T22:23:31.168759785Z
+Ce-Time: 2026-12-14T09:13:58.036369528Z
 Ce-Type: dev.chainguard.api.events.subscription.deleted.v1
 Content-Length: 119
 Content-Type: application/json
@@ -83737,7 +84128,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v1/externalGroupRoleMappings
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the mapping
-Ce-Time: 2026-12-11T22:23:31.150717964Z
+Ce-Time: 2026-12-14T09:13:58.036533811Z
 Ce-Type: dev.chainguard.api.iam.external_group_role_mappings.created.v1
 Content-Length: 290
 Content-Type: application/json
@@ -83778,7 +84169,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v1/externalGroupRoleMappings
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the mapping
-Ce-Time: 2026-12-11T22:23:31.150961116Z
+Ce-Time: 2026-12-14T09:13:58.036683773Z
 Ce-Type: dev.chainguard.api.iam.external_group_role_mappings.deleted.v1
 Content-Length: 93
 Content-Type: application/json
@@ -83815,7 +84206,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v1/externalGroupRoleMappings:batchDelete
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the identity provider
-Ce-Time: 2026-12-11T22:23:31.151111513Z
+Ce-Time: 2026-12-14T09:13:58.036818407Z
 Ce-Type: dev.chainguard.api.iam.external_group_role_mappings.deleted.batch.v1
 Content-Length: 346
 Content-Type: application/json
@@ -83863,7 +84254,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v1/account_associations
 Ce-Specversion: 1.0
 Ce-Subject: UIDP with which this account information is associated
-Ce-Time: 2026-12-11T22:23:31.180392634Z
+Ce-Time: 2026-12-14T09:13:58.051527861Z
 Ce-Type: dev.chainguard.api.iam.account_associations.created.v1
 Content-Length: 385
 Content-Type: application/json
@@ -83909,7 +84300,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v1/account_associations
 Ce-Specversion: 1.0
 Ce-Subject: UIDP with which this account information is associated
-Ce-Time: 2026-12-11T22:23:31.180521654Z
+Ce-Time: 2026-12-14T09:13:58.051670287Z
 Ce-Type: dev.chainguard.api.iam.account_associations.updated.v1
 Content-Length: 336
 Content-Type: application/json
@@ -83955,7 +84346,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v1/account_associations
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the group whose associations will be deleted
-Ce-Time: 2026-12-11T22:23:31.180633138Z
+Ce-Time: 2026-12-14T09:13:58.053796507Z
 Ce-Type: dev.chainguard.api.iam.account_associations.deleted.v1
 Content-Length: 129
 Content-Type: application/json
@@ -83994,7 +84385,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v1/group_invites
 Ce-Specversion: 1.0
 Ce-Subject: group UIDP under which this invite resides
-Ce-Time: 2026-12-11T22:23:31.151295727Z
+Ce-Time: 2026-12-14T09:13:58.037211846Z
 Ce-Type: dev.chainguard.api.iam.group_invite.created.v1
 Content-Length: 145
 Content-Type: application/json
@@ -84034,7 +84425,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v1/group_invites
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the record
-Ce-Time: 2026-12-11T22:23:31.151473213Z
+Ce-Time: 2026-12-14T09:13:58.037464386Z
 Ce-Type: dev.chainguard.api.iam.group_invite.deleted.v1
 Content-Length: 92
 Content-Type: application/json
@@ -84073,7 +84464,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v1/groups
 Ce-Specversion: 1.0
 Ce-Subject: group UIDP under which this group resides
-Ce-Time: 2026-12-11T22:23:31.172590264Z
+Ce-Time: 2026-12-14T09:13:58.06152702Z
 Ce-Type: dev.chainguard.api.iam.group.created.v1
 Content-Length: 169
 Content-Type: application/json
@@ -84112,7 +84503,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v1/groups
 Ce-Specversion: 1.0
 Ce-Subject: group UIDP under which this group resides
-Ce-Time: 2026-12-11T22:23:31.172794967Z
+Ce-Time: 2026-12-14T09:13:58.06176812Z
 Ce-Type: dev.chainguard.api.iam.group.updated.v1
 Content-Length: 169
 Content-Type: application/json
@@ -84151,7 +84542,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v1/groups
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the record
-Ce-Time: 2026-12-11T22:23:31.172977293Z
+Ce-Time: 2026-12-14T09:13:58.061946251Z
 Ce-Type: dev.chainguard.api.iam.group.deleted.v1
 Content-Length: 92
 Content-Type: application/json
@@ -84190,7 +84581,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v1/identities
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of identity
-Ce-Time: 2026-12-11T22:23:31.154198479Z
+Ce-Time: 2026-12-14T09:13:58.054064511Z
 Ce-Type: dev.chainguard.api.iam.identity.created.v1
 Content-Length: 329
 Content-Type: application/json
@@ -84233,7 +84624,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v1/identities
 Ce-Specversion: 1.0
 Ce-Subject: The unique identifier of this specific identity
-Ce-Time: 2026-12-11T22:23:31.154416862Z
+Ce-Time: 2026-12-14T09:13:58.054249858Z
 Ce-Type: dev.chainguard.api.iam.identity.updated.v1
 Content-Length: 245
 Content-Type: application/json
@@ -84273,7 +84664,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v1/identities
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the record
-Ce-Time: 2026-12-11T22:23:31.154580572Z
+Ce-Time: 2026-12-14T09:13:58.054441957Z
 Ce-Type: dev.chainguard.api.iam.identity.deleted.v1
 Content-Length: 92
 Content-Type: application/json
@@ -84312,7 +84703,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v1/identityProviders
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of identity provider
-Ce-Time: 2026-12-11T22:23:31.162728306Z
+Ce-Time: 2026-12-14T09:13:58.057165683Z
 Ce-Type: dev.chainguard.api.iam.identity_providers.created.v1
 Content-Length: 378
 Content-Type: application/json
@@ -84355,7 +84746,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v1/identityProviders
 Ce-Specversion: 1.0
 Ce-Subject: The UIDP of the IAM group to nest this identity provider under
-Ce-Time: 2026-12-11T22:23:31.162894831Z
+Ce-Time: 2026-12-14T09:13:58.057319269Z
 Ce-Type: dev.chainguard.api.iam.identity_providers.updated.v1
 Content-Length: 279
 Content-Type: application/json
@@ -84395,7 +84786,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v1/identityProviders
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the IdP
-Ce-Time: 2026-12-11T22:23:31.163097414Z
+Ce-Time: 2026-12-14T09:13:58.05760605Z
 Ce-Type: dev.chainguard.api.iam.identity_providers.deleted.v1
 Content-Length: 89
 Content-Type: application/json
@@ -84432,7 +84823,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v1/identityProviders
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the identity provider
-Ce-Time: 2026-12-11T22:23:31.163319397Z
+Ce-Time: 2026-12-14T09:13:58.0577153Z
 Ce-Type: dev.chainguard.api.iam.identity_providers.scim_token.generated.v1
 Content-Length: 250
 Content-Type: application/json
@@ -84472,7 +84863,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v1/identityProviders
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the identity provider
-Ce-Time: 2026-12-11T22:23:31.163483834Z
+Ce-Time: 2026-12-14T09:13:58.057810686Z
 Ce-Type: dev.chainguard.api.iam.identity_providers.scim_token.regenerated.v1
 Content-Length: 319
 Content-Type: application/json
@@ -84516,7 +84907,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v1/identityProviders
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the identity provider
-Ce-Time: 2026-12-11T22:23:31.163657104Z
+Ce-Time: 2026-12-14T09:13:58.057908911Z
 Ce-Type: dev.chainguard.api.iam.identity_providers.scim_token.revoked.v1
 Content-Length: 189
 Content-Type: application/json
@@ -84555,7 +84946,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v1/identityProviders
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the identity provider
-Ce-Time: 2026-12-11T22:23:31.163796685Z
+Ce-Time: 2026-12-14T09:13:58.058010881Z
 Ce-Type: dev.chainguard.api.iam.identity_providers.scim_enabled.updated.v1
 Content-Length: 187
 Content-Type: application/json
@@ -84596,7 +84987,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v1/rolebindings
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the Role to bind
-Ce-Time: 2026-12-11T22:23:31.158617345Z
+Ce-Time: 2026-12-14T09:13:58.0442659Z
 Ce-Type: dev.chainguard.api.iam.rolebindings.created.v1
 Content-Length: 261
 Content-Type: application/json
@@ -84638,7 +85029,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v1/rolebindings/batch
 Ce-Specversion: 1.0
 Ce-Subject: UID of this role binding, under a parent group UIDP
-Ce-Time: 2026-12-11T22:23:31.158821216Z
+Ce-Time: 2026-12-14T09:13:58.044473431Z
 Ce-Type: dev.chainguard.api.iam.rolebindings.created.batch.v1
 Content-Length: 220
 Content-Type: application/json
@@ -84681,7 +85072,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v1/rolebindings
 Ce-Specversion: 1.0
 Ce-Subject: UID of this role binding
-Ce-Time: 2026-12-11T22:23:31.160458526Z
+Ce-Time: 2026-12-14T09:13:58.044635898Z
 Ce-Type: dev.chainguard.api.iam.rolebindings.updated.v1
 Content-Length: 173
 Content-Type: application/json
@@ -84720,7 +85111,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v1/rolebindings
 Ce-Specversion: 1.0
 Ce-Subject: UID of the record
-Ce-Time: 2026-12-11T22:23:31.160890981Z
+Ce-Time: 2026-12-14T09:13:58.0447943Z
 Ce-Type: dev.chainguard.api.iam.rolebindings.deleted.v1
 Content-Length: 91
 Content-Type: application/json
@@ -84759,7 +85150,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v1/roles
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the role under the group
-Ce-Time: 2026-12-11T22:23:31.174459102Z
+Ce-Time: 2026-12-14T09:13:58.048612788Z
 Ce-Type: dev.chainguard.api.iam.roles.created.v1
 Content-Length: 159
 Content-Type: application/json
@@ -84798,7 +85189,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v1/roles
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the role under the group
-Ce-Time: 2026-12-11T22:23:31.174572082Z
+Ce-Time: 2026-12-14T09:13:58.048830344Z
 Ce-Type: dev.chainguard.api.iam.roles.updated.v1
 Content-Length: 159
 Content-Type: application/json
@@ -84837,7 +85228,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v1/roles
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the role to delete
-Ce-Time: 2026-12-11T22:23:31.174683877Z
+Ce-Time: 2026-12-14T09:13:58.048993122Z
 Ce-Type: dev.chainguard.api.iam.roles.deleted.v1
 Content-Length: 101
 Content-Type: application/json
@@ -84876,7 +85267,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v1/terms
 Ce-Specversion: 1.0
 Ce-Subject: Chainguard UIDP of the organization
-Ce-Time: 2026-12-11T22:23:31.155114182Z
+Ce-Time: 2026-12-14T09:13:58.044987336Z
 Ce-Type: dev.chainguard.api.iam.terms.accepted.v1
 Content-Length: 159
 Content-Type: application/json
@@ -84919,7 +85310,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/libraries/v1/aws-marketplace-subscriptions
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the subscription
-Ce-Time: 2026-12-11T22:23:31.161101628Z
+Ce-Time: 2026-12-14T09:13:58.033084673Z
 Ce-Type: dev.chainguard.api.libraries.aws_marketplace.subscription.created.v1
 Content-Length: 180
 Content-Type: application/json
@@ -84964,7 +85355,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/libraries/v1/aws-marketplace-subscriptions
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the subscription
-Ce-Time: 2026-12-11T22:23:31.161292202Z
+Ce-Time: 2026-12-14T09:13:58.033268932Z
 Ce-Type: dev.chainguard.api.libraries.aws_marketplace.subscription.updated.v1
 Content-Length: 180
 Content-Type: application/json
@@ -85009,7 +85400,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/libraries/v1/aws-marketplace-subscriptions
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the subscription
-Ce-Time: 2026-12-11T22:23:31.161423078Z
+Ce-Time: 2026-12-14T09:13:58.033424119Z
 Ce-Type: dev.chainguard.api.libraries.aws_marketplace.subscription.unsubscribed.v1
 Content-Length: 180
 Content-Type: application/json
@@ -85056,7 +85447,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/libraries/v1/resolutioncache
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the organization whose resolution cache was zapped
-Ce-Time: 2026-12-11T22:23:31.151840825Z
+Ce-Time: 2026-12-14T09:13:58.047337975Z
 Ce-Type: dev.chainguard.api.libraries.resolutioncache.zapped.v1
 Content-Length: 132
 Content-Type: application/json
@@ -85093,7 +85484,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/libraries/v1/resolutioncache
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the organization
-Ce-Time: 2026-12-11T22:23:31.152146171Z
+Ce-Time: 2026-12-14T09:13:58.047572243Z
 Ce-Type: dev.chainguard.api.libraries.resolutioncache.optout.updated.v1
 Content-Length: 181
 Content-Type: application/json
@@ -85140,7 +85531,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/registry/v1/repos
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the destination organization
-Ce-Time: 2026-12-11T22:23:31.177189016Z
+Ce-Time: 2026-12-14T09:13:58.037724126Z
 Ce-Type: dev.chainguard.api.platform.registry.chart.added.v1
 Content-Length: 208
 Content-Type: application/json
@@ -85185,7 +85576,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/registry/v1/repos
 Ce-Specversion: 1.0
 Ce-Subject: The identifier of this specific repository
-Ce-Time: 2026-12-11T22:23:31.164408281Z
+Ce-Time: 2026-12-14T09:13:58.042615808Z
 Ce-Type: dev.chainguard.api.platform.registry.repo.created.v1
 Content-Length: 243
 Content-Type: application/json
@@ -85227,7 +85618,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/registry/v1/repos
 Ce-Specversion: 1.0
 Ce-Subject: The identifier of this specific repository
-Ce-Time: 2026-12-11T22:23:31.164578319Z
+Ce-Time: 2026-12-14T09:13:58.042882717Z
 Ce-Type: dev.chainguard.api.platform.registry.repo.updated.v1
 Content-Length: 243
 Content-Type: application/json
@@ -85269,7 +85660,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/registry/v1/repos
 Ce-Specversion: 1.0
 Ce-Subject: The identifier of this specific repository
-Ce-Time: 2026-12-11T22:23:31.164698867Z
+Ce-Time: 2026-12-14T09:13:58.043079568Z
 Ce-Type: dev.chainguard.api.platform.registry.repo.deleted.v1
 Content-Length: 116
 Content-Type: application/json
@@ -85306,7 +85697,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/registry/v1/tags
 Ce-Specversion: 1.0
 Ce-Subject: The identifier of this specific tag
-Ce-Time: 2026-12-11T22:23:31.164823663Z
+Ce-Time: 2026-12-14T09:13:58.043266883Z
 Ce-Type: dev.chainguard.api.platform.registry.tag.created.v1
 Content-Length: 197
 Content-Type: application/json
@@ -85345,7 +85736,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/registry/v1/tags
 Ce-Specversion: 1.0
 Ce-Subject: The identifier of this specific tag
-Ce-Time: 2026-12-11T22:23:31.165005517Z
+Ce-Time: 2026-12-14T09:13:58.043460494Z
 Ce-Type: dev.chainguard.api.platform.registry.tag.updated.v1
 Content-Length: 197
 Content-Type: application/json
@@ -85384,7 +85775,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/registry/v1/tags
 Ce-Specversion: 1.0
 Ce-Subject: The identifier of this specific tag
-Ce-Time: 2026-12-11T22:23:31.165104544Z
+Ce-Time: 2026-12-14T09:13:58.043625257Z
 Ce-Type: dev.chainguard.api.platform.registry.tag.deleted.v1
 Content-Length: 109
 Content-Type: application/json
@@ -85423,7 +85814,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/policies/v1/bindings
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the binding
-Ce-Time: 2026-12-11T22:23:31.153159813Z
+Ce-Time: 2026-12-14T09:13:58.04151711Z
 Ce-Type: dev.chainguard.api.policies.bindings.created.v1
 Content-Length: 245
 Content-Type: application/json
@@ -85467,7 +85858,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/policies/v1/bindings
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the binding
-Ce-Time: 2026-12-11T22:23:31.153392316Z
+Ce-Time: 2026-12-14T09:13:58.041683616Z
 Ce-Type: dev.chainguard.api.policies.bindings.updated.v1
 Content-Length: 245
 Content-Type: application/json
@@ -85511,7 +85902,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/policies/v1/bindings
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the binding
-Ce-Time: 2026-12-11T22:23:31.153571714Z
+Ce-Time: 2026-12-14T09:13:58.041830555Z
 Ce-Type: dev.chainguard.api.policies.bindings.deleted.v1
 Content-Length: 93
 Content-Type: application/json
@@ -85550,7 +85941,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/policies/v1/overrides
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the override
-Ce-Time: 2026-12-11T22:23:31.153743864Z
+Ce-Time: 2026-12-14T09:13:58.041947405Z
 Ce-Type: dev.chainguard.api.policies.overrides.created.v1
 Content-Length: 303
 Content-Type: application/json
@@ -85592,7 +85983,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/policies/v1/overrides
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the override
-Ce-Time: 2026-12-11T22:23:31.153971824Z
+Ce-Time: 2026-12-14T09:13:58.042092783Z
 Ce-Type: dev.chainguard.api.policies.overrides.deleted.v1
 Content-Length: 94
 Content-Type: application/json
@@ -85631,7 +86022,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/policies/v1/policies
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the policy
-Ce-Time: 2026-12-11T22:23:31.152537336Z
+Ce-Time: 2026-12-14T09:13:58.041042942Z
 Ce-Type: dev.chainguard.api.policies.policies.created.v1
 Content-Length: 337
 Content-Type: application/json
@@ -85675,7 +86066,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/policies/v1/policies
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the policy
-Ce-Time: 2026-12-11T22:23:31.152763208Z
+Ce-Time: 2026-12-14T09:13:58.041226833Z
 Ce-Type: dev.chainguard.api.policies.policies.updated.v1
 Content-Length: 337
 Content-Type: application/json
@@ -85719,7 +86110,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/policies/v1/policies
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the policy
-Ce-Time: 2026-12-11T22:23:31.15296367Z
+Ce-Time: 2026-12-14T09:13:58.041349555Z
 Ce-Type: dev.chainguard.api.policies.policies.deleted.v1
 Content-Length: 92
 Content-Type: application/json
@@ -85758,7 +86149,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/accountAssociations
 Ce-Specversion: 1.0
 Ce-Subject: UIDP with which this account information is associated
-Ce-Time: 2026-12-11T22:23:31.165888306Z
+Ce-Time: 2026-12-14T09:13:58.049303632Z
 Ce-Type: dev.chainguard.api.iam.account_associations.created.v1
 Content-Length: 385
 Content-Type: application/json
@@ -85804,7 +86195,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/accountAssociations
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the group whose associations will be deleted
-Ce-Time: 2026-12-11T22:23:31.166109025Z
+Ce-Time: 2026-12-14T09:13:58.049520795Z
 Ce-Type: dev.chainguard.api.iam.account_associations.deleted.v1
 Content-Length: 129
 Content-Type: application/json
@@ -85841,7 +86232,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/accountAssociations
 Ce-Specversion: 1.0
 Ce-Subject: UIDP with which this account information is associated
-Ce-Time: 2026-12-11T22:23:31.166295048Z
+Ce-Time: 2026-12-14T09:13:58.04968843Z
 Ce-Type: dev.chainguard.api.iam.account_associations.updated.v1
 Content-Length: 336
 Content-Type: application/json
@@ -85889,7 +86280,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/authPolicies
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the root organization the policy governs
-Ce-Time: 2026-12-11T22:23:31.166565992Z
+Ce-Time: 2026-12-14T09:13:58.058173468Z
 Ce-Type: dev.chainguard.api.iam.auth_policies.updated.v1
 Content-Length: 347
 Content-Type: application/json
@@ -85939,7 +86330,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/authPolicies
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the root organization the validation is for
-Ce-Time: 2026-12-11T22:23:31.166836585Z
+Ce-Time: 2026-12-14T09:13:58.05834143Z
 Ce-Type: dev.chainguard.api.iam.auth_policies.validation.started.v1
 Content-Length: 145
 Content-Type: application/json
@@ -85978,7 +86369,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/authPolicies
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the root organization the policy governs
-Ce-Time: 2026-12-11T22:23:31.167101874Z
+Ce-Time: 2026-12-14T09:13:58.058514241Z
 Ce-Type: dev.chainguard.api.iam.auth_policies.break_glass.updated.v1
 Content-Length: 176
 Content-Type: application/json
@@ -86021,7 +86412,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/externalGroupRoleMappings
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the mapping
-Ce-Time: 2026-12-11T22:23:31.156151592Z
+Ce-Time: 2026-12-14T09:13:58.045504664Z
 Ce-Type: dev.chainguard.api.iam.external_group_role_mappings.created.v1
 Content-Length: 290
 Content-Type: application/json
@@ -86062,7 +86453,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/externalGroupRoleMappings
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the mapping
-Ce-Time: 2026-12-11T22:23:31.156322901Z
+Ce-Time: 2026-12-14T09:13:58.045680891Z
 Ce-Type: dev.chainguard.api.iam.external_group_role_mappings.deleted.v1
 Content-Length: 93
 Content-Type: application/json
@@ -86099,7 +86490,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/externalGroupRoleMappings:batchDelete
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the identity provider
-Ce-Time: 2026-12-11T22:23:31.156458458Z
+Ce-Time: 2026-12-14T09:13:58.045869606Z
 Ce-Type: dev.chainguard.api.iam.external_group_role_mappings.deleted.batch.v1
 Content-Length: 346
 Content-Type: application/json
@@ -86147,7 +86538,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/groupInvites
 Ce-Specversion: 1.0
 Ce-Subject: group UIDP under which this invite resides
-Ce-Time: 2026-12-11T22:23:31.177967498Z
+Ce-Time: 2026-12-14T09:13:58.046081082Z
 Ce-Type: dev.chainguard.api.iam.group_invite.created.v1
 Content-Length: 145
 Content-Type: application/json
@@ -86187,7 +86578,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/groupInvites
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the record
-Ce-Time: 2026-12-11T22:23:31.178245107Z
+Ce-Time: 2026-12-14T09:13:58.046303838Z
 Ce-Type: dev.chainguard.api.iam.group_invite.deleted.v1
 Content-Length: 92
 Content-Type: application/json
@@ -86226,7 +86617,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/groups
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the record
-Ce-Time: 2026-12-11T22:23:31.16159566Z
+Ce-Time: 2026-12-14T09:13:58.049957523Z
 Ce-Type: dev.chainguard.api.iam.group.deleted.v1
 Content-Length: 92
 Content-Type: application/json
@@ -86263,7 +86654,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/groups
 Ce-Specversion: 1.0
 Ce-Subject: group UIDP under which this group resides
-Ce-Time: 2026-12-11T22:23:31.161741425Z
+Ce-Time: 2026-12-14T09:13:58.050174542Z
 Ce-Type: dev.chainguard.api.iam.group.created.v1
 Content-Length: 169
 Content-Type: application/json
@@ -86302,7 +86693,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/groups
 Ce-Specversion: 1.0
 Ce-Subject: group UIDP under which this group resides
-Ce-Time: 2026-12-11T22:23:31.161930023Z
+Ce-Time: 2026-12-14T09:13:58.050412962Z
 Ce-Type: dev.chainguard.api.iam.group.updated.v1
 Content-Length: 169
 Content-Type: application/json
@@ -86343,7 +86734,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/identities
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of identity
-Ce-Time: 2026-12-11T22:23:31.155371718Z
+Ce-Time: 2026-12-14T09:13:58.050706167Z
 Ce-Type: dev.chainguard.api.iam.identity.created.v1
 Content-Length: 329
 Content-Type: application/json
@@ -86386,7 +86777,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/identities
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the record
-Ce-Time: 2026-12-11T22:23:31.155563124Z
+Ce-Time: 2026-12-14T09:13:58.050929939Z
 Ce-Type: dev.chainguard.api.iam.identity.deleted.v1
 Content-Length: 92
 Content-Type: application/json
@@ -86423,7 +86814,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/identities
 Ce-Specversion: 1.0
 Ce-Subject: The unique identifier of this specific identity
-Ce-Time: 2026-12-11T22:23:31.155712681Z
+Ce-Time: 2026-12-14T09:13:58.051103502Z
 Ce-Type: dev.chainguard.api.iam.identity.updated.v1
 Content-Length: 245
 Content-Type: application/json
@@ -86463,7 +86854,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/identities:updateIdentityMetadata
 Ce-Specversion: 1.0
 Ce-Subject: The caller's identity UID
-Ce-Time: 2026-12-11T22:23:31.155890671Z
+Ce-Time: 2026-12-14T09:13:58.051290657Z
 Ce-Type: dev.chainguard.api.iam.identity.metadata.updated.v1
 Content-Length: 225
 Content-Type: application/json
@@ -86504,7 +86895,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/identityProviders
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of identity provider
-Ce-Time: 2026-12-11T22:23:31.156735819Z
+Ce-Time: 2026-12-14T09:13:58.033813789Z
 Ce-Type: dev.chainguard.api.iam.identity_providers.created.v1
 Content-Length: 378
 Content-Type: application/json
@@ -86547,7 +86938,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/identityProviders
 Ce-Specversion: 1.0
 Ce-Subject: The UIDP of the IAM group to nest this identity provider under
-Ce-Time: 2026-12-11T22:23:31.157008788Z
+Ce-Time: 2026-12-14T09:13:58.034041545Z
 Ce-Type: dev.chainguard.api.iam.identity_providers.updated.v1
 Content-Length: 279
 Content-Type: application/json
@@ -86587,7 +86978,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/identityProviders
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the IdP
-Ce-Time: 2026-12-11T22:23:31.157177282Z
+Ce-Time: 2026-12-14T09:13:58.034288101Z
 Ce-Type: dev.chainguard.api.iam.identity_providers.deleted.v1
 Content-Length: 89
 Content-Type: application/json
@@ -86624,7 +87015,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/identityProviders
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the identity provider
-Ce-Time: 2026-12-11T22:23:31.157337943Z
+Ce-Time: 2026-12-14T09:13:58.034518249Z
 Ce-Type: dev.chainguard.api.iam.identity_providers.scim_token.generated.v1
 Content-Length: 250
 Content-Type: application/json
@@ -86664,7 +87055,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/identityProviders
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the identity provider
-Ce-Time: 2026-12-11T22:23:31.157507533Z
+Ce-Time: 2026-12-14T09:13:58.034741517Z
 Ce-Type: dev.chainguard.api.iam.identity_providers.scim_token.regenerated.v1
 Content-Length: 319
 Content-Type: application/json
@@ -86708,7 +87099,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/identityProviders
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the identity provider
-Ce-Time: 2026-12-11T22:23:31.157729524Z
+Ce-Time: 2026-12-14T09:13:58.034948192Z
 Ce-Type: dev.chainguard.api.iam.identity_providers.scim_token.revoked.v1
 Content-Length: 189
 Content-Type: application/json
@@ -86747,7 +87138,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/identityProviders
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the identity provider
-Ce-Time: 2026-12-11T22:23:31.15791853Z
+Ce-Time: 2026-12-14T09:13:58.035141331Z
 Ce-Type: dev.chainguard.api.iam.identity_providers.scim_enabled.updated.v1
 Content-Length: 187
 Content-Type: application/json
@@ -86786,7 +87177,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/identityProviders
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the identity provider
-Ce-Time: 2026-12-11T22:23:31.158082144Z
+Ce-Time: 2026-12-14T09:13:58.035365863Z
 Ce-Type: dev.chainguard.api.iam.identity_providers.correlation_rule.reset.v1
 Content-Length: 419
 Content-Type: application/json
@@ -86838,7 +87229,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/identityProviders
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the identity provider
-Ce-Time: 2026-12-11T22:23:31.1583436Z
+Ce-Time: 2026-12-14T09:13:58.035659156Z
 Ce-Type: dev.chainguard.api.iam.identity_providers.manual_bindings.removed.v1
 Content-Length: 355
 Content-Type: application/json
@@ -86889,7 +87280,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/roleBindings
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the Role to bind
-Ce-Time: 2026-12-11T22:23:31.171177241Z
+Ce-Time: 2026-12-14T09:13:58.03245123Z
 Ce-Type: dev.chainguard.api.iam.rolebindings.created.v1
 Content-Length: 261
 Content-Type: application/json
@@ -86931,7 +87322,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/roleBindings
 Ce-Specversion: 1.0
 Ce-Subject: UID of the record
-Ce-Time: 2026-12-11T22:23:31.171374272Z
+Ce-Time: 2026-12-14T09:13:58.032655354Z
 Ce-Type: dev.chainguard.api.iam.rolebindings.deleted.v1
 Content-Length: 91
 Content-Type: application/json
@@ -86968,7 +87359,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/roleBindings:batchCreate
 Ce-Specversion: 1.0
 Ce-Subject: UID of this role binding, under a parent group UIDP
-Ce-Time: 2026-12-11T22:23:31.171545789Z
+Ce-Time: 2026-12-14T09:13:58.032789572Z
 Ce-Type: dev.chainguard.api.iam.rolebindings.created.batch.v1
 Content-Length: 220
 Content-Type: application/json
@@ -87011,7 +87402,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/roleBindings
 Ce-Specversion: 1.0
 Ce-Subject: UID of this role binding
-Ce-Time: 2026-12-11T22:23:31.171724971Z
+Ce-Time: 2026-12-14T09:13:58.032949703Z
 Ce-Type: dev.chainguard.api.iam.rolebindings.updated.v1
 Content-Length: 173
 Content-Type: application/json
@@ -87052,7 +87443,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/roles
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the role under the group
-Ce-Time: 2026-12-11T22:23:31.169045635Z
+Ce-Time: 2026-12-14T09:13:58.058677604Z
 Ce-Type: dev.chainguard.api.iam.roles.created.v1
 Content-Length: 159
 Content-Type: application/json
@@ -87091,7 +87482,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/roles
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the role under the group
-Ce-Time: 2026-12-11T22:23:31.169302851Z
+Ce-Time: 2026-12-14T09:13:58.05878955Z
 Ce-Type: dev.chainguard.api.iam.roles.updated.v1
 Content-Length: 159
 Content-Type: application/json
@@ -87130,7 +87521,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/roles
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the role to delete
-Ce-Time: 2026-12-11T22:23:31.169486377Z
+Ce-Time: 2026-12-14T09:13:58.058878479Z
 Ce-Type: dev.chainguard.api.iam.roles.deleted.v1
 Content-Length: 101
 Content-Type: application/json
@@ -87169,7 +87560,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/terms
 Ce-Specversion: 1.0
 Ce-Subject: Chainguard UIDP of the organization
-Ce-Time: 2026-12-11T22:23:31.173279231Z
+Ce-Time: 2026-12-14T09:13:58.044001247Z
 Ce-Type: dev.chainguard.api.iam.terms.accepted.v1
 Content-Length: 159
 Content-Type: application/json
@@ -87212,7 +87603,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2beta1/accountAssociations
 Ce-Specversion: 1.0
 Ce-Subject: UIDP with which this account information is associated
-Ce-Time: 2026-12-11T22:23:31.165340992Z
+Ce-Time: 2026-12-14T09:13:58.046595266Z
 Ce-Type: dev.chainguard.api.iam.account_associations.created.v1
 Content-Length: 385
 Content-Type: application/json
@@ -87258,7 +87649,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2beta1/accountAssociations
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the group whose associations will be deleted
-Ce-Time: 2026-12-11T22:23:31.165522598Z
+Ce-Time: 2026-12-14T09:13:58.046848223Z
 Ce-Type: dev.chainguard.api.iam.account_associations.deleted.v1
 Content-Length: 129
 Content-Type: application/json
@@ -87295,7 +87686,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2beta1/accountAssociations
 Ce-Specversion: 1.0
 Ce-Subject: UIDP with which this account information is associated
-Ce-Time: 2026-12-11T22:23:31.165635058Z
+Ce-Time: 2026-12-14T09:13:58.047053602Z
 Ce-Type: dev.chainguard.api.iam.account_associations.updated.v1
 Content-Length: 336
 Content-Type: application/json
@@ -87343,7 +87734,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2beta1/externalGroupRoleMappings
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the mapping
-Ce-Time: 2026-12-11T22:23:31.167313289Z
+Ce-Time: 2026-12-14T09:13:58.058994337Z
 Ce-Type: dev.chainguard.api.iam.external_group_role_mappings.created.v1
 Content-Length: 290
 Content-Type: application/json
@@ -87384,7 +87775,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2beta1/externalGroupRoleMappings
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the mapping
-Ce-Time: 2026-12-11T22:23:31.167447726Z
+Ce-Time: 2026-12-14T09:13:58.059106643Z
 Ce-Type: dev.chainguard.api.iam.external_group_role_mappings.deleted.v1
 Content-Length: 93
 Content-Type: application/json
@@ -87421,7 +87812,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2beta1/externalGroupRoleMappings:batchDelete
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the identity provider
-Ce-Time: 2026-12-11T22:23:31.167544753Z
+Ce-Time: 2026-12-14T09:13:58.059193733Z
 Ce-Type: dev.chainguard.api.iam.external_group_role_mappings.deleted.batch.v1
 Content-Length: 346
 Content-Type: application/json
@@ -87469,7 +87860,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2beta1/groupInvites
 Ce-Specversion: 1.0
 Ce-Subject: group UIDP under which this invite resides
-Ce-Time: 2026-12-11T22:23:31.167718551Z
+Ce-Time: 2026-12-14T09:13:58.059815135Z
 Ce-Type: dev.chainguard.api.iam.group_invite.created.v1
 Content-Length: 145
 Content-Type: application/json
@@ -87509,7 +87900,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2beta1/groupInvites
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the record
-Ce-Time: 2026-12-11T22:23:31.167847035Z
+Ce-Time: 2026-12-14T09:13:58.059943657Z
 Ce-Type: dev.chainguard.api.iam.group_invite.deleted.v1
 Content-Length: 92
 Content-Type: application/json
@@ -87548,7 +87939,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2beta1/groups
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the record
-Ce-Time: 2026-12-11T22:23:31.171957451Z
+Ce-Time: 2026-12-14T09:13:58.059345863Z
 Ce-Type: dev.chainguard.api.iam.group.deleted.v1
 Content-Length: 92
 Content-Type: application/json
@@ -87585,7 +87976,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2beta1/groups
 Ce-Specversion: 1.0
 Ce-Subject: group UIDP under which this group resides
-Ce-Time: 2026-12-11T22:23:31.172147889Z
+Ce-Time: 2026-12-14T09:13:58.059553747Z
 Ce-Type: dev.chainguard.api.iam.group.created.v1
 Content-Length: 169
 Content-Type: application/json
@@ -87624,7 +88015,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2beta1/groups
 Ce-Specversion: 1.0
 Ce-Subject: group UIDP under which this group resides
-Ce-Time: 2026-12-11T22:23:31.172335335Z
+Ce-Time: 2026-12-14T09:13:58.059653852Z
 Ce-Type: dev.chainguard.api.iam.group.updated.v1
 Content-Length: 169
 Content-Type: application/json
@@ -87665,7 +88056,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2beta1/identities
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of identity
-Ce-Time: 2026-12-11T22:23:31.168099219Z
+Ce-Time: 2026-12-14T09:13:58.038632822Z
 Ce-Type: dev.chainguard.api.iam.identity.created.v1
 Content-Length: 329
 Content-Type: application/json
@@ -87708,7 +88099,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2beta1/identities
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the record
-Ce-Time: 2026-12-11T22:23:31.168232216Z
+Ce-Time: 2026-12-14T09:13:58.040042757Z
 Ce-Type: dev.chainguard.api.iam.identity.deleted.v1
 Content-Length: 92
 Content-Type: application/json
@@ -87745,7 +88136,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2beta1/identities
 Ce-Specversion: 1.0
 Ce-Subject: The unique identifier of this specific identity
-Ce-Time: 2026-12-11T22:23:31.168330203Z
+Ce-Time: 2026-12-14T09:13:58.040188664Z
 Ce-Type: dev.chainguard.api.iam.identity.updated.v1
 Content-Length: 245
 Content-Type: application/json
@@ -87785,7 +88176,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2beta1/identities:updateIdentityMetadata
 Ce-Specversion: 1.0
 Ce-Subject: The caller's identity UID
-Ce-Time: 2026-12-11T22:23:31.168458903Z
+Ce-Time: 2026-12-14T09:13:58.040316642Z
 Ce-Type: dev.chainguard.api.iam.identity.metadata.updated.v1
 Content-Length: 225
 Content-Type: application/json
@@ -87826,7 +88217,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2beta1/identityProviders
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of identity provider
-Ce-Time: 2026-12-11T22:23:31.178754508Z
+Ce-Time: 2026-12-14T09:13:58.060108332Z
 Ce-Type: dev.chainguard.api.iam.identity_providers.created.v1
 Content-Length: 378
 Content-Type: application/json
@@ -87869,7 +88260,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2beta1/identityProviders
 Ce-Specversion: 1.0
 Ce-Subject: The UIDP of the IAM group to nest this identity provider under
-Ce-Time: 2026-12-11T22:23:31.179104807Z
+Ce-Time: 2026-12-14T09:13:58.060230862Z
 Ce-Type: dev.chainguard.api.iam.identity_providers.updated.v1
 Content-Length: 279
 Content-Type: application/json
@@ -87909,7 +88300,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2beta1/identityProviders
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the IdP
-Ce-Time: 2026-12-11T22:23:31.179235004Z
+Ce-Time: 2026-12-14T09:13:58.060325415Z
 Ce-Type: dev.chainguard.api.iam.identity_providers.deleted.v1
 Content-Length: 89
 Content-Type: application/json
@@ -87946,7 +88337,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2beta1/identityProviders
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the identity provider
-Ce-Time: 2026-12-11T22:23:31.179347328Z
+Ce-Time: 2026-12-14T09:13:58.060437633Z
 Ce-Type: dev.chainguard.api.iam.identity_providers.scim_token.generated.v1
 Content-Length: 250
 Content-Type: application/json
@@ -87986,7 +88377,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2beta1/identityProviders
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the identity provider
-Ce-Time: 2026-12-11T22:23:31.179464859Z
+Ce-Time: 2026-12-14T09:13:58.060528003Z
 Ce-Type: dev.chainguard.api.iam.identity_providers.scim_token.regenerated.v1
 Content-Length: 319
 Content-Type: application/json
@@ -88030,7 +88421,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2beta1/identityProviders
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the identity provider
-Ce-Time: 2026-12-11T22:23:31.179576079Z
+Ce-Time: 2026-12-14T09:13:58.060618668Z
 Ce-Type: dev.chainguard.api.iam.identity_providers.scim_token.revoked.v1
 Content-Length: 189
 Content-Type: application/json
@@ -88069,7 +88460,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2beta1/identityProviders
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the identity provider
-Ce-Time: 2026-12-11T22:23:31.179671938Z
+Ce-Time: 2026-12-14T09:13:58.060702358Z
 Ce-Type: dev.chainguard.api.iam.identity_providers.scim_enabled.updated.v1
 Content-Length: 187
 Content-Type: application/json
@@ -88110,7 +88501,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/registry/v2beta1/repos
 Ce-Specversion: 1.0
 Ce-Subject: The identifier of the repository the image was deleted from
-Ce-Time: 2026-12-11T22:23:31.174882588Z
+Ce-Time: 2026-12-14T09:13:58.036021522Z
 Ce-Type: dev.chainguard.api.platform.registry.image.deleted.v1
 Content-Length: 258
 Content-Type: application/json
@@ -88155,7 +88546,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/registry/v2beta1/overlayBindings
 Ce-Specversion: 1.0
 Ce-Subject: The identifier of this overlay binding
-Ce-Time: 2026-12-11T22:23:31.179816215Z
+Ce-Time: 2026-12-14T09:13:58.04786464Z
 Ce-Type: dev.chainguard.api.platform.registry.overlay_binding.created.v1
 Content-Length: 449
 Content-Type: application/json
@@ -88210,7 +88601,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/registry/v2beta1/overlayBindings
 Ce-Specversion: 1.0
 Ce-Subject: The identifier of this overlay binding
-Ce-Time: 2026-12-11T22:23:31.180063271Z
+Ce-Time: 2026-12-14T09:13:58.048177413Z
 Ce-Type: dev.chainguard.api.platform.registry.overlay_binding.updated.v1
 Content-Length: 449
 Content-Type: application/json
@@ -88265,7 +88656,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/registry/v2beta1/overlayBindings
 Ce-Specversion: 1.0
 Ce-Subject: The identifier of the deleted overlay binding
-Ce-Time: 2026-12-11T22:23:31.180223581Z
+Ce-Time: 2026-12-14T09:13:58.048407889Z
 Ce-Type: dev.chainguard.api.platform.registry.overlay_binding.deleted.v1
 Content-Length: 120
 Content-Type: application/json
@@ -88304,7 +88695,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/registry/v2beta1/overlays
 Ce-Specversion: 1.0
 Ce-Subject: The identifier of this overlay
-Ce-Time: 2026-12-11T22:23:31.173593785Z
+Ce-Time: 2026-12-14T09:13:58.055737003Z
 Ce-Type: dev.chainguard.api.platform.registry.overlay.created.v1
 Content-Length: 224
 Content-Type: application/json
@@ -88349,7 +88740,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/registry/v2beta1/overlays
 Ce-Specversion: 1.0
 Ce-Subject: The identifier of this overlay
-Ce-Time: 2026-12-11T22:23:31.173966637Z
+Ce-Time: 2026-12-14T09:13:58.055908446Z
 Ce-Type: dev.chainguard.api.platform.registry.overlay.updated.v1
 Content-Length: 521
 Content-Type: application/json
@@ -88411,7 +88802,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/registry/v2beta1/overlays
 Ce-Specversion: 1.0
 Ce-Subject: The identifier of the deleted overlay
-Ce-Time: 2026-12-11T22:23:31.174135379Z
+Ce-Time: 2026-12-14T09:13:58.056106617Z
 Ce-Type: dev.chainguard.api.platform.registry.overlay.deleted.v1
 Content-Length: 112
 Content-Type: application/json
@@ -88448,7 +88839,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/registry/v2beta1/overlays
 Ce-Specversion: 1.0
 Ce-Subject: The identifier of this overlay
-Ce-Time: 2026-12-11T22:23:31.174277048Z
+Ce-Time: 2026-12-14T09:13:58.056290252Z
 Ce-Type: dev.chainguard.api.platform.registry.overlay.updated.v1
 Content-Length: 521
 Content-Type: application/json
@@ -88512,7 +88903,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/registry/v2beta1/repos
 Ce-Specversion: 1.0
 Ce-Subject: The identifier of this specific repository
-Ce-Time: 2026-12-11T22:23:31.16214939Z
+Ce-Time: 2026-12-14T09:13:58.054756067Z
 Ce-Type: dev.chainguard.api.platform.registry.repo.created.v1
 Content-Length: 243
 Content-Type: application/json
@@ -88554,7 +88945,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/registry/v2beta1/repos
 Ce-Specversion: 1.0
 Ce-Subject: The identifier of this specific repository
-Ce-Time: 2026-12-11T22:23:31.162348701Z
+Ce-Time: 2026-12-14T09:13:58.054925781Z
 Ce-Type: dev.chainguard.api.platform.registry.repo.updated.v1
 Content-Length: 243
 Content-Type: application/json
@@ -88596,7 +88987,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/registry/v2beta1/repos
 Ce-Specversion: 1.0
 Ce-Subject: The identifier of this specific repository
-Ce-Time: 2026-12-11T22:23:31.162457681Z
+Ce-Time: 2026-12-14T09:13:58.055071448Z
 Ce-Type: dev.chainguard.api.platform.registry.repo.deleted.v1
 Content-Length: 116
 Content-Type: application/json
@@ -88633,7 +89024,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/registry/v2beta1/repos
 Ce-Specversion: 1.0
 Ce-Subject: The identifier of this specific repository
-Ce-Time: 2026-12-11T22:23:31.162559036Z
+Ce-Time: 2026-12-14T09:13:58.055211778Z
 Ce-Type: dev.chainguard.api.platform.registry.repo.updated.v1
 Content-Length: 243
 Content-Type: application/json
@@ -88677,7 +89068,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2beta1/roleBindings
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the Role to bind
-Ce-Time: 2026-12-11T22:23:31.169732721Z
+Ce-Time: 2026-12-14T09:13:58.060881545Z
 Ce-Type: dev.chainguard.api.iam.rolebindings.created.v1
 Content-Length: 261
 Content-Type: application/json
@@ -88719,7 +89110,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2beta1/roleBindings
 Ce-Specversion: 1.0
 Ce-Subject: UID of the record
-Ce-Time: 2026-12-11T22:23:31.169953361Z
+Ce-Time: 2026-12-14T09:13:58.061016043Z
 Ce-Type: dev.chainguard.api.iam.rolebindings.deleted.v1
 Content-Length: 91
 Content-Type: application/json
@@ -88756,7 +89147,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2beta1/roleBindings:batchCreate
 Ce-Specversion: 1.0
 Ce-Subject: UID of this role binding, under a parent group UIDP
-Ce-Time: 2026-12-11T22:23:31.170154839Z
+Ce-Time: 2026-12-14T09:13:58.061118221Z
 Ce-Type: dev.chainguard.api.iam.rolebindings.created.batch.v1
 Content-Length: 220
 Content-Type: application/json
@@ -88799,7 +89190,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2beta1/roleBindings
 Ce-Specversion: 1.0
 Ce-Subject: UID of this role binding
-Ce-Time: 2026-12-11T22:23:31.170357502Z
+Ce-Time: 2026-12-14T09:13:58.061231183Z
 Ce-Type: dev.chainguard.api.iam.rolebindings.updated.v1
 Content-Length: 173
 Content-Type: application/json
@@ -88840,7 +89231,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2beta1/roles
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the role under the group
-Ce-Time: 2026-12-11T22:23:31.170563197Z
+Ce-Time: 2026-12-14T09:13:58.056647234Z
 Ce-Type: dev.chainguard.api.iam.roles.created.v1
 Content-Length: 159
 Content-Type: application/json
@@ -88879,7 +89270,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2beta1/roles
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the role under the group
-Ce-Time: 2026-12-11T22:23:31.170755355Z
+Ce-Time: 2026-12-14T09:13:58.056823925Z
 Ce-Type: dev.chainguard.api.iam.roles.updated.v1
 Content-Length: 159
 Content-Type: application/json
@@ -88918,7 +89309,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2beta1/roles
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the role to delete
-Ce-Time: 2026-12-11T22:23:31.170923873Z
+Ce-Time: 2026-12-14T09:13:58.05697252Z
 Ce-Type: dev.chainguard.api.iam.roles.deleted.v1
 Content-Length: 101
 Content-Type: application/json
@@ -88957,7 +89348,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/registry/v2beta1/tags
 Ce-Specversion: 1.0
 Ce-Subject: The identifier of this specific tag
-Ce-Time: 2026-12-11T22:23:31.175487104Z
+Ce-Time: 2026-12-14T09:13:58.040554718Z
 Ce-Type: dev.chainguard.api.platform.registry.tag.created.v1
 Content-Length: 197
 Content-Type: application/json
@@ -88996,7 +89387,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/registry/v2beta1/tags
 Ce-Specversion: 1.0
 Ce-Subject: The identifier of this specific tag
-Ce-Time: 2026-12-11T22:23:31.175848068Z
+Ce-Time: 2026-12-14T09:13:58.04071908Z
 Ce-Type: dev.chainguard.api.platform.registry.tag.deleted.v1
 Content-Length: 109
 Content-Type: application/json
@@ -89035,7 +89426,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2beta1/terms
 Ce-Specversion: 1.0
 Ce-Subject: Chainguard UIDP of the organization
-Ce-Time: 2026-12-11T22:23:31.154834524Z
+Ce-Time: 2026-12-14T09:13:58.055472582Z
 Ce-Type: dev.chainguard.api.iam.terms.accepted.v1
 Content-Length: 159
 Content-Type: application/json
@@ -89585,6 +89976,100 @@ In this example, the invitation is scoped to a user with the email address `link
 In addition to inviting other users to your organization, you can set up [assumable identities](/platform/administration/assumable-ids/assumable-ids/) to allow automation systems — like Buildkite or GitHub Actions — to perform certain administrative tasks for your organization. To learn more, we encourage you to check out our [Overview of assumable identities](/platform/administration/assumable-ids/assumable-ids/) as well as our collection of [Assumable identity examples](/platform/administration/assumable-ids/identity-examples/).
 
 You may also be interested in setting up a [Custom identity provider](/platform/administration/custom-idps/custom-idps/) for your organization. By default, users can log in with GitHub GitLab, and Google, but a Custom IdP can allow members of your organization to log in to Chainguard with a corporate identity provider like [Okta](/platform/administration/custom-idps/idp-providers/okta/), [Microsoft Entra ID](/platform/administration/custom-idps/idp-providers/ms-entra-id/), or [Ping Identity](/platform/administration/custom-idps/idp-providers/ping-id/).
+
+---
+
+### See who created a pull token or identity
+_Path: platform/administration/iam-organizations/identity-creators.md_
+
+When you create a pull token or any other [identity](/platform/administration/iam-organizations/overview-of-chainguard-iam-model/) in your organization, Chainguard records who created it. You can see the creator in the Chainguard Console, in `chainctl`, and in the Chainguard API. This helps you answer questions like "who made this pull token, and do they still need it?" without searching your own records.
+
+## What Chainguard records
+
+Each identity has two related values:
+
+* **Created by** is the ID of the identity whose credentials created it. Chainguard sets it when the identity is created and never changes it afterward. You can't set or edit it yourself.
+* **Creator email** is the creator's current verified email address. Chainguard looks it up each time you view the identity rather than storing it, so it reflects the creator's email today, not when they created the identity.
+
+The creator is whoever made the request. If a person creates a pull token while signed in, the creator is that person. If a CI workflow creates an identity using an [assumable identity](/platform/administration/assumable-ids/assumable-ids/), the creator is that assumable identity, not the person who set up the workflow.
+
+### When the creator email is empty
+
+Chainguard shows the creator email only while the creator holds a role in your organization, either on the organization itself or on a folder within it. The email is empty when:
+
+* The creator no longer holds a role in your organization, for example because they left or because they're Chainguard staff.
+* The creator doesn't have a verified email address. This is typical for assumable identities and other non-human identities.
+* The creator's identity was deleted.
+
+Roles that your identity provider assigns through SCIM count as roles in your organization. A member whose access comes only from an identity provider group mapping without SCIM, and who has no default role, holds no role binding, so their email isn't shown.
+
+In each case, the **Created by** ID is still available.
+
+### When no creator is recorded
+
+Some identities have no creator recorded:
+
+* **Identities created before November 25, 2026.** Chainguard didn't record creators before then, and can't add a creator to these identities later.
+* **Identities created by Chainguard services.** Some identities are created by Chainguard itself rather than by an identity, so there's no creator to record.
+* **Your own user identity.** The identity Chainguard creates when you first sign in has no creator, because no one else made it.
+
+If you need to know who created an older pull token, check your own records, such as the CI configuration or secret store where the token is used. If no one claims the token, consider [revoking it](/chainguard/containers/registry/authenticating/#revoking-a-pull-token) and creating a new one, which records its creator.
+
+## View the creator in the Chainguard Console
+
+The Console shows the creator for pull tokens only. For other identities, use `chainctl` or the API.
+
+1. In the [Chainguard Console](https://console.chainguard.dev), go to **Settings** and open **Access Tokens**.
+2. Find the token in the list. The **Created by** column shows one of the following:
+   * The creator's email.
+   * **Email unavailable**, when a creator is recorded but their email can't be shown. Hover over it to see the creator's ID.
+   * A dash (—), when no creator is recorded.
+3. To see more detail, select the token. The details panel shows **Created by** with the creator's email, **Email unavailable**, or **Not recorded**. When a creator is recorded, it also shows a **Creator ID** field that you can copy.
+
+You can sort and filter the list by the **Created by** column. Hover over the column header for a summary of when an email isn't shown.
+
+## View the creator with chainctl
+
+To see the creator of each pull token in an organization, run:
+
+```sh
+chainctl auth pull-token list --parent=ORGANIZATION_NAME
+```
+
+The output includes a **Created By** column, which shows the creator's email, or the creator's ID if the email isn't available. The column is empty for tokens that have no recorded creator.
+
+To see the creator of a single identity, run:
+
+```sh
+chainctl iam identities describe IDENTITY_ID
+```
+
+The output includes a `Created by:` line, with the creator's email or ID, when a creator was recorded. It leaves the line out otherwise.
+
+Both commands, and `chainctl iam identities list`, include the creator's ID in JSON output. Add `--output=json` to get `createdBy` for each identity. JSON output doesn't include the creator's email.
+
+## View the creator with the Chainguard API
+
+The identity resource includes these values as output-only fields:
+
+| Value | API v1 | API v2 |
+| --- | --- | --- |
+| Created by | `created_by` | `createdBy` |
+| Creator email | Not available | `createdByEmail` |
+
+The creator ID appears whenever the API returns an identity. The creator email appears only when you get or list identities with API v2. API v1 doesn't return it. Because both fields are output only, the API ignores any value you send for them.
+
+If you subscribe to [Chainguard events](/platform/administration/cloudevents/events-reference/), the `actor.subject` of each `dev.chainguard.api.iam.identity.created.v1` event names the identity that created it. For an identity that a Chainguard service creates, `actor.subject` isn't an identity ID. Events never include the creator email, so email addresses aren't sent to your event subscriptions.
+
+## Match a creator ID to a person
+
+If you have a creator ID but no email, you can look it up in your organization's role bindings:
+
+```sh
+chainctl iam role-bindings list --parent=ORGANIZATION_NAME --output=table
+```
+
+Find the creator ID in the **IDENTITY** column. The **NAME / EMAIL** column on the same row shows that identity's name or email. If the ID doesn't appear, the creator no longer holds a role in your organization.
 
 ---
 
@@ -99531,7 +100016,7 @@ This confirms the container is using OpenSSL for cryptographic operations.
 Every Chainguard image includes a Software Bill of Materials (SBOM). Verify FIPS-required packages:
 
 ```bash
-cosign download attestation cgr.dev/[[ORGANIZATION]]/python-fips:latest | jq -r .payload | base64 -d | jq '.predicate.buildDefinition.externalParameters."image-configuration".contents.packages' | grep -E "libcrypto|openssl-config"
+cosign download attestation --predicate-type https://slsa.dev/provenance/v1 cgr.dev/[[ORGANIZATION]]/python-fips:latest | jq -rs 'map(.payload // empty) + map(.dsseEnvelope.payload // empty) | first' | base64 -d | jq '.predicate.buildDefinition.externalParameters."image-configuration".contents.packages' | grep -E "libcrypto|openssl-config"
 ```
 
 Look for:
@@ -103518,7 +104003,7 @@ Then you can download an attestation of provenance.
 If you are a customer, replace `[[ORGANIZATION]]` in this example with the name of your Chainguard organization.
 
 ```
-cosign download attestation --predicate-type=https://slsa.dev/provenance/v1 cgr.dev/[[ORGANIZATION]]/node-fips:latest | jq -r .payload | base64 -d | jq .predicate
+cosign download attestation --predicate-type=https://slsa.dev/provenance/v1 cgr.dev/[[ORGANIZATION]]/node-fips:latest | jq -rs 'map(.payload // empty) + map(.dsseEnvelope.payload // empty) | first' | base64 -d | jq .predicate
 ```
 
 This example returns the following output:

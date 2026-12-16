@@ -5552,6 +5552,56 @@
         ],
         "type": "string"
       },
+      "chainguard.platform.libraries.OrgBlockedVersion": {
+        "properties": {
+          "ecosystem": {
+            "type": "string"
+          },
+          "firstObservedAt": {
+            "description": "Org observations within the reporting window, not original discovery dates.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "lastObservedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "packageName": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "chainguard.platform.libraries.OrgBlockedVersionList": {
+        "properties": {
+          "asOf": {
+            "description": "Read start, not a historical snapshot. Daily counters may advance during\nthe read; cursors reject observed activity changes between pages.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/chainguard.platform.libraries.OrgBlockedVersion"
+            },
+            "type": "array"
+          },
+          "nextPageToken": {
+            "type": "string"
+          },
+          "since": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "totalCount": {
+            "format": "int64",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "chainguard.platform.libraries.Policy": {
         "default": "POLICY_UNKNOWN",
         "description": "Policy controls which package sources are available for an entitlement.\n\n - POLICY_UNKNOWN: defaults to CHAINGUARD behavior\n - POLICY_CHAINGUARD: internal packages only\n - POLICY_CHAINGUARD_AND_UPSTREAM: internal + upstream (with cooldown)",
@@ -7584,6 +7634,7 @@
       },
       "chainguard.platform.registry.CatalogTier": {
         "default": "UNKNOWN",
+        "description": " - PRODUCT_UTILITY: Images that help you use Chainguard products, such as shield-fetch.\nThey do not count toward any image quota.",
         "enum": [
           "UNKNOWN",
           "APPLICATION",
@@ -7591,7 +7642,8 @@
           "FIPS",
           "AI",
           "DEVTOOLS",
-          "COMMERCIAL"
+          "COMMERCIAL",
+          "PRODUCT_UTILITY"
         ],
         "type": "string"
       },
@@ -17562,6 +17614,88 @@
         ]
       }
     },
+    "/libraries/v1/malware/org-blocked-versions": {
+      "get": {
+        "description": "Lists one row per package version observed for the org in the window.\ntotal_count is the number of matching versions, not activity observations\nor evidence that a version is installed.",
+        "operationId": "Malware_ListOrgBlockedVersions",
+        "parameters": [
+          {
+            "description": "An org root is required; repository-only access does not grant org totals.",
+            "in": "query",
+            "name": "parentId",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Required. npm, PyPI, Maven, Go or NuGet. Case-insensitive.",
+            "in": "query",
+            "name": "ecosystem",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "packageSearch",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "UTC midnight within 30 days, no earlier than 2026-12-05.",
+            "in": "query",
+            "name": "since",
+            "schema": {
+              "format": "date-time",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Defaults to 50, capped at 100.",
+            "in": "query",
+            "name": "pageSize",
+            "schema": {
+              "format": "int32",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "pageToken",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/chainguard.platform.libraries.OrgBlockedVersionList"
+                }
+              }
+            },
+            "description": "A successful response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/google.rpc.Status"
+                }
+              }
+            },
+            "description": "An unexpected error response."
+          }
+        },
+        "summary": "List Org Blocked Versions",
+        "tags": [
+          "Malware"
+        ]
+      }
+    },
     "/libraries/v1/malware/package-groups": {
       "get": {
         "description": "ListPackageGroups groups the current blocklist by canonical package before\npagination. It does not include temporary scan or cooldown holds.",
@@ -19791,12 +19925,25 @@
             }
           },
           {
-            "description": "Only return decisions whose resource_type equals this value.\nThe value takes the versioned form Decision.resource_type takes\n(e.g. \"libraries.chainguard.dev/PythonPackage@v1\") and matches exactly.\nA value without an \"@\u003cversion\u003e\" suffix is rejected with\nINVALID_ARGUMENT. A well-formed type that no decision carries returns\nan empty list.\nEmpty returns decisions of every type.\nNote: Changing resource_type between pages invalidates the page token.",
+            "description": "Only return decisions whose resource_type equals this value.\nThe value takes the versioned form Decision.resource_type takes\n(e.g. \"libraries.chainguard.dev/PythonPackage@v1\") and matches exactly.\nA value without an \"@\u003cversion\u003e\" suffix is rejected with\nINVALID_ARGUMENT. A well-formed type that no decision carries returns\nan empty list.\nEmpty returns decisions of every type.\nSame as a one-entry resource_types. Set one or the other.\nNote: Changing resource_type between pages invalidates the page token.",
             "in": "query",
             "name": "resourceType",
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "description": "Only return decisions whose resource_type is one of these values. Each\nvalue takes the versioned form ListResourceTypesResponse.resource_types\nreturns (e.g. \"libraries.chainguard.dev/PythonPackage@v1\"), unlike the\nunversioned Binding.resource_types, and matches exactly. A value without\nan \"@\u003cversion\u003e\" suffix is rejected with INVALID_ARGUMENT. Setting both\nthis and resource_type is rejected with INVALID_ARGUMENT.\nMore than 32 entries is rejected with INVALID_ARGUMENT.\nEmpty returns decisions of every type.\nNote: Changing which types resource_types names between pages invalidates\nthe page token; reordering or repeating them does not.",
+            "explode": true,
+            "in": "query",
+            "name": "resourceTypes",
+            "schema": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "style": "form"
           }
         ],
         "responses": {
@@ -19911,7 +20058,7 @@
             }
           },
           {
-            "description": "Only return overrides whose policy's supported_resource_type equals this\nvalue. The value takes the versioned form Policy.supported_resource_type\ntakes (e.g. \"libraries.chainguard.dev/PythonPackage@v1\") and matches\nexactly. A value without an \"@\u003cversion\u003e\" suffix is rejected with\nINVALID_ARGUMENT. A well-formed type that no override's policy carries\nreturns an empty list.\nEmpty returns overrides of every type.\nNote: Changing resource_type between pages invalidates the page token.",
+            "description": "Only return overrides whose policy's supported_resource_type equals this\nvalue. The value takes the versioned form Policy.supported_resource_type\ntakes (e.g. \"libraries.chainguard.dev/PythonPackage@v1\") and matches\nexactly. A value without an \"@\u003cversion\u003e\" suffix is rejected with\nINVALID_ARGUMENT. A well-formed type that no override's policy carries\nreturns an empty list.\nEmpty returns overrides of every type.\nSame as a one-entry resource_types. Set one or the other.\nNote: Changing resource_type between pages invalidates the page token.",
             "in": "query",
             "name": "resourceType",
             "schema": {
@@ -19942,6 +20089,19 @@
             "schema": {
               "type": "boolean"
             }
+          },
+          {
+            "description": "Only return overrides whose policy's supported_resource_type is one of\nthese values. Each value takes the versioned form\nListResourceTypesResponse.resource_types returns (e.g.\n\"libraries.chainguard.dev/PythonPackage@v1\"), unlike the unversioned\nBinding.resource_types, and matches exactly. A value without an\n\"@\u003cversion\u003e\" suffix is rejected with INVALID_ARGUMENT. Setting both this\nand resource_type is rejected with INVALID_ARGUMENT.\nMore than 32 entries is rejected with INVALID_ARGUMENT.\nEmpty returns overrides of every type.\nNote: Changing which types resource_types names between pages invalidates\nthe page token; reordering or repeating them does not.",
+            "explode": true,
+            "in": "query",
+            "name": "resourceTypes",
+            "schema": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "style": "form"
           }
         ],
         "responses": {
@@ -20165,7 +20325,7 @@
             }
           },
           {
-            "description": "Only return policies whose supported_resource_type equals this value.\nThe value takes the versioned form Policy.supported_resource_type takes\n(e.g. \"registry.chainguard.dev/Repo@v1\") and matches exactly. A value\nwithout an \"@\u003cversion\u003e\" suffix is rejected with INVALID_ARGUMENT. A\nwell-formed type that no policy declares returns an empty list.\nEmpty returns policies of every type.\nNote: Changing supported_resource_type between pages invalidates the page\ntoken.",
+            "description": "Only return policies whose supported_resource_type equals this value.\nThe value takes the versioned form Policy.supported_resource_type takes\n(e.g. \"registry.chainguard.dev/Repo@v1\") and matches exactly. A value\nwithout an \"@\u003cversion\u003e\" suffix is rejected with INVALID_ARGUMENT. A\nwell-formed type that no policy declares returns an empty list.\nEmpty returns policies of every type.\nSame as a one-entry resource_types. Set one or the other.\nNote: Changing supported_resource_type between pages invalidates the page\ntoken.",
             "in": "query",
             "name": "supportedResourceType",
             "schema": {
@@ -20193,6 +20353,19 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "description": "Only return policies whose supported_resource_type is one of these\nvalues. Each value takes the versioned form\nListResourceTypesResponse.resource_types returns (e.g.\n\"registry.chainguard.dev/Repo@v1\"), unlike the unversioned\nBinding.resource_types, and matches exactly. A value without an\n\"@\u003cversion\u003e\" suffix is rejected with INVALID_ARGUMENT. Setting both this\nand supported_resource_type is rejected with INVALID_ARGUMENT.\nMore than 32 entries is rejected with INVALID_ARGUMENT.\nEmpty returns policies of every type.\nNote: Changing which types resource_types names between pages invalidates\nthe page token; reordering or repeating them does not.",
+            "explode": true,
+            "in": "query",
+            "name": "resourceTypes",
+            "schema": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "style": "form"
           }
         ],
         "responses": {
@@ -25242,7 +25415,7 @@
       "name": "LibrariesEntitlements"
     },
     {
-      "description": "Malware exposes the read-only Chainguard Libraries malware block list:\nthe set of package versions and whole packages flagged as malicious across\nall supported ecosystems. Writes are owned by the malware reconciler and are\nintentionally not part of this public surface.",
+      "description": "Malware exposes the global block list and recorded org block activity.\nBlocklist writes remain internal to the malware ingestion services.",
       "name": "Malware"
     },
     {

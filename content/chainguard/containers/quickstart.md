@@ -5,7 +5,7 @@ lead: "Pull a free Chainguard Container, build an application on top of it, and 
 description: "An end-to-end walkthrough of Chainguard Containers: pull a free container, run a small Node.js application on it, and verify the image's signature and SBOM."
 type: "article"
 date: 2026-08-05T00:00:00+00:00
-lastmod: 2026-11-24T01:17:58+00:00
+lastmod: 2026-12-15T00:00:00+00:00
 draft: false
 tags: ["Chainguard Containers", "Getting Started"]
 images: []
@@ -167,7 +167,7 @@ Every container also ships with a signed SBOM. Download the SPDX document to see
 cosign download attestation \
   --platform linux/amd64 \
   --predicate-type https://spdx.dev/Document \
-  cgr.dev/chainguard/node | jq -r '.payload' | base64 -d | jq -r '.predicate'
+  cgr.dev/chainguard/node | jq -rs 'map(.payload // empty) + map(.dsseEnvelope.payload // empty) | first' | base64 -d | jq -r '.predicate'
 ```
 
 For the rest of the available attestations and the commands that verify them, refer to [verifying containers and metadata signatures](/chainguard/containers/security-and-compliance/verifying-chainguard-images-and-metadata-signatures-with-cosign/) and [retrieving SBOMs and attestations](/chainguard/containers/security-and-compliance/retrieve-image-sboms/).

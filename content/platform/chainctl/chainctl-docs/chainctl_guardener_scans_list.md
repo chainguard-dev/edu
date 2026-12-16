@@ -1,5 +1,5 @@
 ---
-date: 2026-12-14T09:13:44Z
+date: 2026-12-15T11:05:13Z
 title: "chainctl guardener scans list"
 slug: chainctl_guardener_scans_list
 url: /platform/chainctl/chainctl-docs/chainctl_guardener_scans_list/
