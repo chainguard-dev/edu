@@ -4,7 +4,7 @@ linktitle: "FAQ"
 type: "article"
 description: "Short, plain answers to the questions people ask first about Java exploit shields."
 date: 2026-12-09T15:00:00+00:00
-lastmod: 2026-12-16T18:30:00+00:00
+lastmod: 2026-12-16T19:00:00+00:00
 draft: false
 tags: ["Chainguard Containers", "Reference", "Java", "CVE"]
 images: []
@@ -99,6 +99,10 @@ Run `chainctl images shields disable --parent ORGANIZATION`. New shields stop ar
 One line. In Kubernetes the workload names the catalog of shields by digest, so a new shield arrives when you move that digest and roll out. Nothing else in the deployment changes. Refer to [In Kubernetes: move the catalog digest and roll out](/chainguard/containers/security-and-compliance/shields-for-java/when-a-cve-lands/#in-kubernetes-move-the-catalog-digest-and-roll-out).
 
 ## Compatibility
+
+### Is there a demo I can run?
+
+Yes, two, with their sources in [chainguard-demo/exploit-shields](https://github.com/chainguard-demo/exploit-shields). [Log4Shell on Kubernetes](https://github.com/chainguard-demo/exploit-shields/tree/main/log4shell-kubernetes) runs in a local cluster on any CPU, a Mac with Apple Silicon included. The [Java4Shell demo](https://github.com/chainguard-demo/exploit-shields/tree/main/java4shell/DEMO.md) needs Linux on an x86-64 CPU with AVX-512 VBMI, because the vulnerability only exists there.
 
 ### Which Java versions work?
 

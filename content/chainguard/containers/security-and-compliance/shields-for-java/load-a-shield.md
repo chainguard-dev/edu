@@ -4,7 +4,7 @@ linktitle: "Load a shield"
 type: "article"
 description: "How to verify an exploit shield, load it into a Java application on the jdk and jre images with Docker or Kubernetes, and switch it from logging to blocking."
 date: 2026-12-08T19:00:00+00:00
-lastmod: 2026-12-16T18:30:00+00:00
+lastmod: 2026-12-16T19:00:00+00:00
 draft: false
 tags: ["Chainguard Containers", "Procedural", "Java", "CVE"]
 images: []
@@ -286,7 +286,7 @@ kubectl logs <pod> -c app | grep chainguard-shield
 
 The first shows an `event=ready` line and an `event=loading` line for each shield. The second shows one `event=loaded` or `event=not-installed` line for each.
 
-For a complete example that you can run in a local cluster, from a new organization to a blocked exploit, refer to the [Log4Shell on Kubernetes demo](https://github.com/chainguard-demo/exploit-shields/tree/main/log4shell-kubernetes).
+For a complete example that you can run in a local cluster, from a new organization to a blocked exploit, refer to the [Log4Shell on Kubernetes demo](https://github.com/chainguard-demo/exploit-shields/tree/main/log4shell-kubernetes). It runs on any CPU. The chart it installs is in the same repository, under [`chart/log4shell-demo`](https://github.com/chainguard-demo/exploit-shields/tree/main/log4shell-kubernetes/chart/log4shell-demo).
 
 ### Switch to blocking in Kubernetes
 
