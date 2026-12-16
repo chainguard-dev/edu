@@ -4,7 +4,7 @@ linktitle: "App connections"
 description: "Set up, inspect, and remove the connections between your Chainguard organization and your GitHub organizations for Guardener."
 type: "article"
 date: 2026-08-03T00:00:00+00:00
-lastmod: 2026-11-24T19:04:05+00:00
+lastmod: 2026-12-16T14:10:59+00:00
 draft: false
 tags: ["GitHub", "Configuration"]
 images: []
@@ -118,6 +118,8 @@ Each Chainguard organization has a **repository visibility scope**, which contro
 
 - **PUBLIC** (the default) — Guardener acts on public repositories only, even when the installation grants it access to private repositories.
 - **ALL** — Guardener acts on both public and private repositories.
+
+The [dependency management agent](/chainguard/guardener/github/deps/) doesn't use this scope. Your plan decides whether it runs on private repositories.
 
 To check your organization's scope, run `chainctl guardener entitlement get`, passing your Chainguard organization name:
 

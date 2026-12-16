@@ -4,7 +4,7 @@ linktitle: "Getting started"
 description: "Install the Chainguard App and link your Chainguard organization to your GitHub organization to start using Guardener."
 type: "article"
 date: 2026-07-08T00:00:00+00:00
-lastmod: 2026-11-24T19:04:05+00:00
+lastmod: 2026-12-16T14:10:59+00:00
 draft: false
 aliases:
 - /chainguard/guardener/getting-started/
@@ -53,9 +53,9 @@ Guardener requests the minimum GitHub permissions needed to operate:
 
 | Permission | Access | Why it's needed |
 | ---------- | ------ | --------------- |
-| Contents | Read & write | Read repository files (workflows, signatures, configuration) and push migration pull request branches. |
+| Contents | Read & write | Read repository files (workflows, signatures, configuration) and push the branches for migration and dependency update pull requests. |
 | Pull requests | Read & write | Receive pull request events, read diffs, and post review comments and pull requests. |
-| Workflows | Read & write | Read and update GitHub Actions workflow files during Actions migration. |
+| Workflows | Read & write | Read and update GitHub Actions workflow files during Actions migration, and push dependency updates that change workflow files. |
 | Checks | Write | Publish check runs that report Guardener's results. |
 
 Installing the app does **not** change any repository on its own. Each feature stays disabled until you opt in with a configuration file, as described in [Configuration](/chainguard/guardener/github/configuration/).

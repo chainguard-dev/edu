@@ -4,7 +4,7 @@ linktitle: "Guardener overview"
 description: "Guardener is a tool for managing and hardening your source code, with a growing suite of capabilities you opt into independently."
 type: "article"
 date: 2026-07-08T00:00:00+00:00
-lastmod: 2026-10-23T22:57:07+00:00
+lastmod: 2026-12-16T14:08:13+00:00
 draft: false
 tags: ["Overview"]
 images: []
@@ -27,6 +27,7 @@ Each Guardener capability is an Optional Feature: it stays off until you turn it
 | [Container Image Suggestions](/chainguard/guardener/github/image-suggestions/) | Recommends Chainguard container images for the images that a pull request adds or changes, with one-click suggested changes where possible. | Add `.chainguard/images.yaml` to a repository. | Early Access |
 | [Container Image Migration](/chainguard/guardener/github/image-migration/) | Opens a pull request, on a schedule or on demand, that replaces a repository's existing container images with Chainguard container images. | Add a `migrate` block to `.chainguard/images.yaml`. | Early Access |
 | [Commit Verification](/chainguard/guardener/github/commit-verification/) | Checks that an authorized signer signed every commit in a pull request. Supports keyless (Sigstore) signatures and static keys such as GPG. | Add `.chainguard/source.yaml` to a repository. | Beta |
+| [Dependency management agent](/chainguard/guardener/github/deps/) | Uses AI to open pull requests on a schedule that update a repository's dependencies, then answers review comments, fixes failing checks, and resolves merge conflicts until you merge. | Ask your account team to turn it on, then add `.chainguard/deps.yaml` and an environment file to a repository. | Beta |
 | [Dockerfile migration](/chainguard/guardener/dockerfile-migration/) | Uses AI to iteratively convert your Dockerfiles to use Chainguard Containers. Docker builds run on your machine. | Run `chainctl agent dockerfile` commands. | Beta |
 | [Agent skill hardening](/chainguard/agent-skills/skill-hardening/) | Hardens the agent skills you upload and reports what changed. | Run `chainctl skills harden`. | Beta |
 | [Chainguard Harness](https://www.chainguard.dev/harness) | Finds exploitable vulnerabilities in your application code with a frontier AI model and returns fixes a Chainguard engineer has reviewed. | Join the waitlist, then give Chainguard read-only access to your code through the Chainguard App or send a source archive. | Beta |

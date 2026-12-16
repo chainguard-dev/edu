@@ -4,7 +4,7 @@ linktitle: "GitHub App overview"
 description: "Guardener secures and maintains your repositories through the Chainguard App, with capabilities you enable per repository with .chainguard/ configuration files."
 type: "article"
 date: 2026-07-13T00:00:00+00:00
-lastmod: 2026-10-23T21:07:45+00:00
+lastmod: 2026-12-16T14:10:59+00:00
 draft: false
 tags: ["GitHub", "Overview"]
 images: []
@@ -31,6 +31,7 @@ Guardener's GitHub capabilities run through the **Chainguard App**, a single har
 - **[Container Image Suggestions](/chainguard/guardener/github/image-suggestions/)** — Recommends Chainguard container images for the container images a pull request adds or changes, through non-blocking review comments with one-click suggested changes where possible.
 - **[Container Image Migration](/chainguard/guardener/github/image-migration/)** — Replaces the container images a repository already uses with Chainguard container images through a migration pull request. Migration runs on a schedule and can also be [triggered on demand](/chainguard/guardener/github/image-migration/#run-an-on-demand-migration) with `chainctl`.
 - **[Commit Verification](/chainguard/guardener/github/commit-verification/)** — Enforces cryptographically signed commits against a policy you control, supporting both keyless (Sigstore) signatures and static keys such as GPG.
+- **[Dependency management agent](/chainguard/guardener/github/deps/)** — Opens pull requests on a schedule that update a repository's dependencies, builds and tests them, and keeps working on each pull request until you merge it.
 
 Each capability is configured with its own file in the `.chainguard/` directory.
 
