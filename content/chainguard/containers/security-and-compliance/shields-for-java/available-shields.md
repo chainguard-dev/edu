@@ -50,7 +50,7 @@ Each shield is published under its ID in lower case, with a version tag:
 cgr.dev/ORGANIZATION/shields/java/cve-2026-114938:0.1.0
 ```
 
-Replace `ORGANIZATION` with your organization's registry path. [Load a shield](/chainguard/containers/security-and-compliance/shields-for-java/load-a-shield/#get-the-shield-and-verify-it) shows how to verify and download one.
+Replace `ORGANIZATION` with your organization's registry path. The shields are there once an owner has turned them on with `chainctl images shields init`. [Load a shield](/chainguard/containers/security-and-compliance/shields-for-java/load-a-shield/#get-the-shield-and-verify-it) shows how to verify and download one.
 
 ## Shields for libraries
 

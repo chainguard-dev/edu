@@ -33,6 +33,13 @@ Before you start, you need the following:
 
 * [`crane`](https://github.com/google/go-containerregistry/blob/main/cmd/crane/README.md), [`cosign`](https://docs.sigstore.dev/cosign/system_config/installation/), [`jq`](https://jqlang.org/), and [`oras`](https://oras.land/docs/installation) installed.
 * A login to the Chainguard Registry. Run `chainctl auth configure-docker` to set one up.
+* Exploit shields turned on for your organization. They are in beta and opt-in: an owner runs the following once, and the shields arrive under `cgr.dev/ORGANIZATION/shields/java/` within about 30 minutes.
+
+  ```sh
+  chainctl images shields init --parent ORGANIZATION
+  ```
+
+  If pulling from `cgr.dev/ORGANIZATION/shields/java/` is refused, shields are not on yet.
 * The identity that signs shields and the issuer of that identity. Chainguard publishes both with each shield.
 
 ## Get the shield and verify it

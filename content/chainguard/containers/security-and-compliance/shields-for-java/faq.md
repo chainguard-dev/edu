@@ -86,6 +86,14 @@ Nothing you have to do. On a Java version with the fix, the shield logs `not nee
 
 Remove the `-javaagent` option and restart. With `shield-fetch`, you can also set `CHAINGUARD_SHIELD_DISABLE=1`. Refer to [How to turn a shield off](/chainguard/containers/security-and-compliance/shields-for-java/when-a-cve-lands/#how-to-turn-a-shield-off).
 
+### How does my organization get shields?
+
+An owner turns them on once with `chainctl images shields init --parent ORGANIZATION`. Shields are in beta and opt-in, and free on every plan. After that the registry copies every published shield into your organization, and each new one when it is published.
+
+### How do I stop receiving shields?
+
+Run `chainctl images shields disable --parent ORGANIZATION`. New shields stop arriving, and the ones you have stay, so nothing that loads them breaks. Add `--purge` to delete those too. On a Starter plan, ask Chainguard to turn them off. This is different from turning a shield off in a workload, described above.
+
 ### Do I have to edit my deployment for every new shield?
 
 Not if you set up `shield-fetch` with the catalog. Then a new shield is picked up at the next restart, in log-only mode, with no edit. Refer to [With the published catalog](/chainguard/containers/security-and-compliance/shields-for-java/when-a-cve-lands/#with-the-published-catalog-set-up-once-then-restart).

@@ -49,6 +49,8 @@ If you're not sure which Java version you run, don't worry. A shield checks for 
 
 This is the short version, so you can see the shape of it. [Load a shield](/chainguard/containers/security-and-compliance/shields-for-java/load-a-shield/) has every command.
 
+Exploit shields are in beta and opt-in. Before step 1, an owner of your organization turns them on once with `chainctl images shields init --parent ORGANIZATION`. From then on the registry copies every shield into your organization, including each new one.
+
 **Step 1. Get the shield and check it's genuine.** You download the file from the Chainguard Registry and verify its signature. The signature proves Chainguard made the file and nobody changed it.
 
 **Step 2. Load it in watch-only mode and restart.** You make the file available to your application and add one option:
