@@ -4,7 +4,7 @@ linktitle: "Troubleshooting"
 type: "article"
 description: "How to diagnose an exploit shield that doesn't load, a JVM that doesn't start, or a FIPS image that fails TLS after you add a shield."
 date: 2026-12-08T19:00:00+00:00
-lastmod: 2026-12-16T18:30:00+00:00
+lastmod: 2026-12-16T19:00:00+00:00
 draft: false
 tags: ["Chainguard Containers", "Troubleshooting", "Java"]
 images: []
@@ -48,6 +48,7 @@ Read the `reason` field:
 | Reason | Meaning |
 | --- | --- |
 | `not needed: this JDK has the fix` | The JDK is patched. The shield changes nothing, and you can remove the option. |
+| `not covered: this Shield was not built for Java N` | The vulnerability doesn't exist in this Java version, so there's no shield for it. Nothing to do. |
 | `this Shield is already loaded in this JVM` | The option reached the JVM twice. The first copy is in force. |
 
 ## The log shows chainguard-shield-fetch event=failed
@@ -67,6 +68,20 @@ Read the `reason` field:
 ## A FIPS image fails TLS after you add a shield
 
 You replaced a variable that the image sets. On the Java 17 and 21 FIPS images, `JDK_JAVA_OPTIONS` and `JAVA_TOOL_OPTIONS` carry the FIPS settings. Refer to [Check the FIPS settings](/chainguard/containers/security-and-compliance/shields-for-java/fips/#check-the-fips-settings).
+
+## A test of Java4Shell finds nothing to block
+
+You run a test for `CVE-2026-114938` on a JDK that doesn't have the fix, with no shield, and it reports that the JDK isn't vulnerable. The [Java4Shell demo](https://github.com/chainguard-demo/exploit-shields/tree/main/java4shell/DEMO.md) prints `repro: CLEAN` with the line `cpu AVX-512 VBMI absent`.
+
+The CPU is the reason. Java4Shell only exists on x86-64 CPUs that have AVX-512 VBMI. A Mac with Apple Silicon doesn't qualify, and neither does an x86-64 container run there under emulation with `--platform linux/amd64`. Nothing is wrong with the image or the shield.
+
+To see the shield block the exploit, run the test on Linux where this prints `avx512vbmi`:
+
+```sh
+grep -m1 -o avx512vbmi /proc/cpuinfo
+```
+
+To see a shield block an exploit on any CPU, use the [Log4Shell on Kubernetes demo](https://github.com/chainguard-demo/exploit-shields/tree/main/log4shell-kubernetes).
 
 ## A shield blocks legitimate traffic
 

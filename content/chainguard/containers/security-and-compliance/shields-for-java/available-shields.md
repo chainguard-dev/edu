@@ -4,7 +4,7 @@ linktitle: "Available shields"
 type: "article"
 description: "The Java exploit shields that are published, the vulnerability each one guards against, which Java versions need it, and the release that fixes it."
 date: 2026-12-09T15:00:00+00:00
-lastmod: 2026-12-16T18:30:00+00:00
+lastmod: 2026-12-16T19:00:00+00:00
 draft: false
 tags: ["Chainguard Containers", "Reference", "Java", "CVE"]
 images: []
@@ -28,6 +28,8 @@ You don't have to get this exactly right. A shield checks the Java version itsel
 | `CVE-2022-34169` | `0.1.3` | A crafted XSLT stylesheet makes the JDK build a corrupt class | Java 8 to 18 | 8u341, 11.0.16, 17.0.4, 18.0.2 |
 | `CVE-2022-21449` | `0.1.3` | Psychic Signatures: a blank ECDSA signature is accepted as valid | Java 15 to 18 | 17.0.3, 18.0.1 |
 | `CVE-2018-3149` | `0.1.4` | A JNDI lookup loads code from a remote address | Java 8 | 8u191 |
+
+Java4Shell only exists on x86-64 CPUs that have AVX-512 VBMI, because the faulty code is a decoder the JVM uses only there. On other CPUs, arm64 included, the JDK isn't exposed and `shield-fetch` leaves this shield out.
 
 ## Shields for libraries
 
@@ -68,3 +70,14 @@ cgr.dev/ORGANIZATION/shields/java/cve-2026-114938:0.1.3
 ```
 
 Replace `ORGANIZATION` with your organization's registry path. The shields are there once an owner has turned them on with `chainctl images shields init`. To list them, run `chainctl images repos list --parent ORGANIZATION`. [Load a shield](/chainguard/containers/security-and-compliance/shields-for-java/load-a-shield/#get-the-shield-and-verify-it) shows how to verify and download one.
+
+## Try a shield
+
+Two demos show a shield blocking a real exploit. Their sources are in [chainguard-demo/exploit-shields](https://github.com/chainguard-demo/exploit-shields):
+
+| Demo | What it shows | Where it runs |
+| --- | --- | --- |
+| [Log4Shell on Kubernetes](https://github.com/chainguard-demo/exploit-shields/tree/main/log4shell-kubernetes) | A vulnerable application in a local cluster, exploited, then run with shields in log-only mode, then in blocking mode. Uses the `CVE-2021-44228` shield. | Any CPU, x86-64 or arm64. This includes a Mac with Apple Silicon. |
+| [Java4Shell](https://github.com/chainguard-demo/exploit-shields/tree/main/java4shell/DEMO.md) | A test program that triggers the bug on a JDK that doesn't have the fix, with and without the `CVE-2026-114938` shield. | Linux on an x86-64 CPU with AVX-512 VBMI only. |
+
+The Java4Shell demo has nothing to show on a Mac with Apple Silicon. Running the x86-64 image there with `--platform linux/amd64` doesn't help: the emulated CPU has no AVX-512, so the JDK isn't exposed and the test program reports `CLEAN` before any shield is loaded.

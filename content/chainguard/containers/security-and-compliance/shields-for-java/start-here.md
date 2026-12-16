@@ -4,7 +4,7 @@ linktitle: "Start here"
 type: "article"
 description: "A plain-language introduction to Java exploit shields: what a shield is, whether you need one, and the three steps to load your first one."
 date: 2026-12-09T15:00:00+00:00
-lastmod: 2026-12-16T18:30:00+00:00
+lastmod: 2026-12-16T19:00:00+00:00
 draft: false
 tags: ["Chainguard Containers", "Overview", "Java", "CVE"]
 images: []
@@ -114,7 +114,9 @@ A shield never sends anything over the network. It writes to your application's 
 | If you want to | Read |
 | --- | --- |
 | Load a shield now, with every command | [Load a shield](/chainguard/containers/security-and-compliance/shields-for-java/load-a-shield/) |
-| Try it end to end in a local Kubernetes cluster | [Log4Shell on Kubernetes demo](https://github.com/chainguard-demo/exploit-shields/tree/main/log4shell-kubernetes) |
+| Try it end to end in a local Kubernetes cluster, on any CPU | [Log4Shell on Kubernetes demo](https://github.com/chainguard-demo/exploit-shields/tree/main/log4shell-kubernetes) |
+| Watch a shield for the JDK block Java4Shell, on Linux x86-64 | [Java4Shell demo](https://github.com/chainguard-demo/exploit-shields/tree/main/java4shell/DEMO.md) |
+| Read the source of both demos | [chainguard-demo/exploit-shields](https://github.com/chainguard-demo/exploit-shields) |
 | Get quick answers | [Frequently asked questions](/chainguard/containers/security-and-compliance/shields-for-java/faq/) |
 | See which vulnerabilities have a shield | [Available shields](/chainguard/containers/security-and-compliance/shields-for-java/available-shields/) |
 | Plan for the day a CVE is announced | [When a CVE lands](/chainguard/containers/security-and-compliance/shields-for-java/when-a-cve-lands/) |
