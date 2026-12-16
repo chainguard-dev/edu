@@ -4,7 +4,7 @@ type: "article"
 linktitle: "Spark FIPS"
 description: "Learn how to run Apache Spark workloads with FIPS 140-3 cryptography using Chainguard's Spark FIPS container, including BCFKS keystore setup and Kubernetes cluster-mode deployment with the Spark Operator"
 date: 2026-06-04T00:00:00+00:00
-lastmod: 2026-12-14T00:00:00+00:00
+lastmod: 2026-12-15T00:00:00+00:00
 tags: ["Chainguard Containers", "FIPS"]
 draft: false
 images: []
@@ -347,6 +347,7 @@ spec:
 
   driver:
     serviceAccount: spark
+    coreRequest: "500m"
     volumeMounts:
       - name: keystores
         mountPath: /keystores
@@ -366,6 +367,7 @@ spec:
 
   executor:
     instances: 1
+    coreRequest: "500m"
     volumeMounts:
       - name: keystores
         mountPath: /keystores
@@ -386,6 +388,8 @@ EOF
 ```
 
 The `JDK_JAVA_OPTIONS` value in the driver and executor sections overrides the image's default, which sets only the trust store type. The full value here adds FIPS approved-only mode and JSSE settings for both the keystore and truststore. The `JAVA_TOOL_OPTIONS` override in `sparkConf` extends the image's default module path with the EC and CRYPTOKI modules that Bouncy Castle FIPS requires at runtime.
+
+By default, the driver and each executor request a full CPU. The `coreRequest` settings lower each request to half a CPU, so the job fits on a kind cluster with only 2 CPUs. Without them, the executor pod stays `Pending` on a small cluster and the job never finishes. On a cluster with more CPUs, you can remove them.
 
 For production deployments, do not hardcode passwords in the manifest. Store them in a Kubernetes Secret and reference them via `valueFrom.secretKeyRef` in the `env` sections. `sparkConf` values like `spark.ssl.keyStorePassword` cannot reference environment variables directly. The production pattern is to use an init container or a wrapper script that generates `spark-defaults.conf` from environment variables before the Spark entrypoint runs.
 
