@@ -1,5 +1,5 @@
 ---
-date: 2026-12-14T09:13:44Z
+date: 2026-12-15T11:05:13Z
 title: "chainctl images repos update"
 slug: chainctl_images_repos_update
 url: /platform/chainctl/chainctl-docs/chainctl_images_repos_update/
@@ -26,7 +26,7 @@ chainctl images repos update {REPO_NAME|REPO_ID} --parent ORGANIZATION_NAME | OR
       --name string          Updated name for the repo.
       --parent string        The name or id of the parent location of the repo to update. Defaults to the default.group config value (env: CHAINGUARD_DEFAULT_GROUP).
       --source string        Repository ID to sync from.
-      --tier string          Catalog tier. One of: [APPLICATION,BASE,FIPS,AI,DEVTOOLS,COMMERCIAL]
+      --tier string          Catalog tier. One of: [APPLICATION,BASE,FIPS,AI,DEVTOOLS,COMMERCIAL,PRODUCT_UTILITY]
 ```
 
 ### Options inherited from parent commands

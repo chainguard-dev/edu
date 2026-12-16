@@ -1,5 +1,5 @@
 ---
-date: 2026-12-14T09:13:44Z
+date: 2026-12-15T11:05:13Z
 title: "chainctl iam identity-providers group-mappings"
 slug: chainctl_iam_identity-providers_group-mappings
 url: /platform/chainctl/chainctl-docs/chainctl_iam_identity-providers_group-mappings/
