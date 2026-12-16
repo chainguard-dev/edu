@@ -9,7 +9,7 @@ aliases:
 - /chainguard/containers/getting-started/node/
 description: "Learn how to use Chainguard's Node.js container images for secure JavaScript applications with minimal vulnerabilities, distroless design, and built-in npm support"
 date: 2023-02-01T11:07:52+02:00
-lastmod: 2026-11-04T13:34:36+00:00
+lastmod: 2026-12-16T00:00:00+00:00
 tags: ["Chainguard Containers"]
 draft: false
 images: []
@@ -24,7 +24,7 @@ Chainguard's [Node container image](https://images.chainguard.dev/directory/imag
 
 In this guide, we'll set up a demo application and create a Dockerfile to build and execute the demo using the Node Chainguard Containers as base.
 
-This tutorial requires Docker, Node, and Npm to be installed on your local machine.
+This tutorial requires Docker, Node, npm, and curl to be installed on your local machine.
 
 {{< details "What is distroless?" >}}
 {{< blurb/distroless >}}
@@ -52,18 +52,10 @@ First, create a directory for your app. In this guide we'll use `wolfi-node`:
 mkdir ~/wolfi-node && cd ~/wolfi-node
 ```
 
-Run the following command to create a new `package.json` file.
+Run the following command to create a new `package.json` file. The `-y` option accepts the default metadata, so `npm` doesn't ask any questions:
 
 ```shell
 npm init -y
-```
-
-Exit the `init` process.  You do not need to fill out the metadata as this is a demo.
-
-Install `npm`:
-
-```shell
-npm install
 ```
 
 Next, install the application dependencies. We'll need `ronin-server` and `ronin-mocks`, which are used together to create a "mock" server that saves JSON data in memory and returns it in subsequent GET requests to the same endpoint.
@@ -72,15 +64,10 @@ Next, install the application dependencies. We'll need `ronin-server` and `ronin
 npm install ronin-server ronin-mocks
 ```
 
-Using your code editor of choice, create a new file named `server.js` for your application. Here we'll use `nano`:
+Create the application file, `server.js`:
 
 ```shell
-nano server.js
-```
-
-Copy the following code to your `server.js` file:
-
-```js
+cat > server.js <<'EOF'
 const ronin = require('ronin-server')
 const mocks = require('ronin-mocks')
 
@@ -88,17 +75,18 @@ const server = ronin.server()
 
 server.use('/', mocks.server(server.Router(), false, true))
 server.start()
+EOF
 ```
 
-Save the file when you're done. Then, run the server with:
+Then start the server in the background, writing its log to `server.log`:
 
 ```shell
-node server.js
+node server.js > server.log 2>&1 &
 ```
 
-This command will start the application and wait for connections on port `8000`. The mocking server will save any JSON data submitted by a POST request
+The application waits for connections on port `8000`. The mocking server will save any JSON data submitted by a POST request.
 
-From a new terminal window, run the following command, which will make a POST request to your application sending a JSON payload:
+Run the following command, which will make a POST request to your application sending a JSON payload:
 
 ```shell
 curl --request POST \
@@ -107,7 +95,13 @@ curl --request POST \
   --data '{"msg": "testing" }'
 ```
 
-When the connection is successful, you should get output like this on the terminal that is running the application:
+Check the server's log for the request:
+
+```shell
+cat server.log
+```
+
+The log includes a line like this:
 
 ```shell
 2023-02-07T15:48:54:2450  INFO: POST /test
@@ -125,15 +119,13 @@ You'll get output similar to this:
 {"code":"success","meta":{"total":1,"count":1},"payload":[{"msg":"testing","id":"f427f835-3e93-43ad-91c8-d150dffba0f9","createDate":"2023-02-07T14:48:54.256Z"}]}
 ```
 
-The demo application is now ready. In the next step, you'll create a Dockerfile to run your app. Before moving along, make sure to stop the server running on your terminal by typing `CTRL+C` (or `CMD+C` for macOS users).
-
-## Step 2: Creating the Dockerfile
-
-In your code editor of choice, create a new Dockerfile:
+The demo application is now ready. In the next step, you'll run it in a container that uses the same port, so stop the server first:
 
 ```shell
-nano Dockerfile
+pkill -f "node server.js"
 ```
+
+## Step 2: Creating the Dockerfile
 
 The following Dockerfile will:
 
@@ -143,9 +135,10 @@ The following Dockerfile will:
 4. Run `npm install` to install production-only dependencies;
 5. Set up additional arguments to the default entrypoint (`node`), specifying which script to run.
 
-Copy this content to your own `Dockerfile`:
+Create the Dockerfile:
 
-```Dockerfile
+```shell
+cat > Dockerfile <<'EOF'
 FROM cgr.dev/chainguard/node
 ENV NODE_ENV=production
 
@@ -156,9 +149,8 @@ COPY --chown=node:node ["package.json", "package-lock.json", "server.js", "./"]
 RUN npm install --omit=dev
 
 CMD [ "server.js" ]
+EOF
 ```
-
-Save the file when you're finished.
 
 You can now build the container with:
 
@@ -166,13 +158,13 @@ You can now build the container with:
 docker build . --pull -t wolfi-node-server
 ```
 
-Once the build is finished, run the container with:
+Once the build is finished, run the container in the background:
 
 ```shell
-docker run --rm -it -p 8000:8000 wolfi-node-server
+docker run --rm -d --name wolfi-node-server -p 8000:8000 wolfi-node-server
 ```
 
-And it should work the same way as before: the terminal will be blocked with the application waiting for connections on port `8000`. The difference is that this is running inside the container, so we set up a port redirect to receive requests on `localhost:8000`.
+It works the same way as before: the application waits for connections on port `8000`. The difference is that this is running inside the container, so we set up a port redirect to receive requests on `localhost:8000`.
 
 ```shell
 curl --request POST \
@@ -189,6 +181,12 @@ curl http://localhost:8000/test
 
 ```shell
 {"code":"success","meta":{"total":1,"count":1},"payload":[{"msg":"testing node wolfi image","id":"6011f987-b9f8-4442-8253-d54166df5966","createDate":"2023-02-07T15:57:23.520Z"}]}
+```
+
+When you're finished, stop the container. Because you started it with the `--rm` option, Docker also removes it:
+
+```shell
+docker stop wolfi-node-server
 ```
 
 ## Advanced usage
