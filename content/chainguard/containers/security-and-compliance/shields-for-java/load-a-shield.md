@@ -73,7 +73,7 @@ chmod a+rx shields && chmod a+r "shields/shield-$ID.jar"
 This writes `shields/shield-CVE-2026-114938.jar`. Each command runs only when the one before it succeeds:
 
 * `crane digest` resolves the tag once. Every later command uses that digest, so a tag that moves between two commands changes nothing.
-* `cosign verify` checks the signature against the signing identity.
+* `cosign verify` checks the signature against the signing identity. On cosign older than 3.1, add `--use-signed-timestamps` to this command, or it fails with `threshold not met for verified log entry integrated timestamps`.
 * The `jq` filter checks that the manifest names the shield and version you asked for, and that its status was `active` when Chainguard published it. One identity signs every shield, so the signature alone doesn't tell you which shield you have.
 * `chmod` lets the application's user read the JAR file.
 
