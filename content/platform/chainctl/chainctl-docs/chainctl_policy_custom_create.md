@@ -1,5 +1,5 @@
 ---
-date: 2026-11-30T10:43:47Z
+date: 2026-12-15T11:05:13Z
 title: "chainctl policy custom create"
 slug: chainctl_policy_custom_create
 url: /platform/chainctl/chainctl-docs/chainctl_policy_custom_create/
@@ -73,7 +73,9 @@ full type:
 
 The resource type is set at create time and cannot be changed later.
 Within an organization, (name, resource type) is unique. The same name
-may be reused across different resource types.
+may be reused across different resource types. Names reserved for
+Chainguard policies are refused: blocklist, cooldown, licenses, malware,
+no-eol, support-window, and any name starting with "cg-".
 
 A manifest whose rule reads the same for every ecosystem may name them
 all at once with the repeated `supported_resource_types` in place of the
@@ -124,16 +126,16 @@ chainctl policy custom create --expression allow.rego --name allow-all \
 ### Options inherited from parent commands
 
 ```
-      --api string         The url of the Chainguard platform API. (default "https://console-api.enforce.dev")
-      --audience string    The Chainguard token audience to request. (default "https://console-api.enforce.dev")
-      --config string      A specific chainctl config file. Uses CHAINCTL_CONFIG environment variable if a file is not passed explicitly.
-      --console string     The url of the Chainguard platform Console. (default "https://console.chainguard.dev")
-      --force-color        Force color output even when stdout is not a TTY.
-  -h, --help               Help for chainctl
-      --issuer string      The url of the Chainguard STS endpoint. (default "https://issuer.enforce.dev")
-      --log-level string   Set the log level (debug, info) (default "ERROR")
-  -o, --output string      Output format. One of: [csv, env, go-template, id, json, markdown, none, table, terse, tree, wide]
-  -v, --v int              Set the log verbosity level.
+      --api string                 The url of the Chainguard platform API. (default "https://console-api.enforce.dev")
+      --audience string            The Chainguard token audience to request. (default "https://console-api.enforce.dev")
+      --config string              A specific chainctl config file. Uses CHAINCTL_CONFIG environment variable if a file is not passed explicitly.
+      --console string             The url of the Chainguard platform Console. (default "https://console.chainguard.dev")
+      --force-color[=true|false]   Force color output even when stdout is not a TTY.
+  -h, --help[=true|false]          Help for chainctl
+      --issuer string              The url of the Chainguard STS endpoint. (default "https://issuer.enforce.dev")
+      --log-level string           Set the log level (debug, info) (default "ERROR")
+  -o, --output string              Output format. One of: [csv, env, go-template, id, json, markdown, none, table, terse, tree, wide]
+  -v, --v int                      Set the log verbosity level.
 ```
 
 ### SEE ALSO

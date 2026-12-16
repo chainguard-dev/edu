@@ -5,7 +5,7 @@ type: "article"
 description: "Use Cosign to verify container signatures and attestations without outbound network access"
 lead: "Cosign can verify signatures and attestations with no connection to the public Sigstore infrastructure"
 date: 2026-09-08T00:00:00+00:00
-lastmod: 2026-09-28T14:00:04+00:00
+lastmod: 2026-12-10T00:00:00+00:00
 draft: false
 tags: ["Cosign", "Procedural"]
 images: []
@@ -16,7 +16,7 @@ weight: 80
 toc: true
 ---
 
-Cosign verifies keyless signatures against the public Sigstore infrastructure, which an air-gapped environment can't reach. You can still verify signatures and attestations there. You need to carry two things across the air gap ahead of time: the Sigstore trust root, and the signatures themselves.
+[Cosign](https://docs.sigstore.dev/cosign/) verifies keyless signatures against the public Sigstore infrastructure, which an air-gapped environment can't reach. You can still verify signatures and attestations there. You need to carry two things across the air gap ahead of time: the Sigstore trust root, and the signatures themselves.
 
 This guide uses Chainguard Containers as the example artifact, but the technique applies to any container image signed with Cosign.
 
@@ -204,7 +204,7 @@ Re-export `trusted_root.json` from a connected machine on the same schedule you 
 
 Some organizations verify Chainguard signatures on the connected side, then re-sign the images with an internally managed key before import. Inside the air gap, admission policies check only that internal key.
 
-That's a decision about trust domains and key custody, not a technical requirement. The verification described earlier works with no outbound connectivity, so you can also keep verifying Chainguard's signatures directly. If you do re-sign, see [How to sign a container with Cosign](/open-source/sigstore/cosign/how-to-sign-a-container-with-cosign/).
+That's a decision about trust domains and key custody, not a technical requirement. The verification described earlier works with no outbound connectivity, so you can also keep verifying Chainguard's signatures directly. If you do re-sign, see [How to sign a container image with Cosign](/open-source/sigstore/cosign/how-to-sign-a-container-with-cosign/).
 
 ## Troubleshooting
 

@@ -7,15 +7,6 @@ const js = require("@eslint/js");
 const globals = require("globals");
 
 module.exports = [
-  // Ignores replace the former .eslintignore.
-  {
-    ignores: [
-      "**/*.min.js",
-      "assets/js/index.js",
-      "assets/js/vendor/**",
-      "node_modules/**",
-    ],
-  },
   js.configs.recommended,
   {
     files: ["assets/js/**/*.js", "config/**/*.js"],

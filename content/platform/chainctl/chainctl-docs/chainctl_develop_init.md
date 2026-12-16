@@ -1,5 +1,5 @@
 ---
-date: 2026-11-30T10:43:47Z
+date: 2026-12-15T11:05:13Z
 title: "chainctl develop init"
 slug: chainctl_develop_init
 url: /platform/chainctl/chainctl-docs/chainctl_develop_init/
@@ -46,8 +46,10 @@ This command is interactive. It will:
        Chainguard organization, offer to link a different one.
     5. Turn on Checks and Workspaces, with the Starter plan's monthly
        compute allowance.
-    6. If the organization's sessions act on GitHub as their owner, offer to
-       connect your own GitHub account (chainctl develop github login).
+
+Init doesn't connect your own GitHub account to sessions: that uses a second
+GitHub App, which Checks doesn't need. Your first chainctl develop offers it,
+or connect it any time with chainctl develop github login.
 
 Every organization's owners can turn on Checks and Workspaces with the
 Starter allowance; an allowance Chainguard granted the organization is kept
@@ -85,18 +87,18 @@ chainctl develop init [flags]
 ### Options inherited from parent commands
 
 ```
-      --api string         The url of the Chainguard platform API. (default "https://console-api.enforce.dev")
-      --audience string    The Chainguard token audience to request. (default "https://console-api.enforce.dev")
-      --config string      A specific chainctl config file. Uses CHAINCTL_CONFIG environment variable if a file is not passed explicitly.
-      --console string     The url of the Chainguard platform Console. (default "https://console.chainguard.dev")
-      --force-color        Force color output even when stdout is not a TTY.
-  -h, --help               Help for chainctl
-      --issuer string      The url of the Chainguard STS endpoint. (default "https://issuer.enforce.dev")
-      --log-level string   Set the log level (debug, info) (default "ERROR")
-      --non-interactive    Disable prompts; fail if a session or group choice is ambiguous.
-  -o, --output string      Output format. One of: [csv, env, go-template, id, json, markdown, none, table, terse, tree, wide]
-      --parent string      Organization or folder name/ID (defaults to $CHAINCTL_SANDBOX_GROUP, then default.group).
-  -v, --v int              Set the log verbosity level.
+      --api string                     The url of the Chainguard platform API. (default "https://console-api.enforce.dev")
+      --audience string                The Chainguard token audience to request. (default "https://console-api.enforce.dev")
+      --config string                  A specific chainctl config file. Uses CHAINCTL_CONFIG environment variable if a file is not passed explicitly.
+      --console string                 The url of the Chainguard platform Console. (default "https://console.chainguard.dev")
+      --force-color[=true|false]       Force color output even when stdout is not a TTY.
+  -h, --help[=true|false]              Help for chainctl
+      --issuer string                  The url of the Chainguard STS endpoint. (default "https://issuer.enforce.dev")
+      --log-level string               Set the log level (debug, info) (default "ERROR")
+      --non-interactive[=true|false]   Disable prompts; fail if a session or group choice is ambiguous.
+  -o, --output string                  Output format. One of: [csv, env, go-template, id, json, markdown, none, table, terse, tree, wide]
+      --parent string                  Organization or folder name/ID (defaults to $CHAINCTL_SANDBOX_GROUP, then default.group).
+  -v, --v int                          Set the log verbosity level.
 ```
 
 ### SEE ALSO

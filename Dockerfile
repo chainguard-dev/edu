@@ -1,4 +1,4 @@
-FROM cgr.dev/chainguard/nginx:latest@sha256:5a05746d8547d16191123477acd43757f85c7b31b8bdd081a333502f2f87c839
+FROM cgr.dev/chainguard/nginx:latest@sha256:5b5ddcd66b9260db5ec252a46f9db07ac602aa1e5066354f4437ade681cb22da
 
 COPY public/ /usr/share/nginx/html/
 COPY public/_aliases /etc/nginx/aliases

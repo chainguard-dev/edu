@@ -5,7 +5,7 @@ lead: "Chainguard offers several ways to get help, and the right one depends on 
 description: "Get help from Chainguard: check the self-service options, choose the right support channel, and open a ticket a support engineer can act on."
 type: "article"
 date: 2026-09-01T00:00:00+00:00
-lastmod: 2026-11-10T17:44:41+00:00
+lastmod: 2026-12-11T14:28:07+00:00
 draft: false
 tags: ["Getting Started"]
 images: []
@@ -49,7 +49,7 @@ The support portal handles most requests, but it isn't the only route, and for s
 
 The support portal has two prerequisites.
 
-First, your organization needs a paid plan, such as Chainguard Team. Chainguard Starter doesn't include support tickets or root cause analysis. To compare the plans, see [Chainguard plans](/get-started/self-serve/plans/).
+First, your organization needs a paid plan, such as Chainguard Team. Chainguard Starter doesn't include support tickets or root cause analysis. To compare the plans, see [Chainguard self-serve plans](/get-started/self-serve/plans/).
 
 Second, your identity has to be linked to an organization. The portal identifies you through your Chainguard Console account, and an unlinked identity produces an error. To check, sign in to the [Chainguard Console](https://console.chainguard.dev) and look for your organization in the left sidebar. If it isn't there, ask an administrator in your organization to invite you, then open the invitation email and complete the setup flow. Signing in without completing that flow leaves your identity unlinked.
 

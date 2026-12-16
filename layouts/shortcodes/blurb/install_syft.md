@@ -1,24 +1,24 @@
-[Syft](https://github.com/anchore/syft) is a CLI tool for generating a Software Bill of Materials (SBOM). It is created and maintained by Anchore.
+[Syft](https://github.com/anchore/syft) is a CLI tool for generating a Software Bill of Materials (SBOM). Anchore created and maintains it.
 
-The recommended way to install Syft is by running a provided [installation script](https://github.com/anchore/syft/blob/main/install.sh). We recommend inspecting this script before running it on your local machine.
+The recommended way to install Syft is to run its [installation script](https://github.com/anchore/syft/blob/main/install.sh). Inspect the script before you run it on your machine.
 
-The following command will download the installation script and install Syft to your `/usr/local/bin` folder. Depending on your machine's configuration, you may need to add `sudo` at the beginning of the second line of the below command or otherwise use elevated permissions to complete the installation.
+The following command downloads the installation script and installs Syft to `/usr/local/bin`. Writing to that directory usually requires root privileges, so the command runs the script with `sudo`:
 
 ```sh
 curl -sSfL https://raw.githubusercontent.com/anchore/syft/main/install.sh | \
- sh -s -- -b /usr/local/bin
+ sudo sh -s -- -b /usr/local/bin
 ```
 
-Alternately, your can install Syft with Homebrew:
+Alternatively, you can install Syft with Homebrew, which doesn't need `sudo`:
 
 ```sh
 brew install syft
 ```
 
-You can also use Syft directly by pulling and running the official container image from Docker Hub. The following command will pull the Syft container image and use it to scan the offical Python container  image from Docker Hub:
+You can also run Syft from its container image on Docker Hub. The following command pulls the Syft container image and uses it to scan the official Python container image from Docker Hub:
 
 ```sh
 docker run -it anchore/syft:latest python
 ```
 
-For more on installing Syft, review the project's installation [instructions on GitHub](https://github.com/anchore/syft#installation).
+For more on installing Syft, review the project's [installation instructions on GitHub](https://github.com/anchore/syft#installation).

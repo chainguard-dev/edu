@@ -2,11 +2,11 @@
 title: "Chainguard Libraries overview"
 linktitle: "Libraries overview"
 description: "Learn about Chainguard Libraries, providing enhanced security for
-    Java, JavaScript, and Python dependencies through automated patching and
-    comprehensive supply chain protection."
+    Java, JavaScript, Python, Go, and .NET dependencies through automated
+    patching and comprehensive supply chain protection."
 type: "article"
 date: 2025-03-25T08:04:00+00:00
-lastmod: 2026-11-26T01:00:00+00:00
+lastmod: 2026-12-15T19:45:12+00:00
 draft: false
 tags: ["Chainguard Libraries", "Overview"]
 menu:
@@ -20,11 +20,14 @@ aliases:
 
 [Chainguard Libraries](https://www.chainguard.dev/libraries) is a secure catalog
 of language dependencies that replaces your team’s reliance on
-[npm](https://www.npmjs.com/), [PyPI](https://pypi.org/), and [Maven
-Central](https://central.sonatype.com/). Every package pulled by your team or AI
-agents passes through multiple layers of defense, including malicious behavior
-scanning, building from source, and cooldowns that help prevent malware from
-entering your environment.
+[npm](https://www.npmjs.com/), [PyPI](https://pypi.org/), [Maven
+Central](https://central.sonatype.com/), the [Go module
+proxy](https://proxy.golang.org/), and the [NuGet
+Gallery](https://www.nuget.org/). Every package pulled by your team or AI agents
+passes through multiple layers of defense, such as malicious behavior scanning
+and cooldowns, that help prevent malware from entering your environment. For
+Java, JavaScript, and Python, Chainguard also builds libraries from verified
+upstream source.
 
 As frontier coding models advance, attackers are creating more sophisticated
 social engineering campaigns and malware injections to exfiltrate enterprise
@@ -115,11 +118,17 @@ Chainguard Libraries is available for the following library ecosystems:
   [Chainguard Libraries for JavaScript](/chainguard/libraries/javascript/overview/)
 * Python and the larger ecosystem with
   [Chainguard Libraries for Python](/chainguard/libraries/python/overview/)
+* Go modules with
+  [Chainguard Libraries for Go](/chainguard/libraries/go/overview/) (beta)
+* .NET and NuGet packages with
+  [Chainguard Libraries for .NET](/chainguard/libraries/dotnet/overview/) (beta)
 
 To move an existing project over, follow the migration guide for
 [Java](/chainguard/libraries/java/migration/),
-[JavaScript](/chainguard/libraries/javascript/migration/), or
-[Python](/chainguard/libraries/python/migration/).
+[JavaScript](/chainguard/libraries/javascript/migration/),
+[Python](/chainguard/libraries/python/migration/),
+[Go](/chainguard/libraries/go/migration/), or
+[.NET](/chainguard/libraries/dotnet/migration/).
 
 ## CVE remediation
 
@@ -131,7 +140,7 @@ Chainguard Libraries includes thousands of Java, JavaScript, and Python librarie
 
 ### Licensing and source availability
 
-Chainguard Libraries provides a trusted source for Java, JavaScript, and Python dependencies. Our goal is to prevent malware exposure and reduce the security work developers must do after packages enter their environments.
+Chainguard Libraries provides a trusted source for Java, JavaScript, Python, Go, and .NET dependencies. Our goal is to prevent malware exposure and reduce the security work developers must do after packages enter their environments.
 
 For a library to be built and distributed by Chainguard:
 
@@ -149,6 +158,8 @@ Our current minimum supported toolchains are:
 * **Python**: Python 3.10 and higher.
 * **Java**: Java 8 and higher.
 * **JavaScript**: Any supported, non-EOL version of Node.js.
+* **Go**: Same as the upstream module.
+* **.NET**: Same as the upstream package.
 
 We will attempt to rebuild any libraries that meet the [licensing and source availability criteria](#licensing-and-source-availability) using the supported toolchains.
 
@@ -175,14 +186,16 @@ Two settings control how the repository serves packages:
 * Your **entitlement** controls whether the repository serves upstream packages. Use the [`chainctl
   libraries entitlements`
   command](/platform/chainctl/chainctl-docs/chainctl_libraries_entitlements_create/) to change it.
-* A **library policy** controls the cooldown period. Use the `chainctl libraries policy` command to change it.
+* A **library policy** controls the cooldown period. On the Team plan, use the `chainctl policy` command to change it. On the Enterprise plan, use `chainctl libraries policy`.
 
 The cooldown only applies when upstream fallback is on for the ecosystem. When it applies, it applies to Chainguard-built packages and upstream packages alike. When upstream fallback is off, the repository serves only Chainguard-built packages and no cooldown applies to them.
 
 When upstream fallback is on, the default 7-day cooldown applies until you enable a library policy that sets a different cooldown.
 
-New entitlements already have upstream fallback on. If yours is off, or you want
-to switch an entitlement to Chainguard-only, change the entitlement policy. For
+New entitlements already have upstream fallback on. Java, JavaScript, and
+Python entitlements created before fallback became the default might have it
+off. If yours is off, or you want to switch an entitlement to Chainguard-only,
+change the entitlement policy. For
 example, the following command turns on upstream fallback for your JavaScript
 entitlement:
 
@@ -196,7 +209,13 @@ To serve only Chainguard-built packages, set the policy to `CHAINGUARD` instead:
 chainctl libraries entitlements create --ecosystems=JAVASCRIPT --policy=CHAINGUARD
 ```
 
-To change the cooldown, create a library policy and enable it for the ecosystem. Your plan sets the range you can choose, as described in [Cooldown limits by plan](/chainguard/chainguard-repository/library-policies/#cooldown-limits-by-plan). For example, on a plan that allows it, the following commands disable the cooldown for JavaScript:
+You can change the cooldown for each ecosystem. Your plan sets the range you can choose, as described in [Cooldown limits by plan](/chainguard/chainguard-repository/library-policies/#cooldown-limits-by-plan). For example, the following command sets a 5-day cooldown for JavaScript on the Team plan:
+
+```bash
+chainctl policy enable --policy=cooldown --resource-type=Javascript --mode=ENFORCE --param=days=5
+```
+
+On the Enterprise plan, create a library policy and enable it for the ecosystem instead. For example, the following commands disable the cooldown for JavaScript:
 
 ```bash
 chainctl libraries policy create --name=no-cooldown --cooldown-days=0
@@ -205,7 +224,7 @@ chainctl libraries policy enable no-cooldown --ecosystem=JAVASCRIPT --mode=ENFOR
 
 Malware and greyware scanning still applies when the cooldown is disabled. For more options, see [Cooldown policies](/chainguard/chainguard-repository/library-policies/#cooldown-policies).
 
-For JavaScript, you can also enable upstream fallback in the Chainguard Console. For Java and Python, you cannot currently enable fallback or view upstream vs. Chainguard-built packages via the Chainguard Console; you must use `chainctl` to enable fallback for Java and Python.
+For JavaScript, you can also enable upstream fallback in the Chainguard Console. For Java and Python, you cannot currently enable fallback or view upstream vs. Chainguard-built packages via the Chainguard Console; you must use `chainctl` to enable fallback for Java and Python. Go and .NET entitlements have upstream fallback on by default, so you don't need to enable it.
 
 ### Fallback options
 
@@ -241,7 +260,9 @@ credentials, tokens, keys, cookies, or cloud metadata.
 Greyware isn't malware and doesn't require incident response, but your security
 team may want to approve it before use. Examples include packages that:
 
-* Send telemetry the documentation doesn't mention, or keep sending it after you opt out.
+* Send telemetry that the package itself or its registry page doesn't disclose, or keep sending it after you opt out.
+* Send your own content, such as records, emails, or visited URLs, to the publisher when that isn't what you use the package for, without disclosing it or giving you a way to turn it off.
+* Download and run unverified code from the publisher's server at run time without being asked, other than updating themselves through your package manager.
 * Are documented remote administration tools.
 * Republish security testing or red-team tools under a publisher that isn't the real project.
 * Impersonate another package but contain no harmful code.

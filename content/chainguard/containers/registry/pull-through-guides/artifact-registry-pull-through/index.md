@@ -8,7 +8,7 @@ aliases:
 type: "article"
 description: "Tutorial outlining how to set up a Google Artifact Registry repository to pull containers through from Chainguard's registry."
 date: 2024-07-08T15:56:52-07:00
-lastmod: 2026-09-28T14:00:04+00:00
+lastmod: 2026-12-11T14:28:07+00:00
 draft: false
 tags: ["Chainguard Containers", "Registry"]
 images: []
@@ -22,6 +22,10 @@ weight: 50
 Organizations can use Chainguard Containers along with third-party software repositories in order to integrate with current workflows as the single source of truth for software artifacts. In this situation, you can set up a proxy repository to function as a mirror of [Chainguard's registry](/chainguard/containers/registry/overview/). This mirror can then serve as a pull through cache for your Chainguard Containers.
 
 This tutorial outlines how to set up a remote repository with [Google Artifact Registry](https://cloud.google.com/artifact-registry/docs/repositories/remote-overview). It will walk you through how to set up an Artifact Registry Repository you can use as a pull through cache for Chainguard's Free containers or Production containers originating from a private Chainguard repository.
+
+{{< note >}}
+Chainguard Starter and Chainguard Team organizations can't mirror their Chainguard images or packages into a repository manager. Mirroring requires an Enterprise plan.
+{{< /note >}}
 
 ## Prerequisites
 

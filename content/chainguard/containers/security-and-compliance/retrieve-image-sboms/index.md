@@ -13,7 +13,7 @@ aliases:
 type: "article"
 description: "How to get SBOM for container images: Chainguard provides Software Bill of Materials for every image - retrieve with Cosign for complete supply chain transparency"
 date: 2023-11-17T11:07:52+02:00
-lastmod: 2026-11-04T13:34:36+00:00
+lastmod: 2026-12-15T00:00:00+00:00
 draft: false
 tags: ["Chainguard Containers", "SBOM"]
 images: []
@@ -51,7 +51,7 @@ This example command downloads the SPDX attestation for Chainguard's [php image]
 cosign download attestation \
   --platform linux/amd64 \
   --predicate-type https://spdx.dev/Document \
-  cgr.dev/chainguard/php | jq -r '.payload' | base64 -d | jq -r '.predicate'
+  cgr.dev/chainguard/php | jq -rs 'map(.payload // empty) + map(.dsseEnvelope.payload // empty) | first' | base64 -d | jq -r '.predicate'
 ```
 
 Cosign returns the attestation in a signed envelope, with the SBOM stored as a base64-encoded payload. The command pipes the output through jq to extract the payload, decodes it with base64, and then uses jq again to print the attestation’s predicate, which contains the SBOM.

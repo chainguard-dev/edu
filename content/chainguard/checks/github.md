@@ -4,7 +4,7 @@ linktitle: "Checks on GitHub"
 description: "Learn when Chainguard Checks runs on GitHub, how to read its results, and how to require checks before merging, rerun them, and run checks on request."
 type: "article"
 date: 2026-10-08T00:00:00+00:00
-lastmod: 2026-12-08T19:43:23+00:00
+lastmod: 2026-12-14T13:24:23+00:00
 draft: false
 tags: ["Chainguard Checks", "GitHub", "Configuration"]
 images: []
@@ -16,6 +16,8 @@ weight: 40
 ---
 
 Chainguard Checks runs on your GitHub repositories through the Chainguard App and reports its results as GitHub checks. This page explains when Chainguard Checks runs, how its results appear on GitHub, how to read them with the GitHub API, and how to use them to protect your branches. To watch a pull request's checks pass, fail, and pass again after a fix, follow the tutorial [Fix a failing check with Claude Code](/get-started/checks-and-workspaces/tutorial/).
+
+On GitHub, "check" can mean three things: Chainguard Checks, the product; a check, which you define in `.chainguard/ci.yaml`; and a GitHub check, one result in a pull request's list of checks. Chainguard Checks reports one GitHub check, **Chainguard Checks (presubmit)**, for the whole run. It adds one GitHub check, such as **presubmit / ci / test**, for each of your checks that doesn't pass or that reports something. This page says "GitHub check" for a result and "check" for what you define.
 
 ## When Checks runs {#when-checks-runs}
 

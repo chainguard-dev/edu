@@ -4,7 +4,7 @@ linktitle: "Custom certificates"
 type: "article"
 description: "How to add custom certificates to customized images with Custom Assembly."
 date: 2026-03-12T11:07:52+02:00
-lastmod: 2026-10-21T18:25:41+00:00
+lastmod: 2026-12-16T19:47:01+00:00
 draft: false
 tags: ["Chainguard Containers", "Procedural", "Custom Assembly"]
 images: []
@@ -33,7 +33,7 @@ Before getting started, you'll need the following:
 * One or more PEM-encoded certificate files that you want to add to your container.
     * Each certificate must be a PEM-encoded string of an x509v3 certificate.
     * Private keys must not be passed as a certificate, and will be rejected.
-    * The total size of all inlined certificates must not exceed 50 KB. Please reach out to your account team if there are any issues with this limit.
+    * The combined size of all inlined certificates, including any descriptive text, can't exceed 512 KB. This limit applies to every organization.
 
 Additionally, be aware of the following limitations when adding custom certificates:
 
@@ -202,7 +202,7 @@ If you receive validation errors when adding certificates:
 * Verify that your certificate file contains only valid PEM-encoded certificate data
 * Check that there is no private key material in the file
 * Ensure the certificate has not expired
-* Verify that the total size of all certificates added is under 50KB
+* Verify that the combined size of all certificates added is under 512 KB
 
 ### Applications not trusting custom certificates
 

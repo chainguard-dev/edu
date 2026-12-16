@@ -4,7 +4,7 @@ linktitle: "Catalog pricing"
 type: "article"
 description: "Overview of Chainguard's container catalog pricing model and how to add container images to your organization through the self-serve catalog experience."
 date: 2025-08-19T08:49:31+00:00
-lastmod: 2026-11-12T13:41:48+00:00
+lastmod: 2026-12-11T14:28:07+00:00
 draft: false
 tags: ["Chainguard Containers"]
 images: []
@@ -15,15 +15,15 @@ aliases:
 - /chainguard/containers/about/pricing/
 ---
 
-Chainguard offers Catalog Pricing for our library of secure container images, providing access to the full catalog of Chainguard Containers. Catalog Pricing enables you to add individual images from the wider Chainguard catalog to your organization's repository using the Self-Serve  Catalog Experience.
+Catalog is one of two licensing options under the Chainguard Enterprise plan, alongside Per-Image. Catalog licensing provides access to the full catalog of Chainguard Containers and lets you add individual images from the wider Chainguard catalog to your organization's repository using the Self-Serve Catalog Experience.
 
-This article highlights the benefits of the Catalog Pricing plan and outlines how you can provision container images through the Self-Serve Experience.
+This article highlights the benefits of Catalog licensing and outlines how you can provision container images through the Self-Serve Experience.
 
 ## Catalog pricing
 
-The Catalog Pricing model provides a single subscription that grants unlimited access to the full catalog of container images maintained by Chainguard. This model removes the need for per-repository licensing and offers predictable monthly or annual costs. Subscriptions can include FIPS-compliant images, depending on the selected tier.
+Catalog licensing provides a single subscription that grants unlimited access to the full catalog of container images maintained by Chainguard. This model removes the need for per-repository licensing and offers predictable monthly or annual costs. Subscriptions can include FIPS-compliant images, depending on the selected tier.
 
-Chainguard's catalog contains more than a thousand secure-by-default container images that are continuously rebuilt and maintained under a [CVE SLA](https://www.chainguard.dev/legal/cve-policy). With Catalog Pricing, organizations can use any image in the catalog without having to manage individual licenses or track image usage.
+Chainguard's catalog contains more than 3,000 secure-by-default container images that are continuously rebuilt and maintained under a [CVE SLA](https://www.chainguard.dev/legal/cve-policy). With Catalog licensing, organizations can use any image in the catalog without having to manage individual licenses or track image usage.
 
 You can also add multiple instances of the same container image to your organization. Note that, as of this writing, organizations are limited to a maximum of 2500 container image repositories.
 
@@ -31,7 +31,7 @@ This model is best suited for organizations that use many different Chainguard i
 
 ## Self-serve catalog experience
 
-Organizations that have signed up for Catalog Pricing can add container images through [Chainguard's Self-Serve Catalog Experience](http://chainguard.dev/unchained/introducing-the-self-serve-catalog-experience). This allows customers to independently add Chainguard Containers to their organization's catalog directly within the console, without needing to file support tickets or wait for Chainguard to provision resources manually.
+Organizations with Catalog licensing can add container images through [Chainguard's Self-Serve Catalog Experience](http://chainguard.dev/unchained/introducing-the-self-serve-catalog-experience). This allows customers to independently add Chainguard Containers to their organization's catalog directly within the console, without needing to file support tickets or wait for Chainguard to provision resources manually.
 
 In order for a user to add images to their organization through the Self-Serve Experience, they must be bound to a role with the `repo.create`, `repo.list`, and `repo.update` capabilities. Additionally, it may be helpful for users working with the Self-Serve Experience to have the `registry.entitlements.list` capability in order to understand their organization's registry access entitlements.
 
@@ -99,7 +99,7 @@ chainctl images repo update php-new --name=php
 
 ## Learn more
 
-Chainguard's Catalog Pricing provides access across Chainguard's library of container images. To learn more about the Catalog Pricing model, we encourage you to [reach out for more information](https://www.chainguard.dev/contact?utm=docs). Additionally, you may find the following resources to be helpful:
+Catalog licensing provides access across Chainguard's library of container images. To learn more about Catalog licensing under the Enterprise plan, we encourage you to [reach out for more information](https://www.chainguard.dev/contact?utm=docs). Additionally, you may find the following resources to be helpful:
 
 - [Blog announcement: Unlock the Full Chainguard Containers Catalog – Now with a Catalog Pricing Option](https://www.chainguard.dev/unchained/unlock-the-full-chainguard-containers-catalog-now-with-a-catalog-pricing-option)
 - [Blog announcement: Introducing the self-serve catalog experience](http://chainguard.dev/unchained/introducing-the-self-serve-catalog-experience)

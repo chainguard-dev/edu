@@ -4,7 +4,7 @@ type: "article"
 linktitle: "Spark FIPS"
 description: "Learn how to run Apache Spark workloads with FIPS 140-3 cryptography using Chainguard's Spark FIPS container, including BCFKS keystore setup and Kubernetes cluster-mode deployment with the Spark Operator"
 date: 2026-06-04T00:00:00+00:00
-lastmod: 2026-09-28T14:00:04+00:00
+lastmod: 2026-12-15T00:00:00+00:00
 tags: ["Chainguard Containers", "FIPS"]
 draft: false
 images: []
@@ -42,16 +42,22 @@ This guide covers two deployment patterns. The first demonstrates how to generat
 
 ## Prerequisites
 
-Both examples require Docker and access to the Chainguard private registry. Example 2 also requires `kubectl`, `helm`, and `kind`.
+Both examples require Docker and access to your organization's Chainguard registry. Example 2 also requires `kubectl`, `helm`, and `kind`.
 
 - [Docker](https://docs.docker.com/get-docker/) installed and running
-- Chainguard customer credentials for `cgr.dev/chainguard-private`
+- Access to the `spark-fips` and `spark-operator-fips` images in your organization's registry
 - For Example 2: [`kubectl`](https://kubernetes.io/docs/tasks/tools/), [`helm`](https://helm.sh/docs/intro/install/), and [`kind`](https://kind.sigs.k8s.io/docs/user/quick-start/)
 
 Authenticate your Docker client to the Chainguard registry:
 
 ```shell
 chainctl auth configure-docker
+```
+
+Set an environment variable for the name of your Chainguard organization, replacing `[[ORGANIZATION]]`. The commands in this guide use it in image references:
+
+```shell
+export ORGANIZATION=[[ORGANIZATION]]
 ```
 
 ## Understanding BCFKS keystores
@@ -80,8 +86,8 @@ Create a working directory, then run the keystore generation inside the containe
 Set your keystore passwords as environment variables. Use the same values throughout both examples:
 
 ```shell
-export KEY_PASSWORD=$KEY_PASSWORD
-export TRUSTSTORE_PASSWORD=$TRUSTSTORE_PASSWORD
+export KEY_PASSWORD=[[KEY_PASSWORD]]
+export TRUSTSTORE_PASSWORD=[[TRUSTSTORE_PASSWORD]]
 ```
 
 ```shell
@@ -94,7 +100,7 @@ docker run --rm --user 0:0 \
   -e KEY_PASSWORD=$KEY_PASSWORD \
   -e TRUSTSTORE_PASSWORD=$TRUSTSTORE_PASSWORD \
   --entrypoint /bin/sh \
-  cgr.dev/chainguard-private/spark-fips:latest -c '
+  cgr.dev/$ORGANIZATION/spark-fips:latest -c '
 set -e
 BC_JAR=/usr/share/java/bouncycastle-fips/bc-fips.jar
 BC_DIR=/usr/share/java/bouncycastle-fips
@@ -163,7 +169,7 @@ docker run --rm --user 0:0 \
   -v "$(pwd)/spark-ssl":/out \
   -e KEY_PASSWORD=$KEY_PASSWORD \
   --entrypoint /bin/sh \
-  cgr.dev/chainguard-private/spark-fips:latest -c '
+  cgr.dev/$ORGANIZATION/spark-fips:latest -c '
 BC_JAR=/usr/share/java/bouncycastle-fips/bc-fips.jar
 BC_DIR=/usr/share/java/bouncycastle-fips
 env -u JAVA_TOOL_OPTIONS -u JDK_JAVA_OPTIONS \
@@ -189,7 +195,7 @@ docker run --rm --user 0:0 \
   -v "$(pwd)/spark-ssl":/ssl \
   -e KEY_PASSWORD=$KEY_PASSWORD \
   -e TRUSTSTORE_PASSWORD=$TRUSTSTORE_PASSWORD \
-  cgr.dev/chainguard-private/spark-fips:latest \
+  cgr.dev/$ORGANIZATION/spark-fips:latest \
   spark-submit \
   --master local[1] \
   --class org.apache.spark.examples.SparkPi \
@@ -203,7 +209,7 @@ docker run --rm --user 0:0 \
   --conf spark.ssl.trustStoreProvider=BCFIPS \
   --conf spark.ssl.trustStorePassword=$TRUSTSTORE_PASSWORD \
   --conf "spark.driver.extraJavaOptions=-Dorg.bouncycastle.fips.approved_only=true -Djavax.net.ssl.keyStore=/ssl/keystore.bcfks -Djavax.net.ssl.keyStoreType=BCFKS -Djavax.net.ssl.keyStoreProvider=BCFIPS -Djavax.net.ssl.keyStorePassword=$KEY_PASSWORD -Djavax.net.ssl.trustStore=/ssl/truststore.bcfks -Djavax.net.ssl.trustStoreType=BCFKS -Djavax.net.ssl.trustStoreProvider=BCFIPS -Djavax.net.ssl.trustStorePassword=$TRUSTSTORE_PASSWORD" \
-  /usr/lib/spark/examples/jars/spark-examples.jar 10
+  /opt/spark/examples/jars/spark-examples.jar 10
 ```
 
 A successful run prints output similar to:
@@ -214,7 +220,7 @@ Pi is roughly 3.14...
 
 ## Example 2: Deploy on Kubernetes with the Spark Operator
 
-In Kubernetes cluster mode, Spark creates a driver pod and one or more executor pods. At driver pod startup, the Spark Operator mounts a runtime ConfigMap at `/usr/lib/spark/conf`, which overwrites any files baked into the image at that path. This means you cannot rely on keystores or `spark-defaults.conf` files placed there at image build time.
+In Kubernetes cluster mode, Spark creates a driver pod and one or more executor pods. At driver pod startup, the Spark Operator mounts a runtime ConfigMap at `/opt/spark/conf`, which overwrites any files baked into the image at that path. This means you cannot rely on keystores or `spark-defaults.conf` files placed there at image build time.
 
 The solution is to store keystores in a Kubernetes Secret and mount it at a path outside the Spark configuration directory. Spark properties, including the TLS configuration, go into the `sparkConf` section of the SparkApplication resource. The operator writes those values directly into the driver and executor configurations at submission time, bypassing the mounted ConfigMap entirely.
 
@@ -226,17 +232,20 @@ Create a kind cluster for testing:
 kind create cluster --name spark-fips-test
 ```
 
-Pull the Chainguard images and load them into the kind cluster. Kind nodes do not share the host Docker image cache, so this step is required for local testing:
+Kind nodes don't share the host's Docker image cache, so pull the Chainguard images and load them into the cluster. Save only your machine's platform: Docker's containerd image store keeps the layers for that platform alone, and `kind load docker-image` fails with `content digest ... not found` when it tries to import the others. The `--platform` option of `docker save` requires Docker 28 or later:
 
 ```shell
-docker pull cgr.dev/chainguard-private/spark-fips:latest
-docker pull cgr.dev/chainguard-private/spark-operator-fips:latest
+docker pull cgr.dev/$ORGANIZATION/spark-fips:latest
+docker pull cgr.dev/$ORGANIZATION/spark-operator-fips:latest
 
-kind load docker-image cgr.dev/chainguard-private/spark-fips:latest \
-  --name spark-fips-test
+platform=$(docker version --format '{{.Server.Os}}/{{.Server.Arch}}')
+docker save --platform "$platform" -o spark-fips.tar \
+  cgr.dev/$ORGANIZATION/spark-fips:latest
+docker save --platform "$platform" -o spark-operator-fips.tar \
+  cgr.dev/$ORGANIZATION/spark-operator-fips:latest
 
-kind load docker-image cgr.dev/chainguard-private/spark-operator-fips:latest \
-  --name spark-fips-test
+kind load image-archive spark-fips.tar --name spark-fips-test
+kind load image-archive spark-operator-fips.tar --name spark-fips-test
 ```
 
 For production clusters, configure an image pull secret for `cgr.dev` rather than pre-loading images. Refer to the [Chainguard registry authentication documentation](/chainguard/containers/registry/authenticating/) for details.
@@ -279,16 +288,16 @@ helm repo update
 helm install spark-operator spark-operator/spark-operator \
   --namespace spark-operator \
   --set image.registry=cgr.dev \
-  --set image.repository=chainguard-private/spark-operator-fips \
+  --set image.repository=$ORGANIZATION/spark-operator-fips \
   --set image.tag=latest \
   --set image.pullPolicy=Never \
   --set "spark.jobNamespaces[0]=spark-jobs"
 ```
 
-Wait for the operator to become ready:
+Wait for the operator's controller and webhook to become ready:
 
 ```shell
-kubectl wait deployment/spark-operator-controller \
+kubectl wait deployment/spark-operator-controller deployment/spark-operator-webhook \
   --namespace spark-operator \
   --for=condition=Available \
   --timeout=120s
@@ -296,9 +305,10 @@ kubectl wait deployment/spark-operator-controller \
 
 ### Run a SparkApplication with FIPS TLS
 
-Save the following manifest as `spark-pi-fips.yaml`. It runs the built-in SparkPi example in cluster mode with FIPS TLS configured. The keystores are mounted from the Secret at `/keystores`, and the FIPS TLS settings are passed through `sparkConf` so they apply to both the driver and executor JVMs.
+Create the manifest `spark-pi-fips.yaml`. It runs the built-in SparkPi example in cluster mode with FIPS TLS configured. The keystores are mounted from the Secret at `/keystores`, and the FIPS TLS settings are passed through `sparkConf` so they apply to both the driver and executor JVMs. The shell fills in the image and passwords from the `ORGANIZATION`, `KEY_PASSWORD`, and `TRUSTSTORE_PASSWORD` variables you set earlier. In a new shell, set them again first.
 
-```yaml
+```shell
+cat > spark-pi-fips.yaml <<EOF
 apiVersion: sparkoperator.k8s.io/v1beta2
 kind: SparkApplication
 metadata:
@@ -307,10 +317,10 @@ metadata:
 spec:
   type: Scala
   mode: cluster
-  image: cgr.dev/chainguard-private/spark-fips:latest
+  image: cgr.dev/$ORGANIZATION/spark-fips:latest
   imagePullPolicy: Never
   mainClass: org.apache.spark.examples.SparkPi
-  mainApplicationFile: local:///usr/lib/spark/examples/jars/spark-examples.jar
+  mainApplicationFile: local:///opt/spark/examples/jars/spark-examples.jar
   arguments:
     - "10"
   sparkVersion: "4.1.2"
@@ -337,6 +347,7 @@ spec:
 
   driver:
     serviceAccount: spark
+    coreRequest: "500m"
     volumeMounts:
       - name: keystores
         mountPath: /keystores
@@ -356,6 +367,7 @@ spec:
 
   executor:
     instances: 1
+    coreRequest: "500m"
     volumeMounts:
       - name: keystores
         mountPath: /keystores
@@ -372,9 +384,12 @@ spec:
           -Djavax.net.ssl.trustStoreType=BCFKS
           -Djavax.net.ssl.trustStoreProvider=BCFIPS
           -Djavax.net.ssl.trustStorePassword=$TRUSTSTORE_PASSWORD
+EOF
 ```
 
 The `JDK_JAVA_OPTIONS` value in the driver and executor sections overrides the image's default, which sets only the trust store type. The full value here adds FIPS approved-only mode and JSSE settings for both the keystore and truststore. The `JAVA_TOOL_OPTIONS` override in `sparkConf` extends the image's default module path with the EC and CRYPTOKI modules that Bouncy Castle FIPS requires at runtime.
+
+By default, the driver and each executor request a full CPU. The `coreRequest` settings lower each request to half a CPU, so the job fits on a kind cluster with only 2 CPUs. Without them, the executor pod stays `Pending` on a small cluster and the job never finishes. On a cluster with more CPUs, you can remove them.
 
 For production deployments, do not hardcode passwords in the manifest. Store them in a Kubernetes Secret and reference them via `valueFrom.secretKeyRef` in the `env` sections. `sparkConf` values like `spark.ssl.keyStorePassword` cannot reference environment variables directly. The production pattern is to use an init container or a wrapper script that generates `spark-defaults.conf` from environment variables before the Spark entrypoint runs.
 
@@ -383,6 +398,8 @@ Apply the manifest:
 ```shell
 kubectl apply -f spark-pi-fips.yaml
 ```
+
+The operator's webhook checks each SparkApplication, and it can take a minute after installation to accept requests. If `kubectl apply` fails with `connection refused` or `certificate signed by unknown authority`, wait a minute and run it again.
 
 ### Verify the job
 
@@ -418,9 +435,10 @@ The output includes `-Dorg.bouncycastle.fips.approved_only=true`.
 
 ### Clean up
 
-Delete the SparkApplication and the kind cluster when you're done:
+Delete the SparkApplication, the kind cluster, and the image archives when you're done:
 
 ```shell
 kubectl delete -f spark-pi-fips.yaml
 kind delete cluster --name spark-fips-test
+rm spark-fips.tar spark-operator-fips.tar
 ```

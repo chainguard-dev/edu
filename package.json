@@ -2,6 +2,7 @@
   "name": "chainguard-docs-theme",
   "description": "Chainguard Docs",
   "version": "0.4.3",
+  "private": true,
   "engines": {
     "node": "24.x"
   },
@@ -10,60 +11,49 @@
   ],
   "repository": "https://github.com/chainguard-dev/edu",
   "license": "MIT",
-  "publishConfig": {
-    "access": "public"
-  },
   "scripts": {
-    "init": "shx rm -rf .git && git init -b main",
     "create": "hugo new",
     "prestart": "npm run clean",
     "start": "hugo server --bind=0.0.0.0 --disableFastRender",
     "prebuild": "npm run clean",
     "build": "hugo --gc --minify",
     "build:vercel": "./scripts/build-vercel.sh",
-    "clean": "shx rm -rf public resources",
-    "clean:install": "shx rm -rf package-lock.json node_modules ",
+    "clean": "rm -rf public resources",
     "lint": "npm run -s lint:scripts && npm run -s lint:styles && npm run -s lint:markdown",
     "lint:scripts": "eslint assets/js config",
     "lint:styles": "stylelint \"assets/scss/**/*.{css,sass,scss,sss,less}\"",
     "lint:markdown": "markdownlint-cli2 \"*.md\" \"content/**/*.md\"",
-    "lint:markdown-fix": "markdownlint-cli2-fix \"*.md\" \"content/**/*.md\"",
+    "lint:markdown-fix": "markdownlint-cli2 --fix \"*.md\" \"content/**/*.md\"",
     "server": "hugo server",
     "test": "npm run -s lint",
-    "env": "env",
-    "precheck": "npm version",
-    "check": "hugo version",
     "postinstall": "node scripts/link-dart-sass.js && HUGO_NO_EXTENDED=1 hugo version"
   },
   "overrides": {
-    "adm-zip": "^0.6.1",
-    "katex": "~0.18.2",
-    "tar": "8.0.2"
+    "katex": "~0.18.2"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@fullhuman/postcss-purgecss": "^9.1",
     "autoprefixer": "^10.7",
-    "bootstrap": "^5.3",
     "eslint": "^10.16.0",
-    "globals": "^17.14.0",
-    "highlight.js": "^11.12",
-    "hugo-extended": "^0.170.1",
-    "instant.page": "^5.2",
-    "lazysizes": "^5.3",
+    "globals": "^17.15.0",
+    "hugo-extended": "^0.171.1",
     "markdownlint-cli2": "^0.24.2",
     "postcss": "^8.5",
     "postcss-cli": "^12.0",
     "sass-embedded": "^1.108.2",
-    "shx": "^0.4",
-    "stylelint": "^18.1.0",
+    "stylelint": "^18.2.0",
     "stylelint-config-standard-scss": "^18.0.0"
   },
   "dependencies": {
     "@docsearch/css": "^5.2.0",
     "@docsearch/js": "^5.2.0",
-    "@scalar/api-reference": "^1.86.0",
-    "bootstrap-icons": "^1.13.2"
+    "@scalar/api-reference": "^1.87.0",
+    "bootstrap": "^5.3",
+    "bootstrap-icons": "^1.13.2",
+    "highlight.js": "^11.12",
+    "instant.page": "^5.2",
+    "lazysizes": "^5.3"
   },
   "allowScripts": {
     "hugo-extended": false,

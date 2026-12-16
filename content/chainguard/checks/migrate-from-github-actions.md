@@ -4,7 +4,7 @@ linktitle: "Migrate from GitHub Actions"
 description: "Convert GitHub Actions pull request workflows to a Chainguard Checks configuration, with a mapping of common GitHub Actions keys."
 type: "article"
 date: 2026-10-08T00:00:00+00:00
-lastmod: 2026-11-12T14:53:33+00:00
+lastmod: 2026-12-14T13:24:23+00:00
 draft: false
 tags: ["Chainguard Checks", "Migration", "GitHub"]
 images: []
@@ -20,6 +20,8 @@ If your repository runs its pull request checks with GitHub Actions, you can mov
 If you'd rather keep your workflows on GitHub Actions, [Chainguard Actions](/chainguard/actions/overview/) replaces the actions they use with hardened equivalents, and Guardener's [Hardened Actions](/chainguard/guardener/github/actions-security/) feature can migrate them for you.
 
 ## How the models differ
+
+Each GitHub Actions job becomes a check: a named entry under `checks` in `.chainguard/ci.yaml`. Like a job, a check runs on its own machine, a microVM that starts fresh for the check. A job's steps become the check's steps, which run in order in that VM.
 
 A GitHub Actions job starts on a general-purpose runner image, checks out your code, and installs its tools with setup actions before running its commands. In Chainguard Checks, a check starts in a minimal VM with your code already in `/work`, installs the packages you list, and runs its commands. The following table summarizes the differences:
 

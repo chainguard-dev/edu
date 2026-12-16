@@ -4,7 +4,7 @@ linktitle: "Authenticate"
 type: "article"
 description: "A guide on authenticating to Chainguard's registry to get container images"
 date: 2023-03-21T15:10:16+00:00
-lastmod: 2026-11-10T17:44:41+00:00
+lastmod: 2026-12-14T18:21:27+00:00
 tags: ["Chainguard Containers", "Registry"]
 draft: false
 images: []
@@ -93,7 +93,7 @@ This token expires in 30 days by default, which can be modified using the
 `--ttl` flag. It sets the duration for the validity of the token. The maximum
 valid value is `8760h` (equivalent to 365 days), Valid unit strings range from
 nanoseconds to hours and are `ns`, `us`, `ms`, `s`, `m`, and `h`, for example
-`--ttl=24h`.
+`--ttl=24h`. On the Starter and Team plans, the maximum is `720h` (30 days).
 
 Pulls authenticated in this way are associated with a Chainguard identity, which is associated with the organization selected when the pull token was created.
 
@@ -148,12 +148,14 @@ chainctl iam identities list
 
 To revoke a token, delete the associated identity, replacing `[[IDENTITY_ID]]` with its ID from the list:
 
+To find out who created a pull token before you revoke it, see [See who created a pull token or identity](/platform/administration/iam-organizations/identity-creators/).
+
 ```sh
 chainctl iam identity delete [[IDENTITY_ID]]
 ```
 
 {{< note >}}
-On [Chainguard Starter](/chainguard/containers/reference/catalog-starter/), this command fails, and the **Delete** action on the Console's **Access Tokens** page is unavailable. The `limited_owner` role assigned to Starter users can't delete identities. Delete the token's role binding instead: run `chainctl iam role-bindings list` to find the binding, then `chainctl iam role-bindings delete [[ROLE_BINDING_ID]]`. This removes the token's access, although the identity itself remains in the list.
+On [Chainguard Starter](/chainguard/containers/reference/starter/), this command fails, and the **Delete** action on the Console's **Access Tokens** page is unavailable. The `limited_owner` role assigned to Starter users can't delete identities. Delete the token's role binding instead: run `chainctl iam role-bindings list` to find the binding, then `chainctl iam role-bindings delete [[ROLE_BINDING_ID]]`. This removes the token's access, although the identity itself remains in the list.
 {{< /note >}}
 
 An expired pull token stops working, but its identity stays in your organization until you delete it. `chainctl iam identities list` leaves expired identities out, so add `--expired` to list only those:
@@ -190,7 +192,7 @@ If the Console won't let you create a pull token, your role is missing a capabil
 You can configure authentication with OIDC-aware CI platforms like GitHub Actions.
 
 {{< note >}}
-This approach requires an assumable identity, which [Chainguard Starter](/chainguard/containers/reference/catalog-starter/) organizations can't create. On Starter, authenticate your pipelines with a pull token instead. Refer to [Authenticate CI pipelines with a pull token](/chainguard/containers/reference/catalog-starter/#authenticate-ci-pipelines-with-a-pull-token).
+This approach requires an assumable identity. A [Chainguard Starter](/chainguard/containers/reference/starter/) organization can have up to 3 of them as CI identities, and can bind each one only to a pull role, such as `registry.pull`. Refer to [Authenticate CI pipelines with a CI identity](/chainguard/containers/reference/starter/#authenticate-ci-pipelines-with-a-ci-identity).
 {{< /note >}}
 
 First create an identity using `chainctl`, which can be limited to only allow OIDC federation from certain GitHub workflow runs. Replace `[[IDENTITY_NAME]]` with a name for the identity, `[[GITHUB_ORG]]` and `[[GITHUB_REPO]]` with the repository's owner and name, and `[[GITHUB_OWNER_ID]]` and `[[GITHUB_REPO_ID]]` with their numeric IDs:

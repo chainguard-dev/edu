@@ -10,7 +10,7 @@ aliases:
 type: "article"
 description: "A conceptual overview of Security Technical Implementation Guides, which are available for Chainguard Containers."
 date: 2024-06-13T15:56:52-07:00
-lastmod: 2026-11-04T13:34:36+00:00
+lastmod: 2026-12-15T00:00:00+00:00
 draft: false
 tags: ["Chainguard Containers"]
 images: []
@@ -25,7 +25,7 @@ Security Technical Implementation Guides (STIGs) trace their origin to the Unite
 
 [Chainguard has published](https://www.chainguard.dev/unchained/stig-hardening-container-images) a hardening profile based on the [General Purpose Operating System (GPOS) SRG](https://stigviewer.com/stigs/general_purpose_operating_system_security_requirements_guide), the DISA framework that covers security requirements for general purpose operating systems in a networked environment. Because DISA has never published a container-specific SRG, no formally approved container-only STIG exists from any vendor today. Applying the GPOS SRG to containers is the established industry approach for closing this gap, consistent with how other Linux-based container vendors address container security requirements. Throughout this documentation, "STIG" refers to this GPOS SRG-based hardening profile. The goal is to help customers in compliance-sensitive environments confidently validate Chainguard Containers against recognized security requirements and integrate them into DoD and related workflows.
 
-The Chainguard GPOS SRG profile applies to all Chainguard Containers — including both FIPS and non-FIPS images. The Getting Started (#getting-started) section demonstrates how to use OpenSCAP to validate hardening checks against any Chainguard Container.
+The Chainguard GPOS SRG profile applies to all Chainguard Containers — including both FIPS and non-FIPS images. It also applies whether an image is built on [Wolfi or Chainguard OS](/chainguard/chainguard-os/faq/#what-is-the-relationship-between-chainguard-os-and-wolfi). None of the profile's checks depend on which distribution an image uses, so a scan of the Free `wolfi-base` image and a scan of the Production `chainguard-base` image return the same results. The [Getting started](#getting-started) section demonstrates how to use OpenSCAP to validate hardening checks against any Chainguard Container.
 
 ## Getting started
 
@@ -47,7 +47,7 @@ curl -fsSLO https://raw.githubusercontent.com/chainguard-dev/stigs/main/gpos/xml
 
 The `-O` option redirects the file's contents into a local file of the same name in your working directory. You can then view the checklist locally.
 
-We'll refer to Chainguard's `openscap` container image as the `scan` image, and the `target` image we'll be scanning will be: `cgr.dev/chainguard/wolfi-base:latest`. This is a non-FIPS image and is used as an example; you can substitute any Chainguard Container image as the target.
+We'll refer to Chainguard's `openscap` container image as the `scan` image, and the `target` image we'll be scanning will be: `cgr.dev/chainguard/wolfi-base:latest`. This is a non-FIPS image and is used as an example; you can substitute any Chainguard Container image as the target. For example, to scan your organization's Chainguard OS base image, replace each instance of `cgr.dev/chainguard/wolfi-base:latest` with `cgr.dev/[[ORGANIZATION]]/chainguard-base:latest`, where `[[ORGANIZATION]]` is your Chainguard organization's name.
 
 You can scan either a registry image or a running container.
 

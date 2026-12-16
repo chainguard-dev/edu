@@ -4,7 +4,7 @@ linktitle: "Overview"
 description: "Learn how Chainguard Checks runs your repository's CI checks in isolated microVMs on every GitHub pull request, with no network access unless a check asks for it."
 type: "article"
 date: 2026-10-08T00:00:00+00:00
-lastmod: 2026-12-09T15:49:28+00:00
+lastmod: 2026-12-14T17:12:04+00:00
 draft: false
 tags: ["Chainguard Checks", "Overview", "GitHub"]
 images: []
@@ -18,7 +18,7 @@ weight: 10
 
 Chainguard Checks runs your pull requests' checks, such as linting and tests, on Chainguard's infrastructure, and reports the results on the pull request's **Checks** tab on GitHub, beside any other checks the repository runs. You define the checks in a `.chainguard/ci.yaml` file in your repository, in Chainguard Checks' own format. Chainguard Checks doesn't run GitHub Actions workflows, so moving a workflow's jobs to it means writing that file, as described in [Migrate from GitHub Actions](/chainguard/checks/migrate-from-github-actions/).
 
-A *check* is one command or script that you name in that file. On every pull request, Chainguard Checks runs each check in its own *microVM*: a small virtual machine, built on Chainguard OS, that starts fresh for that check.
+A *check* is one named unit of work in that file, such as `lint` or `test`. It runs one command, one script, or a list of steps, so it's closer to a GitHub Actions job than to a step. On every pull request, Chainguard Checks runs each check in its own *microVM*: a small virtual machine, built on Chainguard OS, that starts fresh for that check. A check's steps run in order in that VM.
 
 Testing a pull request means running code that no one has reviewed yet, and that code might be malicious. So a check's VM holds no long-lived credentials, and it can't reach the network unless the check lists the hosts it needs.
 
@@ -60,6 +60,10 @@ checks:
 
 This file defines two checks, `vet` and `test`, and installs Go in each check's VM. Each check runs in a fresh VM with no network access unless it asks for some, so both list the Go module proxy and checksum database under `network.egress` to download the modules your code depends on. Refer to the [configuration reference](/chainguard/checks/configuration/) for every option.
 
+A string `cmd`, like these two, runs without a shell, so it can't use pipes, redirects, variables, or command substitution. For a command that needs shell syntax, use `script` instead, which runs with `sh -e`. Refer to [The script key](/chainguard/checks/configuration/#the-script-key).
+
+Before you push a new or changed configuration file, run `chainctl checks validate .` in your repository. It reads the file the same way Chainguard Checks does, without running anything, and prints each problem with its line number. It needs no network access or Chainguard account. Refer to [Validate your configuration offline](/chainguard/checks/run-checks/#validate-your-configuration-offline).
+
 On a pull request where both checks pass, the **Checks** tab shows one entry from Chainguard Checks, **Chainguard Checks (presubmit)**, titled **All 2 check(s) passed**. If `test` fails, it shows two: the summary check, titled **1 of 2 check(s) failed**, and **presubmit / ci / test**, whose title gives the exit code and whose output shows the end of the check's log.
 
 ## Isolation by default
@@ -96,15 +100,15 @@ During the beta, Chainguard Checks has the following limits:
 - It doesn't run checks on a pull request, or on a commit to your default branch, that changes 3,000 or more files. The summary check fails with **Run creation failed** instead, so split a change that large into smaller pull requests. Refer to [Troubleshoot Chainguard Checks](/chainguard/checks/troubleshooting/#the-summary-check-says-the-run-couldnt-be-created-or-failed).
 - A run can take up to two hours from when it starts. Checks still running or waiting to start at that point fail.
 
-`chainctl develop init` turns on the *Starter allowance*: 500 vCPU-hours of Checks each month, separate from the Workspaces allowance. The allowance resets on the first day of each month (UTC) and comes with the following limits:
+`chainctl develop init` turns on the *Starter allowance*: 30,000 vCPU minutes (500 vCPU-hours) of Checks each month, separate from the Workspaces allowance. The allowance resets on the first day of each month (UTC) and comes with the following limits:
 
 - Your organization can have 10 runs queued or running at a time, including runs after merging.
 - Each run can use up to 4 VMs and 16 vCPUs at once, so up to four of its checks run at the same time.
 - Each check's VM can have up to 4 vCPUs and 16 GB of memory.
 
-Chainguard counts each check's vCPUs for as long as its VM runs. A check with the [default resources](/chainguard/checks/configuration/#resources) uses 2 vCPU-hours for each hour it runs, and a `medium` check uses 4. Chainguard doesn't show your usage during the beta. When the allowance is used up, Chainguard Checks doesn't start new runs until it resets, and runs already in progress finish. Refer to [Troubleshoot Chainguard Checks](/chainguard/checks/troubleshooting/#the-summary-check-says-the-run-couldnt-be-created-or-failed) for what a pull request shows then.
+Chainguard counts each check's vCPUs for as long as its VM runs. A check with the [default resources](/chainguard/checks/configuration/#resources) uses 2 vCPU minutes for each minute it runs, and a `medium` check uses 4. Chainguard doesn't show your usage during the beta. When the allowance is used up, Chainguard Checks doesn't start new runs until it resets, and runs already in progress finish. Refer to [Troubleshoot Chainguard Checks](/chainguard/checks/troubleshooting/#the-summary-check-says-the-run-couldnt-be-created-or-failed) for what a pull request shows then.
 
-On the Chainguard Team plan, the allowance is 1,000 vCPU-hours of Checks each month. Until January 1, 2027, Checks keeps running past it, up to 2,000. For both plans' limits, refer to [Chainguard plans](/get-started/self-serve/plans/#plan-limits).
+On the Chainguard Team plan, the allowance is 60,000 vCPU minutes (1,000 vCPU-hours) of Checks each month. Until January 1, 2027, Checks keeps running past it, up to 120,000 (2,000 vCPU-hours). For both plans' limits, refer to [Chainguard self-serve plans](/get-started/self-serve/plans/#plan-limits).
 
 If your organization arranged access with its Chainguard account team, its allowance and limits can differ.
 
@@ -119,3 +123,4 @@ If your organization arranged access with its Chainguard account team, its allow
 - [Use Chainguard Checks on GitHub](/chainguard/checks/github/) to require checks before merging.
 - [Workload identities and trust](/chainguard/checks/identity-and-trust/) to give a check short-lived Google Cloud, AWS, Azure, or Chainguard credentials.
 - [chainctl checks command reference](/chainguard/checks/chainctl-checks-reference/) for every `chainctl checks` command and flag.
+- [Chainguard Checks FAQ](/chainguard/checks/faq/) for answers to common questions.

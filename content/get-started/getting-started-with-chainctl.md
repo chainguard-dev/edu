@@ -6,7 +6,7 @@ lead: "Chainguard's chainctl CLI enables more secure management of container ima
 description: "Get started with chainctl basics including authentication, organization management, and essential commands for Chainguard's container security platform"
 type: "article"
 date: 2025-03-03T08:49:15+00:00
-lastmod: 2026-10-08T13:25:53+00:00
+lastmod: 2026-12-14T14:51:27+00:00
 draft: false
 tags: ["chainctl", "Getting Started"]
 images: []
@@ -97,7 +97,7 @@ Be warned, that list may take a while to generate and is likely to scroll past q
 
 ## Compare two image versions
 
-Let's say you want to compare two versions of an image for the same package. You need to know the URL for your repo, the image name, and the two versions you want to compare. For versions, you can use release numbers like `8.12.0` or you can use `latest` or `latest-dev`.
+Let's say you want to compare two versions of an image for the same package. You need to know the URL for your repo, the image name, and the two versions you want to compare. For versions, you can use release numbers like `8.12.0` or you can use `latest` or `latest-dev`. The `chainctl images diff` command uses Grype to scan both images for vulnerabilities, so [install Grype](https://github.com/anchore/grype#installation) before you run it.
 
 Use this, where we show the repo used by our Chainguard Developer Education team and where both instances of `[[IMAGE_NAME]]` are the same. Replace `[[IMAGE_NAME]]` with the image's name:
 

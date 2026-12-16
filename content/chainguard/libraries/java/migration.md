@@ -4,7 +4,7 @@ type: "article"
 linktitle: "Migrate to Chainguard"
 description: "How to migrate an existing Java project to pull dependencies from Chainguard Libraries"
 date: 2026-07-02T00:00:00+00:00
-lastmod: 2026-11-11T17:15:41+00:00
+lastmod: 2026-12-15T19:45:12+00:00
 tags: ["Chainguard Libraries", "Java"]
 menu:
   docs:
@@ -49,6 +49,8 @@ chainctl libraries policy create --name=java-disable-cooldown --cooldown-days=0
 chainctl libraries policy enable java-disable-cooldown --ecosystem=JAVA --mode=ENFORCE
 ```
 
+These commands are for the Enterprise plan. On the Team plan, use `chainctl policy` with `--resource-type=Java`, as described in [Manage policies on the Starter and Team plans](/chainguard/chainguard-repository/library-policies/#manage-policies-on-the-starter-and-team-plans).
+
 It can take up to 30 minutes for the fallback and cooldown policies to take effect. Learn more about cooldown and other policies in the [Libraries policies documentation](/chainguard/chainguard-repository/library-policies/).
 
 > **Note**: If you choose to manage your own fallback to upstream repositories, refer to the following docs pages for more information: [Build configuration](/chainguard/libraries/java/build-configuration/) for direct access instructions or [Global configuration](/chainguard/libraries/java/global-configuration/) for repo manager instructions. Note that configuring a public fallback bypasses the protections provided by Chainguard.
@@ -92,7 +94,7 @@ All dependencies should download from Central and tests should pass. This gives 
 
 ## Step 2: Generate a pull token
 
-You must be an Owner or have the `libraries.java.pull_token_creator` permission to create a pull token.
+Creating a pull token requires one of these roles: `libraries.java.pull_token_creator`, `owner`, or `limited_owner`.
 You can [create a pull token in the Chainguard Console](/chainguard/libraries/introduction/access/#creating-pull-tokens-with-the-chainguard-console), or via `chainctl`.
 
 The following command creates the token and populates environment variables directly. If you have access to more than one Chainguard organization, add `--parent=[[ORGANIZATION]]` to choose which one the token belongs to:

@@ -1,8 +1,21 @@
-<div class="leftnav-container">
-  <div class="board-background leftnav">
-    <nav id="sidebar-default" aria-label="Main navigation">
-      {{ partialCached "sidebar/docs-menu.html" . .RelPermalink }}
-    </nav>
-    {{ partial "sidebar/nav-bottom.html" }}
+{{/* Rendered once per page: the sidebar, and the menu drawer at phone widths. */}}
+<div class="offcanvas offcanvas-end border-0" tabindex="-1" id="offcanvasDoks" aria-label="Main menu">
+  <div class="offcanvas-header">
+    {{ partial "mode-toggle.html" }}
+    <button type="button" class="offcanvas-close" data-bs-dismiss="offcanvas" aria-label="Close main menu">
+      <svg width="10" height="10" viewBox="0 0 10 10" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path fill="currentColor" d="M1.06199 9.70799L0.291992 8.93799L4.22899 4.99999L0.291992 1.06199L1.06199 0.291992L4.99999 4.22899L8.93799 0.291992L9.70799 1.06199L5.77099 4.99999L9.70799 8.93799L8.93799 9.70799L4.99999 5.77099L1.06199 9.70799Z"/>
+      </svg>
+    </button>
+  </div>
+  <div class="offcanvas-body">
+    <div class="leftnav-container">
+      <div class="board-background leftnav">
+        <nav id="sidebar-default" aria-label="Main navigation">
+          {{ partialCached "sidebar/docs-menu.html" . .RelPermalink }}
+        </nav>
+        {{ partial "sidebar/nav-bottom.html" }}
+      </div>
+    </div>
   </div>
 </div>

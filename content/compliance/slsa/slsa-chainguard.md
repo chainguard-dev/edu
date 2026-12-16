@@ -4,7 +4,7 @@ linktitle: "SLSA at Chainguard"
 description: "A brief overview of SLSA and Chainguard's compliance efforts."
 type: "article"
 date: 2025-07-23T01:24:23+00:00
-lastmod: 2026-10-02T12:53:50+00:00
+lastmod: 2026-12-15T00:00:00+00:00
 contributors: []
 draft: false
 aliases:
@@ -55,7 +55,7 @@ Then you can download an attestation of provenance.
 If you are a customer, replace `[[ORGANIZATION]]` in this example with the name of your Chainguard organization.
 
 ```
-cosign download attestation --predicate-type=https://slsa.dev/provenance/v1 cgr.dev/[[ORGANIZATION]]/node-fips:latest | jq -r .payload | base64 -d | jq .predicate
+cosign download attestation --predicate-type=https://slsa.dev/provenance/v1 cgr.dev/[[ORGANIZATION]]/node-fips:latest | jq -rs 'map(.payload // empty) + map(.dsseEnvelope.payload // empty) | first' | base64 -d | jq .predicate
 ```
 
 This example returns the following output:

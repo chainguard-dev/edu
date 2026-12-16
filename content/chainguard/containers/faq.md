@@ -4,7 +4,7 @@ linktitle: "FAQ"
 type: "article"
 description: "Chainguard container FAQs: why they have zero CVEs, how they compare to DockerHub, what makes them more secure, pricing, and enterprise deployment best practices"
 date: 2022-09-01T08:49:31+00:00
-lastmod: 2026-11-04T13:34:36+00:00
+lastmod: 2026-12-11T14:28:07+00:00
 draft: false
 tags: ["Chainguard Containers", "FAQ"]
 images: []
@@ -30,22 +30,21 @@ The [Google distroless](https://github.com/GoogleContainerTools/distroless) imag
 
 ## Which images are available?
 
-There are currently over a thousand Chainguard Containers available, which are segmented as **Free** or **Production**. You can read more about this in the [next question](#what-options-do-i-have-to-use-chainguard-containers).
+There are currently more than 3,000 Chainguard Containers available. Which ones you can use depends on your plan: Starter (free), Team, or Enterprise. For how the plans differ, refer to the [next question](#what-options-do-i-have-to-use-chainguard-containers).
 
 Chainguard's container images are primarily available from [the Chainguard registry](/chainguard/containers/registry/overview/), but a selection of Free images is also available on [Docker Hub](https://hub.docker.com/u/chainguard). You can find the complete list of available Chainguard Containers in our public [Containers Directory](https://images.chainguard.dev/) or within the [Chainguard Console](https://console.chainguard.dev/).
 
 ## What options do I have to use Chainguard Containers?
 
-You can get free Chainguard Containers for your organization. You can also upgrade for more versions, SLAs, and dedicated support.
+Chainguard offers three plans for Chainguard Containers: Chainguard Starter is free, Chainguard Team is a paid self-serve plan, and Enterprise plans are set by contract.
 
-Free | Production
--------|-----------------------
-Free for everyone, anywhere | [Contact us](https://www.chainguard.dev/contact) for pricing
-Latest versions | Major and minor versions
-Community support | Enterprise SLAs
-[Developer docs](/chainguard/containers/) | Customer support
+| | Starter | Team | Enterprise |
+| --- | --- | --- | --- |
+| Price | Free, no credit card, no end date | $500 a month | [Contact us](https://www.chainguard.dev/contact) |
+| Images | 5 images of your choice, all supported versions | Your 5 images, plus every other application, base, and AI image at its latest build | Catalog or Per-Image licensing, including FIPS, DevTools, and commercial images |
+| Support | Community | Tickets during business hours | Contractual SLAs and support |
 
-You can read more about the differences between Free and Production Containers in our [Containers overview](/chainguard/containers/overview/#production-and-free-containers).
+For the full limits of Starter and Team, refer to [Chainguard self-serve plans](/get-started/self-serve/plans/). For prices, refer to the [Chainguard pricing page](https://www.chainguard.dev/pricing).
 
 ## Are Chainguard's container images available on Docker Hub? {#are-chainguard-containers-available-on-docker-hub}
 

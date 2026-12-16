@@ -1,7 +1,7 @@
 ---
 title: "Upgrade to Chainguard Team"
 date: 2026-11-03T16:40:38+00:00
-lastmod: 2026-12-09T15:49:28+00:00
+lastmod: 2026-12-15T18:11:53+00:00
 linktitle: "Upgrade to Team"
 description: "Move a Chainguard Starter organization to the paid Chainguard Team plan in the Console or with chainctl, pay by card, and manage or cancel the plan"
 type: "article"
@@ -22,7 +22,11 @@ You need the following:
 * To upgrade with `chainctl`, `chainctl` 0.2.410 or later. To update it, run `sudo chainctl update`, or `brew upgrade chainctl` if you installed it with Homebrew.
 * A credit or debit card and its billing address.
 
+{{% blurb/brew-upgrade-chainctl %}}
+
 ## Upgrade your organization
+
+If you have a promotion code for Team, refer to [Promotion codes for Chainguard Team](/get-started/self-serve/team-promotion-codes/) instead.
 
 To upgrade to Team with `chainctl`, complete the following steps:
 
@@ -81,11 +85,11 @@ Your organization keeps its name, members, and images, and gets the following:
 
 After the upgrade, `chainctl starter status` and `chainctl starter add-images` work as they did on Starter.
 
-Chainguard starts enforcing Team limits on January 1, 2027. Until then, Team storage and Checks and Workspaces compute keep running past their included amounts. Compute stops at 2,000 vCPU-hours a month, or at the included amount if you created your organization with a personal email address. From January 1, Team pull tokens last at most 7 days, so use a CI identity for CI pipelines. Refer to [Chainguard plans](/get-started/self-serve/plans/#plan-limits).
+Chainguard starts enforcing Team limits on January 1, 2027. Until then, Team storage and Checks and Workspaces compute keep running past their included amounts. Compute stops at 120,000 vCPU minutes (2,000 vCPU-hours) a month, or at the included amount if you created your organization with a personal email address. Team pull tokens already last at most 30 days, so use a CI identity for CI pipelines. Refer to [Chainguard self-serve plans](/get-started/self-serve/plans/#plan-limits).
 
 ## Add a catalog image outside your picks
 
-On Team, you can add any application, base, or AI image from the catalog without using one of your 5 picks. You can pull its latest build, through the `latest` tag or `latest-dev` for the development variant, and any build that the latest one replaced in the last 14 days. Version tags such as `python:3.12` are refused. To pull every version of an image, make it one of your picks, which keep every build. FIPS, developer-tool, and commercial images need an Enterprise plan.
+On Team, you can add any application, base, or AI image from the catalog without using one of your 5 picks. You can pull its latest build, through the `latest` tag or `latest-dev` for the development variant, and any build that the latest one replaced in the last 14 days. Version tags such as `python:3.12` are refused. To pull every version of an image, make it one of your picks, which keep every build. FIPS, DevTools, and commercial images need an Enterprise plan.
 
 1. Find the image's ID in the catalog. The `--name` flag matches every image whose name contains the text, so select the exact name. This example finds `python`:
 

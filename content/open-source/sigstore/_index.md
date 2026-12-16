@@ -1,9 +1,9 @@
 ---
 title: "Sigstore"
-description: "Sigstore offers a new standard for signing, verifying, and protecting software"
+description: "Learn how to use Sigstore's Cosign and Policy Controller to verify Chainguard Containers and sign your own software"
 type: "article"
 date: 2020-10-06T08:49:15+00:00
-lastmod: 2020-10-06T08:49:15+00:00
+lastmod: 2026-12-09T00:00:00+00:00
 draft: false
 images: []
 topic: true
@@ -22,24 +22,9 @@ tutorials: [
     url: "/open-source/sigstore/cosign/"
   },
   {
-    title: "Fulcio",
-    description: "A new kind of root certificate authority for code signing",
-    url: "/open-source/sigstore/fulcio/"
-  },
-  {
-    title: "Rekor",
-    description: "An immutable, tamper-resistant ledger",
-    url: "/open-source/sigstore/rekor/"
-  },
-  {
     title: "Policy Controller",
     description: "An admission controller for validating software artifacts",
     url: "/open-source/sigstore/policy-controller/"
-  },
-  {
-    title: "Cosign: The manual way",
-    description: "Walk through doing Cosign manually",
-    url: "/open-source/sigstore/cosign/cosign-manual-way/"
   },
   {
     title: "Sign an SBOM",
