@@ -6,7 +6,7 @@ aliases:
 description: "Configure and enforce policies that control which Chainguard Libraries package versions your organization can pull, in the Chainguard Console or with chainctl"
 type: "article"
 date: 2026-07-31T00:00:00+00:00
-lastmod: 2026-12-16T17:18:12+00:00
+lastmod: 2026-12-16T17:19:43+00:00
 draft: false
 tags: ["Chainguard Libraries"]
 menu:
@@ -587,7 +587,6 @@ A Starter organization that tries to add a cooldown override gets this message:
 ```output
 Starter plan allows only a library cooldown of 7 days (a cooldown bypass for pkg:npm/undici@8.4.1 requested). Upgrade: https://www.chainguard.dev/pricing or run: chainctl plans update --plan team
 ```
-<!-- TODO(console): does a Starter organization see the same message in the Console, or is the Create override button unavailable? -->
 
 ### Create and enable a cooldown policy
 
@@ -762,11 +761,9 @@ Both identify the package with a purl. A purl with a version targets that versio
 
 Because an allow rule is part of a policy, `chainctl policy override list` doesn't list it. To see a policy's allow rules, [describe the policy](#describe-a-policy).
 
-<!-- TODO(console): what happens when you create a second override for the same policy and purl? The container page says a policy and artifact can carry at most one override. -->
-
 If a version you let through pulls in transitive dependencies that a cooldown also blocks, those dependencies need exceptions too.
 
-Organizations on the Starter plan can't create overrides. For the cooldown limits on each plan, refer to [Cooldown limits by plan](#cooldown-limits-by-plan). <!-- TODO(console): confirm whether Starter can add allow rules with override-malware=true. -->
+Organizations on the Starter plan can't create overrides. For the cooldown limits on each plan, refer to [Cooldown limits by plan](#cooldown-limits-by-plan).
 
 ### Create an override
 
