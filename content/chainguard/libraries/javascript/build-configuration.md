@@ -4,7 +4,7 @@ linktitle: "Configure build tools"
 description: "Configuring Chainguard Libraries for JavaScript on your workstation"
 type: "article"
 date: 2025-06-05T09:00:00+00:00
-lastmod: 2026-11-12T09:00:00+00:00
+lastmod: 2026-12-14T03:13:37+00:00
 draft: false
 tags: ["Chainguard Libraries", "JavaScript"]
 menu:
@@ -77,16 +77,10 @@ to determine URL and authentication details.
 
 Build configuration to retrieve artifacts **directly** from the Chainguard
 Libraries for JavaScript repository at `https://libraries.cgr.dev/javascript/`
-requires authentication with username and password from a pull token as detailed
-in [access documentation](/chainguard/libraries/introduction/access/#pull-token).
+requires authentication, as detailed in the [access
+documentation](/chainguard/libraries/introduction/access/).
 
 Refer to the minimal example projects on this page for demonstrations using direct access for each build tool.
-
-> Note: Direct access requires per-project and per-workstation configuration.
-For organizations with multiple teams, proxying through an artifact manager is
-recommended. Refer to the [global
-configuration](/chainguard/libraries/javascript/global-configuration/) for setup
-guides.
 
 ## Updating lockfile hashes
 
@@ -117,9 +111,9 @@ Authenticating to `libraries.cgr.dev` directly:
   organization, prompting for one only if you have access to more than one. Pass
   `--parent [[ORGANIZATION]]` to skip that prompt. To avoid it entirely,
   scope your login to the libraries registry once with
-  `chainctl auth login --audience=libraries.cgr.dev` — that session is then used
-  automatically. (`chainctl auth configure-npm` also sets up this
-  libraries-scoped session as part of configuring npm.)
+  `chainctl auth login --audience=libraries.cgr.dev`, and that session is then
+  used automatically. `chainctl auth configure npm` establishes the same
+  libraries-scoped session, so running it first has the same effect.
 - **CI or non-interactive**:
     - For a session token, pass `--token [[TOKEN]]` or set `CHAINCTL_AUTH_TOKEN`. The
     token must be scoped to the libraries registry; mint one with
@@ -164,17 +158,18 @@ The `--apply` step reads credentials from a `.npmrc` file in your project
 directory. Some registry setup options on this page store those settings
 elsewhere, such as your user-level `.npmrc` or your package manager's own
 configuration, so you can finish registry setup without a project `.npmrc`. If
-you don't have one, create it by running `chainctl auth configure-npm` from the
+you don't have one, create it by running `chainctl auth configure npm` from the
 project directory:
 
 ```bash
-chainctl auth configure-npm
+chainctl auth configure npm
 ```
 
 This writes a project-level `.npmrc` with the registry URL and credentials. Do
 not commit these credentials to version control; supply them through environment
-variables or CI secrets at build time. If you belong to multiple organizations, specify the organization using the `--parent` flag. Yarn and pnpm authenticate differently;
-see [Yarn](#yarn) and [pnpm](#pnpm) for their setup steps.
+variables or CI secrets at build time. If you belong to multiple organizations, specify the organization using the `--parent` flag. npm, pnpm, Yarn Classic, and Bun all read `.npmrc` files. Yarn 2
+and later uses `.yarnrc.yml` for authentication instead; see [Yarn](#yarn) for
+those steps.
 
 Then adopt them:
 
@@ -411,12 +406,12 @@ access and authentication in the `.npmrc` file in the current project
 directory:
 
 ```shell
-chainctl auth configure-npm
+chainctl auth configure npm
 ```
 
 [This command](/platform/chainctl/chainctl-docs/chainctl_auth_configure-npm/) writes a project-level `.npmrc` with the registry URL and credentials. It also prints the equivalent `npm config set` commands for use in CI or other environments where you need to configure `.npmrc` manually. If this command returns an error, ensure that you are using the [latest version of `chainctl`](/platform/chainctl-usage/how-to-install-chainctl/#updating-chainctl).
 
-By default, this command writes a short-lived, session-backed bearer token. The token expires during a typical work session, and a later `npm install` or `npm ping` fails with an authentication error even though nothing in your configuration changed. Re-run `chainctl auth configure-npm` to refresh the token, or create longer-lived credentials with `chainctl auth configure-npm --pull-token` (use `--ttl` to set the lifetime).
+By default, this command writes a short-lived, session-backed bearer token. The token expires during a typical work session, and a later `npm install` or `npm ping` fails with an authentication error even though nothing in your configuration changed. Re-run `chainctl auth configure npm` to refresh the token, or create longer-lived credentials with `chainctl auth configure npm --pull-token` (use `--ttl` to set the lifetime).
 
 The session token is written as an `_authToken` entry. With `--pull-token`, the command creates a [pull token](/chainguard/libraries/introduction/access/#pull-token) and writes it as base64-encoded basic authentication in an `_auth` entry. Passing `--parent`, `--ttl`, or `--name` without `--pull-token` also creates a pull token. For help choosing between the two, see [Choose an authentication method](/chainguard/libraries/introduction/access/#choose-auth).
 
@@ -440,15 +435,15 @@ steps:
   - uses: chainguard-dev/setup-chainctl@[[PINNED_VERSION]]
     with:
       identity: [[IDENTITY_ID]]
-  - run: chainctl auth configure-npm
+  - run: chainctl auth configure npm
 ```
 
-If the runner already has a valid session scoped to `libraries.cgr.dev`, run `chainctl auth configure-npm` without `--headless`; the command can reuse that session. A session scoped only to `console-api.enforce.dev` is not sufficient.
+If the runner already has a valid session scoped to `libraries.cgr.dev`, run `chainctl auth configure npm` without `--headless`; the command can reuse that session. A session scoped only to `console-api.enforce.dev` is not sufficient.
 
 If the environment has neither an assumable identity nor a reusable libraries-scoped session, use a pull token:
 
 ```bash
-chainctl auth configure-npm --pull-token
+chainctl auth configure npm --pull-token
 ```
 
 `--pull-token` produces credentials suitable for non-interactive CI, but token creation is not an unauthenticated CI bootstrap step. Pre-create the token and store its credentials securely.
@@ -507,7 +502,7 @@ A session that worked earlier in the day can later fail with an error like this:
 E401 Unable to authenticate, need: Basic realm="Chainguard Libraries"
 ```
 
-This error usually means the short-lived session token written by `chainctl auth configure-npm` has expired. Re-run `chainctl auth configure-npm` to refresh the token, or switch to a longer-lived [pull token](/chainguard/libraries/introduction/access/#pull-token).
+This error usually means the short-lived session token written by `chainctl auth configure npm` has expired. Re-run `chainctl auth configure npm` to refresh the token, or switch to a longer-lived [pull token](/chainguard/libraries/introduction/access/#pull-token).
 
 **4. Add dependencies and build the project**
 
@@ -539,10 +534,10 @@ more information, refer to the [pnpm documentation](https://pnpm.io/motivation).
 
 Before getting started, note the following limitations:
 
-- The Chainguard Repository [upstream fallback](/chainguard/libraries/javascript/overview/#upstream-fallback-policy-and-controls) has been tested with pnpm v11. We recommend using pnpm v11 or newer.
+- The Chainguard Repository [upstream fallback](/chainguard/libraries/javascript/overview/#upstream-fallback-policy-and-controls) has been tested with pnpm v10, v11, and v12.
 - pnpm v11 re-verifies lockfile entries during install, including when you run `pnpm install --frozen-lockfile`. With Chainguard Repository for JavaScript, this can cause errors even when the lockfile is up to date. If this issue occurs, set `trustLockfile: true` in the `pnpm-workspace.yaml` to configure pnpm to trust the existing lockfile.
 - Setting `lockfileIncludeTarballUrl: true` in the `pnpm-workspace.yaml` ensures pnpm continues to fetch the upstream tarball URL recorded in the lockfile. Without this setting, you can encounter integrity errors when Chainguard builds a package version that had previously been mirrored from upstream. This helps avoid integrity errors until the lockfile is updated.
-- If you use Chainguard Libraries with pnpm `trustPolicy: no-downgrade`, pnpm may fail installation. Because Chainguard Libraries serves rebuilt packages, pnpm may treat those packages as a trust downgrade. To work around this, disable it in your pnpm configuration: `trustPolicy: off`
+- If you use Chainguard Libraries with pnpm `trustPolicy: no-downgrade`, pnpm may fail installation. The setting compares each version against the publisher attestations on earlier releases of the same package, ordered by publish date, and fails when it sees a lower trust level. pnpm does not have a way to mark Chainguard Libraries as trusted, so the workaround is to disable the check in your pnpm configuration: `trustPolicy: off`
 
 **Declare dependencies in package.json**
 
@@ -587,6 +582,15 @@ values in the `integrity` field and other information for each module.
 
 **Direct access: Point registry to Chainguard**
 
+pnpm reads the same `.npmrc` as npm, so the quickest path is [`chainctl auth
+configure npm`](#npm-apply), which writes the registry URL and credentials for
+you. pnpm 11 moved most settings to `pnpm-workspace.yaml`, but the registry and
+credentials still belong in `.npmrc`.
+
+Alternatively, you can configure the `.npmrc` file manually:
+
+{{< details "Configure .npmrc manually" >}}
+
 To change a project to use Chainguard Libraries for JavaScript, set the registry
 URL to point to Chainguard and set auth credentials. The following command writes to the project-level configuration:
 
@@ -617,14 +621,45 @@ whatever tarball URL the registry returns for each package. A credential keyed t
 the host covers both the `/javascript/` and `/javascript-upstream/` paths.
 
 If you prefer to scope credentials per path, you must configure **both** paths.
-Otherwise, installs that resolve upstream-fallback packages fail with an HTTP 401
-error:
+pnpm matches credentials against the exact path, so a credential scoped only to
+`/javascript/` sends no authorization header for an upstream-fallback tarball,
+and the install fails:
+
+```
+[ERR_PNPM_FETCH_401] GET https://libraries.cgr.dev/javascript-upstream/[[PACKAGE]]/-/[[PACKAGE]]-[[VERSION]].tgz: Unauthorized - 401
+No authorization header was set for the request.
+```
+
+Configuring both paths, which is what `chainctl auth configure npm` writes,
+avoids this:
 
 ```properties
 registry=https://libraries.cgr.dev/javascript/
 //libraries.cgr.dev/javascript/:_auth=[[BASE64_ENCODED_TOKEN]]
 //libraries.cgr.dev/javascript-upstream/:_auth=[[BASE64_ENCODED_TOKEN]]
 ```
+
+{{< /details >}}
+
+**Verify authentication with pnpm ping**
+
+Before installing packages, you can verify that authentication is configured
+correctly by running the following from the project directory:
+
+```bash
+pnpm ping
+```
+
+A successful response looks like:
+
+```bash
+PING https://libraries.cgr.dev/javascript/
+PONG 243ms
+```
+
+The `PONG` response confirms that your credentials are valid and the registry is
+reachable. If the command fails, check that the `.npmrc` file exists in the
+current directory and that your token has not expired.
 
 ### Using a repository manager
 
@@ -904,7 +939,7 @@ Yarn Berry's `--immutable` flag prevents changes to `yarn.lock` during installat
 Yarn Berry's lockfile stores both resolved `__archiveUrl` entries and Yarn-specific checksums (used by `--immutable` to detect tampering). Run the following command to update both:
 
 ```bash
-chainctl auth configure-npm
+chainctl auth configure npm
 TOKEN=$(grep '_authToken=' .npmrc | sed 's/.*_authToken=//')
 chainctl libraries update-hashes --token "$TOKEN" yarn.lock
 yarn install --mode=update-lockfile
@@ -927,7 +962,7 @@ Expand the following section to learn about recommended workflows.
 When updating dependencies, repeat the lockfile preparation steps before committing:
 
 ```bash
-chainctl auth configure-npm
+chainctl auth configure npm
 TOKEN=$(grep '_authToken=' .npmrc | sed 's/.*_authToken=//')
 chainctl libraries update-hashes --token "$TOKEN" yarn.lock
 yarn install --mode=update-lockfile

@@ -4,7 +4,7 @@ type: "article"
 linktitle: "Migrate to Chainguard"
 description: "How to migrate an existing JavaScript project to pull dependencies from Chainguard Libraries"
 date: 2026-06-01T00:00:00+00:00
-lastmod: 2026-12-13T20:04:01+00:00
+lastmod: 2026-12-14T16:48:27+00:00
 tags: ["Chainguard Libraries", "JavaScript"]
 menu:
   docs:
@@ -65,14 +65,20 @@ chainctl libraries policy enable js-cooldown-14d --ecosystem=JAVASCRIPT --mode=E
 
 It can take up to 30 minutes for the fallback and cooldown policies to take effect. Learn more about cooldown and other policies in the [Libraries policies documentation](/chainguard/chainguard-repository/library-policies/).
 
-### Create a pull token
+### Set up access
 
-If you plan to use a repository manager, or a non-interactive environment such
-as CI/CD, you will need a pull token. Creating a pull token requires one of
-these roles: `libraries.javascript.pull_token_creator`, `owner`, or
-`limited_owner`.
+The recommended authentication method depends on how and where packages are
+being installed. [Step 1](#step-1-configure-authentication-and-registry) covers
+local development with short-lived session tokens, and CI/CD workflows with
+[assumable
+identities](/platform/administration/assumable-ids/assumable-ids/).
 
-You can [create a pull token in the Chainguard Console](/chainguard/libraries/introduction/access/#creating-pull-tokens-with-the-chainguard-console), or via `chainctl`:
+If you are using a repository manager, you will need to create a pull token.
+Creating a pull token requires one of these roles:
+`libraries.javascript.pull_token_creator`, `owner`, or `limited_owner`. You can
+[create one in the
+Chainguard Console](/chainguard/libraries/introduction/access/#creating-pull-tokens-with-the-chainguard-console),
+or via `chainctl`:
 
 ```shell
 chainctl auth pull-token --repository=javascript --name=my-js-token
@@ -89,7 +95,7 @@ export CHAINGUARD_JAVASCRIPT_TOKEN="[[PULL_TOKEN]]"
 
 > **Do not commit credentials to version control.** Configuration files
 > generated with a literal token value — such as `.npmrc` files written by
-> `chainctl auth configure-npm --pull-token` — should not be committed to a
+> `chainctl auth configure npm --pull-token` — should not be committed to a
 > repository, especially a public one. Add these files to `.gitignore`, and
 > store tokens as CI secrets referenced via environment variables instead. If
 > you accidentally commit credentials, [delete the exposed
@@ -176,11 +182,12 @@ credentials short-lived and avoids passing around static tokens.
 
 #### Local development
 
-For npm and Bun, run the following command to write a project-level `.npmrc` with the
-registry URL and credentials from your current Chainguard session:
+npm, pnpm, Yarn Classic, and Bun all read an `.npmrc` file for authentication.
+Run the following command to write a project-level `.npmrc` with the registry
+URL and credentials from your current Chainguard session:
 
 ```shell
-chainctl auth configure-npm
+chainctl auth configure npm
 ```
 
 Because [this
@@ -192,11 +199,8 @@ token](#pull-token-authentication). If the command returns an error, ensure you
 are using the [latest version of
 chainctl](/platform/chainctl-usage/how-to-install-chainctl/#updating-chainctl).
 
-For pnpm and Yarn, [configure the .npmrc
-manually](#manual-registry-configuration). `chainctl auth configure-npm`
-generates path-scoped credentials (`//libraries.cgr.dev/javascript/:_auth`) that
-do not cover pnpm's upstream-fallback path, causing HTTP 401 errors on packages
-Chainguard has not yet rebuilt.
+For Yarn 2 and later, which read `.yarnrc.yml` instead, [configure the registry
+manually](#manual-registry-configuration).
 
 #### CI/CD and automated environments
 
@@ -210,38 +214,46 @@ To set one up for GitHub Actions, follow
 and bind the `libraries.javascript.pull` role.
 
 Once configured, authenticate and write the registry configuration in your
-pipeline. For example, in a GitHub Actions workflow using npm:
+pipeline. For example, in a GitHub Actions workflow:
 
 ```yaml
 steps:
   - uses: chainguard-dev/setup-chainctl@main
     with:
       identity: "[[IDENTITY_ID]]"
-  - run: chainctl auth configure-npm
+  - run: chainctl auth configure npm
 ```
 
-For pnpm, Yarn, and Bun, authenticate the workload then apply the
-[tool-specific registry configuration](#manual-registry-configuration).
+This configures npm, pnpm, Yarn Classic, and Bun. Yarn 2 and later read
+`.yarnrc.yml` instead, so authenticate the workload and then [set the registry
+by hand](#manual-registry-configuration).
 
 #### Pull token authentication
 
-If your platform does not support assumable identities, you can use a static pull token.
+If your platform does not support assumable identities or short-lived session
+tokens, you can use a static pull token.
 
 **Configure the .npmrc with `chainctl`**:
 
 ```shell
-chainctl auth configure-npm --pull-token
+chainctl auth configure npm --pull-token
 ```
 
-This generates a project-level `.npmrc` with a pull token. It is supported for npm and Bun. For pnpm, [configure the registry manually](#manual-registry-configuration) to ensure host-level credentials are used.
+This generates a project-level `.npmrc` with a pull token, for npm, pnpm, Yarn
+Classic, and Bun. For Yarn 2 and later, [configure the registry
+manually](#manual-registry-configuration).
 
 <a name="manual-registry-configuration"></a>
 
 **Configure the .npmrc manually**:
 
-First create a pull token as described in the [prerequisites](#prerequisites), then configure your build tool manually using the instructions below.
+Use these steps when you cannot run `chainctl` on the machine that installs
+packages, or when your build tool does not read `.npmrc`. First create a pull
+token as described in [Set up access](#set-up-access), then configure your build
+tool with the instructions below. For npm and pnpm, see the [build configuration
+page](/chainguard/libraries/javascript/build-configuration/).
 
-{{< details "Configure registry manually for pnpm, Yarn, and Bun" >}}
+{{< details "Configure registry manually for Yarn and Bun" >}}
 
 > **Note:** The following commands use environment variables to supply
 > credentials at runtime. Writing credentials to a local configuration file
@@ -249,33 +261,6 @@ First create a pull token as described in the [prerequisites](#prerequisites), t
 > credentials at build time where possible, add configuration files to
 > `.gitignore` if needed, and store secrets in your CI/CD platform rather than
 > in version control.
-
-**pnpm**
-
-> Note: The Chainguard Repository [upstream fallback](/chainguard/libraries/javascript/overview/#upstream-fallback-policy-and-controls) has been tested with pnpm v11. We recommend using pnpm v11 or newer.
-
-```shell
-export token=$(echo -n "${CHAINGUARD_JAVASCRIPT_IDENTITY_ID}:${CHAINGUARD_JAVASCRIPT_TOKEN}" | base64 -w 0)
-
-pnpm config set registry https://libraries.cgr.dev/javascript/ --location=project
-pnpm config set //libraries.cgr.dev/:_auth "${token}" --location=project
-```
-
-The authentication entry is keyed to the whole `libraries.cgr.dev` host
-(`//libraries.cgr.dev/`) so that it also covers packages served through the
-[upstream fallback](/chainguard/libraries/javascript/overview/#upstream-fallback-policy-and-controls)
-path (`/javascript-upstream/`). A credential scoped only to `/javascript/` causes
-pnpm to send no auth header for upstream-fallback packages, resulting in HTTP 401
-errors.
-
-Alternatively, use `username` and `_password` instead of `_auth`. Note that the
-`_password` value must still be base64-encoded; pnpm does not accept a raw token
-here:
-
-```shell
-pnpm config set //libraries.cgr.dev/:username "${CHAINGUARD_JAVASCRIPT_IDENTITY_ID}" --location=project
-pnpm config set //libraries.cgr.dev/:_password "$(echo -n "${CHAINGUARD_JAVASCRIPT_TOKEN}" | base64 -w 0)" --location=project
-```
 
 **Yarn Berry (2.x+)**
 
@@ -326,9 +311,11 @@ credentials — not a Chainguard pull token.
 
 {{< tab title="npm or Yarn Classic" >}}
 
+Replace `[[REPOSITORY_MANAGER_HOST]]` with your repository manager's hostname:
+
 ```shell
 cat > .npmrc << EOF
-registry=https://repo.example.com:8443/repository/javascript-all
+registry=https://[[REPOSITORY_MANAGER_HOST]]/repository/javascript-all
 EOF
 ```
 
@@ -365,7 +352,7 @@ Add the registry configuration to the `bunfig.toml` file of your project:
 ```toml
 [install]
 # set default registry as a string
-registry = "https://repo.example.com:8443/repository/javascript-all/"
+registry = "https://[[REPOSITORY_MANAGER_HOST]]/repository/javascript-all/"
 ```
 
 Learn more in the [build configuration docs](/chainguard/libraries/javascript/build-configuration/#using-a-repository-manager-3).
@@ -387,18 +374,32 @@ configuration documentation](/chainguard/libraries/javascript/global-configurati
 ## Step 2: Verify authentication
 
 Before reinstalling packages, confirm your credentials are valid. For direct
-access with npm or pnpm, run:
+access, run the command for your package manager from the project directory.
+
+With npm:
 
 ```shell
 npm ping --userconfig .npmrc
 ```
 
-A successful response looks like:
-
 ```
 npm notice PING https://libraries.cgr.dev/javascript/
-npm notice PONG 1065ms
+npm notice PONG 297ms
 ```
+
+With pnpm:
+
+```shell
+pnpm ping
+```
+
+```
+PING https://libraries.cgr.dev/javascript/
+PONG 243ms
+```
+
+A `PONG` confirms that your credentials are valid and the registry is
+reachable.
 
 For repository manager setups, authentication is handled by your organization's
 proxy configuration.
@@ -420,7 +421,7 @@ refresh your dependency versions.
 {{< tab title="Update in place" >}}
 
 Use [`chainctl libraries update-hashes`](/chainguard/libraries/javascript/build-configuration/#updating-lockfile-hashes)
-to rewrite only the integrity hashes in your existing lockfile to match
+to rewrite the integrity hashes in your existing lockfile to match
 Chainguard's artifacts, without regenerating the lockfile from scratch. This
 preserves your pinned dependency versions. Supported formats include `package-lock.json` (npm v2/v3), `yarn.lock` (Yarn
 Classic and Berry), `pnpm-lock.yaml`, and `bun.lock`.
@@ -765,6 +766,52 @@ for details.
 
 ## Troubleshooting
 
+This section covers the errors you are most likely to hit while migrating to
+Chainguard Libraries for JavaScript, and what to do about each one.
+
+**Versions withheld by policy**  
+A version can be withheld by a malware or greyware block, or by a policy your
+organization configured, such as a cooldown. Either way the version is also
+withheld from the package's metadata, so it does not appear in the version list
+and its publish time is absent.
+
+npm reports the block as a `403` error whose message includes the reason:
+
+```
+npm error code E403
+npm error 403 Could not download [[PACKAGE]]@[[VERSION]] due to policy violations:
+npm error 403 Chainguard Libraries withholds 1 version(s) of [[PACKAGE]]: [[VERSION]] (MALWARE_DETECTED). This version has been blocked by Chainguard for malware.
+```
+
+pnpm and Yarn report these as missing versions instead. Refer to [Error
+messages](/chainguard/libraries/troubleshooting/errors/).
+
+**`ERR_PNPM_TARBALL_INTEGRITY` or npm `EINTEGRITY`**  
+The lockfile holds the upstream checksum, and Chainguard serves a package it
+rebuilt from source. The tarball is different, so the hash does not match. Run
+`chainctl libraries update-hashes --replace [[LOCKFILE]]`, then install again.
+Refer to [Step 3](#step-3-update-your-lockfile).
+
+**`ERR_PNPM_TRUST_DOWNGRADE`**  
+pnpm's `trustPolicy` setting compares each version against the publisher
+attestations on earlier releases of the same package. pnpm does not have a way
+to mark Chainguard Libraries as trusted, so set `trustPolicy: off` in your
+`pnpm-workspace.yaml`. Refer to [pnpm](/chainguard/libraries/javascript/build-configuration/#pnpm).
+
+**`ERR_PNPM_NO_MATCHING_VERSION`**  
+pnpm reports a version withheld by policy as missing, as described in "Versions
+withheld by policy" above. To check whether a version is on Chainguard's malware
+and greyware blocklist:
+
+```shell
+chainctl libraries packages malware list --ecosystem=JAVASCRIPT --package=[[PACKAGE]] --version=[[VERSION]]
+```
+
+A row means the version is blocked, and lists the signals that were detected. No
+rows means it is clear, so look to your organization's own policies instead:
+`chainctl libraries packages blocked --ecosystem=JAVASCRIPT` lists the versions
+they withheld.
+
 **Packages still resolving from `registry.npmjs.org` after migration**  
 Running the install command after changing the registry does not re-fetch
 packages already satisfied by the lockfile. Follow
@@ -779,17 +826,11 @@ version, or enable upstream fallback. Refer to [Packages not available in Chaing
 Libraries](#packages-not-available-in-chainguard-libraries). Upstream fallback
 and cooldown policies can take up to 30 minutes to go into effect.
 
-**403 errors during install**  
-A `403` with a reason means a version is blocked by a policy such as a cooldown,
-or by malware or greyware scanning. A version within the cooldown window is also
-withheld from the package's metadata, so it does not appear in the version list
-and its publish time is absent; only a request for the exact version returns the
-`403`. Refer to [Error messages](/chainguard/libraries/troubleshooting/errors/).
-
 **Authentication errors or `npm ping` failure**  
-Confirm your environment variables are set and the token has not expired.
-Re-run `chainctl auth pull-token --repository=javascript` to generate a new
-token if needed.
+Confirm your credentials are set and have not expired. Session tokens are
+short-lived and may expire during a work session; regenerate one with `chainctl
+auth configure npm`, or with `chainctl auth token --audience=libraries.cgr.dev`
+if your build tool takes the token directly.
 
 **`npm config list` shows an unexpected registry**  
 You may have registry configuration at the user level (`~/.npmrc`) or in
