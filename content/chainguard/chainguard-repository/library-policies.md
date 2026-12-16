@@ -6,7 +6,7 @@ aliases:
 description: "Configure and enforce policies that control which Chainguard Libraries package versions your organization can pull, in the Chainguard Console or with chainctl"
 type: "article"
 date: 2026-07-31T00:00:00+00:00
-lastmod: 2026-12-16T16:21:11+00:00
+lastmod: 2026-12-16T16:34:30+00:00
 draft: false
 tags: ["Chainguard Libraries"]
 menu:
@@ -50,7 +50,7 @@ Your organization's plan determines which `chainctl` commands manage its library
 
 If you run `chainctl libraries policy` in a Starter or Team organization, the command prints a deprecation warning that names the `chainctl policy` command to use instead.
 
-<!-- TODO(starter-team): chainctl libraries policy doesn't refuse changes after an organization moves to chainctl policy, though that change is under consideration. If it ships, say so here and in the FAQ. Confirm what happens to a change made with chainctl libraries policy after the move. -->
+<!-- TODO(starter-team): chainctl libraries policy warns but doesn't refuse changes after an organization moves to chainctl policy. The decision is made that it will refuse changes and show the warning; that change isn't built yet. When it ships, say so here and in the FAQ. -->
 
 Some parts of this page apply to every plan: [checking blocked packages](#check-blocked-packages) and [cooldown limits by plan](#cooldown-limits-by-plan). [Overrides](#exceptions-to-a-policy) apply to the Team and Enterprise plans.
 
