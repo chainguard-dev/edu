@@ -1,7 +1,7 @@
 ---
 title: "Chainguard self-serve plans"
 date: 2026-11-03T16:30:40+00:00
-lastmod: 2026-12-14T17:12:04+00:00
+lastmod: 2026-12-14T18:21:27+00:00
 linktitle: "Self-serve plans"
 description: "Compare the Chainguard Starter and Chainguard Team self-serve plans, including the limits that apply to each"
 type: "article"
@@ -44,16 +44,16 @@ The following table lists what each self-serve plan includes:
 | **Organization and access** | | |
 | Members | Up to 5, from your email domain | Unlimited |
 | CI identities | 3 | Unlimited |
-| Pull tokens | 5 active, each valid for up to 30 days | 5 active, each valid for up to 7 days |
+| Pull tokens | 5 active, each valid for up to 30 days | 5 active, each valid for up to 30 days |
 | [CloudEvents](/platform/administration/cloudevents/) subscriptions | None | 1 |
 | SSO and SCIM | Not included | Not included |
 | **Support** | Community | Tickets during business hours, with no response-time commitment |
 
 Monthly limits reset at the start of each calendar month, in UTC. GiB and TiB are binary units: 1 GiB is 1,024 MiB, and 1 TiB is 1,024 GiB. Chainguard uses these units when it refuses a request.
 
-Chainguard counts Starter usage against the limits for image egress and package pulls now, and starts refusing requests past them on January 1, 2027. The storage limit already applies: a push that would take your organization past 100 GiB is refused. The CI-identity and pull-token limits also start on January 1, 2027. Until then, a Starter organization can't create CI identities, and its pull tokens follow the lifetimes in [Authenticate CI pipelines with a pull token](/chainguard/containers/reference/starter/#authenticate-ci-pipelines-with-a-pull-token). To find which limits you're approaching, run `chainctl plans quotas list --near`.
+Chainguard counts Starter usage against the limits for image egress and package pulls now, and starts refusing requests past them on January 1, 2027. The storage limit already applies: a push that would take your organization past 100 GiB is refused. The CI-identity limit and the 30-day pull-token lifetime also apply already. The limit of 5 active pull tokens starts on January 1, 2027. For how Starter pull tokens work, refer to [Authenticate CI pipelines with a pull token](/chainguard/containers/reference/starter/#authenticate-ci-pipelines-with-a-pull-token). To find which limits you're approaching, run `chainctl plans quotas list --near`.
 
-Chainguard starts refusing Team requests past the limits on January 1, 2027. Until then, it doesn't refuse Team requests past the image egress, package pull, and pull-token limits, and Team storage and compute keep running past their included amounts, as [What happens at a limit](#what-happens-at-a-limit) describes.
+Chainguard starts refusing Team requests past the limits on January 1, 2027. Until then, it doesn't refuse Team requests past the image egress, package pull, and active pull-token limits, and Team storage and compute keep running past their included amounts, as [What happens at a limit](#what-happens-at-a-limit) describes.
 
 Chainguard doesn't yet count Guardener tokens against either plan's allowance.
 
@@ -65,7 +65,7 @@ On Starter, a newly published package version stays unavailable for 7 days, and 
 
 A Starter organization created with a personal email address can have up to 5 members, including you. You can invite people at most email addresses, but not at some refused domains, such as disposable email services. Each invite works once, and a pending invite takes one of the 5 places until someone accepts it or it expires.
 
-From January 1, 2027, Team pull tokens last at most 7 days. To authenticate CI pipelines on Team without replacing a secret every week, use a CI identity, which Team doesn't cap. Refer to [Overview of assumable identities in Chainguard](/platform/administration/assumable-ids/assumable-ids/).
+The 30-day pull-token lifetime already applies to Team. A token created with a longer lifetime before December 14, 2026 keeps its expiry. To authenticate CI pipelines on Team without replacing a secret every month, use a CI identity, which Team doesn't cap. Refer to [Overview of assumable identities in Chainguard](/platform/administration/assumable-ids/assumable-ids/).
 
 ### What the limits count
 
