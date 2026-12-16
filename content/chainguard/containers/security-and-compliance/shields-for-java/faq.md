@@ -92,7 +92,7 @@ An owner turns them on once with `chainctl images shields init --parent ORGANIZA
 
 ### How do I stop receiving shields?
 
-Run `chainctl images shields disable --parent ORGANIZATION`. New shields stop arriving, and the ones you have stay, so nothing that loads them breaks. Add `--purge` to delete those too. On a Starter plan, ask Chainguard to turn them off. This is different from turning a shield off in a workload, described above.
+Run `chainctl images shields disable --parent ORGANIZATION`. New shields stop arriving: the command deletes your organization's copy of the catalog. The shields you have stay, so an application that names a shield by version keeps loading it. One that reads the catalog through `shield-fetch` no longer finds it, and starts without shields. Add `--purge` to delete the shields too. On a Starter plan, ask Chainguard to turn them off. This is different from turning a shield off in a workload, described above.
 
 ### Do I have to edit my deployment for every new shield?
 
