@@ -188,6 +188,8 @@ The application's container reads that file through `JDK_JAVA_OPTIONS`. Each shi
 
 The init container fails open. If it can't read the catalog, reach the registry, or verify a signature, it writes the file without that shield, the application starts, and a `chainguard-shield-fetch event=failed reason="..."` line in the init container's log says why.
 
+`shield-fetch pull` allows 30 seconds for all its registry work unless you pass `--timeout`. On a slow network that isn't enough for the whole catalog, and the pod starts with only some of the shields. The example below allows five minutes. Probes start after an init container finishes, so the longer limit doesn't affect them.
+
 ### Pin the catalog and the image
 
 Name the catalog and the `shield-fetch` image by digest:
@@ -234,6 +236,7 @@ spec:
         - --mode=log
         - --identity=https://issuer.enforce.dev/ce2d1984a010471142503340d670612d63ffb9f6/7c36e3c503573537
         - --issuer=https://issuer.enforce.dev
+        - --timeout=5m
       env:
         - name: DOCKER_CONFIG
           value: /registry-auth
