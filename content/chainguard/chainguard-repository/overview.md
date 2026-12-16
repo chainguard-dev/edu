@@ -26,6 +26,7 @@ As of this writing, the Chainguard Repository contains the following artifact ty
 | [Chainguard Libraries for JavaScript](/chainguard/libraries/javascript/overview/) | Open source language dependencies rebuilt from source for JavaScript (npm). |
 | [Chainguard Libraries for Java](/chainguard/libraries/java/overview/) | Open source language dependencies rebuilt from source for Java (Maven). |
 | [Chainguard Libraries for Python](/chainguard/libraries/python/overview/) | Open source language dependencies rebuilt from source for Python (PyPI). |
+| [Private Image Uploads](/chainguard/chainguard-repository/private-image-uploads/) (beta) | Container images that your organization builds and pushes to its own private registry. |
 
 ## Endpoints
 
@@ -36,17 +37,18 @@ Each artifact type is accessible via its own endpoint:
 | Libraries for [JavaScript](/chainguard/libraries/javascript/overview/) | `https://libraries.cgr.dev/javascript/` |
 | Libraries for [Java](/chainguard/libraries/java/overview/) | `https://libraries.cgr.dev/java/` |
 | Libraries for [Python](/chainguard/libraries/python/overview/) | `https://libraries.cgr.dev/python/` |
+| [Private Image Uploads](/chainguard/chainguard-repository/private-image-uploads/) (beta) | `cgruser.dev/[[ORGANIZATION_ID]]/` |
 
-These endpoints are your organization's default repository. For JavaScript,
+The Libraries endpoints are your organization's default repository. For JavaScript,
 you can also create named repositories, each with its own URL and upstream
 fallback setting. Repositories are in beta; refer to
 [Repositories](/chainguard/libraries/repositories/overview/).
 
 See each artifact type's documentation for authentication and configuration details.
 
-## Private image uploads
+## Private Image Uploads
 
-Chainguard Repository can also store the container images your organization builds. Private image uploads, in beta, give your organization a private registry at `cgruser.dev/[[ORGANIZATION_ID]]/` that you push to and pull from with your Chainguard login. Refer to [Private image uploads](/chainguard/chainguard-repository/private-image-uploads/).
+Chainguard Repository can also store the container images your organization builds. Private Image Uploads, in beta, gives your organization a private registry at `cgruser.dev/[[ORGANIZATION_ID]]/` that you push to and pull from with your Chainguard login. Refer to [Private Image Uploads](/chainguard/chainguard-repository/private-image-uploads/).
 
 ## Policies for Chainguard Libraries
 
@@ -99,4 +101,4 @@ Access the Console at [console.chainguard.dev](https://console.chainguard.dev).
 * [Chainguard Libraries for JavaScript](/chainguard/libraries/javascript/overview/)
 * [Chainguard Libraries for Java](/chainguard/libraries/java/overview/)
 * [Chainguard Libraries for Python](/chainguard/libraries/python/overview/)
-* [Private image uploads](/chainguard/chainguard-repository/private-image-uploads/)
+* [Private Image Uploads](/chainguard/chainguard-repository/private-image-uploads/)

@@ -1,10 +1,10 @@
 ---
-title: "Private image uploads"
-linktitle: "Private image uploads"
+title: "Private Image Uploads"
+linktitle: "Private Image Uploads"
 description: "Push the container images you build to a private registry in Chainguard Repository at cgruser.dev, pull them with your Chainguard login, and manage their repositories with chainctl"
 type: "article"
 date: 2026-12-03T22:12:12+00:00
-lastmod: 2026-12-15T22:00:00+00:00
+lastmod: 2026-12-16T21:30:00+00:00
 draft: false
 tags: ["Chainguard Containers", "Procedural", "OCI"]
 images: []
@@ -12,9 +12,9 @@ toc: true
 weight: 30
 ---
 
-Private image uploads let your organization store the container images it builds in Chainguard Repository. You push them to a private registry at `cgruser.dev/[[ORGANIZATION_ID]]/`, separate from the Chainguard images you pull from `cgr.dev`. Only members and identities with a role in your organization can pull them, and Chainguard keeps an image until you delete it.
+Private Image Uploads lets your organization store the container images it builds in Chainguard Repository. You push them to a private registry at `cgruser.dev/[[ORGANIZATION_ID]]/`, separate from the Chainguard images you pull from `cgr.dev`. Only members and identities with a role in your organization can pull them, and Chainguard keeps an image until you delete it.
 
-> **Note**: Private image uploads are in beta.
+{{< beta feature="Private Image Uploads" >}}
 
 To share a throwaway image with no account and no login, use [Chainguard Temporary Registry](/chainguard/containers/registry/temporary-registry/) instead. Anyone who has the reference can pull an image from it, and its images expire within 24 hours.
 
@@ -23,7 +23,10 @@ To share a throwaway image with no account and no login, use [Chainguard Tempora
 You need the following:
 
 * A Chainguard organization. A Starter organization works.
-* The `owner` role in that organization, or the `limited_owner` role in a Starter organization. With either role, you can run every step on this page.
+* A role in that organization. Your role sets which steps you can run:
+    * With `owner`, or with `limited_owner` in a Starter organization, you can run every step on this page.
+    * With `editor`, you can push, pull, and delete images. You can't accept the upload terms.
+    * With `viewer`, you can pull images.
 * `chainctl` version 0.2.429 or later. To check your version, run `chainctl version`. To install or update `chainctl`, refer to [How to install chainctl](/platform/chainctl-usage/how-to-install-chainctl/).
 * Docker, or another client listed in [Supported clients](#supported-clients).
 
@@ -43,9 +46,11 @@ Before anyone in your organization can push, accept the [Secured Platform Terms]
 chainctl repository accept-terms --parent [[ORGANIZATION_ID]]
 ```
 
+The command prompts you before it accepts the terms. In a script, add `--yes`, which accepts them on your organization's behalf without a prompt.
+
 You run this command once, and it covers everyone who pushes for your organization. Until you do, the registry refuses every push. You can pull and delete without accepting the terms. For the command's options, refer to the [`chainctl repository accept-terms` reference](/platform/chainctl/chainctl-docs/chainctl_repository_accept-terms/).
 
-## Create a repository
+## Optional: Create a repository
 
 When you push to a repository that doesn't exist, the registry creates it. To create a repository before you push, replacing `[[REPOSITORY]]` with a name such as `my-app` or `team/my-app`, run the following command:
 
@@ -55,7 +60,7 @@ chainctl registry repos create [[REPOSITORY]] --parent [[ORGANIZATION_ID]]
 
 The command prints the new repository's name and ID. You need the ID to delete the repository later.
 
-Repository names are lowercase, and a name can have several segments separated by slashes. To record what a repository is for, add `--description`.
+Repository names are lowercase, and a name can have several segments separated by slashes. To record what a repository is for, add `--description`. For the command's other options, refer to the [`chainctl registry repos create` reference](/platform/chainctl/chainctl-docs/chainctl_registry_repos_create/).
 
 ## Configure Docker
 
@@ -72,6 +77,7 @@ Updated auth config for cgr.dev
 Updated auth config for skills.cgr.dev
 Updated auth config for uploads.cgr.dev
 Updated auth config for cgruser.dev
+Docker uses the cgr credential helper for these hosts. It takes precedence over `docker login`, so logging in to them with docker has no effect.
 ```
 
 You need a separate sign-in for the private registry, in addition to `chainctl auth login`. When you don't have one, `chainctl auth configure-docker --registered` opens your browser to sign in. That sign-in lasts 20 hours. When a push or pull fails after it expires, sign in again:
@@ -82,7 +88,7 @@ chainctl auth login --audience https://console-api.enforce.dev,cgruser.dev
 
 ## Push and pull an image
 
-Tag an image with your organization's path and the repository you created, then push it:
+Tag an image with your organization's path and a repository name, then push it. Replace `[[REPOSITORY]]` with the repository's name, such as `my-app`:
 
 ```shell
 docker tag my-app:latest cgruser.dev/[[ORGANIZATION_ID]]/[[REPOSITORY]]:latest
@@ -123,7 +129,11 @@ To delete a repository and the images in it, pass the repository's ID from the l
 chainctl registry repos delete [[REPOSITORY_ID]]
 ```
 
+The command asks you to confirm before it deletes the repository. In a script, add `--yes`.
+
 A repository that you create later under the same name starts empty.
+
+For the options of both commands, refer to the [`chainctl registry repos list` reference](/platform/chainctl/chainctl-docs/chainctl_registry_repos_list/) and the [`chainctl registry repos delete` reference](/platform/chainctl/chainctl-docs/chainctl_registry_repos_delete/).
 
 ## Pull from Kubernetes
 
@@ -145,6 +155,8 @@ Your cluster can't sign in through a browser, so it pulls with a [pull token](/c
     chainctl iam role-bindings create --parent=[[ORGANIZATION_ID]] \
       --identity="$CHAINGUARD_IDENTITY_ID" --role=registry.private.pull
     ```
+
+    The command asks you to confirm. In a script, add `--yes`.
 
 3. Store the credentials in the cluster as an image pull secret:
 
@@ -210,11 +222,12 @@ Helm appends the chart's name to the path you push to. When you run `helm push d
 
 The registry returns `401 Unauthorized` to a request that carries no credentials. That response is the first step of a registry login, and it doesn't indicate a problem.
 
-When a push or pull ends with `401 Unauthorized` or `Authentication required`, your client sent no valid credentials. Run `chainctl auth configure-docker --registered`. If the output is `configure platform.registered-registry as a canonical registry host without a scheme or path`, your `chainctl` is earlier than version 0.2.429. Update `chainctl`, then run the command again. If the command succeeds and the push or pull still ends with a `401`, sign in again with the command in [Configure Docker](#configure-docker). The registry sign-in lasts 20 hours.
+When a push or pull ends with `401 Unauthorized` or `Authentication required`, your client sent no valid credentials. Run `chainctl auth configure-docker --registered`. If the output is `configure platform.registered-registry as a canonical registry host without a scheme or path`, your `chainctl` is earlier than version 0.2.429, or its `platform.registry` setting isn't `https://cgr.dev`. Update `chainctl` or correct the setting, then run the command again. If the command succeeds and the push or pull still ends with a `401`, sign in again with the command in [Configure Docker](#configure-docker). The registry sign-in lasts 20 hours.
 
 When the registry denies access to an authenticated push or pull, it returns the same `403 Forbidden` whatever the cause, so a response never reveals whether a repository exists. When a push or pull returns `403`, check the following:
 
 * **The repository exists, for a pull.** A push creates a missing repository, but a pull from one fails. Run `chainctl registry repos list --parent [[ORGANIZATION_ID]]` to check. For a Helm chart, the repository name ends with the chart's name.
 * **The path uses your organization's ID.** The path is `cgruser.dev/[[ORGANIZATION_ID]]/[[REPOSITORY]]`, with the ID that `chainctl iam organizations list -o table` shows. For an organization that isn't verified, a path with the organization's name returns `403`.
 * **An owner accepted the terms.** The registry refuses pushes until an owner [accepts the upload terms](#accept-the-upload-terms).
+* **Your role can push, for a push.** To push, you need the `owner`, `editor`, or `limited_owner` role. With the `viewer` role, you can pull, but a push returns `403`. A pull token can't push, whatever role you bind to it.
 * **Your identity has the `registry.use` capability.** A pull token needs the `registry.private.pull` role, as described in [Pull from Kubernetes](#pull-from-kubernetes).
