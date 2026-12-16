@@ -4,7 +4,7 @@ linktitle: "Java exploit shields"
 description: "How to load an exploit shield into a Java application to guard against a known vulnerability until you deploy the patched image."
 type: "article"
 date: 2026-12-08T19:00:00+00:00
-lastmod: 2026-12-16T18:00:00+00:00
+lastmod: 2026-12-16T18:30:00+00:00
 draft: false
 images: []
 weight: 95

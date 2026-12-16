@@ -4,7 +4,7 @@ linktitle: "Start here"
 type: "article"
 description: "A plain-language introduction to Java exploit shields: what a shield is, whether you need one, and the three steps to load your first one."
 date: 2026-12-09T15:00:00+00:00
-lastmod: 2026-12-16T18:00:00+00:00
+lastmod: 2026-12-16T18:30:00+00:00
 draft: false
 tags: ["Chainguard Containers", "Overview", "Java", "CVE"]
 images: []
@@ -31,14 +31,14 @@ Think of it as a bandage, not a cure:
 * You add one option and restart.
 * When the fixed image is running, the shield notices and steps aside by itself.
 
-Each shield guards against exactly one vulnerability, and its name says which: `shield-CVE-2026-114938.jar` guards against CVE-2026-114938.
+Each shield guards against exactly one vulnerability, in Java itself or in a library such as Log4j, and its name says which: `shield-CVE-2026-114938.jar` guards against CVE-2026-114938.
 
 ## Do I need one?
 
 You need a shield when all three of these are true:
 
 1. Your application runs on Java.
-2. A vulnerability has been announced that affects the Java version you run, and Chainguard has published a shield for it. [Available shields](/chainguard/containers/security-and-compliance/shields-for-java/available-shields/) lists them.
+2. A vulnerability has been announced that affects the Java version or a library you run, and Chainguard has published a shield for it. [Available shields](/chainguard/containers/security-and-compliance/shields-for-java/available-shields/) lists them.
 3. You can't deploy the fixed image right away.
 
 If you can deploy the fixed image today, do that instead. It is the real fix.
@@ -49,7 +49,13 @@ If you're not sure which Java version you run, don't worry. A shield checks for 
 
 This is the short version, so you can see the shape of it. [Load a shield](/chainguard/containers/security-and-compliance/shields-for-java/load-a-shield/) has every command.
 
-Exploit shields are in beta and opt-in. Before step 1, an owner of your organization turns them on once with `chainctl images shields init --parent ORGANIZATION`. From then on the registry copies every shield into your organization, including each new one.
+Exploit shields are in beta and opt-in. Before step 1, an owner of your organization turns them on once:
+
+```shell
+chainctl images shields init --parent ORGANIZATION
+```
+
+Within about 30 minutes the registry copies every shield into your organization, under `cgr.dev/ORGANIZATION/shields/java/`. It then keeps them current and adds each new one.
 
 **Step 1. Get the shield and check it's genuine.** You download the file from the Chainguard Registry and verify its signature. The signature proves Chainguard made the file and nobody changed it.
 
@@ -108,6 +114,7 @@ A shield never sends anything over the network. It writes to your application's 
 | If you want to | Read |
 | --- | --- |
 | Load a shield now, with every command | [Load a shield](/chainguard/containers/security-and-compliance/shields-for-java/load-a-shield/) |
+| Try it end to end in a local Kubernetes cluster | [Log4Shell on Kubernetes demo](https://github.com/chainguard-demo/exploit-shields/tree/main/log4shell-kubernetes) |
 | Get quick answers | [Frequently asked questions](/chainguard/containers/security-and-compliance/shields-for-java/faq/) |
 | See which vulnerabilities have a shield | [Available shields](/chainguard/containers/security-and-compliance/shields-for-java/available-shields/) |
 | Plan for the day a CVE is announced | [When a CVE lands](/chainguard/containers/security-and-compliance/shields-for-java/when-a-cve-lands/) |

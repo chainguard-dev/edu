@@ -4,7 +4,7 @@ linktitle: "Overview"
 type: "article"
 description: "What an exploit shield is, when to use one, and how it guards a Java application against a known vulnerability until you deploy the patched image."
 date: 2026-12-08T19:00:00+00:00
-lastmod: 2026-12-16T18:00:00+00:00
+lastmod: 2026-12-16T18:30:00+00:00
 draft: false
 tags: ["Chainguard Containers", "Overview", "Java", "CVE"]
 images: []
@@ -37,6 +37,8 @@ Each shield targets one vulnerability and names it in its ID. At startup, the sh
 
 * **The JDK needs the guard.** The shield adds a check in front of the vulnerable code. The check refuses the input that triggers the vulnerability and lets everything else through.
 * **The JDK already has the fix.** The shield changes nothing and says so in the log.
+
+A shield for a library works the same way. It checks each copy of the library the JVM loads, such as Log4j, and guards the copies that need it.
 
 A shield is a stopgap. The fix is the patched image. Remove the option after the patched image is running.
 
@@ -72,7 +74,9 @@ Every shield has the following:
 * Annotations that name the shield's ID, version, advisory, and status.
 * Signed test results, attached to the shield, from the exploit runs described above.
 
-Chainguard also publishes a signed catalog: the list of every published shield, with the Java versions each one is needed on. The `shield-fetch` tool reads it to pick the shields that apply to your JVM. [Available shields](/chainguard/containers/security-and-compliance/shields-for-java/available-shields/) shows the same list for people.
+Chainguard also publishes a signed catalog: the list of every published shield, with the Java versions and library versions each one is needed on. The `shield-fetch` tool reads it to load the shields.
+
+Shields are opt-in. Once an owner runs `chainctl images shields init`, your organization holds its own copy of the catalog and of each shield, under `cgr.dev/ORGANIZATION/shields/java/`, and the registry keeps them current. [Available shields](/chainguard/containers/security-and-compliance/shields-for-java/available-shields/) shows the same list for people.
 
 Chainguard can withdraw a shield after publishing it. A withdrawal is a signed statement attached to the shield. The `shield-fetch` tool checks for a withdrawal each time your application starts.
 

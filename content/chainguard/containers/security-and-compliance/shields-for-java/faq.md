@@ -4,7 +4,7 @@ linktitle: "FAQ"
 type: "article"
 description: "Short, plain answers to the questions people ask first about Java exploit shields."
 date: 2026-12-09T15:00:00+00:00
-lastmod: 2026-12-16T18:00:00+00:00
+lastmod: 2026-12-16T18:30:00+00:00
 draft: false
 tags: ["Chainguard Containers", "Reference", "Java", "CVE"]
 images: []
@@ -34,7 +34,7 @@ Yes. Java loads a shield only when it starts. A restart here means starting the 
 
 ### Does one shield cover every vulnerability?
 
-No. Each shield covers one vulnerability and is named for it. You can load several at once. [Available shields](/chainguard/containers/security-and-compliance/shields-for-java/available-shields/) lists them.
+No. Each shield covers one vulnerability, in the JDK or in a library such as Log4j, and is named for it. You can load several at once. [Available shields](/chainguard/containers/security-and-compliance/shields-for-java/available-shields/) lists them.
 
 ### What does it cost my application?
 
@@ -88,7 +88,7 @@ Remove the `-javaagent` option and restart. With `shield-fetch`, you can also se
 
 ### How does my organization get shields?
 
-An owner turns them on once with `chainctl images shields init --parent ORGANIZATION`. Shields are in beta and opt-in, and free on every plan. After that the registry copies every published shield into your organization, and each new one when it is published.
+An owner turns them on once with `chainctl images shields init --parent ORGANIZATION`. Shields are in beta and opt-in, and free on every plan. After that the registry copies every published shield into your organization, and each new one when it is published. The command also adds the `shield-fetch` image, which takes one image slot. Pass `--no-shield-fetch` to leave it out.
 
 ### How do I stop receiving shields?
 
@@ -96,13 +96,13 @@ Run `chainctl images shields disable --parent ORGANIZATION`. New shields stop ar
 
 ### Do I have to edit my deployment for every new shield?
 
-Not if you set up `shield-fetch` with the catalog. Then a new shield is picked up at the next restart, in log-only mode, with no edit. Refer to [With the published catalog](/chainguard/containers/security-and-compliance/shields-for-java/when-a-cve-lands/#with-the-published-catalog-set-up-once-then-restart).
+One line. In Kubernetes the workload names the catalog of shields by digest, so a new shield arrives when you move that digest and roll out. Nothing else in the deployment changes. Refer to [In Kubernetes: move the catalog digest and roll out](/chainguard/containers/security-and-compliance/shields-for-java/when-a-cve-lands/#in-kubernetes-move-the-catalog-digest-and-roll-out).
 
 ## Compatibility
 
 ### Which Java versions work?
 
-Every shield needs Java 8 or later. Each shield then says which Java versions it's needed on. Refer to [Available shields](/chainguard/containers/security-and-compliance/shields-for-java/available-shields/).
+Every shield needs Java 8 or later. Each shield then says which Java versions or library versions it's needed on. Refer to [Available shields](/chainguard/containers/security-and-compliance/shields-for-java/available-shields/).
 
 ### Does it work on images that aren't from Chainguard?
 
@@ -118,4 +118,4 @@ Yes. Each one reads JVM options from its own variable or file. Refer to [Load a 
 
 ### Does it work in Kubernetes?
 
-Yes. `shield-fetch` runs in front of your application's command and loads the right shields at every start. Refer to [Load the shield in Kubernetes](/chainguard/containers/security-and-compliance/shields-for-java/load-a-shield/#load-the-shield-in-kubernetes).
+Yes. An init container runs `shield-fetch`, which pulls and verifies the shields before your application starts. Refer to [Load the shield in Kubernetes](/chainguard/containers/security-and-compliance/shields-for-java/load-a-shield/#load-the-shield-in-kubernetes).

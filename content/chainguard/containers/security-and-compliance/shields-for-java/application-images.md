@@ -4,7 +4,7 @@ linktitle: "Elasticsearch, Keycloak, and Kafka"
 type: "article"
 description: "How to load an exploit shield on the elasticsearch, keycloak, and kafka images, where a launcher script starts the JVM."
 date: 2026-12-08T19:00:00+00:00
-lastmod: 2026-12-16T18:00:00+00:00
+lastmod: 2026-12-16T18:30:00+00:00
 draft: false
 tags: ["Chainguard Containers", "Procedural", "Java"]
 images: []
@@ -20,7 +20,7 @@ Some Chainguard Containers start the JVM from a launcher script. On these images
 | `keycloak` | `JAVA_OPTS_APPEND` |
 | `kafka` | `KAFKA_OPTS` |
 
-Before you start, [get the shield and verify it](/chainguard/containers/security-and-compliance/shields-for-java/load-a-shield/#get-the-shield-and-verify-it). The Kubernetes examples on this page change the `command` and `args` of the Deployment in [Load the shield in Kubernetes](/chainguard/containers/security-and-compliance/shields-for-java/load-a-shield/#load-the-shield-in-kubernetes).
+Before you start, [get the shield and verify it](/chainguard/containers/security-and-compliance/shields-for-java/load-a-shield/#get-the-shield-and-verify-it). The Kubernetes examples on this page use the init container and volumes from [Load the shield in Kubernetes](/chainguard/containers/security-and-compliance/shields-for-java/load-a-shield/#load-the-shield-in-kubernetes), and change only where `@/shields/java.args` goes.
 
 ## Elasticsearch
 
@@ -57,28 +57,22 @@ The image doesn't set `ES_JAVA_OPTS` itself.
 
 ### Kubernetes
 
-The command in front of the JVM is a script, not `java`, so name the JDK with `--java-home`. Put the image's own entrypoint and command after the `--`:
+Keep the init container as it is, and put the file in `ES_JAVA_OPTS` on the Elasticsearch container, not in `JDK_JAVA_OPTIONS`:
 
 ```yaml
-command:
-  - /opt/shield-fetch/shield-fetch
-  - run
-  - --catalog=/etc/shields/catalog.json
-  - --dir=/shields
-  - --timeout=10s
-  - --java-home=/usr/lib/jvm/default-jvm
-  - --identity=$(SHIELD_IDENTITY)
-  - --issuer=$(SHIELD_ISSUER)
-  - --
-args: ["/sbin/tini", "--", "/usr/bin/docker-entrypoint.sh", "eswrapper"]
+env:
+  - name: ES_JAVA_OPTS
+    value: "@/shields/java.args"
 ```
+
+If you already set `ES_JAVA_OPTS`, keep your options and add `@/shields/java.args` after them.
 
 Elasticsearch needs two security settings that differ from the `jre` and `jdk` images. Without them, it stops before it serves requests, with or without a shield:
 
 * Set `runAsUser: 1000` and `runAsGroup: 1000` in the pod's `securityContext`. The image's user owns `/usr/share/elasticsearch/config`.
 * Set `readOnlyRootFilesystem: false` on the container. Elasticsearch writes its keystore into `config` at every start.
 
-`shield-fetch run` adds the option to `JDK_JAVA_OPTIONS`, so `ES_JAVA_OPTS` stays yours. The launcher passes `JDK_JAVA_OPTIONS` to the server JVM, so the launcher's JVM and the server both load the shield. The log has a startup line from each.
+The server's JVM reads `ES_JAVA_OPTS`, so the server's log has the shields' startup lines.
 
 ## Keycloak
 
@@ -101,23 +95,15 @@ To block, add `-e CHAINGUARD_SHIELD_MODE=block`, or end the option with `=mode=b
 
 ### Kubernetes
 
-`kc.sh` is a script, so name the JDK with `--java-home`. Put `kc.sh` and its arguments after the `--`:
+Keep the init container as it is, and put the file in `JAVA_OPTS_APPEND` on the Keycloak container:
 
 ```yaml
-command:
-  - /opt/shield-fetch/shield-fetch
-  - run
-  - --catalog=/etc/shields/catalog.json
-  - --dir=/shields
-  - --timeout=10s
-  - --java-home=/usr/lib/jvm/default-jvm
-  - --identity=$(SHIELD_IDENTITY)
-  - --issuer=$(SHIELD_ISSUER)
-  - --
-args: ["/usr/bin/kc.sh", "start"]
+env:
+  - name: JAVA_OPTS_APPEND
+    value: "@/shields/java.args"
 ```
 
-The `java` launcher reads the `JDK_JAVA_OPTIONS` value that `shield-fetch run` sets, so `JAVA_OPTS_APPEND` stays yours.
+If you already set `JAVA_OPTS_APPEND`, keep your options and add `@/shields/java.args` after them.
 
 ## Kafka
 
@@ -139,32 +125,27 @@ To block, add `-e CHAINGUARD_SHIELD_MODE=block`, or end the option with `=mode=b
 
 ### Kubernetes
 
-Put the image's own entrypoint and command after the `--`. The image sets `JAVA_HOME`, so you don't need `--java-home`:
+Keep the init container as it is, and put the file in `KAFKA_OPTS` on the Kafka container:
 
 ```yaml
-command:
-  - /opt/shield-fetch/shield-fetch
-  - run
-  - --catalog=/etc/shields/catalog.json
-  - --dir=/shields
-  - --timeout=10s
-  - --identity=$(SHIELD_IDENTITY)
-  - --issuer=$(SHIELD_ISSUER)
-  - --
-args: ["/__cacert_entrypoint.sh", "/etc/kafka/docker/run"]
+env:
+  - name: KAFKA_OPTS
+    value: "@/shields/java.args"
 ```
+
+If you already set `KAFKA_OPTS`, keep your options and add `@/shields/java.args` after them.
 
 Kafka needs two security settings that differ from the `jre` and `jdk` images. Without them, the run script stops before Java starts:
 
 * Set `runAsUser: 1000` and `runAsGroup: 1000` in the pod's `securityContext`.
 * Set `readOnlyRootFilesystem: false` on the container. The run script writes its configuration into `/opt/kafka/config` at every start.
 
-`shield-fetch run` adds the option to `JDK_JAVA_OPTIONS`, so `KAFKA_OPTS` stays yours, and the broker's log has one startup line. The `kafka-*.sh` tools in the same container don't load the shield this way, because they don't start through `shield-fetch`.
+The `kafka-*.sh` tools in the same container read `KAFKA_OPTS` too, so they load the shields when you run them there.
 
-If `KAFKA_OPTS` also carries the option, the log has a second line:
+If an option reaches the JVM twice, for example through both `KAFKA_OPTS` and `JDK_JAVA_OPTIONS`, the log has a second line:
 
 ```
 chainguard-shield id=CVE-2026-114938 event=not-installed reason="this Shield is already loaded in this JVM"
 ```
 
-The option reached the JVM twice, and the second copy stays out. The first line is the one that counts.
+The second copy stays out. The first line is the one that counts.

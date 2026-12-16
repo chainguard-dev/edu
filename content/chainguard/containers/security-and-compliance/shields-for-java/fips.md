@@ -4,7 +4,7 @@ linktitle: "Java FIPS images"
 type: "article"
 description: "How to load an exploit shield on the jdk-fips and jre-fips images without replacing the settings that keep the JVM in FIPS mode."
 date: 2026-12-08T19:00:00+00:00
-lastmod: 2026-12-16T18:00:00+00:00
+lastmod: 2026-12-16T18:30:00+00:00
 draft: false
 tags: ["Chainguard Containers", "Procedural", "Java", "FIPS"]
 images: []
@@ -107,6 +107,15 @@ The following table shows what happens with each method on the Java 17 and 21 im
 
 ## Load the shield in Kubernetes
 
-Follow [Load the shield in Kubernetes](/chainguard/containers/security-and-compliance/shields-for-java/load-a-shield/#load-the-shield-in-kubernetes) with the FIPS image. `shield-fetch run` adds the option after the image's own `JDK_JAVA_OPTIONS` value and leaves `JAVA_TOOL_OPTIONS` alone, so both stay in force.
+Follow [Load the shield in Kubernetes](/chainguard/containers/security-and-compliance/shields-for-java/load-a-shield/#load-the-shield-in-kubernetes) with the FIPS image, with one change: don't set `JDK_JAVA_OPTIONS`. An `env` entry replaces the value the image sets, and on Java 17 and 21 that value carries the FIPS settings.
 
-Don't add an `env` entry for either variable. On both `jdk-fips` and `jre-fips`, `args` starts with `java`.
+Give the file to `java` as its first argument instead:
+
+```yaml
+containers:
+  - name: app
+    image: cgr.dev/ORGANIZATION/jre-fips:<tag>
+    args: ["@/shields/java.args", "-jar", "/app/app.jar"]
+```
+
+On `jdk-fips`, which has no entrypoint, the command is `java` and the file is its first argument. Don't add an `env` entry for `JDK_JAVA_OPTIONS` or `JAVA_TOOL_OPTIONS`. Then [check the FIPS settings](#check-the-fips-settings) in the running pod's log.
