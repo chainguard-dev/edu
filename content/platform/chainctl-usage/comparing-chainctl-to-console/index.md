@@ -6,7 +6,7 @@ linktitle: "chainctl vs Console"
 type: "article"
 description: "Learn when to use chainctl CLI versus Chainguard Console for managing container security, with practical examples and use case recommendations"
 date: 2025-06-02T11:07:52+02:00
-lastmod: 2026-12-07T00:00:00+00:00
+lastmod: 2026-12-15T15:50:34+00:00
 draft: false
 tags: ["chainctl", "Chainguard Console"]
 images: []
@@ -42,7 +42,7 @@ The following table lists the tasks this page covers and where to do each one:
 | [Invite users](#invite-users) | **Settings** > **Users** | `chainctl iam invite create` |
 | [Review container image history](#review-container-image-history) | An image's **Tags** tab | `chainctl image history` |
 | [Review security advisories](#review-security-advisories) | An image's **Advisories** tab | `chainctl images advisories list` |
-| [Manage policies](#manage-policies) | **Repositories** (beta) | `chainctl policies` and `chainctl libraries policy` |
+| [Manage policies](#manage-policies) | **Repositories** (beta) | `chainctl policy` and, on the Enterprise plan, `chainctl libraries policy` |
 
 ## Find available images
 
@@ -260,7 +260,7 @@ In the sidebar, click **Repositories**. The page has three tabs:
 
 ### Manage policies with `chainctl`
 
-Use `chainctl policies` for container image policies, and `chainctl libraries policy` for library policies.
+Use `chainctl policy` for container image policies. For library policies, organizations on the Starter and Team plans also use `chainctl policy`, and organizations on the Enterprise plan use `chainctl libraries policy`.
 
 For step-by-step instructions in both tools, refer to [Container pull policies](/chainguard/chainguard-repository/container-policies/) and [Chainguard Libraries policies](/chainguard/chainguard-repository/library-policies/).
 

@@ -4,7 +4,7 @@ linktitle: "Repositories overview"
 description: "Create named repositories in Chainguard Libraries, each with its own URL and upstream fallback setting"
 type: "article"
 date: 2026-11-12T09:00:00+00:00
-lastmod: 2026-12-04T16:25:40+00:00
+lastmod: 2026-12-16T17:18:12+00:00
 draft: false
 tags: ["Chainguard Libraries", "Overview"]
 weight: 10

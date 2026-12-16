@@ -4,7 +4,7 @@ type: "article"
 linktitle: "Migrate to Chainguard"
 description: "How to migrate an existing JavaScript project to pull dependencies from Chainguard Libraries"
 date: 2026-06-01T00:00:00+00:00
-lastmod: 2026-12-13T20:04:01+00:00
+lastmod: 2026-12-15T19:45:12+00:00
 tags: ["Chainguard Libraries", "JavaScript"]
 menu:
   docs:
@@ -62,6 +62,8 @@ policy for a 14-day cooldown:
 chainctl libraries policy create --name=js-cooldown-14d --cooldown-days=14
 chainctl libraries policy enable js-cooldown-14d --ecosystem=JAVASCRIPT --mode=ENFORCE
 ```
+
+These commands are for the Enterprise plan. On the Team plan, use `chainctl policy` with `--resource-type=Javascript`, as described in [Manage policies on the Starter and Team plans](/chainguard/chainguard-repository/library-policies/#manage-policies-on-the-starter-and-team-plans).
 
 It can take up to 30 minutes for the fallback and cooldown policies to take effect. Learn more about cooldown and other policies in the [Libraries policies documentation](/chainguard/chainguard-repository/library-policies/).
 
