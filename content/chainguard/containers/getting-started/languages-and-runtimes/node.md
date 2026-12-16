@@ -52,7 +52,7 @@ First, create a directory for your app. In this guide we'll use `wolfi-node`:
 mkdir ~/wolfi-node && cd ~/wolfi-node
 ```
 
-Run the following command to create a new `package.json` file. The `-y` option accepts the default metadata, so `npm` doesn't ask any questions:
+Run the following command to create a new `package.json` file:
 
 ```shell
 npm init -y
