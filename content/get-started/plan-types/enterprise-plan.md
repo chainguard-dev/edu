@@ -6,7 +6,7 @@ linktitle: "Enterprise plan"
 description: "Learn what the Chainguard Enterprise plan includes and how its two licensing options for Chainguard Containers, Catalog and Per-Image, differ"
 type: "article"
 draft: false
-weight: 22
+weight: 20
 toc: true
 tags: ["Reference"]
 ---
@@ -19,7 +19,7 @@ Chainguard has three plans:
 * **Chainguard Team** is a paid plan you sign up for and pay for by card.
 * **Chainguard Enterprise** is set by contract.
 
-For what Starter and Team include, refer to [Chainguard self-serve plans](/get-started/self-serve/plans/).
+For what Starter and Team include, refer to [Chainguard self-serve plans](/get-started/plan-types/self-serve-plans/).
 
 ## What Enterprise includes
 
@@ -27,7 +27,7 @@ An Enterprise plan includes everything in Chainguard Team, with usage limits set
 
 * **Chainguard Containers:** [FIPS images](/platform/fips/fips-images/), [Custom Assembly](/chainguard/containers/custom-assembly/overview/), and Chainguard Commercial Builds, which are hardened versions of licensed third-party images, such as those from GitLab, Elastic, and F5 NGINX.
 * **Chainguard OS Packages:** every package, including FIPS-validated packages. Refer to [Chainguard OS Packages](/chainguard/chainguard-os/chainguard-os-packages/).
-* **Chainguard Libraries:** a cooldown period you can configure beyond Team's range of 0 to 7 days.
+* **Chainguard Libraries:** unlimited CVE-remediated versions, and a cooldown period you can configure beyond Team's range of 0 to 7 days.
 * **Chainguard Actions:** hardening of additional actions within one business day of your request.
 * **Chainguard Harness:** analysis of first-party and third-party code, with recommended fixes, reproducible vulnerability reports, and managed upstream disclosure.
 * **Repository mirroring:** you can mirror Chainguard artifacts into JFrog Artifactory, Sonatype Nexus Repository, and other repository managers. The self-serve plans don't allow this.

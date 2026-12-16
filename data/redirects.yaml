@@ -214,6 +214,10 @@ rules:
   # the HTML paths, but not the Markdown copy that llms.txt links to.
   - path: '/chainguard/containers/reference/catalog-starter.md'
     to: '/chainguard/containers/reference/starter.md'
+  # The self-serve plans page moved into the Plan types section. Its alias
+  # covers the HTML path, but not the Markdown copy.
+  - path: '/get-started/self-serve/plans.md'
+    to: '/get-started/plan-types/self-serve-plans.md'
 
   # apko reference redirect
   - regex: '^/open-source/build-tools/apko/reference/?$'

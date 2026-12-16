@@ -4,7 +4,7 @@ linktitle: "Containers on Starter"
 type: "article"
 description: "Learn about the five free Chainguard container images in Chainguard Starter, and how to choose and pull them."
 date: 2026-03-09T07:52:00+02:00
-lastmod: 2026-12-14T18:21:27+00:00
+lastmod: 2026-12-16T19:32:42+00:00
 draft: false
 tags: ["Chainguard Containers"]
 images: []
@@ -21,7 +21,7 @@ aliases:
 
 Chainguard Starter is a way to try production-grade Chainguard Containers for free, without committing to a full subscription. It lets you choose a set of five container images from the broader Chainguard catalog so you can validate security, performance, and operational fit in your own environment.
 
-Starter is a free plan. Besides the five container images this page covers, it includes Chainguard Libraries, Chainguard Agent Skills, Chainguard Checks, Chainguard Workspaces, and Guardener. For everything Starter includes, refer to [Chainguard self-serve plans](/get-started/self-serve/plans/).
+Starter is a free plan. Besides the five container images this page covers, it includes Chainguard Libraries, Chainguard Agent Skills, Chainguard Checks, Chainguard Workspaces, and Guardener. For everything Starter includes, refer to [Chainguard self-serve plans](/get-started/plan-types/self-serve-plans/).
 
 To sign up for Starter, follow the steps on this page. Once set up, you can start piloting up to five secure container images from the Chainguard catalog.
 
@@ -115,7 +115,7 @@ To free a place, delete one of the identities with `chainctl iam identity delete
 
 After trying out Chainguard Containers with Starter, you can upgrade to the paid Chainguard Team plan yourself, in the Console or with `chainctl`. Team raises the Starter limits and lets you swap images. Refer to [Upgrade to Chainguard Team](/get-started/self-serve/upgrade-team/).
 
-For more images or features, such as access to FIPS images, contact our sales team about an [Enterprise plan](/get-started/enterprise-plan/), which offers two licensing options:
+For more images or features, such as access to FIPS images, contact our sales team about an [Enterprise plan](/get-started/plan-types/enterprise-plan/), which offers two licensing options:
 
 * [Catalog pricing](/chainguard/containers/reference/pricing/) — a subscription that grants broad access to the full Chainguard Containers catalog with self-service provisioning through the Console.
 * Per-image pricing — a scoped set of images licensed individually, often used for tightly defined image deployments.
@@ -251,7 +251,7 @@ You can also sign up from the command line with `chainctl starter init`, as desc
 
 If you upgrade to Chainguard Team, your organization keeps its images and members and gets Team's limits. Refer to [What changes when you upgrade](/get-started/self-serve/upgrade-team/#what-changes-when-you-upgrade).
 
-When you upgrade to an [Enterprise plan](/get-started/enterprise-plan/) through Chainguard's sales team:
+When you upgrade to an [Enterprise plan](/get-started/plan-types/enterprise-plan/) through Chainguard's sales team:
 
 * Your organization moves off the free Starter plan.
 * You gain access to the broader capabilities of your Enterprise plan (for example, FIPS access or Custom Assembly), as well as Chainguard's full support services and CVE SLA.

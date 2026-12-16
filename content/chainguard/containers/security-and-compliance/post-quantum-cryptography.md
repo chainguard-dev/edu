@@ -4,7 +4,7 @@ linktitle: "Post-quantum cryptography"
 type: "article"
 description: "Learn how Chainguard Containers use post-quantum key exchange by default, how to check that your connections use it, and what you still need to plan for."
 date: 2026-12-03T00:00:00+00:00
-lastmod: 2026-12-03T00:00:00+00:00
+lastmod: 2026-12-16T19:32:42+00:00
 draft: false
 tags: ["Chainguard Containers", "Security"]
 images: []
@@ -14,7 +14,7 @@ toc: true
 
 Chainguard Containers use post-quantum key exchange for TLS 1.3 by default. When your application connects to a server that also supports it, post-quantum key exchange protects the connection against "harvest now, decrypt later" attacks, in which an attacker records encrypted traffic today to decrypt it once quantum computers can break classical cryptography.
 
-Post-quantum key exchange is on in Chainguard Containers on every plan, including the [Chainguard Starter and Chainguard Team](/get-started/self-serve/plans/) plans. You don't need a FIPS container image to get post-quantum key exchange. Choose a FIPS container image only when a framework such as FedRAMP requires a validated cryptographic module. For more on FIPS container images and post-quantum cryptography, refer to [Verify that Chainguard FIPS containers are configured to use FIPS modules](/platform/fips/verify-fips/).
+Post-quantum key exchange is on in Chainguard Containers on every plan, including the [Chainguard Starter and Chainguard Team](/get-started/plan-types/self-serve-plans/) plans. You don't need a FIPS container image to get post-quantum key exchange. Choose a FIPS container image only when a framework such as FedRAMP requires a validated cryptographic module. For more on FIPS container images and post-quantum cryptography, refer to [Verify that Chainguard FIPS containers are configured to use FIPS modules](/platform/fips/verify-fips/).
 
 ## How post-quantum key exchange works in Chainguard Containers
 
