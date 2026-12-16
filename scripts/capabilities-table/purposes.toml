@@ -9,7 +9,11 @@
 #   gulfstream         a single controller capability
 #   signing.*          experimental; every sigstore.* capability is deprecated
 #   advisories.*       no docs for authoring advisories through the API
-#   libraries.ruby.*   no docs for this ecosystem yet
+#   libraries.php.*, libraries.ruby.*, libraries.rust.*, libraries.swift.*
+#                      no docs for these ecosystems yet
+#   harness.*          Baddie Hunter, which the docs don't cover yet
+#   registry.private.pull
+#                      private registries on cgruser.dev, not documented yet
 roles = [
     "owner",
     "editor",
@@ -49,15 +53,27 @@ roles = [
 # docs don't cover the product or feature yet.
 omitted_resources = [
     # Library ecosystems that owner holds capabilities on.
+    "libraries.php",
     "libraries.ruby",
     "libraries.rust",
-    # Baddie Hunter intake API (harness.v1alpha1).
+    "libraries.swift",
+    # Baddie Hunter intake API (harness.v1alpha1) and Reports API
+    # (harness.v1alpha2).
     "harness.hunts",
+    "harness.reports",
     "harness.uploads",
     # SCIM group provisioning, which waits on /Groups reaching GA.
     "identity_providers.scim.groups",
     # Library build requests, which are being deprecated.
     "libraries.request_groups",
+    # Break-glass identities for organizations that allow sign-in only through
+    # their identity provider. Only the CloudEvents reference covers it.
+    "auth_policies.break_glass",
+    # Policy waiver requests, which ask an approver for overrides on one
+    # artifact. Overrides themselves are documented under policies.override.
+    "policies.waiver",
+    # An organization's private registry on cgruser.dev.
+    "registry",
 ]
 
 # The Purpose column, one entry per resource. A resource is a capability name
@@ -117,6 +133,7 @@ omitted_resources = [
 "registry.settings" = "View the organization's registry settings, such as whether unique tags and the End-of-Life Grace Period are on by default"
 "repo" = "Create and manage container repositories (including [Custom Assembly](/chainguard/containers/custom-assembly/) resources)"
 "repo.blobs" = "Download container image binary content"
+"repositories" = "Create and manage named [Chainguard Libraries repositories](/chainguard/libraries/repositories/overview/), each with its own URLs and upstream fallback setting"
 "role_bindings" = "[Assign roles to identities](/platform/administration/iam-organizations/roles-role-bindings/roles-role-bindings/#managing-role-bindings) (users and service accounts)"
 "roles" = "Create, modify, and manage [custom Chainguard IAM roles](/platform/administration/iam-organizations/roles-role-bindings/roles-role-bindings/)"
 "sandbox.identity" = "Create the [Chainguard identity a Workspaces session acts through](/chainguard/workspaces/credentials/#your-chainguard-identity-in-a-session), and define and use shared session identities"
