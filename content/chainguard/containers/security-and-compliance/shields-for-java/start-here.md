@@ -4,8 +4,8 @@ linktitle: "Start here"
 type: "article"
 description: "A plain-language introduction to Java exploit shields: what a shield is, whether you need one, and the three steps to load your first one."
 date: 2026-12-09T15:00:00+00:00
-lastmod: 2026-12-09T15:00:00+00:00
-draft: true
+lastmod: 2026-12-16T18:00:00+00:00
+draft: false
 tags: ["Chainguard Containers", "Overview", "Java", "CVE"]
 images: []
 weight: 1

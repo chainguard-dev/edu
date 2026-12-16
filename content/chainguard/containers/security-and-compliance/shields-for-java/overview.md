@@ -4,8 +4,8 @@ linktitle: "Overview"
 type: "article"
 description: "What an exploit shield is, when to use one, and how it guards a Java application against a known vulnerability until you deploy the patched image."
 date: 2026-12-08T19:00:00+00:00
-lastmod: 2026-12-09T15:00:00+00:00
-draft: true
+lastmod: 2026-12-16T18:00:00+00:00
+draft: false
 tags: ["Chainguard Containers", "Overview", "Java", "CVE"]
 images: []
 weight: 5

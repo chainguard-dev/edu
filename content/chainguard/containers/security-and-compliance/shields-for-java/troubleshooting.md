@@ -4,8 +4,8 @@ linktitle: "Troubleshooting"
 type: "article"
 description: "How to diagnose an exploit shield that doesn't load, a JVM that doesn't start, or a FIPS image that fails TLS after you add a shield."
 date: 2026-12-08T19:00:00+00:00
-lastmod: 2026-12-08T19:00:00+00:00
-draft: true
+lastmod: 2026-12-16T18:00:00+00:00
+draft: false
 tags: ["Chainguard Containers", "Troubleshooting", "Java"]
 images: []
 weight: 40

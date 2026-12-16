@@ -4,8 +4,8 @@ linktitle: "Java FIPS images"
 type: "article"
 description: "How to load an exploit shield on the jdk-fips and jre-fips images without replacing the settings that keep the JVM in FIPS mode."
 date: 2026-12-08T19:00:00+00:00
-lastmod: 2026-12-08T19:00:00+00:00
-draft: true
+lastmod: 2026-12-16T18:00:00+00:00
+draft: false
 tags: ["Chainguard Containers", "Procedural", "Java", "FIPS"]
 images: []
 weight: 20

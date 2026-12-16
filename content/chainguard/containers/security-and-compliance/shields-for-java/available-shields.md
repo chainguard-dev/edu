@@ -4,8 +4,8 @@ linktitle: "Available shields"
 type: "article"
 description: "The Java exploit shields that are published, the vulnerability each one guards against, which Java versions need it, and the release that fixes it."
 date: 2026-12-09T15:00:00+00:00
-lastmod: 2026-12-09T15:00:00+00:00
-draft: true
+lastmod: 2026-12-16T18:00:00+00:00
+draft: false
 tags: ["Chainguard Containers", "Reference", "Java", "CVE"]
 images: []
 weight: 8

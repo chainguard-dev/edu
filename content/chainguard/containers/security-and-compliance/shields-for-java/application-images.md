@@ -4,8 +4,8 @@ linktitle: "Elasticsearch, Keycloak, and Kafka"
 type: "article"
 description: "How to load an exploit shield on the elasticsearch, keycloak, and kafka images, where a launcher script starts the JVM."
 date: 2026-12-08T19:00:00+00:00
-lastmod: 2026-12-08T19:00:00+00:00
-draft: true
+lastmod: 2026-12-16T18:00:00+00:00
+draft: false
 tags: ["Chainguard Containers", "Procedural", "Java"]
 images: []
 weight: 30

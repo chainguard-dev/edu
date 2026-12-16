@@ -4,8 +4,8 @@ linktitle: "FAQ"
 type: "article"
 description: "Short, plain answers to the questions people ask first about Java exploit shields."
 date: 2026-12-09T15:00:00+00:00
-lastmod: 2026-12-09T15:00:00+00:00
-draft: true
+lastmod: 2026-12-16T18:00:00+00:00
+draft: false
 tags: ["Chainguard Containers", "Reference", "Java", "CVE"]
 images: []
 weight: 30

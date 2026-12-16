@@ -4,8 +4,8 @@ linktitle: "Load a shield"
 type: "article"
 description: "How to verify an exploit shield, load it into a Java application on the jdk and jre images with Docker or Kubernetes, and switch it from logging to blocking."
 date: 2026-12-08T19:00:00+00:00
-lastmod: 2026-12-08T19:00:00+00:00
-draft: true
+lastmod: 2026-12-16T18:00:00+00:00
+draft: false
 tags: ["Chainguard Containers", "Procedural", "Java", "CVE"]
 images: []
 weight: 10
