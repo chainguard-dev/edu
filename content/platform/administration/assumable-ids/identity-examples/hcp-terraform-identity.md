@@ -1,7 +1,7 @@
 ---
 title: "Create an assumable identity for HCP Terraform"
 date: 2026-10-19T14:34:54+00:00
-lastmod: 2026-12-14T14:23:46+00:00
+lastmod: 2026-12-16T13:40:56+00:00
 linktitle: "HCP Terraform"
 description: "Authenticate the Chainguard Terraform provider in HCP Terraform with a workload identity token, then manage your other Chainguard identities in Terraform."
 type: "article"
@@ -16,7 +16,7 @@ HCP Terraform can authenticate the [Chainguard Terraform provider](/platform/adm
 The provider can't create the identity it needs to sign in, so you create that first identity once with `chainctl`. This guide calls it the *bootstrap identity*. After it exists, the workspace can manage your other Chainguard identities and role bindings in Terraform.
 
 {{< note >}}
-The provider reads HCP Terraform's workload identity token starting in version 0.5.4. Earlier versions can't authenticate this way in HCP Terraform.
+The provider reads HCP Terraform's workload identity token starting in version 0.6.7. Earlier versions can't authenticate this way in HCP Terraform.
 {{< /note >}}
 
 ## Prerequisites
@@ -86,7 +86,7 @@ In HCP Terraform, open the workspace and go to **Variables**. Add an **Environme
 
 The value sets the token's audience to Chainguard's issuer, which is the audience the exchange accepts. If the variable has any other value, the provider ignores the token and logs a warning, so it never sends a token meant for another tool to Chainguard. Make the variable an environment variable, not a Terraform variable. HCP Terraform issues a workload identity token only when an environment variable sets the audience.
 
-If another tool in the workspace already uses `TFC_WORKLOAD_IDENTITY_AUDIENCE` with a different audience, name the variable `TFC_WORKLOAD_IDENTITY_AUDIENCE_CHAINGUARD` instead. HCP Terraform then issues a second token in `TFC_WORKLOAD_IDENTITY_TOKEN_CHAINGUARD`, and the provider uses that token in preference to the untagged one.
+If another tool in the workspace already uses `TFC_WORKLOAD_IDENTITY_AUDIENCE` with a different audience, name the variable `TFC_WORKLOAD_IDENTITY_AUDIENCE_CHAINGUARD` instead. HCP Terraform then issues a second token in `TFC_WORKLOAD_IDENTITY_TOKEN_CHAINGUARD`, which the provider checks first. If that token's audience isn't `https://issuer.enforce.dev`, the provider ignores it and checks the untagged token.
 
 ## Configure the provider
 
@@ -97,7 +97,7 @@ terraform {
   required_providers {
     chainguard = {
       source  = "chainguard-dev/chainguard"
-      version = ">= 0.5.4"
+      version = ">= 0.6.7"
     }
   }
 }
@@ -195,9 +195,9 @@ The token came from this workspace, but its subject, shown after the colon, does
 unsupported audience(s)
 ```
 
-The token's audience, shown in brackets after the message, isn't one the exchange accepts. If you set `TFC_WORKLOAD_IDENTITY_AUDIENCE_CHAINGUARD`, check that its value is `https://issuer.enforce.dev`.
+The token's audience, shown in brackets after the message, isn't one the exchange accepts. The provider checks the audience of HCP Terraform's tokens before it uses them, so this token came from `identity_token` or the `TF_CHAINGUARD_IDENTITY_TOKEN` environment variable.
 
-If the provider configuration doesn't set `identity_id`, a Chainguard token also fails with this error, with a Chainguard address in the brackets. Set `identity_id`, and remove the Chainguard token as described in [Invalid terraform_workspace_id](#invalid-terraform_workspace_id).
+If the brackets show a Chainguard address, the token is a Chainguard token and the provider configuration doesn't set `identity_id`. Set `identity_id`, and remove the Chainguard token as described in [Invalid terraform_workspace_id](#invalid-terraform_workspace_id). For any other token, remove it so that the provider reads HCP Terraform's token.
 
 ### Automatic auth disabled
 
@@ -217,9 +217,9 @@ The provider found no token to exchange, so it fell back to a browser sign-in, w
 
 * The workspace has `TFC_WORKLOAD_IDENTITY_AUDIENCE` as an environment variable, not a Terraform variable.
 * Its value is `https://issuer.enforce.dev`. If another tool in the workspace needs a different audience, use `TFC_WORKLOAD_IDENTITY_AUDIENCE_CHAINGUARD` instead, as described in [Configure the workspace](#configure-the-workspace).
-* The configuration requires provider version 0.5.4 or later.
+* The configuration requires provider version 0.6.7 or later.
 
-When the provider ignores a token because of its audience, it logs `ignoring TFC_WORKLOAD_IDENTITY_TOKEN` with the audience it found. That message appears in the run log only when `TF_LOG` is set, as described at the start of this section.
+When the provider ignores a token because of its audience, it logs a message that starts with `ignoring TFC_WORKLOAD_IDENTITY_TOKEN` and shows the audience it found. That message appears in the run log only when `TF_LOG` is set, as described at the start of this section.
 
 ## Learn more
 
