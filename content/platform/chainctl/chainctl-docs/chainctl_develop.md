@@ -1,5 +1,5 @@
 ---
-date: 2026-12-14T09:13:44Z
+date: 2026-12-15T11:05:13Z
 title: "chainctl develop"
 slug: chainctl_develop
 url: /platform/chainctl/chainctl-docs/chainctl_develop/
@@ -89,6 +89,7 @@ chainctl develop [DIR|REPO|SESSION] [flags]
       --new[=true|false]               Create a new session instead of resuming one.
       --non-interactive[=true|false]   Disable prompts; fail if a session or group choice is ambiguous.
       --parent string                  Organization or folder name/ID (defaults to $CHAINCTL_SANDBOX_GROUP, then default.group).
+      --trust-workspace[=true|false]   Trust /work for Claude Code and Codex in this new session, including repository hooks and MCP settings, and accept their full-access notices. Implies --new.
       --with stringArray               Grant access (repeatable, comma-separated): claude, cgr.dev, chainguard, gcp, aws, azure, connector:NAME (a claude.ai connector of this laptop's Claude login), mcp:NAME (a remote MCP server this laptop's Claude Code signed in to), github:OWNER/REPO[+push], github:OWNER/*, github:*, all (excludes cloud providers), or none (own repository only).
 ```
 

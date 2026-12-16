@@ -1,5 +1,5 @@
 ---
-date: 2026-12-14T09:13:44Z
+date: 2026-12-15T11:05:13Z
 title: "chainctl develop init"
 slug: chainctl_develop_init
 url: /platform/chainctl/chainctl-docs/chainctl_develop_init/
@@ -46,8 +46,10 @@ This command is interactive. It will:
        Chainguard organization, offer to link a different one.
     5. Turn on Checks and Workspaces, with the Starter plan's monthly
        compute allowance.
-    6. If the organization's sessions act on GitHub as their owner, offer to
-       connect your own GitHub account (chainctl develop github login).
+
+Init doesn't connect your own GitHub account to sessions: that uses a second
+GitHub App, which Checks doesn't need. Your first chainctl develop offers it,
+or connect it any time with chainctl develop github login.
 
 Every organization's owners can turn on Checks and Workspaces with the
 Starter allowance; an allowance Chainguard granted the organization is kept

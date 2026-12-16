@@ -73,7 +73,7 @@
         "type": "object"
       },
       "chainguard.platform.oci.v2alpha1.Registry": {
-        "description": "Registry is an operator-enrolled private registry owned by an organization.",
+        "description": "Registry is a private customer registry owned by an organization.",
         "properties": {
           "createTime": {
             "description": "Time the Registry was provisioned.",
@@ -1041,7 +1041,7 @@
   ],
   "tags": [
     {
-      "description": "RegistriesService manages private customer repositories. Registry enrollment\nand lifecycle are operator-managed, not customer mutations.",
+      "description": "RegistriesService manages private customer registries and repositories.\nEnrollment is available to organization writers; disabling and deleting a\nRegistry remain operator-managed.",
       "name": "RegistriesService"
     },
     {
