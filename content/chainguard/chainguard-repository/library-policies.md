@@ -6,7 +6,7 @@ aliases:
 description: "Configure and enforce policies that control which Chainguard Libraries package versions your organization can pull, in the Chainguard Console or with chainctl"
 type: "article"
 date: 2026-07-31T00:00:00+00:00
-lastmod: 2026-12-15T19:59:47+00:00
+lastmod: 2026-12-16T16:21:11+00:00
 draft: false
 tags: ["Chainguard Libraries"]
 menu:
@@ -48,9 +48,11 @@ Your organization's plan determines which `chainctl` commands manage its library
 * **Starter and Team**: Use `chainctl policy`, the same commands that manage [container image policies](/chainguard/chainguard-repository/container-policies/). On the Team plan, you turn on Chainguard-managed policies, such as `cooldown`, for each ecosystem. On the Starter plan, you can view library policies, including the 7-day cooldown, but not change them. Refer to [Manage policies on the Starter and Team plans](#manage-policies-on-the-starter-and-team-plans).
 * **Enterprise**: Use `chainctl libraries policy`. One custom policy per ecosystem can be enabled at a time, and it holds every rule you need: a cooldown period, block rules, and allow rules. Refer to [Manage policies on the Enterprise plan](#manage-policies-on-the-enterprise-plan).
 
-If you run `chainctl libraries policy` in a Starter or Team organization, the command prints a deprecation warning that names the `chainctl policy` command to use instead, and refuses changes.
+If you run `chainctl libraries policy` in a Starter or Team organization, the command prints a deprecation warning that names the `chainctl policy` command to use instead.
 
-Some parts of this page apply to every plan: [checking blocked packages](#check-blocked-packages), [creating and deleting overrides](#exceptions-to-a-policy), and [cooldown limits by plan](#cooldown-limits-by-plan).
+<!-- TODO(starter-team): chainctl libraries policy doesn't refuse changes after an organization moves to chainctl policy, though that change is under consideration. If it ships, say so here and in the FAQ. Confirm what happens to a change made with chainctl libraries policy after the move. -->
+
+Some parts of this page apply to every plan: [checking blocked packages](#check-blocked-packages) and [cooldown limits by plan](#cooldown-limits-by-plan). [Overrides](#exceptions-to-a-policy) apply to the Team and Enterprise plans.
 
 ## Manage policies in the Chainguard Console or with chainctl
 
@@ -582,7 +584,7 @@ The Starter plan is the free plan described in [Chainguard self-serve plans](/ge
 
 On the Team plan, the `cooldown` policy's `days` value must be at least 1. For no cooldown, [turn off the cooldown](#turn-off-the-cooldown).
 
-<!-- TODO(starter-team): the policies API (chainctl policy) has no plan check on cooldown bindings yet; only the schema bounds of 1 to 365 days apply (addyess, PR 4715). Restore plan limits for chainctl policy once mono closes the gap. -->
+<!-- TODO(starter-team): chainctl policy doesn't check plan limits on cooldown bindings yet, only the 1 to 365 day schema bounds (REP-1728). Restore the plan limits for chainctl policy once that's fixed. -->
 
 Chainguard checks the cooldown limits in the table when you use `chainctl libraries policy` to create a policy, change a policy's cooldown period, add a cooldown override, or enable a policy in enforce mode. The limits don't change a cooldown that's already in force.
 
@@ -880,7 +882,7 @@ chainctl libraries policy update team-policy \
 
 ### Why does `chainctl libraries policy` print a deprecation warning?
 
-Your organization is on the Starter or Team plan, and manages library policies with `chainctl policy`. The warning names the `chainctl policy` command that replaces the one you ran, and `chainctl libraries policy` refuses changes. Refer to [Manage policies on the Starter and Team plans](#manage-policies-on-the-starter-and-team-plans).
+Your organization is on the Starter or Team plan, and manages library policies with `chainctl policy`. The warning names the `chainctl policy` command that replaces the one you ran. Refer to [Manage policies on the Starter and Team plans](#manage-policies-on-the-starter-and-team-plans).
 
 The warning prints to standard error, so `-o json` output on standard output stays parseable. A script that redirects standard error into a JSON parser, such as with `2>&1`, sees the warning line.
 
