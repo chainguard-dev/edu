@@ -4,7 +4,7 @@ linktitle: "Repositories overview"
 description: "Create named repositories in Chainguard Libraries, each with its own URL and upstream fallback setting"
 type: "article"
 date: 2026-11-12T09:00:00+00:00
-lastmod: 2026-12-15T15:50:34+00:00
+lastmod: 2026-12-16T17:18:12+00:00
 draft: false
 tags: ["Chainguard Libraries", "Overview"]
 weight: 10
@@ -704,8 +704,6 @@ A JavaScript, Java, Go, .NET, or Python repository can have its own
 cooldown, allow list, and block list. A repository without its own policy
 uses the organization's. The organization's block list and malware blocking
 apply in every repository, and a repository's allow list can't override them.
-
-<!-- TODO(starter-team): Team organizations manage library policies with chainctl policy, but chainctl policy enable binds only to organizations today (mono #96570). How does a Team organization give a named repository its own policy? -->
 
 To give the `prod` repository its own policy, create the policy in the
 repository and enable it there:

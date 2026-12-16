@@ -6,7 +6,7 @@ aliases:
 description: "Configure and enforce policies that control which Chainguard Libraries package versions your organization can pull, in the Chainguard Console or with chainctl"
 type: "article"
 date: 2026-07-31T00:00:00+00:00
-lastmod: 2026-12-16T16:34:30+00:00
+lastmod: 2026-12-16T17:18:12+00:00
 draft: false
 tags: ["Chainguard Libraries"]
 menu:
@@ -49,8 +49,6 @@ Your organization's plan determines which `chainctl` commands manage its library
 * **Enterprise**: Use `chainctl libraries policy`. One custom policy per ecosystem can be enabled at a time, and it holds every rule you need: a cooldown period, block rules, and allow rules. Refer to [Manage policies on the Enterprise plan](#manage-policies-on-the-enterprise-plan).
 
 If you run `chainctl libraries policy` in a Starter or Team organization, the command prints a deprecation warning that names the `chainctl policy` command to use instead.
-
-<!-- TODO(starter-team): chainctl libraries policy warns but doesn't refuse changes after an organization moves to chainctl policy. The decision is made that it will refuse changes and show the warning; that change isn't built yet. When it ships, say so here and in the FAQ. -->
 
 Some parts of this page apply to every plan: [checking blocked packages](#check-blocked-packages) and [cooldown limits by plan](#cooldown-limits-by-plan). [Overrides](#exceptions-to-a-policy) apply to the Team and Enterprise plans.
 
@@ -120,8 +118,6 @@ Each command in this section takes `--resource-type`, which names the ecosystem:
 
 > **Note**: Update `chainctl` to the latest release before you use these commands. Refer to [Update chainctl to the latest release](/get-started/getting-started-with-chainctl/#update-chainctl-to-the-latest-release).
 
-<!-- TODO(starter-team): confirm which bindings a Starter or Team organization has by default: cooldown with days=7 and malware for each entitled ecosystem? -->
-
 ### View policies and bindings
 
 See which policies are available for an ecosystem, inspect a policy's parameters, and see which policies are on.
@@ -158,8 +154,6 @@ To see every binding, for container images and all ecosystems, leave out `--reso
 1. To show only one ecosystem's policies, filter the list by resource type and select the ecosystem.
 1. To see a policy's details, click its row.
 
-<!-- TODO(console): confirm that the Policies tab lists cooldown, blocklist, and malware for each library ecosystem in a Starter or Team organization. -->
-
 {{< /tab >}}
 
 {{< /tabs >}}
@@ -190,8 +184,6 @@ When you enable a policy that's already on, the command replaces every parameter
 1. Scroll down to the **Mode** drop-down, and select **Enforce**.
 1. Set the `days` parameter to the cooldown period.
 1. Click **Update binding**.
-
-<!-- TODO(console): confirm the label of the days field for a library cooldown policy. -->
 
 {{< /tab >}}
 
@@ -272,8 +264,6 @@ Keep the following in mind when you change the block list:
 * Each command replaces the whole list. To add an entry, include every existing entry along with the new one. To remove an entry, send the list without it. To see the current list, run `chainctl policy binding list --policy=blocklist --resource-type=Python`.
 * Each entry must be a valid purl, with the purl type for the ecosystem: `pkg:pypi/colourama`, not `pkg:python/colourama`.
 * In an ecosystem with namespaces, such as npm scopes or Maven groups, an entry without a namespace blocks that name in every namespace.
-
-<!-- TODO(console): can you edit blocked_purls on the Policies tab, and in what form? -->
 
 ### Let a package through
 
@@ -583,8 +573,6 @@ Your organization's plan sets the cooldown periods you can choose and whether yo
 The Starter plan is the free plan described in [Chainguard self-serve plans](/get-started/self-serve/plans/).
 
 On the Team plan, the `cooldown` policy's `days` value must be at least 1. For no cooldown, [turn off the cooldown](#turn-off-the-cooldown).
-
-<!-- TODO(starter-team): chainctl policy doesn't check plan limits on cooldown bindings yet, only the 1 to 365 day schema bounds (REP-1728). Restore the plan limits for chainctl policy once that's fixed. -->
 
 Chainguard checks the cooldown limits in the table when you use `chainctl libraries policy` to create a policy, change a policy's cooldown period, add a cooldown override, or enable a policy in enforce mode. The limits don't change a cooldown that's already in force.
 
