@@ -4,7 +4,7 @@ linktitle: "Guarded Components"
 type: "article"
 description: "How to turn on experimental -theseus images, which replace core open source components with memory-safe Guarded Components, for one repository or your whole organization."
 date: 2026-12-09T00:00:00+00:00
-lastmod: 2026-12-15T00:00:00+00:00
+lastmod: 2026-12-17T13:53:48+00:00
 draft: false
 tags: ["Chainguard Containers", "Procedural", "Custom Assembly", "chainctl"]
 images: []
@@ -14,7 +14,7 @@ toc: true
 
 {{< beta feature="Custom Assembly Overlays" >}}
 
-A *Guarded Component* is a replacement for a core open source component, built so that a whole class of bugs, such as memory-safety bugs, can't occur in it. Guarded Components come from Chainguard Project Theseus, an effort to rebuild core open source components one at a time, in the open.
+A *Guarded Component* is a replacement for a core open source component, built to rule out a whole class of bugs, such as memory-safety bugs. Guarded Components come from Chainguard Project Theseus, an effort to rebuild core open source components one at a time, in the open.
 
 Chainguard ships Guarded Components in experimental `-theseus` images. Each `-theseus` image is the standard image with every applicable Guarded Component swapped in. For example, `nginx-theseus` uses cg-pcre2 in place of PCRE2, and `redis-theseus` uses challoc in place of jemalloc.
 
@@ -30,6 +30,7 @@ The following Guarded Components are available in `-theseus` images:
 | --- | --- | --- |
 | challoc | glibc malloc, jemalloc, tcmalloc, mimalloc | [challoc](https://github.com/chainguard-project-theseus/challoc) |
 | cg-pcre2 | PCRE2 | [cg-pcre2](https://github.com/chainguard-project-theseus/cg-pcre2) |
+| cg-libpng | libpng | [cg-libpng](https://github.com/chainguard-project-theseus/cg-libpng) |
 
 For the full list of components, refer to the [Chainguard Project Theseus repositories](https://github.com/chainguard-project-theseus).
 
