@@ -10,6 +10,9 @@ permissions: {}
 jobs:
   integrate-platform-docs:
     runs-on: ubuntu-latest
+    # GCP trusts this job's token only through the documentation environment,
+    # which only main can use (VUL-965).
+    environment: documentation
 
     if: github.repository == 'chainguard-dev/edu'
 

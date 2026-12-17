@@ -1,0 +1,50 @@
+name: Check the documentation environment
+
+# The credentialed jobs rely on the documentation environment to refuse every
+# branch but main: chainguard-academy trusts only that environment's token
+# subject, and the Slack webhook lives there. A run on main succeeds whether or
+# not the environment allows other branches, so this reads the environment's
+# branch policy directly and fails unless main is the only branch allowed
+# (VUL-965). It holds no credentials.
+
+on:
+  pull_request:
+  schedule:
+    - cron: "0 6 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  branch-policy:
+    runs-on: ubuntu-latest
+
+    permissions:
+      actions: read # reads the environment's deployment branch policies
+
+    steps:
+      - name: 'Github Actions Runner'
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+
+      - name: Require main as the only branch that may use documentation
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          env_json=$(gh api "repos/${REPO}/environments/documentation")
+          custom=$(jq -r '.deployment_branch_policy.custom_branch_policies // false' <<<"${env_json}")
+          protected=$(jq -r '.deployment_branch_policy.protected_branches // false' <<<"${env_json}")
+          if [[ "${custom}" != "true" || "${protected}" != "false" ]]; then
+            echo "::error::documentation must use custom branch policies (got custom=${custom}, protected=${protected}); with none, every branch may use it"
+            exit 1
+          fi
+          policies=$(gh api "repos/${REPO}/environments/documentation/deployment-branch-policies" \
+            --jq '[.branch_policies[] | "\(.type):\(.name)"] | sort | join(",")')
+          if [[ "${policies}" != "branch:main" ]]; then
+            echo "::error::documentation must allow only the main branch (got ${policies:-none})"
+            exit 1
+          fi
+          echo "documentation allows only main"

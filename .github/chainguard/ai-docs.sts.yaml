@@ -1,5 +1,8 @@
 issuer: https://token.actions.githubusercontent.com
-subject: repo:chainguard-dev/edu:ref:refs/heads/main
+# publish-bundle runs in the documentation environment, which only main can
+# use. The environment replaces the ref in the token's subject;
+# job_workflow_ref still pins main.
+subject: repo:chainguard-dev/edu:environment:documentation
 claim_pattern:
   job_workflow_ref: chainguard-dev/edu/.github/workflows/compile-ai-docs-from-gcs.yaml@refs/heads/main
 
