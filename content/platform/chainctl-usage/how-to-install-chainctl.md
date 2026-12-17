@@ -146,14 +146,14 @@ Also, please note that while [`chainctl` commands](/platform/chainctl/) will gen
 `dl.enforce.dev` publishes two files for finding a release without listing the bucket:
 
 - `https://dl.enforce.dev/chainctl/latest/metadata.json` describes the latest release. Its `version` field holds the version number, as in the commands above.
-- `https://dl.enforce.dev/chainctl/versions.json` lists every released version, oldest first, in a `versions` array:
+- `https://dl.enforce.dev/chainctl/versions.json` lists every released version, oldest first, in a `versions` array. A shortened example:
 
 ```json
 {
   "versions": [
     "0.1.32",
     "0.1.33",
-    ...
+    "0.2.430"
   ]
 }
 ```
@@ -182,13 +182,13 @@ bin = "chainctl"
 os = ["linux/x64", "linux/arm64", "macos/x64", "macos/arm64"]
 ```
 
-Then install it:
+Then install it. Naming the tool installs only `chainctl`, rather than every tool in the project's configuration, and runs no other tool's hooks:
 
 ```sh
-mise install
+mise install http:chainctl
 ```
 
-To pin a release, replace `latest` with a version number from `versions.json`, such as `0.2.430`.
+To pin a release, replace `latest` with a version number from `versions.json`, such as `0.2.430`. mise downloads the binary over HTTPS without checking its signature. To verify it, run the commands in [Verifying the `chainctl` binary with Cosign](#verifying-the-chainctl-binary-with-cosign) with `VERSION` set to the pinned version, and replace `$(which chainctl)` with `"$(mise which chainctl)"`.
 
 ### Install with Scoop in Windows
 
