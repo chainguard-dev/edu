@@ -4,7 +4,7 @@ linktitle: "Harbor"
 type: "article"
 description: "Tutorial outlining how to sync images from Chainguard's registry to Harbor."
 date: 2025-08-19T12:00:00-00:00
-lastmod: 2026-12-11T14:28:07+00:00
+lastmod: 2026-12-17T12:00:00+00:00
 draft: false
 tags: ["Chainguard Containers"]
 images: []
@@ -22,8 +22,8 @@ aliases:
 
 This tutorial outlines how to sync images from Chainguard's registry to a Harbor instance. It describes two approaches:
 
-1. A [proxy cache](https://goharbor.io/docs/2.1.0/administration/configure-proxy-cache/), which configures a Harbor project as a pull through cache.
-2. A [replication rule](https://goharbor.io/docs/2.1.0/administration/configuring-replication/create-replication-rules/), which copies images to a Harbor project.
+1. A [proxy cache](https://goharbor.io/docs/2.14.0/administration/configure-proxy-cache/), which configures a Harbor project as a pull through cache.
+2. A [replication rule](https://goharbor.io/docs/2.14.0/administration/configuring-replication/create-replication-rules/), which copies images to a Harbor project.
 
 {{< note >}}
 Chainguard Starter and Chainguard Team organizations can't mirror their Chainguard images or packages into a repository manager. Mirroring requires an Enterprise plan.
@@ -74,7 +74,7 @@ After creating the endpoint, you can move on to creating a proxy cache.
 
 ## Create a proxy cache
 
-A [*proxy* cache](https://goharbor.io/docs/2.1.0/administration/configure-proxy-cache/) allows Harbor to proxy and cache images from the Chainguard registry.
+A [*proxy* cache](https://goharbor.io/docs/2.14.0/administration/configure-proxy-cache/) allows Harbor to proxy and cache images from the Chainguard registry.
 
 To configure a cache, perform the following steps in the Harbor UI:
 
@@ -83,13 +83,18 @@ To configure a cache, perform the following steps in the Harbor UI:
 3. Create the project with these details:
     * **Project Name** — This can be whatever you like. This guide uses the name `cgr-proxy`.
     * **Access Level** — Set this as required for your organization. Checking the **Public** box means `docker login` is not required.
-    * **Project quota limits** — leave at `-1` for unlimited or set as required.
-    * **Proxy Cache** — Toggle this on.
-    * **Endpoint** — Choose the endpoint you created in the previous step.
-    * **Bandwidth** — leave at `-1` for unlimited or set as required.
+    * **Project quota limits** — Leave at `-1` for unlimited or set as required.
+    * **Proxy Cache** — Toggle this on. In the drop-down menu next to the toggle, choose the endpoint you created in the previous step.
+    * **Bandwidth** — Leave at `-1` for unlimited or set as required.
 4. Click **OK**
 
-Following that, you can pull images from the Harbor project like so:
+If you left the project private, log in to Harbor before you pull. Use a Harbor account with access to the project, such as your administrator account, and replace `[[HARBOR_URL]]` with your Harbor instance's hostname, including the port if it isn't 80 or 443:
+
+```shell
+docker login [[HARBOR_URL]]
+```
+
+Then pull images from the Harbor project:
 
 ```shell
 docker pull [[HARBOR_URL]]/cgr-proxy/[[ORGANIZATION]]/[[IMAGE]]:[[TAG]]
@@ -97,9 +102,25 @@ docker pull [[HARBOR_URL]]/cgr-proxy/[[ORGANIZATION]]/[[IMAGE]]:[[TAG]]
 
 Be sure to replace the placeholder values (`[[HARBOR_URL]]`, `[[ORGANIZATION]]`, `[[IMAGE]]`, and `[[TAG]]`) to reflect your own setup.
 
+### How the proxy cache handles a changed tag
+
+Container image tags are mutable, so a tag in Chainguard's registry can move to a new digest. When you pull an image by tag that Harbor has already cached, Harbor sends a `HEAD` request to Chainguard's registry and compares the tag's current digest with the digest of its cached copy. Harbor's [proxy cache documentation](https://goharbor.io/docs/2.14.0/administration/configure-proxy-cache/) describes the outcomes:
+
+* If the digests match, Harbor serves the cached image.
+* If the digests differ, Harbor pulls the new image from Chainguard's registry, caches it, and serves it.
+* If Harbor can't reach Chainguard's registry, it serves the cached image, even if the tag has moved.
+
+If you need the same image on every pull, pull it by digest instead. Harbor serves a cached digest without checking Chainguard's registry:
+
+```shell
+docker pull [[HARBOR_URL]]/cgr-proxy/[[ORGANIZATION]]/[[IMAGE]]@[[DIGEST]]
+```
+
+Replace `[[DIGEST]]` with the image's full digest, including the `sha256:` prefix. For more about digests, refer to [Pulling by digest](/chainguard/containers/using-and-deploying/using-containers/#pulling-by-digest).
+
 ## Create a replication rule
 
-A [*replication rule*](https://goharbor.io/docs/2.1.0/administration/configuring-replication/create-replication-rules/) is an alternative approach to a proxy cache. This section outlines how to configure a replication rule that copies images from the Chainguard registry to a Harbor project.
+A [*replication rule*](https://goharbor.io/docs/2.14.0/administration/configuring-replication/create-replication-rules/) is an alternative approach to a proxy cache. This section outlines how to configure a replication rule that copies images from the Chainguard registry to a Harbor project.
 
 First, create a project:
 
@@ -108,7 +129,7 @@ First, create a project:
 3. Create the project with these details:
     * **Project Name** — This can be whatever you like. This guide uses the name `cgr-mirror`.
     * **Access Level** — Set this as required for your organization. Checking the **Public** box means `docker login` is not required.
-    * **Project quota limits** — leave at `-1` for unlimited or set as required.
+    * **Project quota limits** — Leave at `-1` for unlimited or set as required.
     * **Proxy Cache** — Leave this toggled off.
 4. Click **OK**
 
@@ -117,20 +138,21 @@ Then, perform the following steps to create a new replication rule:
 1. Navigate to **Administration > Replications**.
 2. Click the **+ NEW REPLICATION RULE** button.
 3. Create a new rule with these details:
-    * **Name** — This can be whatever you like. This guide uses the name  `cgr-mirror`.
+    * **Name** — This can be whatever you like. This guide uses the name `cgr-mirror`.
     * **Replication mode** — Must be `Pull-based`.
     * **Source registry** — Specify the `cgr.dev` endpoint.
-    * **Source resource filter > Name** — (Optional) You can ensure you only select images in your organization by setting this to `[[ORGANIZATION]]/*`.
+    * **Source resource filter > Name** — Set this to `[[ORGANIZATION]]/*` to copy every image in your organization, or to `[[ORGANIZATION]]/[[IMAGE]]` to copy one image. Without a name filter, Harbor tries to list every repository your pull token can access, and the replication fails if it can't list any one of them.
+    * **Source resource filter > Tag** — (Optional) Set this to copy only matching tags, such as `latest`. An image can have thousands of tags, and without a tag filter, Harbor copies all of them.
     * **Destination > Namespace** — This should be the project you created before.
     * **Destination > Flattening** — Set to `Flatten All Levels`. This removes the organization name from the path.
     * **Trigger Mode** — Set to `Scheduled` to run the replication regularly or `Manual` to trigger on an ad hoc basis.
-    * **Bandwidth** — leave at `-1` for unlimited or set as required.
+    * **Bandwidth** — Leave at `-1` for unlimited or set as required.
     * **Override** — Ensure this is enabled so that tags in the destination project are replaced when they change.
 4. Click the **Save** button.
 
 To trigger the replication manually, select the `cgr-mirror` rule in the table and click the **REPLICATE** button. Then, navigate to **Projects > cgr-mirror** and observe images populating.
 
-You should be able to pull images from the project like this:
+If the `cgr-mirror` project is private, log in with `docker login` as described in the proxy cache section. Then pull images from the project:
 
 ```shell
 docker pull [[HARBOR_URL]]/cgr-mirror/[[IMAGE]]:[[TAG]]
