@@ -4,7 +4,7 @@ linktitle: "Java overview"
 description: "Learn about Chainguard Libraries for Java, providing enhanced security for Maven dependencies through automated vulnerability patching and supply chain protection"
 type: "article"
 date: 2025-03-25T08:04:00+00:00
-lastmod: 2026-12-14T18:12:52+00:00
+lastmod: 2026-12-17T14:58:25+00:00
 draft: false
 tags: ["Chainguard Libraries", "Java", "Overview"]
 menu:
@@ -249,10 +249,10 @@ following extensions:
 
 A Sigstore signature file sits beside the file it signs and is named by
 appending `.bundle.json` to the full filename, for example
-`commons-compress-1.23.0.jar.bundle.json`. Chainguard Libraries is adding a
-second signature file in the current Sigstore bundle format, named by appending
-`.sigstore.json`. Only builds published after the change include it. For details and guidance on which file to verify with, refer
-to [Signature files for Java and
+`commons-compress-1.23.0.jar.bundle.json`. Builds published on or after
+December 16, 2026 also include a second signature file in the current Sigstore
+bundle format, named by appending `.sigstore.json`. For details and guidance on
+which file to verify with, refer to [Signature files for Java and
 Python](/chainguard/libraries/policies-and-security/verification/#signature-files-for-java-and-python).
 
 For example, the files for artifactId `commons-compress` and version

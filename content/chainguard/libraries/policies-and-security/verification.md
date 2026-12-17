@@ -6,7 +6,7 @@ description:
   Libraries using the chainctl tool for enhanced supply chain security"
 type: "article"
 date: 2025-07-03T12:00:00+00:00
-lastmod: 2026-12-14T20:02:20+00:00
+lastmod: 2026-12-17T14:58:25+00:00
 draft: false
 tags: ["Chainguard Libraries"]
 menu:
@@ -215,17 +215,15 @@ command in CI/CD:
 
 Chainguard Libraries for Java and Python publish
 [Sigstore bundles](https://docs.sigstore.dev/about/bundle/) that sign their
-artifacts. Chainguard Libraries is adding a second signature file beside each
-existing one:
+artifacts. Each signed artifact has two signature files:
 
 - **The existing file**, which doesn't change.
 - **The newer file**, which holds the same signature in the current Sigstore
   bundle format. Sigstore tools write this format by default.
 
-Java builds get the newer file first, and Python builds follow. Only builds
-published after the change include the newer file. Earlier builds don't include
-it. The change adds files. It doesn't rename, replace, or remove the
-existing file.
+Only builds published on or after December 16, 2026 include the newer file.
+Earlier builds have only the existing file. The newer file sits beside the
+existing file and doesn't rename, replace, or remove it.
 
 | Ecosystem | Existing file | Newer file |
 |---|---|---|
@@ -234,10 +232,10 @@ existing file.
 
 ### Java signature files
 
-In a Java build published after the change, each published file in the version
-directory has both signature files beside it. This includes the JAR, the POM,
-the SLSA provenance attestation, and the SBOM. For example, a build published
-after the change includes these signature files:
+In a Java build published on or after December 16, 2026, each published file
+in the version directory has both signature files beside it. This includes the
+JAR, the POM, the SLSA provenance attestation, and the SBOM. For example, such
+a build includes these signature files:
 
 ```
 ARTIFACT-VERSION.jar.bundle.json
@@ -255,7 +253,7 @@ is the upstream project's own signature, not Chainguard's.
 
 ### Python signature files
 
-For Python builds published after the change, each wheel and source
+For Python builds published on or after December 16, 2026, each wheel and source
 distribution has a `sigstore.json` URL in the integrity context beside the
 existing `bundle.json` URL:
 
@@ -264,9 +262,8 @@ https://libraries.cgr.dev/python/integrity/PACKAGE/VERSION/FILE/bundle.json
 https://libraries.cgr.dev/python/integrity/PACKAGE/VERSION/FILE/sigstore.json
 ```
 
-The Python index lists the `bundle.json` URL but doesn't add the
-`sigstore.json` URL, so the index itself doesn't change.
-The PEP 740 `provenance` URL also doesn't change. For details, refer to
+The Python index lists the `bundle.json` URL but not the `sigstore.json` URL.
+The PEP 740 `provenance` URL is the same as before. For details, refer to
 [SBOM and attestation files](/chainguard/libraries/python/overview/#sbom-and-attestation-files).
 
 ### How to handle the second signature file
@@ -276,14 +273,13 @@ The PEP 740 `provenance` URL also doesn't change. For details, refer to
   `.sigstore.json` files.
 - **cosign**: Keep verifying with the existing file,
   `FILE.bundle.json` for Java or `bundle.json` for Python. Don't switch to the
-  newer file. Earlier builds don't have it, so a check that requires the newer
-  file fails for every earlier build.
-- **Your own tooling**: Before the change reaches your builds, make sure your
-  tooling accepts an additional
+  newer file. Builds published before December 16, 2026 don't have it, so a
+  check that requires the newer file fails for every earlier build.
+- **Your own tooling**: Make sure your tooling accepts an additional
   `.sigstore.json` file beside a Java artifact. Checks that can fail include a
   rule that every file in a version directory has a known type, a file count,
-  or a checksum list. Python adds only a URL, so it doesn't affect checks that
-  read the index.
+  or a checksum list. For Python, the newer file is only a URL, so it doesn't
+  affect checks that read the index.
 
 ## File analysis
 
