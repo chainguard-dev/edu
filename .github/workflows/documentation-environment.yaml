@@ -1,0 +1,107 @@
+name: Check the documentation environment
+
+# The credentialed jobs rely on the documentation environment to refuse every
+# branch but main: chainguard-academy trusts only that environment's token
+# subject, and the Slack webhook lives there. A run on main succeeds whether or
+# not the environment allows other branches, so this reads the environment's
+# branch policy directly and fails unless main is the only branch allowed
+# (VUL-965). It holds no credentials.
+
+on:
+  pull_request:
+  schedule:
+    - cron: "0 6 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  branch-policy:
+    runs-on: ubuntu-latest
+
+    permissions:
+      actions: read # reads the environment's deployment branch policies
+
+    steps:
+      - name: 'Github Actions Runner'
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+
+      - name: Require main as the only branch that may use documentation
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          env_json=$(gh api "repos/${REPO}/environments/documentation")
+          custom=$(jq -r '.deployment_branch_policy.custom_branch_policies // false' <<<"${env_json}")
+          protected=$(jq -r '.deployment_branch_policy.protected_branches // false' <<<"${env_json}")
+          if [[ "${custom}" != "true" || "${protected}" != "false" ]]; then
+            echo "::error::documentation must use custom branch policies (got custom=${custom}, protected=${protected}); with none, every branch may use it"
+            exit 1
+          fi
+          policies=$(gh api "repos/${REPO}/environments/documentation/deployment-branch-policies" \
+            --jq '[.branch_policies[] | "\(.type):\(.name)"] | sort | join(",")')
+          if [[ "${policies}" != "branch:main" ]]; then
+            echo "::error::documentation must allow only the main branch (got ${policies:-none})"
+            exit 1
+          fi
+          echo "documentation allows only main"
+
+  # Each Octo-STS policy below trusts one job by its token's subject and its
+  # workflow. Every job in that workflow that mints an OIDC token gets a
+  # subject from its environment, or from its ref when it has none, so a
+  # second job with the same subject would qualify for the same token. This
+  # fails unless exactly the intended job does (VUL-965).
+  oidc-subjects:
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: read # reads the workflows and trust policies
+
+    steps:
+      - name: 'Github Actions Runner'
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Require one job per Octo-STS subject
+        env:
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          # policy, the workflow its job_workflow_ref names, the one job it may trust
+          expected=(
+            "ai-docs compile-ai-docs-from-gcs.yaml publish-bundle"
+            "edu autodocs-platform.yaml integrate-platform-docs"
+          )
+          status=0
+          for entry in "${expected[@]}"; do
+            read -r policy workflow want <<<"${entry}"
+            subject=$(yq -r '.subject' ".github/chainguard/${policy}.sts.yaml")
+            matched=$(yq -r '.jobs | to_entries[]
+                | select(.value.permissions == "write-all" or .value.permissions["id-token"] == "write")
+                | .key + " " + ((.value.environment | select(tag == "!!map") | .name) // .value.environment // "")' \
+                ".github/workflows/${workflow}" | while read -r job env; do
+              if [[ -n "${env}" ]]; then
+                job_subject="repo:${REPO}:environment:${env}"
+              else
+                job_subject="repo:${REPO}:ref:refs/heads/main"
+              fi
+              if [[ "${job_subject}" == "${subject}" ]]; then
+                echo "${job}"
+              fi
+            done | sort | paste -sd, -)
+            if [[ "${matched}" != "${want}" ]]; then
+              echo "::error::${policy}.sts.yaml (subject ${subject}) matches ${matched:-no job} in ${workflow}; it must match only ${want}"
+              status=1
+            else
+              echo "${policy}.sts.yaml matches only ${want}"
+            fi
+          done
+          exit "${status}"

@@ -292,6 +292,10 @@ jobs:
       (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
     needs: compile-docs
     runs-on: ubuntu-latest
+    # No environment: ai-docs.sts.yaml trusts this job by its ref subject, and
+    # compile-docs's documentation subject must not match it. The failure
+    # notice, which needs the documentation environment's webhook, is
+    # notify-publish-failure's (VUL-965).
     permissions:
       contents: read
       id-token: write # Federate a token via octo-sts
@@ -421,9 +425,33 @@ jobs:
           exit 1
         fi
 
+  # Posts publish-bundle's failure notice with the documentation environment's
+  # webhook, which only main can use. It mints no OIDC token, so nothing from
+  # this environment can match ai-docs.sts.yaml (VUL-965).
+  notify-publish-failure:
+    if: ${{ failure() && needs.publish-bundle.result == 'failure' }}
+    needs: publish-bundle
+    runs-on: ubuntu-latest
+    environment: documentation
+    permissions: {}
+
+    steps:
+    - name: Harden Runner
+      uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+      with:
+        egress-policy: block
+        allowed-endpoints: >
+          *.githubapp.com:443
+          actions.enforce.dev:443
+          api.github.com:443
+          ghcr.io:443
+          github.com:443
+          hooks.slack.com:443
+          objects.githubusercontent.com:443
+          release-assets.githubusercontent.com:443
+
     - name: Post failure notice to Slack
       uses: chainguard-actions/rtCamp-action-slack-notify@bf512f517ddbc637a545627d27bf7453b3e48452 # v2.4.1
-      if: ${{ failure() }}
       env:
         SLACK_ICON: http://github.com/chainguard-dev.png?size=48
         SLACK_USERNAME: guardian
