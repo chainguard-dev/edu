@@ -166,7 +166,7 @@ versions_json=$(curl -fsS "https://dl.enforce.dev/chainctl/versions.json") &&
     jq -ser 'select(length == 1) | .[0].versions[-1] | strings | select(length > 0)'
 ```
 
-`dl.enforce.dev` doesn't let anyone list its contents. A script or monitor that lists the bucket, for example with `?prefix=chainctl/`, gets an error. Read `versions.json` or `latest/metadata.json` instead, and download each release from its explicit path, such as `https://dl.enforce.dev/chainctl/${VERSION}/chainctl_${PLATFORM}`.
+`dl.enforce.dev` doesn't serve a bucket listing. A request for one, such as `https://dl.enforce.dev/?prefix=chainctl/`, returns the contents of `latest/metadata.json` with HTTP 200, not a list of files. Read `versions.json` or `latest/metadata.json` instead, and download each release from its explicit path, such as `https://dl.enforce.dev/chainctl/${VERSION}/chainctl_${PLATFORM}`.
 
 ### Install with mise
 
