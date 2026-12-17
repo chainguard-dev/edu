@@ -4,7 +4,7 @@ linktitle: "Repositories overview"
 description: "Create named repositories in Chainguard Libraries, each with its own URL and upstream fallback setting"
 type: "article"
 date: 2026-11-12T09:00:00+00:00
-lastmod: 2026-12-16T17:18:12+00:00
+lastmod: 2026-12-17T10:44:53+00:00
 draft: false
 tags: ["Chainguard Libraries", "Overview"]
 weight: 10
@@ -178,13 +178,41 @@ provides. You can't add your own registries. If your organization downgrades
 to Starter and keeps a named repository, you can disable an upstream registry
 but not enable or reorder one.
 
-The default repository has no upstream list of its own. Its upstream fallback
-follows your organization's Libraries entitlement. If you run `upstreams list`
-against the organization, `chainctl` returns the following error:
+The default repository's upstream list is read-only. It holds the upstream
+registries that Chainguard provides, in the order they're tried. They're
+enabled if your organization's Libraries entitlement includes upstream
+fallback for the ecosystem, and disabled if it doesn't. To view it, pass the
+organization alone, or `example.com/default`, as `--parent`:
+
+```shell
+chainctl libraries repos upstreams list --parent example.com --ecosystem java
+```
+
+For an organization whose entitlement includes upstream fallback for Java, the
+output looks like the following:
 
 ```text
-the default repository has no upstream list; its upstream fallback follows the organization's Libraries entitlement
+      NAME      |                          URL                           | ENABLED
+----------------|--------------------------------------------------------|---------
+ maven-central  | https://repo1.maven.org/maven2                         | yes
+ google-maven   | https://dl.google.com/dl/android/maven2                | yes
+ gradle-plugins | https://plugins.gradle.org/m2                          | yes
+ confluent      | https://packages.confluent.io/maven                    | yes
+ jboss-releases | https://repository.jboss.org/nexus/repository/releases | yes
+
+Upstream fallback: on
+
+The default repository's upstream list is read-only: it follows the organization's Libraries entitlement.
+To enable, disable or reorder upstream registries, create a named repository with "chainctl libraries repos create".
 ```
+
+You can't enable, disable, or reorder the default repository's upstream
+registries. `chainctl` refuses with an error that points you to a named
+repository. To change the order or turn an upstream registry off, [create a
+named repository](#create-a-repository) and change its list instead.
+
+With `-o json`, the output includes `"readOnly":true` for the default
+repository.
 
 ### Java upstream registries
 
