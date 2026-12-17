@@ -307,7 +307,7 @@
             "readOnly": true
           },
           "updateTime": {
-            "description": "update_time is when the upload last changed status.",
+            "description": "update_time is when the upload last changed, such as its display_name or\nstatus.",
             "format": "date-time",
             "readOnly": true,
             "type": "string"
@@ -1068,7 +1068,7 @@
                     "readOnly": true
                   },
                   "updateTime": {
-                    "description": "update_time is when the upload last changed status.",
+                    "description": "update_time is when the upload last changed, such as its display_name or\nstatus.",
                     "format": "date-time",
                     "readOnly": true,
                     "type": "string"

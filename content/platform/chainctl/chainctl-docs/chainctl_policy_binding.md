@@ -1,5 +1,5 @@
 ---
-date: 2026-12-15T11:05:13Z
+date: 2026-12-16T11:16:07Z
 title: "chainctl policy binding"
 slug: chainctl_policy_binding
 url: /platform/chainctl/chainctl-docs/chainctl_policy_binding/
@@ -22,7 +22,7 @@ pulls within that group; without a binding the policy has no effect.
 Currently, bindings support linking a policy to an organization ID,
 which applies the policy to all images under that organization.
 
-Use these commands to create or delete bindings.
+Use these commands to create, update or delete bindings.
 
 ### Options inherited from parent commands
 
@@ -45,4 +45,5 @@ Use these commands to create or delete bindings.
 * [chainctl policy binding create](/platform/chainctl/chainctl-docs/chainctl_policy_binding_create/)	 - Create a policy binding.
 * [chainctl policy binding delete](/platform/chainctl/chainctl-docs/chainctl_policy_binding_delete/)	 - Delete a policy binding.
 * [chainctl policy binding list](/platform/chainctl/chainctl-docs/chainctl_policy_binding_list/)	 - List policy bindings.
+* [chainctl policy binding update](/platform/chainctl/chainctl-docs/chainctl_policy_binding_update/)	 - Update a policy binding.
 

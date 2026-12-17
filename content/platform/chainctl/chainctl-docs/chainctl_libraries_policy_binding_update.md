@@ -1,5 +1,5 @@
 ---
-date: 2026-12-15T11:05:13Z
+date: 2026-12-16T11:16:07Z
 title: "chainctl libraries policy binding update"
 slug: chainctl_libraries_policy_binding_update
 url: /platform/chainctl/chainctl-docs/chainctl_libraries_policy_binding_update/
@@ -17,7 +17,7 @@ Update a Libraries policy binding.
 
 Update the mode of an existing Libraries policy binding.
 
-Deprecated: it is being replaced by "chainctl policy binding create --policy=POLICY --mode=MODE --resource-type=ECOSYSTEM --param=KEY=VALUE". ECOSYSTEM is one of DotNet, Go, Java, Javascript, Python. MODE is ENFORCE or DRY_RUN, which replaces PREVIEW. Keep using it until Chainguard announces that your organization has moved to the policies API.
+Deprecated: it is being replaced by "chainctl policy binding update --policy=POLICY --resource-type=ECOSYSTEM --mode=MODE". ECOSYSTEM is one of DotNet, Go, Java, Javascript, Python. MODE is ENFORCE or DRY_RUN, which replaces PREVIEW. Keep using it until Chainguard announces that your organization has moved to the policies API.
 
 ```
 chainctl libraries policy binding update BINDING_ID --mode ENFORCE|PREVIEW [flags]

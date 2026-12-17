@@ -1,5 +1,5 @@
 ---
-date: 2026-12-15T11:05:13Z
+date: 2026-12-16T11:16:07Z
 title: "chainctl uploads describe"
 slug: chainctl_uploads_describe
 url: /platform/chainctl/chainctl-docs/chainctl_uploads_describe/

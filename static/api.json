@@ -3,7 +3,7 @@
     "schemas": {
       "chainguard.capabilities.Capability": {
         "default": "UNKNOWN",
-        "description": "Capability is an enumeration of the Chainguard IAM capabilities.\n\n - CAP_IAM_GROUPS_RENAME: Renames an unverified organization that has a plan kind, and nothing\nelse: no other field, no folder, no verified organization, whose name\nis its domain. groups.update covers renames everywhere else.\n - CAP_TENANT_VULN_REPORTS_LIST: TODO(colin): deprecate this cap once the legacy endpoint is removed\n - CAP_IAM_AUTH_POLICIES_UPDATE: Auth policies: an organization's sign-in controls (today, sso_only).\nupdate can shut members who do not sign in through the organization's\nidentity provider out of it, so it is owner-only; list (which also\nauthorizes Get) sits with the other IAM read capabilities. Numbered in a\nfresh block, update/list in the 2/3 slots the IAM resources above use;\nthe create/delete slots are reserved below.\n - CAP_IAM_AUTH_POLICIES_BREAK_GLASS_UPDATE: auth_policies.break_glass.update designates the organization's\nbreak-glass identities (AuthPoliciesService.SetBreakGlassAdmins).\nSeparate from auth_policies.update so an organization can grant exactly\nthis through a custom role without also granting the sso_only switch;\namong the built-in roles it is owner-only, like update.\n - CAP_REPO_BLOBS_GET: repo.blobs.get is a capability required to pull container images.\nWe explicitly define this to distinguish roles that allow browsing/viewing\nmetadata associated with images vs pulling the image itself.\n - CAP_REPO_CREATE: TODO(laney): cassie's CAS/ActionCache/ByteStream handlers also\naccept CAP_REPO_CREATE as a transitional grant for write access to\nits REAPI cache surface. Once consumers have migrated to\nCAP_CASSIE_CAS_WRITE, drop the dual-accept in cassie.\n - CAP_REPO_LIST: TODO(laney): cassie's CAS/ActionCache/ByteStream handlers also\naccept CAP_REPO_LIST as a transitional grant for read access to\nits REAPI cache surface. Once consumers have migrated to\nCAP_CASSIE_CAS_READ, drop the dual-accept in cassie.\n - CAP_REPO_INTERNAL_ADMIN: repo.internal.admin allows administering internal-only repository fields\n(catalog tier, bundles, aliases, active tags, README, and sync settings)\nthat are otherwise read-only to customers.\n - CAP_APK_BLOBS_GET: apk.blobs.get is a capability required to pull APKs.\nWe explicitly define this to distinguish roles that allow browsing/viewing\nmetadata associated with APKs vs pulling the APK itself.\n - CAP_BUILD_REPORT_LIST: Custom Image Build\n - CAP_LIBRARIES_ENTITLEMENTS_CREATE: Global libraries capabilities\n - CAP_LIBRARIES_PYTHON_LIST: Ecosystems specific capabilities\n - CAP_LIBRARIES_RUST_CREATE: Asks serve-rust to mirror a crate from crates.io into the upstream\nregistry; there is no customer upload of crates, so owners do not hold it.\n - CAP_LIBRARIES_JAVA_DELETE: Deleting an org's own uploaded version. Held by the owner role (and so by\nsupport, which is built from OwnerCaps), not by repository.publisher: CI\nthat publishes does not need to delete, and a leaked publisher token must\nnot be able to remove versions clients pin.\n - CAP_LIBRARIES_CACHE_INVALIDATE: Cache invalidation capability for the libraries cache (covers all ecosystems).\nGranted to org owners and account admins; not to regular developer members.\n - CAP_LIBRARIES_CACHE_LIST: Read capability for the libraries resolution cache (status and entry\nlisting). Separate from CAP_LIBRARIES_ENTITLEMENTS_LIST on purpose: an\norg's dependency-consumption history is sensitive data.\n - CAP_LIBRARIES_REBUILDER_REQUESTS_CREATE: Rebuilder API capabilities\n - CAP_LIBRARIES_PIPELINE_TRACKING_SUBMIT: Native publisher execution history is separate from build/remediation APIs.\n - CAP_LIBRARIES_HOTSEAT_READ: HotSeat operator verbs, served through rebuilder-api. read covers ls,\nshow, seat files (work) and demand without -open; write covers open and\nreport. Internal only: Chainguard staff operate HotSeat, so no\ncustomer-grantable role may carry either.\n - CAP_LIBRARIES_AWS_MARKETPLACE_SUBSCRIPTIONS_CREATE: AWS Marketplace Subscriptions (Chainguard Libraries on AWS Security Hub Extended)\n - CAP_LIBRARIES_REQUEST_GROUPS_LIST: Library requests: the library versions an organization tracks, requested\nor used.\n\nSeparate from the libraries.rebuilder.* capabilities above, which are\ninternal_only and are never grantable to a customer organization.\n\nlist covers the per-library reads: the tracked libraries, their versions,\nand the CVEs on one version.\n - CAP_LIBRARIES_REMOTE_REGISTRIES_CREATE: Remote registries: an org's configured upstream registries for virtual\nrepositories. Creating or deleting one changes where the org's builds\npull dependencies from, so both are owner-only alongside the library\npolicy capabilities; list is ordinary member read.\n - CAP_LIBRARIES_STORAGE_USAGE_GET: Storage usage: how much storage an org's own uploads consume in each\nlanguage ecosystem. Owner-only because it is org-wide accounting (and the\nbasis for upcoming quotas), not something every member needs to see.\n - CAP_LIBRARIES_MALWARE_STATUS_UPDATE: Malware status: stamps the per-version scanned/malicious flags on upstream\nrows in serve-v2, and blocks or unblocks packages on serve-v2's global\nmalware block-list (POST /-/api/malware and /-/api/malware/batch). An\nunscanned upstream version is withheld until it is stamped, and an unblock\napplies to every tenant, so whoever holds this decides what reaches\ncustomers; it is internal_only so only Chainguard's scan pipeline can hold\nit.\n - CAP_REPOSITORIES_CREATE: Repositories: an org's named Libraries repositories, each an IAM folder\ndirectly under the org. Bound at the org. create, update (a repository's\nupstream list) and delete are owner-only; list is ordinary member read.\n - CAP_REGISTRY_ENTITLEMENTS_LIST: Registry Entitlements\n - CAP_REGISTRY_SETTINGS_LIST: Registry Settings\n - CAP_REGISTRY_OVERLAYS_LIST: Registry Overlays (tag-scoped Custom Assembly)\n - CAP_REGISTRY_CHARTS_ADD: Registry Charts\nFor adding a catalog Helm chart to an organization through AddChart,\nwhich creates only the chart's folder, chart repo and selected image\nrepos. It grants no repo.create or groups.create, every source still\nneeds the organization's entitlement, and entitling the selected images\non per-image and Starter plans also requires\nregistry.entitlements.images.add.\n - CAP_REGISTRY_USE: Customer-registry access also requires the operation's repository and\ncontent permissions.\n - CAP_REGISTRY_WRITE: Writing to an organization's private registered registry (enrolling the\nRegistry, creating/deleting repositories, and pushing/deleting OCI\ncontent on cgruser.dev) without granting write access to cgr.dev.\n - CAP_REGISTRY_DEPLOYMENTS_CREATE: Registry Deployments\n - CAP_POLICIES_POLICY_CREATE: Policies\n - CAP_POLICIES_OVERRIDE_CREATE: Policy overrides waive enforcement for a specific artifact. These are\nseparate capabilities from binding management so they can be granted\nindependently. By default create and delete are held by org owners (like\nbinding management) and listing is available to viewers.\n - CAP_POLICIES_WAIVER_CREATE: A policy waiver asks an approver for overrides on one artifact.\nwaiver.create files a waiver and cancels or lists the caller's own.\n - CAP_POLICIES_WAIVER_LIST: waiver.list reads every waiver in the organization.\n - CAP_TERMS_ACCEPT: Terms\n - CAP_GULFSTREAM: This is orthogonal enough that we should leave\nit somewhat separate, so add new capabilities above.\nTODO(mattmoor): Think about whether we can encode specific\ncontroller capabilities into our access control here?\ne.g. could each logical controller/webhook be its own\ncapability?\n - CAP_GUARDENER_DFC_CONVERT: Guardener\n - CAP_GUARDENER_ASSOCIATION_MANAGE: guardener.association.manage gates self-service linking/unlinking of a\nGitHub org to a Chainguard group (the GroupAccountAssociations record).\n - CAP_GUARDENER_ASSOCIATION_LIST: guardener.association.list gates read-only listing of the GitHub org\ninstallations linked to a Chainguard group (the read counterpart to\nguardener.association.manage).\n - CAP_GUARDENER_ENTITLEMENT_MANAGE: guardener.entitlement.manage gates the support-only surface for configuring a\ngroup's guardener entitlement (e.g. which repo visibility scope guardener\nresponds to). It is internal_only: it can never be granted by a role\navailable to customer organizations.\n - CAP_GUARDENER_ENTITLEMENT_LIST: guardener.entitlement.list gates read-only access to a group's guardener\nentitlement. Unlike guardener.entitlement.manage it is not internal_only, so\nnormal viewers can see the settings that apply to their group.\n - CAP_GUARDENER_ACTIONS_MIGRATE: Guardener actions migrator — on-demand enqueue of a repository's GitHub\nActions migration (opens a pull request), tracked via a long-running\noperation. Mutating, so distinct from the read-only actions catalog cap.\n - CAP_GUARDENER_SCAN_LIST: guardener.scan.list gates listing summaries of the dependency scans\nguardener builds for the group's linked repositories.\n - CAP_GUARDENER_SCAN_GET: guardener.scan.get gates reading one dependency scan by id (its declared\nartifacts and their relationships).\n - CAP_GUARDENER_IMAGES_MIGRATE: Authorizes requesting and reading repository image migrations.\n - CAP_MCP_TOOL_CALL: MCP tool calls\n - CAP_SKILLS_PUBLISH: Skills registry — publishing skill artifacts to skills.cgr.dev\n - CAP_SKILLS_ENTITLEMENTS_CREATE: Skills registry entitlements\n - CAP_SKILLS_LIST: Skills catalog metadata table (description / license / category) backing\nListSkills/GetSkill and search. One org-agnostic set: per-org isolation is\nthe UIDP scope on each RPC, not separate caps. These gate the catalog\ntable's CRUD only; publishing skill artifacts to the registry stays\nCAP_SKILLS_PUBLISH and entitlements stay CAP_SKILLS_ENTITLEMENTS_*.\n\nskills.list is customer-facing (read the catalog for orgs you can access).\nThe writes are internal_only: the catalog is populated by the Chainguard\npublish pipeline, not by customer orgs, so a customer role can never be\ngranted them (a role carrying them must also grant CAP_INTERNAL).\nskills.write is a single create-or-update cap: UpdateSkill is one\nAIP-134 create-or-update RPC, so there is no separate create vs update.\n - CAP_SKILLS_HARDEN_READ: Skills harden — access to the Skills harden API, split per RPC so read,\nsubmit, and cancel can be granted independently. Customer-facing: an org\nmember holds these on the target group named by `chainctl skills harden\n--group`.\n  read   -\u003e GetHardenOperation, ListHardenOperations\n  write  -\u003e HardenSkill (submit)\n  cancel -\u003e CancelHardenOperation\nThese let a customer kick off and track a harden; they do NOT let the caller\nwrite the hardened output. Publishing the hardened artifact and recording the\njob result into the skills registry/catalog is done by internal identities\nvia the internal_only skills.write cap, and the pipeline's record-result RPC\nis gated on CAP_INTERNAL — so a customer can never push into the hardened\narea directly.\n - CAP_ARGOS_DOCUMENTS_CREATE: Argos — client-side encrypted document records.\n - CAP_ARGOS_DOCUMENTATION_READ: Argos — documentation visibility. Grants read access to Argos API\ndocumentation.\n - CAP_ARGOS_OSV_READ: Argos — Private OSV API (customer-facing OSV query surface).\n - CAP_ARGOS_COALITION_MEMBER: Argos — identity types. Mutually exclusive: an identity holding both is\ntreated as a mitigation partner (the more restrictive of the two) for any\nAPI call which varies the return value based on identity type.\n - CAP_ARGOS_PARTNER_CAPABILITY_REQUEST: Argos — mitigation partner capabilities. request lets a partner submit\nits capabilities and interests; approve lets staff review them.\n - CAP_ARGOS_MITIGATION_REPORT: report lets a partner submit, edit and withdraw its mitigation reports.\n - CAP_LIBRARIES_POLICY_CREATE: Libraries Policy Gates — customer-facing policies and bindings that\nconfigure the cooldown and malware gates applied to upstream package pulls,\nplus the block events recorded when a pull is withheld.\n - CAP_BUILDAPI_BUILD_CREATE: Build API\n - CAP_CASSIE_CAS_READ: Cassie REAPI cache surface. CAS (blobs + ByteStream) and the ActionCache\nare separately gated: a caller may read or write action results without\nany authority over the underlying content blobs, and vice versa.\n - CAP_LOGGIE_LOGS_READ: Loggie: the live-log service. Readers tailing a stream hold logs.read;\na producer appending to its streams holds logs.write; the orchestrator\nissuing streams holds logs.create. Appending also requires the stream's\nsigned write name, so a logs.write holder can only append to streams it\nwas handed. An archiver that has copied a finished stream out of loggie\nholds logs.retire to shorten the stream's hot-tier retention. Retire is\nkeyed by the read name, which carries no token, so it is not folded into\nlogs.write: every write holder could otherwise expire any finished\nstream it can name.\n - CAP_REX_EXECUTIONS_CREATE: Rex: the remote-execution service. The edge authorizes submitting an\nexecution; the scheduler authorizes a worker joining the pool; the\nexecutions query surface authorizes cross-run reads at the instance.\n - CAP_REX_CLASS_USE: Gated platform classes. USE authorizes submitting an execution that\ndemands a gated class; SERVE authorizes a worker pool advertising one.\nBoth are evaluated at the class's own UIDP node, never at the instance.\n - CAP_ACTIONS_LIST: Actions catalog — the read-only catalog of Chainguard-published GitHub\nActions and the upstreams they mirror. Writes are internal (importer only).\n - CAP_ACTIONS_DEPENDENCIES_UPDATE: Recording the dependency edges of a composite action's revision, i.e. the\n`uses:` steps of its action.yml. Internal only: the edges are derived by\nthe hardening pipeline that reads the action.yml, and are not something a\ncustomer asserts about the shared graph.\n - CAP_ACTIONS_DEPENDENCIES_LIST: Reading the dependency graph. Internal only: reads are fenced to groups the\ncaller holds a capability in, which no customer does for these actions.\n - CAP_SANDBOX_LIMITS_GET: Cross-organization sandbox limit snapshots, held by the public API's\ninternal reader at the configured authorization root.\n - CAP_SANDBOX_RUN_CREATE: Sandbox: the ACID sandbox Runs control plane (the WorkflowRuns API,\nai-cicd/sandbox). Customer-grantable — an org's members run, watch, and\ncancel workflow runs in the org's own instance — via the sandbox.user\nrole, and held by Owners. The SANDBOX service principal's internal\nsandbox.service_agent role carries the same capabilities.\n - CAP_SANDBOX_INSTALLATIONS_RESOLVE: Resolving a guardener GitHub App installation to the root group it is\nlinked to. Internal only: the answer names another customer's\norganization, so it is held by the sandbox GitHub reconciler alone and\nchecked at the acid-sandbox group, never at a customer group.\n - CAP_ENTITLEMENTS_FEATURES_LIST: Central Entitlements Service FEATURE entitlements (product features such\nas sandbox_checks). Reading an organization's FEATURE rows. Internal only:\nit is held by the SANDBOX service principal's sandbox.service_agent role,\nwhich reads the org's rows to admit work. It is separate from\nregistry.entitlements.list so the SANDBOX principal cannot read image\nentitlements.\n - CAP_ENTITLEMENTS_FEATURES_MANAGE: Writing and deleting an organization's FEATURE rows as Chainguard\n(the INTERNAL and CONSOLE_ADMIN sources). Internal only: it is the support\nsurface for backfill, trial extension and the kill switch, held through the\nsupport role.\n - CAP_SANDBOX_SESSION_CREATE: Sandbox develop sessions (the Sessions API, ai-cicd/sandbox): resident\ndevelopment sessions opened with `chainctl develop`. session.create opens\nsessions and lets the caller see and manage its own; it is\ncustomer-grantable via the sandbox.user role. session.list sees and\nmanages (renames, deletes) every user's sessions in the instance — an\nadministrative power held by Owners, not by sandbox.user.\n - CAP_SANDBOX_IDENTITY_CREATE: Sandbox develop session identities: the GCP (and later other cloud)\nidentities a session may act as. identity.create defines, updates, and\ndeletes the caller's own personal identities, via the sandbox.user role.\nidentity.use consents a shared identity into one's session; it is checked\nat the shared identity's groups, so it has its own role\n(sandbox.identity.user) that an owner binds at the groups they choose.\nidentity.admin defines shared identities and sees every identity in the\ninstance; Owners hold it.\n - CAP_TELEMETRY_CONTAINERS_LIST: Telemetry: read access to the container images a group's linked\nrepositories declare, as observed by the telemetry reconciler.\nprotolint:disable:next ENUM_FIELD_NAMES_PREFIX MAX_LINE_LENGTH\n - CAP_BILLING_MANAGE: Billing: buying and paying for a self-serve plan for an org. Starting a\ncheckout leads to a charge and, once the first invoice is paid, to the\npurchaser becoming the org's owner, so it is held by owner and\nlimited_owner only.\n - CAP_HARNESS_HUNTS_CREATE: Baddie Hunter harness hunts (the Hunts intake API,\nchainguard.platform.harness.v1alpha1 and v1alpha2): submitting source\nbundles to be hunted (v1alpha1) or requesting a hunt over uploads\n(v1alpha2), reading the hunts' metadata and, in v1alpha2 only, cancelling\na hunt an operator hasn't started. Customer-facing — an org's members hunt\ntheir own source in their own organization — and held by Owners. In\nv1alpha1, hunts.create also authorizes Hunts.GetOrgPublicKey, the\nharness-keyring key a submitter seals the bundle under.\n\nNone of them reaches the submitted source or the hunt's findings: the\nbundle is sealed to a key this API cannot use, and these grant hunt\nmetadata only.\n - CAP_HARNESS_UPLOADS_CREATE: Baddie Hunter harness uploads (the Uploads intake API,\nchainguard.platform.harness.v1alpha1 and v1alpha2): submitting one\nrepository's sealed source bundle, reading the org's uploads and deleting\none. Customer-facing and held by Owners. uploads.create also authorizes\nUploads.GetOrgPublicKey (the key a submitter seals the bundle under) and\nv1alpha2's Uploads.UpdateUpload (renaming an upload). Uploading starts no\nhunt.\n\nNone of them reaches the submitted source: the bundle is sealed to a key\nthis API cannot use, and these grant upload metadata only.\n - CAP_HARNESS_REPORTS_READ: Baddie Hunter harness reports (the Reports API,\nchainguard.platform.harness.v1alpha2): fetching a hunt's released report\nset. Customer-facing and held by Owners. It is separate from the hunt caps\nbecause a hunt's findings are more sensitive than its status.\n\nIt returns ciphertext only: the report key comes back wrapped to the\ncustomer's report public key, and Chainguard does not hold the matching\nprivate key.\n - CAP_ENTITLEMENTS_GET: Reading an organization's plan and effective product limits.",
+        "description": "Capability is an enumeration of the Chainguard IAM capabilities.\n\n - CAP_IAM_GROUPS_RENAME: Renames an unverified organization that has a plan kind, and nothing\nelse: no other field, no folder, no verified organization, whose name\nis its domain. groups.update covers renames everywhere else.\n - CAP_TENANT_VULN_REPORTS_LIST: TODO(colin): deprecate this cap once the legacy endpoint is removed\n - CAP_IAM_AUTH_POLICIES_UPDATE: Auth policies: an organization's sign-in controls (today, sso_only).\nupdate can shut members who do not sign in through the organization's\nidentity provider out of it, so it is owner-only; list (which also\nauthorizes Get) sits with the other IAM read capabilities. Numbered in a\nfresh block, update/list in the 2/3 slots the IAM resources above use;\nthe create/delete slots are reserved below.\n - CAP_IAM_AUTH_POLICIES_BREAK_GLASS_UPDATE: auth_policies.break_glass.update designates the organization's\nbreak-glass identities (AuthPoliciesService.SetBreakGlassAdmins).\nSeparate from auth_policies.update so an organization can grant exactly\nthis through a custom role without also granting the sso_only switch;\namong the built-in roles it is owner-only, like update.\n - CAP_REPO_BLOBS_GET: repo.blobs.get is a capability required to pull container images.\nWe explicitly define this to distinguish roles that allow browsing/viewing\nmetadata associated with images vs pulling the image itself.\n - CAP_REPO_CREATE: TODO(laney): cassie's CAS/ActionCache/ByteStream handlers also\naccept CAP_REPO_CREATE as a transitional grant for write access to\nits REAPI cache surface. Once consumers have migrated to\nCAP_CASSIE_CAS_WRITE, drop the dual-accept in cassie.\n - CAP_REPO_LIST: TODO(laney): cassie's CAS/ActionCache/ByteStream handlers also\naccept CAP_REPO_LIST as a transitional grant for read access to\nits REAPI cache surface. Once consumers have migrated to\nCAP_CASSIE_CAS_READ, drop the dual-accept in cassie.\n - CAP_REPO_INTERNAL_ADMIN: repo.internal.admin allows administering internal-only repository fields\n(catalog tier, bundles, aliases, active tags, README, and sync settings)\nthat are otherwise read-only to customers.\n - CAP_APK_BLOBS_GET: apk.blobs.get is a capability required to pull APKs.\nWe explicitly define this to distinguish roles that allow browsing/viewing\nmetadata associated with APKs vs pulling the APK itself.\n - CAP_BUILD_REPORT_LIST: Custom Image Build\n - CAP_LIBRARIES_ENTITLEMENTS_CREATE: Global libraries capabilities\n - CAP_LIBRARIES_PYTHON_LIST: Ecosystems specific capabilities\n - CAP_LIBRARIES_RUST_CREATE: Asks serve-rust to mirror a crate from crates.io into the upstream\nregistry; there is no customer upload of crates, so owners do not hold it.\n - CAP_LIBRARIES_JAVA_DELETE: Deleting an org's own uploaded version. Held by the owner role (and so by\nsupport, which is built from OwnerCaps), not by repository.publisher: CI\nthat publishes does not need to delete, and a leaked publisher token must\nnot be able to remove versions clients pin.\n - CAP_LIBRARIES_CACHE_INVALIDATE: Cache invalidation capability for the libraries cache (covers all ecosystems).\nGranted to org owners and account admins; not to regular developer members.\n - CAP_LIBRARIES_CACHE_LIST: Read capability for the libraries resolution cache (status and entry\nlisting). Separate from CAP_LIBRARIES_ENTITLEMENTS_LIST on purpose: an\norg's dependency-consumption history is sensitive data.\n - CAP_LIBRARIES_REBUILDER_REQUESTS_CREATE: Rebuilder API capabilities\n - CAP_LIBRARIES_PIPELINE_TRACKING_SUBMIT: Native publisher execution history is separate from build/remediation APIs.\n - CAP_LIBRARIES_HOTSEAT_READ: HotSeat operator verbs, served through rebuilder-api. read covers ls,\nshow, seat files (work) and demand without -open; write covers open and\nreport. Internal only: Chainguard staff operate HotSeat, so no\ncustomer-grantable role may carry either.\n - CAP_LIBRARIES_AWS_MARKETPLACE_SUBSCRIPTIONS_CREATE: AWS Marketplace Subscriptions (Chainguard Libraries on AWS Security Hub Extended)\n - CAP_LIBRARIES_REQUEST_GROUPS_LIST: Library requests: the library versions an organization tracks, requested\nor used.\n\nSeparate from the libraries.rebuilder.* capabilities above, which are\ninternal_only and are never grantable to a customer organization.\n\nlist covers the per-library reads: the tracked libraries, their versions,\nand the CVEs on one version.\n - CAP_LIBRARIES_REMOTE_REGISTRIES_CREATE: Remote registries: an org's configured upstream registries for virtual\nrepositories. Creating or deleting one changes where the org's builds\npull dependencies from, so both are owner-only alongside the library\npolicy capabilities; list is ordinary member read.\n - CAP_LIBRARIES_STORAGE_USAGE_GET: Storage usage: how much storage an org's own uploads consume in each\nlanguage ecosystem. Owner-only because it is org-wide accounting (and the\nbasis for upcoming quotas), not something every member needs to see.\n - CAP_LIBRARIES_MALWARE_STATUS_UPDATE: Malware status: stamps the per-version scanned/malicious flags on upstream\nrows in serve-v2, and blocks or unblocks packages on serve-v2's global\nmalware block-list (POST /-/api/malware and /-/api/malware/batch). An\nunscanned upstream version is withheld until it is stamped, and an unblock\napplies to every tenant, so whoever holds this decides what reaches\ncustomers; it is internal_only so only Chainguard's scan pipeline can hold\nit.\n - CAP_REPOSITORIES_CREATE: Repositories: an org's named Libraries repositories, each an IAM folder\ndirectly under the org. Bound at the org. create, update (a repository's\nupstream list) and delete are owner-only; list is ordinary member read.\n - CAP_REGISTRY_ENTITLEMENTS_LIST: Registry Entitlements\n - CAP_REGISTRY_SETTINGS_LIST: Registry Settings\n - CAP_REGISTRY_OVERLAYS_LIST: Registry Overlays (tag-scoped Custom Assembly)\n - CAP_REGISTRY_CHARTS_ADD: Registry Charts\nFor adding a catalog Helm chart to an organization through AddChart,\nwhich creates only the chart's folder, chart repo and selected image\nrepos. It grants no repo.create or groups.create, every source still\nneeds the organization's entitlement, and entitling the selected images\non per-image and Starter plans also requires\nregistry.entitlements.images.add.\n - CAP_REGISTRY_USE: Customer-registry access also requires the operation's repository and\ncontent permissions.\n - CAP_REGISTRY_WRITE: Writing to an organization's private registered registry (enrolling the\nRegistry, creating/deleting repositories, and pushing/deleting OCI\ncontent on cgruser.dev) without granting write access to cgr.dev.\n - CAP_REGISTRY_DEPLOYMENTS_CREATE: Registry Deployments\n - CAP_POLICIES_POLICY_CREATE: Policies\n - CAP_POLICIES_OVERRIDE_CREATE: Policy overrides waive enforcement for a specific artifact. These are\nseparate capabilities from binding management so they can be granted\nindependently. By default create, update and delete are held by org owners\n(like binding management) and listing is available to viewers.\n - CAP_POLICIES_WAIVER_CREATE: A policy waiver asks an approver for overrides on one artifact.\nwaiver.create files a waiver and cancels or lists the caller's own.\n - CAP_POLICIES_WAIVER_LIST: waiver.list reads every waiver in the organization.\n - CAP_TERMS_ACCEPT: Terms\n - CAP_GULFSTREAM: This is orthogonal enough that we should leave\nit somewhat separate, so add new capabilities above.\nTODO(mattmoor): Think about whether we can encode specific\ncontroller capabilities into our access control here?\ne.g. could each logical controller/webhook be its own\ncapability?\n - CAP_GUARDENER_DFC_CONVERT: Guardener\n - CAP_GUARDENER_ASSOCIATION_MANAGE: guardener.association.manage gates self-service linking/unlinking of a\nGitHub org to a Chainguard group (the GroupAccountAssociations record).\n - CAP_GUARDENER_ASSOCIATION_LIST: guardener.association.list gates read-only listing of the GitHub org\ninstallations linked to a Chainguard group (the read counterpart to\nguardener.association.manage).\n - CAP_GUARDENER_ENTITLEMENT_MANAGE: guardener.entitlement.manage gates the support-only surface for configuring a\ngroup's guardener entitlement (e.g. which repo visibility scope guardener\nresponds to). It is internal_only: it can never be granted by a role\navailable to customer organizations.\n - CAP_GUARDENER_ENTITLEMENT_LIST: guardener.entitlement.list gates read-only access to a group's guardener\nentitlement. Unlike guardener.entitlement.manage it is not internal_only, so\nnormal viewers can see the settings that apply to their group.\n - CAP_GUARDENER_ACTIONS_MIGRATE: Guardener actions migrator — on-demand enqueue of a repository's GitHub\nActions migration (opens a pull request), tracked via a long-running\noperation. Mutating, so distinct from the read-only actions catalog cap.\n - CAP_GUARDENER_SCAN_LIST: guardener.scan.list gates listing summaries of the dependency scans\nguardener builds for the group's linked repositories.\n - CAP_GUARDENER_SCAN_GET: guardener.scan.get gates reading one dependency scan by id (its declared\nartifacts and their relationships).\n - CAP_GUARDENER_IMAGES_MIGRATE: Authorizes requesting and reading repository image migrations.\n - CAP_MCP_TOOL_CALL: MCP tool calls\n - CAP_SKILLS_PUBLISH: Skills registry — publishing skill artifacts to skills.cgr.dev\n - CAP_SKILLS_ENTITLEMENTS_CREATE: Skills registry entitlements\n - CAP_SKILLS_LIST: Skills catalog metadata table (description / license / category) backing\nListSkills/GetSkill and search. One org-agnostic set: per-org isolation is\nthe UIDP scope on each RPC, not separate caps. These gate the catalog\ntable's CRUD only; publishing skill artifacts to the registry stays\nCAP_SKILLS_PUBLISH and entitlements stay CAP_SKILLS_ENTITLEMENTS_*.\n\nskills.list is customer-facing (read the catalog for orgs you can access).\nThe writes are internal_only: the catalog is populated by the Chainguard\npublish pipeline, not by customer orgs, so a customer role can never be\ngranted them (a role carrying them must also grant CAP_INTERNAL).\nskills.write is a single create-or-update cap: UpdateSkill is one\nAIP-134 create-or-update RPC, so there is no separate create vs update.\n - CAP_SKILLS_HARDEN_READ: Skills harden — access to the Skills harden API, split per RPC so read,\nsubmit, and cancel can be granted independently. Customer-facing: an org\nmember holds these on the target group named by `chainctl skills harden\n--group`.\n  read   -\u003e GetHardenOperation, ListHardenOperations\n  write  -\u003e HardenSkill (submit)\n  cancel -\u003e CancelHardenOperation\nThese let a customer kick off and track a harden; they do NOT let the caller\nwrite the hardened output. Publishing the hardened artifact and recording the\njob result into the skills registry/catalog is done by internal identities\nvia the internal_only skills.write cap, and the pipeline's record-result RPC\nis gated on CAP_INTERNAL — so a customer can never push into the hardened\narea directly.\n - CAP_ARGOS_DOCUMENTS_CREATE: Argos — client-side encrypted document records.\n - CAP_ARGOS_DOCUMENTATION_READ: Argos — documentation visibility. Grants read access to Argos API\ndocumentation.\n - CAP_ARGOS_OSV_READ: Argos — Private OSV API (customer-facing OSV query surface).\n - CAP_ARGOS_COALITION_MEMBER: Argos — identity types. Mutually exclusive: an identity holding both is\ntreated as a mitigation partner (the more restrictive of the two) for any\nAPI call which varies the return value based on identity type.\n - CAP_ARGOS_PARTNER_CAPABILITY_REQUEST: Argos — mitigation partner capabilities. request lets a partner submit\nits capabilities and interests; approve lets staff review them.\n - CAP_ARGOS_MITIGATION_REPORT: report lets a partner submit, edit and withdraw its mitigation reports.\n - CAP_LIBRARIES_POLICY_CREATE: Libraries Policy Gates — customer-facing policies and bindings that\nconfigure the cooldown and malware gates applied to upstream package pulls,\nplus the block events recorded when a pull is withheld.\n - CAP_BUILDAPI_BUILD_CREATE: Build API\n - CAP_BUILDAPI_BUILD_LOGS_READ: Reading a build's logs and the failure analyses written from them.\n - CAP_CASSIE_CAS_READ: Cassie REAPI cache surface. CAS (blobs + ByteStream) and the ActionCache\nare separately gated: a caller may read or write action results without\nany authority over the underlying content blobs, and vice versa.\n - CAP_LOGGIE_LOGS_READ: Loggie: the live-log service. Readers tailing a stream hold logs.read;\na producer appending to its streams holds logs.write; the orchestrator\nissuing streams holds logs.create. Appending also requires the stream's\nsigned write name, so a logs.write holder can only append to streams it\nwas handed. An archiver that has copied a finished stream out of loggie\nholds logs.retire to shorten the stream's hot-tier retention. Retire is\nkeyed by the read name, which carries no token, so it is not folded into\nlogs.write: every write holder could otherwise expire any finished\nstream it can name.\n - CAP_REX_EXECUTIONS_CREATE: Rex: the remote-execution service. The edge authorizes submitting an\nexecution; the scheduler authorizes a worker joining the pool; the\nexecutions query surface authorizes cross-run reads at the instance.\n - CAP_REX_CLASS_USE: Gated platform classes. USE authorizes submitting an execution that\ndemands a gated class; SERVE authorizes a worker pool advertising one.\nBoth are evaluated at the class's own UIDP node, never at the instance.\n - CAP_ACTIONS_LIST: Actions catalog — the read-only catalog of Chainguard-published GitHub\nActions and the upstreams they mirror. Writes are internal (importer only).\n - CAP_ACTIONS_DEPENDENCIES_UPDATE: Recording the dependency edges of a composite action's revision, i.e. the\n`uses:` steps of its action.yml. Internal only: the edges are derived by\nthe hardening pipeline that reads the action.yml, and are not something a\ncustomer asserts about the shared graph.\n - CAP_ACTIONS_DEPENDENCIES_LIST: Reading the dependency graph. Internal only: reads are fenced to groups the\ncaller holds a capability in, which no customer does for these actions.\n - CAP_SANDBOX_LIMITS_GET: Cross-organization sandbox limit snapshots, held by the public API's\ninternal reader at the configured authorization root.\n - CAP_SANDBOX_RUN_CREATE: Sandbox: the ACID sandbox Runs control plane (the WorkflowRuns API,\nai-cicd/sandbox). Customer-grantable — an org's members run, watch, and\ncancel workflow runs in the org's own instance — via the sandbox.user\nrole, and held by Owners. The SANDBOX service principal's internal\nsandbox.service_agent role carries the same capabilities.\n - CAP_SANDBOX_INSTALLATIONS_RESOLVE: Resolving a guardener GitHub App installation to the root group it is\nlinked to. Internal only: the answer names another customer's\norganization, so it is held by the sandbox GitHub reconciler alone and\nchecked at the acid-sandbox group, never at a customer group.\n - CAP_ENTITLEMENTS_FEATURES_LIST: Central Entitlements Service FEATURE entitlements (product features such\nas sandbox_checks). Reading an organization's FEATURE rows. Internal only:\nit is held by the SANDBOX service principal's sandbox.service_agent role,\nwhich reads the org's rows to admit work. It is separate from\nregistry.entitlements.list so the SANDBOX principal cannot read image\nentitlements.\n - CAP_ENTITLEMENTS_FEATURES_MANAGE: Writing and deleting an organization's FEATURE rows as Chainguard\n(the INTERNAL and CONSOLE_ADMIN sources). Internal only: it is the support\nsurface for backfill, trial extension and the kill switch, held through the\nsupport role.\n - CAP_SANDBOX_SESSION_CREATE: Sandbox develop sessions (the Sessions API, ai-cicd/sandbox): resident\ndevelopment sessions opened with `chainctl develop`. session.create opens\nsessions and lets the caller see and manage its own; it is\ncustomer-grantable via the sandbox.user role. session.list sees and\nmanages (renames, deletes) every user's sessions in the instance — an\nadministrative power held by Owners, not by sandbox.user.\n - CAP_SANDBOX_IDENTITY_CREATE: Sandbox develop session identities: the GCP (and later other cloud)\nidentities a session may act as. identity.create defines, updates, and\ndeletes the caller's own personal identities, via the sandbox.user role.\nidentity.use consents a shared identity into one's session; it is checked\nat the shared identity's groups, so it has its own role\n(sandbox.identity.user) that an owner binds at the groups they choose.\nidentity.admin defines shared identities and sees every identity in the\ninstance; Owners hold it.\n - CAP_TELEMETRY_CONTAINERS_LIST: Telemetry: read access to the container images a group's linked\nrepositories declare, as observed by the telemetry reconciler.\nprotolint:disable:next ENUM_FIELD_NAMES_PREFIX MAX_LINE_LENGTH\n - CAP_BILLING_MANAGE: Billing: buying and paying for a self-serve plan for an org. Starting a\ncheckout leads to a charge and, once the first invoice is paid, to the\npurchaser becoming the org's owner, so it is held by owner and\nlimited_owner only.\n - CAP_HARNESS_HUNTS_CREATE: Baddie Hunter harness hunts (the Hunts intake API,\nchainguard.platform.harness.v1alpha1 and v1alpha2): submitting source\nbundles to be hunted (v1alpha1) or requesting a hunt over uploads\n(v1alpha2), reading the hunts' metadata and, in v1alpha2 only, cancelling\na hunt an operator hasn't started. Customer-facing — an org's members hunt\ntheir own source in their own organization — and held by Owners. In\nv1alpha1, hunts.create also authorizes Hunts.GetOrgPublicKey, the\nharness-keyring key a submitter seals the bundle under.\n\nNone of them reaches the submitted source or the hunt's findings: the\nbundle is sealed to a key this API cannot use, and these grant hunt\nmetadata only.\n - CAP_HARNESS_UPLOADS_CREATE: Baddie Hunter harness uploads (the Uploads intake API,\nchainguard.platform.harness.v1alpha1 and v1alpha2): submitting one\nrepository's sealed source bundle, reading the org's uploads and deleting\none. Customer-facing and held by Owners. uploads.create also authorizes\nUploads.GetOrgPublicKey (the key a submitter seals the bundle under) and\nv1alpha2's Uploads.UpdateUpload (renaming an upload). Uploading starts no\nhunt.\n\nNone of them reaches the submitted source: the bundle is sealed to a key\nthis API cannot use, and these grant upload metadata only.\n - CAP_HARNESS_REPORTS_READ: Baddie Hunter harness reports (the Reports API,\nchainguard.platform.harness.v1alpha2): fetching a hunt's released report\nset. Customer-facing and held by Owners. It is separate from the hunt caps\nbecause a hunt's findings are more sensitive than its status.\n\nIt returns ciphertext only: the report key comes back wrapped to the\ncustomer's report public key, and Chainguard does not hold the matching\nprivate key.\n - CAP_ENTITLEMENTS_GET: Reading an organization's plan and effective product limits.",
         "enum": [
           "UNKNOWN",
           "CAP_INTERNAL",
@@ -192,6 +192,7 @@
           "CAP_POLICIES_OVERRIDE_CREATE",
           "CAP_POLICIES_OVERRIDE_LIST",
           "CAP_POLICIES_OVERRIDE_DELETE",
+          "CAP_POLICIES_OVERRIDE_UPDATE",
           "CAP_POLICIES_WAIVER_CREATE",
           "CAP_POLICIES_WAIVER_LIST",
           "CAP_REPO_CHECK_POLICIES",
@@ -243,6 +244,7 @@
           "CAP_BUILDAPI_BUILD_LIST",
           "CAP_BUILDAPI_WORKER_SYNC",
           "CAP_BUILDAPI_BUILD_CANCEL",
+          "CAP_BUILDAPI_BUILD_LOGS_READ",
           "CAP_CASSIE_CAS_READ",
           "CAP_CASSIE_CAS_WRITE",
           "CAP_CASSIE_AC_READ",
@@ -8863,8 +8865,22 @@
         ],
         "type": "string"
       },
+      "chainguard.platform.libraries.OrgBlockActivityStatus": {
+        "default": "ORG_BLOCK_ACTIVITY_STATUS_UNSPECIFIED",
+        "description": "Recorded activity in the reporting window, not the current block verdict.\n\n - ORG_BLOCK_ACTIVITY_STATUS_KEPT_OUT: A version was omitted from a listing.\n - ORG_BLOCK_ACTIVITY_STATUS_REFUSED: A request naming the version was refused.\n - ORG_BLOCK_ACTIVITY_STATUS_BOTH: Both listing omissions and named-version refusals were recorded.",
+        "enum": [
+          "ORG_BLOCK_ACTIVITY_STATUS_UNSPECIFIED",
+          "ORG_BLOCK_ACTIVITY_STATUS_KEPT_OUT",
+          "ORG_BLOCK_ACTIVITY_STATUS_REFUSED",
+          "ORG_BLOCK_ACTIVITY_STATUS_BOTH"
+        ],
+        "type": "string"
+      },
       "chainguard.platform.libraries.OrgBlockedVersion": {
         "properties": {
+          "activityStatus": {
+            "$ref": "#/components/schemas/chainguard.platform.libraries.OrgBlockActivityStatus"
+          },
           "ecosystem": {
             "type": "string"
           },
@@ -8877,7 +8893,17 @@
             "format": "date-time",
             "type": "string"
           },
+          "lastRefusedAt": {
+            "description": "Latest stored refusal timestamp among the selected daily/repository rows.\nUnset if unrecorded; never inferred from observation dates or counts.\nLate delivery can regress a stored row timestamp.",
+            "format": "date-time",
+            "type": "string"
+          },
           "packageName": {
+            "type": "string"
+          },
+          "recordedRefusalCount": {
+            "description": "Existing recorded named-version refusal counters summed in the window.\nDeduplicated observations, not exact request or failed-install totals.\nSelected daily ledger rows can contain activity for multiple reasons.",
+            "format": "int64",
             "type": "string"
           },
           "version": {
@@ -10323,6 +10349,25 @@
           "totalCount": {
             "description": "Total number of results matching the filter.\nOptional, provided for UI pagination.",
             "format": "int64",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "chainguard.platform.policies.v1.Overrides.UpdateOverrideBody": {
+        "description": "UpdateOverrideRequest changes the reason or the expiry of an override. Set at\nleast one of reason, expires_at and permanent; a field left empty keeps its\nvalue. What an override waives and where (its policy_id, artifact_id and\nparent) can't change, so this message has no field for them, and over REST a\nbody field it doesn't have is ignored. To change them, delete the override\nand create another.\nAn override whose expiry has passed can't be edited: the update fails with\nFAILED_PRECONDITION, and a new override takes its place. A deleted override\nis NOT_FOUND.\nA change reaches pull-time evaluation as quickly as a create or a delete\ndoes.",
+        "properties": {
+          "expiresAt": {
+            "description": "The new time the override stops applying, earlier or later than the\ncurrent one. It must be in the future, and it is stored to the second.\nUnset keeps the current expiry. It conflicts with permanent: true, and a\nrequest that sets both is refused. permanent: false is the same as leaving\npermanent unset.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "permanent": {
+            "description": "true makes the override never expire, clearing its expiry, and conflicts\nwith expires_at. false is the same as unset and changes nothing.",
+            "type": "boolean"
+          },
+          "reason": {
+            "description": "The new justification for the waiver. Empty keeps the current one.",
             "type": "string"
           }
         },
@@ -13776,6 +13821,24 @@
         ],
         "type": "string"
       },
+      "chainguard.platform.registry.v2.JavaLineRange": {
+        "description": "JavaLineRange is an inclusive range of Java major lines.",
+        "properties": {
+          "from": {
+            "description": "First Java major line in the range (inclusive).",
+            "format": "int32",
+            "readOnly": true,
+            "type": "integer"
+          },
+          "to": {
+            "description": "Last Java major line in the range (inclusive).",
+            "format": "int32",
+            "readOnly": true,
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
       "chainguard.platform.registry.v2.ListReposResponse": {
         "description": "ListReposResponse is the response message for ListRepos.",
         "properties": {
@@ -13799,6 +13862,24 @@
             "description": "Total number of repositories matching the filter.\nOptional, provided for UI pagination.",
             "format": "int64",
             "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "chainguard.platform.registry.v2.ListShieldsResponse": {
+        "description": "ListShieldsResponse contains matching Shield records from the catalog.",
+        "properties": {
+          "issuedAt": {
+            "description": "Time when the served catalog snapshot was issued.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "shields": {
+            "description": "Matching published Shield records.",
+            "items": {
+              "$ref": "#/components/schemas/chainguard.platform.registry.v2.Shield"
+            },
+            "type": "array"
           }
         },
         "type": "object"
@@ -13923,6 +14004,231 @@
           }
         },
         "type": "object"
+      },
+      "chainguard.platform.registry.v2.Shield": {
+        "description": "Shield is one published version of a Chainguard Shield, read from\ncontainers/shields/catalog.Record. It carries a subset of the record's\nfields; the signed catalog holds the whole record.",
+        "properties": {
+          "advisory": {
+            "description": "Advisory identifier naming the fixed versions.",
+            "readOnly": true,
+            "type": "string"
+          },
+          "applies": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/chainguard.platform.registry.v2.ShieldApplies"
+              }
+            ],
+            "description": "Applicability rules for this Shield.",
+            "readOnly": true
+          },
+          "approver": {
+            "description": "Person who approved publishing this Shield version.",
+            "readOnly": true,
+            "type": "string"
+          },
+          "artifact": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/chainguard.platform.registry.v2.ShieldArtifact"
+              }
+            ],
+            "description": "Published OCI artifact location and jar digest.",
+            "readOnly": true
+          },
+          "blocks": {
+            "description": "One-sentence description of what input the Shield refuses.",
+            "readOnly": true,
+            "type": "string"
+          },
+          "cve": {
+            "description": "Vulnerability identifier the Shield guards against.",
+            "readOnly": true,
+            "type": "string"
+          },
+          "disclosedAt": {
+            "format": "date-time",
+            "readOnly": true,
+            "title": "When the vulnerability became public.\nprotolint:disable:next MAX_LINE_LENGTH",
+            "type": "string"
+          },
+          "ecosystem": {
+            "description": "Runtime ecosystem the Shield targets (e.g. \"java\").",
+            "readOnly": true,
+            "type": "string"
+          },
+          "fix": {
+            "description": "Human-readable description of what removes the need for the Shield.",
+            "readOnly": true,
+            "type": "string"
+          },
+          "guide": {
+            "description": "Relative path to the loading guide for this Shield, when present.",
+            "readOnly": true,
+            "type": "string"
+          },
+          "id": {
+            "description": "Shield identifier.",
+            "readOnly": true,
+            "type": "string"
+          },
+          "publishedAt": {
+            "format": "date-time",
+            "readOnly": true,
+            "title": "When this Shield version was published.\nprotolint:disable:next MAX_LINE_LENGTH",
+            "type": "string"
+          },
+          "results": {
+            "description": "Reference to the signed test results attestation, when present.",
+            "readOnly": true,
+            "type": "string"
+          },
+          "source": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/chainguard.platform.registry.v2.ShieldSource"
+              }
+            ],
+            "description": "Source repository and commit revision this Shield was built from.",
+            "readOnly": true
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/chainguard.platform.registry.v2.ShieldStatus"
+              }
+            ],
+            "description": "Lifecycle status of this Shield version.",
+            "readOnly": true
+          },
+          "title": {
+            "description": "Short human-readable title of the Shield.",
+            "readOnly": true,
+            "type": "string"
+          },
+          "version": {
+            "description": "Shield release version (MAJOR.MINOR.PATCH).",
+            "readOnly": true,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "chainguard.platform.registry.v2.ShieldApplies": {
+        "description": "ShieldApplies says which runtimes a Shield is built for. It is not the\nwhole rule for whether a runtime needs it: the signed catalog also holds\nthe first affected release of each Java line and, for a library, the\nlines a fix reached. Decide from the catalog, not from this alone.",
+        "properties": {
+          "arch": {
+            "items": {
+              "type": "string"
+            },
+            "readOnly": true,
+            "title": "Target architectures (os.arch values). Empty means every architecture.\nprotolint:disable:next REPEATED_FIELD_NAMES_PLURALIZED",
+            "type": "array"
+          },
+          "fixed": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Maps a Java major line to its first release with the fix.",
+            "readOnly": true,
+            "type": "object"
+          },
+          "java": {
+            "description": "Java major lines covered (e.g. \"8,16-27\"). Empty means every line.",
+            "readOnly": true,
+            "type": "string"
+          },
+          "javaLines": {
+            "items": {
+              "$ref": "#/components/schemas/chainguard.platform.registry.v2.JavaLineRange"
+            },
+            "readOnly": true,
+            "title": "Parsed inclusive Java major line ranges corresponding to java.\nprotolint:disable:next MAX_LINE_LENGTH",
+            "type": "array"
+          },
+          "library": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/chainguard.platform.registry.v2.ShieldLibrary"
+              }
+            ],
+            "description": "Application library guarded by this Shield, if it is a library Shield.",
+            "readOnly": true
+          },
+          "notVm": {
+            "items": {
+              "type": "string"
+            },
+            "readOnly": true,
+            "title": "JVM implementation substrings excluded from this Shield (e.g. \"OpenJ9\").\nprotolint:disable:next REPEATED_FIELD_NAMES_PLURALIZED",
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "chainguard.platform.registry.v2.ShieldArtifact": {
+        "description": "ShieldArtifact locates the published OCI artifact for a Shield.",
+        "properties": {
+          "jar": {
+            "description": "SHA-256 digest of the Shield jar layer (\"sha256:...\").",
+            "readOnly": true,
+            "type": "string"
+          },
+          "reference": {
+            "description": "OCI artifact reference pinned by digest (REPOSITORY@sha256:...).",
+            "readOnly": true,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "chainguard.platform.registry.v2.ShieldLibrary": {
+        "description": "ShieldLibrary describes the application library a library Shield guards.",
+        "properties": {
+          "first": {
+            "description": "First affected library version, if known.",
+            "readOnly": true,
+            "type": "string"
+          },
+          "fixed": {
+            "description": "First fixed library version, if known.",
+            "readOnly": true,
+            "type": "string"
+          },
+          "name": {
+            "description": "Library name.",
+            "readOnly": true,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "chainguard.platform.registry.v2.ShieldSource": {
+        "description": "ShieldSource identifies the source code a Shield was built from.",
+        "properties": {
+          "repository": {
+            "description": "Source repository URL.",
+            "readOnly": true,
+            "type": "string"
+          },
+          "revision": {
+            "description": "Git commit SHA-1 revision.",
+            "readOnly": true,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "chainguard.platform.registry.v2.ShieldStatus": {
+        "default": "SHIELD_STATUS_UNSPECIFIED",
+        "description": "ShieldStatus is where a published Shield version stands.\n\n - SHIELD_STATUS_UNSPECIFIED: Unspecified status (used as an unset filter in ListShieldsRequest).\n - SHIELD_STATUS_ACTIVE: Active Shield available to load.\n - SHIELD_STATUS_SUPERSEDED: Superseded by a newer version of the same Shield.\n - SHIELD_STATUS_WITHDRAWN: Withdrawn Shield that must not be loaded.",
+        "enum": [
+          "SHIELD_STATUS_UNSPECIFIED",
+          "SHIELD_STATUS_ACTIVE",
+          "SHIELD_STATUS_SUPERSEDED",
+          "SHIELD_STATUS_WITHDRAWN"
+        ],
+        "type": "string"
       },
       "chainguard.platform.registry.v2.Size": {
         "description": "Size contains the size of a container image for a specific architecture.",
@@ -27269,6 +27575,29 @@
             }
           },
           {
+            "description": "Exact activity match; unspecified includes all activity statuses.\n\n - ORG_BLOCK_ACTIVITY_STATUS_KEPT_OUT: A version was omitted from a listing.\n - ORG_BLOCK_ACTIVITY_STATUS_REFUSED: A request naming the version was refused.\n - ORG_BLOCK_ACTIVITY_STATUS_BOTH: Both listing omissions and named-version refusals were recorded.",
+            "in": "query",
+            "name": "status",
+            "schema": {
+              "default": "ORG_BLOCK_ACTIVITY_STATUS_UNSPECIFIED",
+              "enum": [
+                "ORG_BLOCK_ACTIVITY_STATUS_UNSPECIFIED",
+                "ORG_BLOCK_ACTIVITY_STATUS_KEPT_OUT",
+                "ORG_BLOCK_ACTIVITY_STATUS_REFUSED",
+                "ORG_BLOCK_ACTIVITY_STATUS_BOTH"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "Selects versions with a recorded named-version refusal, including BOTH.\nApplied after combining daily/repository observations, before pagination.",
+            "in": "query",
+            "name": "requestedOnly",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
             "description": "Defaults to 50, capped at 100.",
             "in": "query",
             "name": "pageSize",
@@ -30060,6 +30389,59 @@
           }
         },
         "summary": "Delete Override",
+        "tags": [
+          "Overrides"
+        ]
+      },
+      "patch": {
+        "description": "UpdateOverride changes the reason or the expiry of an override. It is\nrefused, like CreateOverride, in an organization whose plan doesn't\ninclude policy exceptions.",
+        "operationId": "Overrides_UpdateOverride",
+        "parameters": [
+          {
+            "description": "The id of the override to update.",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "pattern": ".+",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "*/*": {
+              "schema": {
+                "$ref": "#/components/schemas/chainguard.platform.policies.v1.Overrides.UpdateOverrideBody"
+              }
+            }
+          },
+          "required": true,
+          "x-originalParamName": "body"
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/chainguard.platform.policies.v1.Override"
+                }
+              }
+            },
+            "description": "A successful response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/google.rpc.Status"
+                }
+              }
+            },
+            "description": "An unexpected error response."
+          }
+        },
+        "summary": "Update Override",
         "tags": [
           "Overrides"
         ]
@@ -34578,6 +34960,122 @@
         ]
       }
     },
+    "/registry/v2/shields": {
+      "get": {
+        "description": "ListShields returns published Shield records from the catalog, optionally\nfiltered by CVE, Shield ID, or status. Matching on id and cve is\ncase-insensitive.",
+        "operationId": "ShieldsService_ListShields",
+        "parameters": [
+          {
+            "description": "Filter by CVE identifier (case-insensitive, e.g. \"CVE-2026-114938\").",
+            "in": "query",
+            "name": "cve",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Filter by Shield ID (case-insensitive).",
+            "in": "query",
+            "name": "id",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Filter by Shield status. Unspecified returns all statuses.\n\n - SHIELD_STATUS_UNSPECIFIED: Unspecified status (used as an unset filter in ListShieldsRequest).\n - SHIELD_STATUS_ACTIVE: Active Shield available to load.\n - SHIELD_STATUS_SUPERSEDED: Superseded by a newer version of the same Shield.\n - SHIELD_STATUS_WITHDRAWN: Withdrawn Shield that must not be loaded.",
+            "in": "query",
+            "name": "status",
+            "schema": {
+              "default": "SHIELD_STATUS_UNSPECIFIED",
+              "enum": [
+                "SHIELD_STATUS_UNSPECIFIED",
+                "SHIELD_STATUS_ACTIVE",
+                "SHIELD_STATUS_SUPERSEDED",
+                "SHIELD_STATUS_WITHDRAWN"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/chainguard.platform.registry.v2.ListShieldsResponse"
+                }
+              }
+            },
+            "description": "A successful response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/google.rpc.Status"
+                }
+              }
+            },
+            "description": "An unexpected error response."
+          }
+        },
+        "summary": "List Shields",
+        "tags": [
+          "ShieldsService"
+        ]
+      }
+    },
+    "/registry/v2/shields/{id}": {
+      "get": {
+        "description": "GetShield returns one published Shield record by ID (case-insensitive).\nWhen version is omitted, returns the newest published version of that\nShield.",
+        "operationId": "ShieldsService_GetShield",
+        "parameters": [
+          {
+            "description": "Shield ID (case-insensitive, e.g. \"CVE-2026-114938\").",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Optional MAJOR.MINOR.PATCH version. Empty returns the newest version.",
+            "in": "query",
+            "name": "version",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/chainguard.platform.registry.v2.Shield"
+                }
+              }
+            },
+            "description": "A successful response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/google.rpc.Status"
+                }
+              }
+            },
+            "description": "An unexpected error response."
+          }
+        },
+        "summary": "Get Shield",
+        "tags": [
+          "ShieldsService"
+        ]
+      }
+    },
     "/registry/v2/tags": {
       "get": {
         "description": "ListTags returns tags based on filter criteria with pagination support.",
@@ -36829,6 +37327,10 @@
     {
       "description": "ReposService manages Registry repositories.",
       "name": "ReposService"
+    },
+    {
+      "description": "ShieldsService provides read-only access to the published Shield catalog.",
+      "name": "ShieldsService"
     },
     {
       "description": "StigReportsService provides read-only access to per-image STIG reports.",

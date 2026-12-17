@@ -1,5 +1,5 @@
 ---
-date: 2026-12-15T11:05:13Z
+date: 2026-12-16T11:16:07Z
 title: "chainctl libraries storage list"
 slug: chainctl_libraries_storage_list
 url: /platform/chainctl/chainctl-docs/chainctl_libraries_storage_list/
@@ -11,17 +11,45 @@ toc: true
 ---
 ## chainctl libraries storage list
 
-List storage usage per ecosystem.
+List the packages your organization uploaded in one ecosystem.
+
+### Synopsis
+
+List the packages your organization uploaded to Chainguard Libraries in one
+ecosystem, with the number of live versions of each. A package whose versions
+are all deleted is not listed. Chainguard-built and mirrored upstream
+artifacts are not listed.
+
+ECOSYSTEM is one of go, java, python, javascript or dotnet. Each name is
+printed in the form "libraries storage delete" takes it: the server's normal
+form, so a Python or NuGet name can differ in case or punctuation from how it
+was pushed.
+
+Listing needs the ecosystem's list capability, for example
+libraries.python.list, bound at the organization itself. The built-in pull
+and owner roles hold it.
+
+For storage usage per ecosystem, use "chainctl libraries storage usage".
 
 ```
-chainctl libraries storage list [--ecosystem ECOSYSTEM] [--parent ORG] [--output=json|table] [flags]
+chainctl libraries storage list --ecosystem ECOSYSTEM [--parent ORG] [--output=json|table] [flags]
+```
+
+### Examples
+
+```
+  # List the Python packages example.com uploaded
+  chainctl libraries storage list --ecosystem=python --parent=example.com
+  
+  # List the npm packages as JSON
+  chainctl libraries storage list --ecosystem=javascript --parent=example.com -o json
 ```
 
 ### Options
 
 ```
-      --ecosystem string   Only list storage usage for this ecosystem (go, java, python, javascript or dotnet). Omit for every ecosystem that reports usage.
-      --parent string      The name or id of the organization whose storage usage to list.
+      --ecosystem string   The ecosystem to list: go, java, python, javascript or dotnet.
+      --parent string      Name or UIDP of the organization whose uploaded packages to list.
 ```
 
 ### Options inherited from parent commands
@@ -41,5 +69,5 @@ chainctl libraries storage list [--ecosystem ECOSYSTEM] [--parent ORG] [--output
 
 ### SEE ALSO
 
-* [chainctl libraries storage](/platform/chainctl/chainctl-docs/chainctl_libraries_storage/)	 - Show and delete your organization's uploads in Libraries.
+* [chainctl libraries storage](/platform/chainctl/chainctl-docs/chainctl_libraries_storage/)	 - List, show and delete your organization's uploads in Libraries.
 
