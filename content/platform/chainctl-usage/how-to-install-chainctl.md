@@ -158,11 +158,12 @@ Also, please note that while [`chainctl` commands](/platform/chainctl/) will gen
 }
 ```
 
-To print the newest version with [jq](https://jqlang.org/download/), failing if the download fails or the index holds no version:
+To print the newest version with [jq](https://jqlang.org/download/), failing if the download fails, the response is empty or holds more than one JSON value, or the index holds no version:
 
 ```sh
 versions_json=$(curl -fsS "https://dl.enforce.dev/chainctl/versions.json") &&
-  printf '%s\n' "$versions_json" | jq -er '.versions[-1] | strings | select(length > 0)'
+  printf '%s\n' "$versions_json" |
+    jq -ser 'select(length == 1) | .[0].versions[-1] | strings | select(length > 0)'
 ```
 
 `dl.enforce.dev` doesn't let anyone list its contents. A script or monitor that lists the bucket, for example with `?prefix=chainctl/`, gets an error. Read `versions.json` or `latest/metadata.json` instead, and download each release from its explicit path, such as `https://dl.enforce.dev/chainctl/${VERSION}/chainctl_${PLATFORM}`.
