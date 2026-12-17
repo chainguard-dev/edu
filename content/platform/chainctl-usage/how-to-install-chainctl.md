@@ -182,13 +182,13 @@ bin = "chainctl"
 os = ["linux/x64", "linux/arm64", "macos/x64", "macos/arm64"]
 ```
 
-Then install it. Naming the tool installs only `chainctl`, rather than every tool in the project's configuration, and runs no other tool's hooks:
+On a supported Linux or macOS host, install it. Naming the tool installs only `chainctl`, rather than every tool in the project's configuration, and runs no other tool's hooks. On other hosts, a project-wide `mise install` skips the entry, but naming the tool fails with an unsupported-platform error:
 
 ```sh
 mise install http:chainctl
 ```
 
-To pin a release, replace `latest` with a version number from `versions.json`, such as `0.2.430`. mise downloads the binary over HTTPS without checking its signature. To verify it, run the commands in [Verifying the `chainctl` binary with Cosign](#verifying-the-chainctl-binary-with-cosign) with `VERSION` set to the pinned version, and replace `$(which chainctl)` with `"$(mise which chainctl)"`.
+To pin a release, replace `latest` with a version number from `versions.json`, such as `0.2.430`. mise downloads the binary over HTTPS without checking its signature. To verify it, run the commands in [Verifying the `chainctl` binary with Cosign](#verifying-the-chainctl-binary-with-cosign) with two changes. Replace the block's `VERSION=$(curl ...)` line with your pinned version, such as `VERSION=0.2.430`: left as it is, it sets `VERSION` to the latest release, and Cosign checks the pinned binary against the wrong bundle. Then replace `$(which chainctl)` with `"$(mise which chainctl)"`.
 
 ### Install with Scoop in Windows
 
