@@ -4,7 +4,7 @@ linktitle: "Private Image Uploads"
 description: "Push the container images you build to a private registry in Chainguard Repository at cgruser.dev, pull them with your Chainguard login, and manage their repositories with chainctl"
 type: "article"
 date: 2026-12-03T22:12:12+00:00
-lastmod: 2026-12-16T21:30:00+00:00
+lastmod: 2026-12-17T00:26:00+00:00
 draft: false
 tags: ["Chainguard Containers", "Procedural", "OCI"]
 images: []
@@ -23,10 +23,7 @@ To share a throwaway image with no account and no login, use [Chainguard Tempora
 You need the following:
 
 * A Chainguard organization. A Starter organization works.
-* A role in that organization. Your role sets which steps you can run:
-    * With `owner`, or with `limited_owner` in a Starter organization, you can run every step on this page.
-    * With `editor`, you can push, pull, and delete images. You can't accept the upload terms.
-    * With `viewer`, you can pull images.
+* A role in that organization. After an `owner` accepts the upload terms, an `owner` or `editor` can push, and a `viewer` can pull. In a Starter organization, the `limited_owner` role works as `owner` does here.
 * `chainctl` version 0.2.429 or later. To check your version, run `chainctl version`. To install or update `chainctl`, refer to [How to install chainctl](/platform/chainctl-usage/how-to-install-chainctl/).
 * Docker, or another client listed in [Supported clients](#supported-clients).
 
