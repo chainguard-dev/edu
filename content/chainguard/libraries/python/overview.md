@@ -4,7 +4,7 @@ linktitle: "Python overview"
 description: "Learn about Chainguard Libraries for Python, providing enhanced security for PyPI packages through automated vulnerability patching and supply chain protection"
 type: "article"
 date: 2025-04-09T04:00:00+00:00
-lastmod: 2026-12-14T14:58:30+00:00
+lastmod: 2026-12-17T16:19:00+00:00
 draft: false
 tags: ["Chainguard Libraries", "Python", "Overview"]
 menu:
@@ -106,9 +106,13 @@ takes precedence over versions without the version suffix during dependency
 resolution.
 
 For example, the `flask` library has a fix for CVE-2023-30861 available in the
-upstream codebase. Upon customer request for a specific version, the fix is
-backported to the flask versions `1.1.2` and `2.0.0` and made available in new
-versions `1.1.2+cgr.1` and `2.0.0+cgr.1`. Python package management tools
+upstream codebase. Chainguard backported the fix to the flask versions `1.1.2`
+and `2.0.0` and made it available in new versions `1.1.2+cgr.1` and
+`2.0.0+cgr.1`. Chainguard now backports new fixes to selected versions of each
+library, called [patch
+lines](/chainguard/libraries/policies-and-security/patch-lines/). Remediated
+versions such as these stay available, but only current patch lines receive new
+fixes. Python package management tools
 consider these local versions, such as `1.1.2+cgr.1` and `2.0.0+cgr.1`, as
 newer, compatible replacements automatically.
 

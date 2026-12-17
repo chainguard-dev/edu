@@ -4,7 +4,7 @@ linktitle: "FAQ"
 description: "Frequently asked questions about Chainguard Libraries, including security benefits, supported ecosystems, and how automated patching protects against supply chain attacks"
 type: "article"
 date: 2025-03-25T08:04:00+00:00
-lastmod: 2026-11-12T19:21:28+00:00
+lastmod: 2026-12-17T16:19:00+00:00
 draft: false
 tags: ["Chainguard Libraries", "Overview"]
 aliases:
@@ -199,9 +199,8 @@ to pulling directly from public registries like Maven Central, npm, and PyPI.
 
 [CVE remediation](/chainguard/libraries/policies-and-security/cve-remediation/) is an additional
 feature where Chainguard backports High and Critical vulnerability fixes from
-newer upstream releases to older versions that customers are still using,
-particularly when upstream maintainers no longer ship patches for those older
-versions. Each ecosystem uses a version suffix so you can distinguish remediated
+newer upstream releases to selected versions of each library, called [patch
+lines](/chainguard/libraries/policies-and-security/patch-lines/). Each ecosystem uses a version suffix so you can distinguish remediated
 builds from non‑remediated upstream versions, but how you select them differs:
 
 * **Python**: A `+cgr.N` local version suffix (for example, `2.0.0+cgr.1`),
@@ -220,6 +219,15 @@ builds from non‑remediated upstream versions, but how you select them differs:
   Rather than relying on version precedence, the command sets the exact `-cgr.N`
   version for direct dependencies and adds override or resolution rules for
   transitive ones, then updates the lockfile.
+
+## Which library versions does Chainguard remediate?
+
+Chainguard remediates about two to three selected versions of each library,
+called [patch lines](/chainguard/libraries/policies-and-security/patch-lines/).
+Chainguard lands new CVE fixes for a library on its patch lines, and no longer
+selects versions based on individual requests. To receive new fixes, update
+your dependency to a patch line version. Not every library has patch lines yet;
+if a library you use doesn't, contact your account team.
 
 ## Why might I still see errors with the upstream fallback enabled through the Chainguard Repository?
 
