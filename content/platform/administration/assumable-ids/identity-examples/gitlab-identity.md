@@ -60,7 +60,7 @@ This command creates an identity named `cg-gitlab-id` with the following claim m
 * Subject: Restricts access to a specific GitLab project running on the main branch
 * Audience: `https://gitlab.com` (the intended recipient of the token)
 
-These options' values are string literals; you can use `--identity-issuer-pattern`, `--subject-pattern`, and `--audience-pattern` to use regular expressions instead.
+These options' values are string literals; you can use `--identity-issuer-pattern`, `--subject-pattern`, and `--audience-pattern` to use regular expressions instead. These pattern flags don't work with pinned signing keys, as explained in [Self-managed GitLab instances](#self-managed-gitlab-instances).
 
 This command also binds the `viewer` role to the new identity. The `viewer` role provides read-only access to Chainguard resources, which is appropriate for most CI/CD use cases that need to pull images or inspect resources. The `viewer` role can pull container images but not Chainguard Libraries. To pull libraries, bind the matching role listed in [Choosing a role](/platform/administration/assumable-ids/assumable-ids/#choosing-a-role). You can also chain together multiple roles, as in `--role=registry.push,registry.pull`.
 
@@ -95,6 +95,8 @@ chainctl iam identities create cg-gitlab-id \
 
 Set `--identity-issuer` and `--audience` to your instance's URL instead of `https://gitlab.com`.
 
+An identity with pinned keys matches the subject as an exact string. `chainctl` rejects `--subject-pattern`, `--identity-issuer-pattern`, and `--audience-pattern` when you pass `--issuer-keys`, so you can't use a regular expression to match more than one branch. Because GitLab includes the branch name in the token's subject by default, each branch that assumes an identity with pinned keys needs an identity of its own. To use one identity for every branch instead, change the subject GitLab sends, as described in the next section.
+
 Because the keys are pinned rather than fetched on demand, the identity doesn't pick up key rotations automatically. GitLab rotates its signing keys, so `chainctl` creates a static identity that expires after a set period: 365 days by default, which is also the maximum. To set a shorter period, pass `--expiration=yyyy-mm-dd`.
 
 Whenever the keys rotate, or before the identity expires, update the identity in place with the current JWKS and a new expiration date. Updating the identity keeps its ID and role bindings, so you don't need to recreate it. Replace `[[IDENTITY_ID]]` with the identity's UIDP and `[[EXPIRATION_DATE]]` with the new expiration date, in `YYYY-MM-DD` format:
@@ -108,6 +110,48 @@ chainctl iam identities update [[IDENTITY_ID]] \
 Updating only `--issuer-keys` leaves the existing expiration unchanged, so pass `--expiration` as well to extend it.
 
 > **Note**: You don't need to register your self-managed GitLab as a [custom identity provider](/platform/administration/custom-idps/custom-idps/) to assume an identity from a pipeline. Custom identity providers federate human sign-in to Chainguard, whereas a pipeline assumes an identity through the OIDC token exchange described above. Registering a private instance as an identity provider won't work in any case, because Chainguard can't reach its issuer to validate it — the same reachability limit that requires you to pin the keys with `--issuer-keys`.
+
+#### Use one identity for every branch
+
+In GitLab 17.10 and later, the project setting `ci_id_token_sub_claim_components` controls what goes into the token's subject. By default, it includes the project path, the ref type, and the ref, so each branch sends a different subject:
+
+```
+project_path:[[GROUP_NAME]]/[[PROJECT_NAME]]:ref_type:branch:ref:main
+project_path:[[GROUP_NAME]]/[[PROJECT_NAME]]:ref_type:branch:ref:feature-x
+```
+
+If you set it to `["project_path"]`, every pipeline in the project sends the same subject, so a single identity with pinned keys matches all of them:
+
+```
+project_path:[[GROUP_NAME]]/[[PROJECT_NAME]]
+```
+
+{{< note >}}
+This setting lets every pipeline in the project assume the identity, including pipelines for any branch, tag, or merge request, and branch protection doesn't limit which ones. It also changes the subject of every ID token the project issues, so update any other service that matches on the branch in that subject. Bind the smallest role the pipelines need, such as `registry.pull`.
+{{< /note >}}
+
+To change the setting, use the GitLab [Projects API](https://docs.gitlab.com/api/projects/#update-a-project). You need the Maintainer or Owner role on the project, and an access token with the `api` scope. Replace `[[GITLAB_TOKEN]]` with the token and `[[PROJECT_ID]]` with the project's numeric ID:
+
+```shell
+curl --request PUT \
+  --header "PRIVATE-TOKEN: [[GITLAB_TOKEN]]" \
+  --header "Content-Type: application/json" \
+  --data '{"ci_id_token_sub_claim_components": ["project_path"]}' \
+  "https://[[GITLAB_HOST]]/api/v4/projects/[[PROJECT_ID]]"
+```
+
+The response includes `"ci_id_token_sub_claim_components": ["project_path"]` when the change succeeds.
+
+Then create the identity with the shorter subject:
+
+```shell
+chainctl iam identities create cg-gitlab-id \
+  --identity-issuer="https://[[GITLAB_HOST]]" \
+  --issuer-keys="$(curl -s https://[[GITLAB_HOST]]/oauth/discovery/keys)" \
+  --subject="project_path:[[GROUP_NAME]]/[[PROJECT_NAME]]" \
+  --audience="https://[[GITLAB_HOST]]" \
+  --role=registry.pull
+```
 
 ## Create an assumable identity with Terraform
 
