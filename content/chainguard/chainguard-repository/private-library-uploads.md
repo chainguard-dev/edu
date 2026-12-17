@@ -4,7 +4,7 @@ linktitle: "Private Library Uploads"
 description: "Publish the Java, .NET, Go, Python, and JavaScript packages you build to Chainguard Repository with mvn deploy, dotnet nuget push, chainctl, twine, uv, or npm publish, then install them from the same endpoint as Chainguard Libraries"
 type: "article"
 date: 2026-12-17T00:00:00+00:00
-lastmod: 2026-12-17T00:00:00+00:00
+lastmod: 2026-12-17T22:37:08+00:00
 draft: false
 tags: ["Chainguard Libraries", "Procedural"]
 images: []
@@ -30,7 +30,7 @@ The beta doesn't include the following:
 * **Scanning.** Chainguard doesn't scan uploaded packages.
 * **Policy controls.** [Library policies](/chainguard/chainguard-repository/library-policies/) don't apply to uploads. A cooldown never holds back an uploaded version, though it still applies to the open source dependencies an upload pulls in. You can't turn uploads off as a source.
 * **Repository targeting.** Every [repository](/chainguard/libraries/repositories/overview/) in your organization serves your uploads. You can't upload to one repository or exclude one.
-* **Every tool in an ecosystem.** Chainguard has tested only the tools in the preceding list. For example, yarn and pnpm can't publish yet.
+* **Every tool in an ecosystem.** Chainguard has tested only the tools in the preceding list. For example, Chainguard hasn't tested publishing with yarn or pnpm.
 
 ## Before you begin
 
@@ -45,7 +45,7 @@ The commands on this page use `[[ORGANIZATION]]` for your organization's name or
 
 ## Accept the upload terms
 
-Before anyone in your organization can upload, an owner must accept the [Secured Platform Terms](https://www.chainguard.dev/legal/secure-platform-terms):
+Before anyone in your organization can upload, an `owner` must accept the [Secured Platform Terms](https://www.chainguard.dev/legal/secure-platform-terms):
 
 ```shell
 chainctl repository accept-terms --parent [[ORGANIZATION]]
@@ -53,7 +53,9 @@ chainctl repository accept-terms --parent [[ORGANIZATION]]
 
 The command prompts you before it accepts the terms. In a script, add `--yes`, which accepts them on your organization's behalf without a prompt.
 
-You run this command once, and it covers everyone who uploads for your organization. Until you do, every upload fails. For the command's options, refer to the [`chainctl repository accept-terms` reference](/platform/chainctl/chainctl-docs/chainctl_repository_accept-terms/).
+In a Starter organization, the `limited_owner` role can accept the terms too.
+
+You run this command once, and it covers everyone who uploads for your organization. Until you do, every upload fails. Private Image Uploads uses the same terms, so if your organization already accepted them for image uploads, the command reports that and doesn't prompt you again. For the command's options, refer to the [`chainctl repository accept-terms` reference](/platform/chainctl/chainctl-docs/chainctl_repository_accept-terms/).
 
 ## Grant upload roles
 
@@ -64,6 +66,9 @@ To upload, a user or identity needs one of the following roles:
 | `repository.publisher` | Packages for every supported ecosystem |
 | `libraries.[[ECOSYSTEM]].push` | Packages for one ecosystem: `java`, `dotnet`, `go`, `python`, or `javascript` |
 | `owner` | Packages for every supported ecosystem |
+| `limited_owner` | Packages for every supported ecosystem, in a Starter organization |
+
+The `editor` role can't upload.
 
 Bind the role at your organization itself. When you bind a push role on a folder or a child organization, every upload fails with an error. To bind a role, use the Chainguard Console or `chainctl`, replacing `[[IDENTITY_ID]]` with the ID of the user or identity:
 
@@ -74,7 +79,7 @@ chainctl iam role-bindings create --parent=[[ORGANIZATION]] \
 
 A role binding doesn't change a token you already have. After you bind a role, the user who receives it must sign in again, as described in [Sign in to upload](#sign-in-to-upload).
 
-Only the `owner` role can delete uploaded versions. For the roles that list uploads and report storage, refer to [Manage your uploads](#manage-your-uploads). For the other Libraries roles, refer to [Roles for Chainguard Libraries](/chainguard/libraries/introduction/access/#roles).
+Only the `owner` role can delete uploaded versions. The `limited_owner` role can't delete them. For the roles that list uploads and report storage, refer to [Manage your uploads](#manage-your-uploads). For the other Libraries roles, refer to [Roles for Chainguard Libraries](/chainguard/libraries/introduction/access/#roles).
 
 ## Sign in to upload
 
@@ -97,6 +102,8 @@ For Go, pass `--parent` to `chainctl libraries go upload` instead.
 ## Upload from CI
 
 To upload from a CI system, create an [assumable identity](/platform/administration/assumable-ids/assumable-ids/) for the CI workload and bind it a push role or `repository.publisher`, as described in [Grant upload roles](#grant-upload-roles).
+
+CI uploads need a Team or Enterprise plan. In a Starter organization, you can't bind a push role to a CI identity, so only the organization's owner can upload.
 
 In the CI job, sign in as the identity, then mint the token and upload in the same job. For GitHub Actions, this means the following:
 
@@ -332,8 +339,8 @@ Use `chainctl libraries storage` to list, inspect, and delete your organization'
 
 | Command | Shows | Needs |
 | --- | --- | --- |
-| `chainctl libraries storage list --ecosystem [[ECOSYSTEM]] --parent [[ORGANIZATION]]` | Each package your organization uploaded in one ecosystem, with its number of live versions | The `libraries.[[ECOSYSTEM]].pull` or `owner` role |
-| `chainctl libraries storage versions [[ECOSYSTEM]] [[NAME]] --parent [[ORGANIZATION]]` | Each live version of one package, with the identity that uploaded it and when | The `libraries.[[ECOSYSTEM]].pull` or `owner` role |
+| `chainctl libraries storage list --ecosystem [[ECOSYSTEM]] --parent [[ORGANIZATION]]` | Each package your organization uploaded in one ecosystem, with its number of live versions | A Libraries pull or push role for the ecosystem, `repository.publisher`, or `owner` |
+| `chainctl libraries storage versions [[ECOSYSTEM]] [[NAME]] --parent [[ORGANIZATION]]` | Each live version of one package, with the identity that uploaded it and when | A Libraries pull or push role for the ecosystem, `repository.publisher`, or `owner` |
 | `chainctl libraries storage usage --parent [[ORGANIZATION]]` | Storage used and the number of versions for each ecosystem | The `owner` role |
 
 All three commands take `-o json`. Keep the following in mind when you read the output:
@@ -407,6 +414,7 @@ When you delete a version, nobody can install it, and nobody can upload that ver
 The following apply to every ecosystem:
 
 * Uploads need a short-lived token from `chainctl`. Long-lived upload credentials aren't available.
+* Identities that you create with `chainctl iam identities create github` don't work for GitHub repositories created after July 15, 2026.
 * Versions can't contain Chainguard's reserved qualifiers: `-cgr`, `-cgp`, or `-cgb`.
 
 ### Java
