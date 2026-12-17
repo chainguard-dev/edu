@@ -8,7 +8,7 @@ lead: "The Chainguard Repository is a single, policy-aware endpoint for all arti
 description: "Chainguard Repository overview"
 type: "article"
 date: 2026-03-16T08:48:23+00:00
-lastmod: 2026-12-11T22:00:00+00:00
+lastmod: 2026-12-17T20:41:06+00:00
 draft: false
 weight: 10
 ---
@@ -26,6 +26,9 @@ As of this writing, the Chainguard Repository contains the following artifact ty
 | [Chainguard Libraries for JavaScript](/chainguard/libraries/javascript/overview/) | Open source language dependencies rebuilt from source for JavaScript (npm). |
 | [Chainguard Libraries for Java](/chainguard/libraries/java/overview/) | Open source language dependencies rebuilt from source for Java (Maven). |
 | [Chainguard Libraries for Python](/chainguard/libraries/python/overview/) | Open source language dependencies rebuilt from source for Python (PyPI). |
+| [Chainguard Libraries for Go](/chainguard/libraries/go/overview/) | Open source language dependencies rebuilt from source for Go. |
+| [Chainguard Libraries for .NET](/chainguard/libraries/dotnet/overview/) | Open source language dependencies rebuilt from source for .NET (NuGet). |
+| [Private Library Uploads](/chainguard/chainguard-repository/private-library-uploads/) (beta) | Java, .NET, Go, Python, and JavaScript packages that your organization builds and uploads. |
 | [Private Image Uploads](/chainguard/chainguard-repository/private-image-uploads/) (beta) | Container images that your organization builds and pushes to its own private registry. |
 
 ## Endpoints
@@ -37,11 +40,14 @@ Each artifact type is accessible via its own endpoint:
 | Libraries for [JavaScript](/chainguard/libraries/javascript/overview/) | `https://libraries.cgr.dev/javascript/` |
 | Libraries for [Java](/chainguard/libraries/java/overview/) | `https://libraries.cgr.dev/java/` |
 | Libraries for [Python](/chainguard/libraries/python/overview/) | `https://libraries.cgr.dev/python/` |
+| Libraries for [Go](/chainguard/libraries/go/overview/) | `https://libraries.cgr.dev/go/` |
+| Libraries for [.NET](/chainguard/libraries/dotnet/overview/) | `https://libraries.cgr.dev/dotnet/` |
+| [Private Library Uploads](/chainguard/chainguard-repository/private-library-uploads/) (beta) | The Libraries endpoint for each ecosystem |
 | [Private Image Uploads](/chainguard/chainguard-repository/private-image-uploads/) (beta) | `cgruser.dev/[[ORGANIZATION_ID]]/` |
 
-The Libraries endpoints are your organization's default repository. For JavaScript,
-you can also create named repositories, each with its own URL and upstream
-fallback setting. Repositories are in beta; refer to
+The Libraries endpoints are your organization's default repository. You can
+also create named repositories, each with its own URL and upstream fallback
+setting. Repositories are in beta; refer to
 [Repositories](/chainguard/libraries/repositories/overview/).
 
 See each artifact type's documentation for authentication and configuration details.
@@ -49,6 +55,10 @@ See each artifact type's documentation for authentication and configuration deta
 ## Private Image Uploads
 
 Chainguard Repository can also store the container images your organization builds. Private Image Uploads, in beta, gives your organization a private registry at `cgruser.dev/[[ORGANIZATION_ID]]/` that you push to and pull from with your Chainguard login. Refer to [Private Image Uploads](/chainguard/chainguard-repository/private-image-uploads/).
+
+## Private Library Uploads
+
+Chainguard Repository can also store the language packages your organization builds. With Private Library Uploads, in beta, you upload Java, .NET, Go, Python, and JavaScript packages with your ecosystem's own tools and install them from the same Libraries endpoint as your open source dependencies. Refer to [Private Library Uploads](/chainguard/chainguard-repository/private-library-uploads/).
 
 ## Policies for Chainguard Libraries
 
@@ -102,3 +112,4 @@ Access the Console at [console.chainguard.dev](https://console.chainguard.dev).
 * [Chainguard Libraries for Java](/chainguard/libraries/java/overview/)
 * [Chainguard Libraries for Python](/chainguard/libraries/python/overview/)
 * [Private Image Uploads](/chainguard/chainguard-repository/private-image-uploads/)
+* [Private Library Uploads](/chainguard/chainguard-repository/private-library-uploads/)
