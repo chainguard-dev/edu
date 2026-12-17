@@ -1,7 +1,7 @@
 ---
 title: "Usage, limits, and billing"
 date: 2026-11-03T16:40:38+00:00
-lastmod: 2026-12-16T19:32:42+00:00
+lastmod: 2026-12-17T15:52:10+00:00
 linktitle: "Usage and billing"
 description: "Check your Chainguard Starter or Chainguard Team organization's usage against its plan limits, respond to a refused request, and buy Chainguard Credits"
 type: "article"
@@ -59,15 +59,15 @@ To respond to a refusal, do one of the following:
 * **Wait for the monthly reset.** Monthly limits, such as image egress and package pulls, reset at the start of each calendar month, in UTC.
 * **Upgrade.** On Starter, [upgrade to Chainguard Team](/get-started/self-serve/upgrade-team/). Team doesn't raise every limit, so check [Plan limits](/get-started/plan-types/self-serve-plans/#plan-limits) first. For example, Team has the same Workspaces session limits as Starter. On Team, [contact Chainguard](https://www.chainguard.dev/contact) about an Enterprise plan.
 * **Ask Chainguard.** On either plan, to have more Workspaces sessions at a time, [contact Chainguard](https://www.chainguard.dev/contact).
-* **Buy Chainguard Credits.** For Checks or Workspaces compute, [buy Chainguard Credits](#buy-chainguard-credits).
+* **Buy Chainguard Credits.** To go past a usage limit, such as image egress, storage, package pulls, Checks or Workspaces compute, or Guardener tokens, [buy Chainguard Credits](#buy-chainguard-credits).
 
 A refusal stops only the next request. Work that's already running, such as an image pull, finishes.
 
 ## Buy Chainguard Credits
 
-Chainguard Credits are a prepaid balance for Chainguard Checks and Chainguard Workspaces compute. Buying Credits, called a top-up, lifts your organization's Checks compute and Workspaces compute limits.
+Chainguard Credits are a prepaid US dollar balance that pays for usage past your plan's monthly allowance. Your plan's allowance is always used first. Buying Credits is called a top-up.
 
-Credits don't lift any other limit, such as image egress, storage, package pulls, Workspaces sessions, or Guardener tokens.
+Credits pay for image egress, storage, package pulls, Checks and Workspaces compute, and Guardener tokens. They don't lift limits on how many of something your organization can have, such as Workspaces sessions at a time, pull tokens, or unique library versions.
 
 To buy Credits, run `chainctl plans top-up` with `--amount` set to the number of US dollars to spend:
 
