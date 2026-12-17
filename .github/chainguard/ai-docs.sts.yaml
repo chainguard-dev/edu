@@ -1,8 +1,10 @@
 issuer: https://token.actions.githubusercontent.com
-# publish-bundle runs in the documentation environment, which only main can
-# use. The environment replaces the ref in the token's subject;
-# job_workflow_ref still pins main.
-subject: repo:chainguard-dev/edu:environment:documentation
+# publish-bundle runs outside any environment, so its token's subject keeps
+# the ref. compile-docs, in the same workflow, runs in the documentation
+# environment for its GCP token, so a documentation subject here would let
+# the bundle build's token push too (VUL-965). check-oidc-subjects in
+# documentation-environment.yaml keeps the two apart.
+subject: repo:chainguard-dev/edu:ref:refs/heads/main
 claim_pattern:
   job_workflow_ref: chainguard-dev/edu/.github/workflows/compile-ai-docs-from-gcs.yaml@refs/heads/main
 
