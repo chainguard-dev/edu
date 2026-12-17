@@ -4,7 +4,7 @@ linktitle: "Dependency management agent"
 description: "Configure the dependency management agent to open pull requests on a schedule that update a repository's dependencies, build and test the changes, and respond to review comments and failing checks."
 type: "article"
 date: 2026-12-16T00:00:00+00:00
-lastmod: 2026-12-16T00:00:00+00:00
+lastmod: 2026-12-17T17:32:04+00:00
 draft: true
 tags: ["GitHub", "Chainguard Checks", "Dependencies"]
 images: []
@@ -25,10 +25,28 @@ On public repositories, the agent is free on every plan. On private repositories
 
 ## Prerequisites
 
-Before you set up the dependency management agent, make sure that:
+The agent runs on Chainguard Checks, so your Chainguard organization needs Checks turned on and the Checks terms accepted. Someone with the `owner` or `limited_owner` role in your Chainguard organization does this once:
 
-- The Chainguard App is installed with access to the repository, and your GitHub organization is linked to your Chainguard organization, as described in [Getting started](/chainguard/guardener/github/getting-started/).
-- Chainguard has turned on the dependency management agent for your GitHub organization.
+1. [Update `chainctl`](/get-started/checks-and-workspaces/set-up/#install-or-update-chainctl) to the latest release.
+1. Turn on Checks and link the GitHub organization that owns your repositories, replacing `[[ORGANIZATION]]` with your Chainguard organization's name and `[[GITHUB_ORGANIZATION]]` with the GitHub organization's login:
+
+   ```shell
+   chainctl develop init --parent [[ORGANIZATION]] --github-org [[GITHUB_ORGANIZATION]]
+   ```
+
+   The command asks you to accept the terms that Checks and Workspaces are offered under, and links the GitHub organization to your Chainguard organization. If the Chainguard App isn't installed on the GitHub organization, the command offers to open the page that installs it. Install the app with access to the repositories you want updated, and then let the command continue. For details, refer to [Sign up with chainctl develop init](/get-started/checks-and-workspaces/set-up/#sign-up-with-chainctl-develop-init).
+
+   If your organization already has Checks turned on, accept the Checks terms instead:
+
+   ```shell
+   chainctl checks accept-terms --parent [[ORGANIZATION]]
+   ```
+
+   This accepts the Code Analysis Terms and the Master Service and License Agreement. If they're already accepted, the command says so and changes nothing. For more, refer to [`chainctl checks accept-terms`](/chainguard/checks/chainctl-checks-reference/#chainctl-checks-accept-terms).
+1. Ask your Chainguard account team to turn on the dependency management agent for your GitHub organization.
+
+Also make sure that:
+
 - You can commit to the repository's default branch.
 - The repository's branch protection rules don't require signed commits. The agent's commits are unsigned, so it doesn't support those repositories yet.
 
