@@ -2,7 +2,7 @@ issuer: https://token.actions.githubusercontent.com
 # publish-bundle runs outside any environment, so its token's subject keeps
 # the ref. compile-docs, in the same workflow, runs in the documentation
 # environment for its GCP token, so a documentation subject here would let
-# the bundle build's token push too (VUL-965). check-oidc-subjects in
+# the bundle build's token push too (VUL-965). The oidc-subjects job in
 # documentation-environment.yaml keeps the two apart.
 subject: repo:chainguard-dev/edu:ref:refs/heads/main
 claim_pattern:
