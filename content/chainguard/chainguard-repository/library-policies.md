@@ -6,7 +6,7 @@ aliases:
 description: "Configure and enforce policies that control which Chainguard Libraries package versions your organization can pull, in the Chainguard Console or with chainctl"
 type: "article"
 date: 2026-07-31T00:00:00+00:00
-lastmod: 2026-12-16T17:19:43+00:00
+lastmod: 2026-12-16T19:32:42+00:00
 draft: false
 tags: ["Chainguard Libraries"]
 menu:
@@ -570,7 +570,7 @@ Your organization's plan sets the cooldown periods you can choose and whether yo
 | Team | 0 to 7 days | Allowed |
 | Enterprise | 0 to 30 days | Allowed |
 
-The Starter plan is the free plan described in [Chainguard self-serve plans](/get-started/self-serve/plans/).
+The Starter plan is the free plan described in [Chainguard self-serve plans](/get-started/plan-types/self-serve-plans/).
 
 On the Team plan, the `cooldown` policy's `days` value must be at least 1. For no cooldown, [turn off the cooldown](#turn-off-the-cooldown).
 

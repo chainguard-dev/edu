@@ -1,7 +1,7 @@
 ---
 title: "Promotion codes for Chainguard Team"
 date: 2026-12-10T12:00:00+00:00
-lastmod: 2026-12-15T18:11:53+00:00
+lastmod: 2026-12-16T19:32:42+00:00
 linktitle: "Team promotion codes"
 description: "How a promotion code for Chainguard Team works: what it covers, how to redeem it with chainctl, which organizations and cards can use one, and what happens when Chainguard refuses a code"
 type: "article"
@@ -11,7 +11,7 @@ toc: true
 tags: ["chainctl", "Procedural", "FAQ"]
 ---
 
-A promotion code for [Chainguard Team](/get-started/self-serve/plans/) waives the monthly Team fee for a set number of months. You redeem it with `chainctl` when you upgrade a Chainguard Starter organization to Team. This page covers what a code gives you, how to redeem one, the rules a code follows, and what happens if Chainguard refuses a code.
+A promotion code for [Chainguard Team](/get-started/plan-types/self-serve-plans/) waives the monthly Team fee for a set number of months. You redeem it with `chainctl` when you upgrade a Chainguard Starter organization to Team. This page covers what a code gives you, how to redeem one, the rules a code follows, and what happens if Chainguard refuses a code.
 
 ## What a promotion code gives you
 
@@ -26,7 +26,7 @@ For example, if you save your card with a 3-month code on October 4, Team is fre
 
 To avoid the first charge, cancel at least five calendar days before the free months end. Refer to [Can I cancel during the free months?](#can-i-cancel-during-the-free-months)
 
-Chainguard doesn't bill for usage past Team's included amounts, during the free months or after them. Chainguard starts enforcing Team limits on January 1, 2027. From then, usage stops at each limit, and you can buy Chainguard Credits to go past one. Refer to [Chainguard self-serve plans](/get-started/self-serve/plans/#plan-limits).
+Chainguard doesn't bill for usage past Team's included amounts, during the free months or after them. Chainguard starts enforcing Team limits on January 1, 2027. From then, usage stops at each limit, and you can buy Chainguard Credits to go past one. Refer to [Chainguard self-serve plans](/get-started/plan-types/self-serve-plans/#plan-limits).
 
 The code waives only the Team fee. Chainguard bills anything else you buy, such as Chainguard Credits, as usual from the start. For how Team is billed, refer to [How Team is billed](/get-started/self-serve/upgrade-team/#how-team-is-billed).
 

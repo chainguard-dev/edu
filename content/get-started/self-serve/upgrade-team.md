@@ -1,7 +1,7 @@
 ---
 title: "Upgrade to Chainguard Team"
 date: 2026-11-03T16:40:38+00:00
-lastmod: 2026-12-15T18:11:53+00:00
+lastmod: 2026-12-16T19:32:42+00:00
 linktitle: "Upgrade to Team"
 description: "Move a Chainguard Starter organization to the paid Chainguard Team plan in the Console or with chainctl, pay by card, and manage or cancel the plan"
 type: "article"
@@ -11,7 +11,7 @@ toc: true
 tags: ["Procedural"]
 ---
 
-[Chainguard Team](/get-started/self-serve/plans/) is Chainguard's paid self-serve plan. You upgrade a Chainguard Starter organization to Team in the Chainguard Console or with `chainctl` and pay by card, and Team limits apply as soon as the first payment succeeds. This page covers upgrading, what changes afterward, how billing works, and how to change your card or cancel.
+[Chainguard Team](/get-started/plan-types/self-serve-plans/) is Chainguard's paid self-serve plan. You upgrade a Chainguard Starter organization to Team in the Chainguard Console or with `chainctl` and pay by card, and Team limits apply as soon as the first payment succeeds. This page covers upgrading, what changes afterward, how billing works, and how to change your card or cancel.
 
 ## Before you begin
 
@@ -75,7 +75,7 @@ To upgrade to Team in the [Chainguard Console](https://console.chainguard.dev) i
 
 Your organization keeps its name, members, and images, and gets the following:
 
-* **Team limits.** Refer to [Plan limits](/get-started/self-serve/plans/#plan-limits) for the full list.
+* **Team limits.** Refer to [Plan limits](/get-started/plan-types/self-serve-plans/#plan-limits) for the full list.
 * **The `owner` role for you.** The person who completes checkout is made an owner of the organization, as long as they still have the `owner` or `limited_owner` role when the upgrade completes. Other members keep their roles. Consider giving the `owner` role to a second person, so the organization doesn't depend on a single person.
 * **The rest of the catalog at its latest build.** Besides your 5 picks, you can add any other application, base, or AI image and pull its latest build. Refer to [Add a catalog image outside your picks](#add-a-catalog-image-outside-your-picks).
 * **Image swaps.** You can replace an image you chose with another one, once in a rolling 30 days.
@@ -85,7 +85,7 @@ Your organization keeps its name, members, and images, and gets the following:
 
 After the upgrade, `chainctl starter status` and `chainctl starter add-images` work as they did on Starter.
 
-Chainguard starts enforcing Team limits on January 1, 2027. Until then, Team storage and Checks and Workspaces compute keep running past their included amounts. Compute stops at 120,000 vCPU minutes (2,000 vCPU-hours) a month, or at the included amount if you created your organization with a personal email address. Team pull tokens already last at most 30 days, so use a CI identity for CI pipelines. Refer to [Chainguard self-serve plans](/get-started/self-serve/plans/#plan-limits).
+Chainguard starts enforcing Team limits on January 1, 2027. Until then, Team storage and Checks and Workspaces compute keep running past their included amounts. Compute stops at 120,000 vCPU minutes (2,000 vCPU-hours) a month, or at the included amount if you created your organization with a personal email address. Team pull tokens already last at most 30 days, so use a CI identity for CI pipelines. Refer to [Chainguard self-serve plans](/get-started/plan-types/self-serve-plans/#plan-limits).
 
 ## Add a catalog image outside your picks
 

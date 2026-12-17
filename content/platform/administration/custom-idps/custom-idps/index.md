@@ -8,7 +8,7 @@ lead: "Chainguard custom IdPs"
 description: "An introduction to and overview of Chainguard's custom IdP support features"
 type: "article"
 date: 2023-04-17T08:48:45+00:00
-lastmod: 2026-12-11T00:00:00+00:00
+lastmod: 2026-12-16T19:32:42+00:00
 draft: false
 tags: ["Chainguard Containers", "Overview"]
 images: []
@@ -100,7 +100,7 @@ Multi-factor authentication follows the same split. Your own identity provider m
 
 ## Setup and administration
 
-Custom identity providers, SCIM provisioning, and group role mappings aren't included in the Chainguard Starter and Chainguard Team plans. Refer to [Chainguard self-serve plans](/get-started/self-serve/plans/).
+Custom identity providers, SCIM provisioning, and group role mappings aren't included in the Chainguard Starter and Chainguard Team plans. Refer to [Chainguard self-serve plans](/get-started/plan-types/self-serve-plans/).
 
 Chainguard SSO supports OpenID Connect (OIDC) compatible identity providers. In addition, identity providers must support the following:
 
