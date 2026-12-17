@@ -1,5 +1,5 @@
 ---
-date: 2026-12-15T11:05:13Z
+date: 2026-12-16T11:16:07Z
 title: "chainctl libraries storage"
 slug: chainctl_libraries_storage
 url: /platform/chainctl/chainctl-docs/chainctl_libraries_storage/
@@ -11,12 +11,13 @@ toc: true
 ---
 ## chainctl libraries storage
 
-Show and delete your organization's uploads in Libraries.
+List, show and delete your organization's uploads in Libraries.
 
 ### Synopsis
 
-Show how much Libraries storage your organization's own uploads use, per
-ecosystem, and delete a version your organization uploaded.
+List the packages your organization uploaded to Libraries and their
+versions, show how much storage its uploads use per ecosystem, and delete a
+version it uploaded.
 
 Only artifacts your organization uploaded count, and only they can be deleted;
 Chainguard-built and mirrored upstream artifacts cannot. Go reports usage
@@ -42,6 +43,7 @@ reads them, and otherwise "usage" fails with FAILED_PRECONDITION.
 
 * [chainctl libraries](/platform/chainctl/chainctl-docs/chainctl_libraries/)	 - Ecosystem library related commands.
 * [chainctl libraries storage delete](/platform/chainctl/chainctl-docs/chainctl_libraries_storage_delete/)	 - Delete a version your organization uploaded to Libraries.
-* [chainctl libraries storage list](/platform/chainctl/chainctl-docs/chainctl_libraries_storage_list/)	 - List storage usage per ecosystem.
+* [chainctl libraries storage list](/platform/chainctl/chainctl-docs/chainctl_libraries_storage_list/)	 - List the packages your organization uploaded in one ecosystem.
 * [chainctl libraries storage usage](/platform/chainctl/chainctl-docs/chainctl_libraries_storage_usage/)	 - Show storage usage per ecosystem.
+* [chainctl libraries storage versions](/platform/chainctl/chainctl-docs/chainctl_libraries_storage_versions/)	 - List the versions of a package your organization uploaded.
 

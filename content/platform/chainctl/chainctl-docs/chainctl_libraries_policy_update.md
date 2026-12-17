@@ -1,5 +1,5 @@
 ---
-date: 2026-12-15T11:05:13Z
+date: 2026-12-16T11:16:07Z
 title: "chainctl libraries policy update"
 slug: chainctl_libraries_policy_update
 url: /platform/chainctl/chainctl-docs/chainctl_libraries_policy_update/
@@ -27,7 +27,7 @@ entries to clear that list).
 Packages are identified by their package URL (purl); see
 "chainctl libraries policy create --help" for the supported purl formats.
 
-Deprecated: it is being replaced by "chainctl policy enable --policy=cooldown --mode=MODE --resource-type=ECOSYSTEM --param=days=N" for --cooldown-days=N, "chainctl policy binding delete BINDING_ID" for --cooldown-days=0, "chainctl policy enable --policy=blocklist --mode=MODE --resource-type=ECOSYSTEM --param=blocked_purls=ALL_PURLS" for --block, --remove-block, --replace-block, "chainctl policy override create --policy=POLICY --resource-type=ECOSYSTEM --artifact-id=PURL --reason=REASON" for --allow, --replace-allow, "chainctl policy override delete OVERRIDE_ID" for --remove-allow, --replace-allow. ECOSYSTEM is one of DotNet, Go, Java, Javascript, Python. MODE is ENFORCE or DRY_RUN, which replaces PREVIEW. Keep using it until Chainguard announces that your organization has moved to the policies API.
+Deprecated: it is being replaced by "chainctl policy enable --policy=cooldown --mode=MODE --resource-type=ECOSYSTEM --param=days=N" for --cooldown-days=N, "chainctl policy binding delete BINDING_ID" for --cooldown-days=0, "chainctl policy binding update --policy=blocklist --resource-type=ECOSYSTEM --add-param=blocked_purls=PURL" for --block, "chainctl policy binding update --policy=blocklist --resource-type=ECOSYSTEM --remove-param=blocked_purls=PURL" for --remove-block, "chainctl policy enable --policy=blocklist --mode=MODE --resource-type=ECOSYSTEM --param=blocked_purls=ALL_PURLS" for --replace-block, "chainctl policy override create --policy=POLICY --resource-type=ECOSYSTEM --artifact-id=PURL --reason=REASON" for --allow, --replace-allow, "chainctl policy override delete OVERRIDE_ID" for --remove-allow, --replace-allow. ECOSYSTEM is one of DotNet, Go, Java, Javascript, Python. MODE is ENFORCE or DRY_RUN, which replaces PREVIEW. Keep using it until Chainguard announces that your organization has moved to the policies API.
 
 ```
 chainctl libraries policy update POLICY [--cooldown-days N] [--block ...] [--allow ...] [--remove-block ...] [--remove-allow ...] [--replace-block] [--replace-allow] [flags]

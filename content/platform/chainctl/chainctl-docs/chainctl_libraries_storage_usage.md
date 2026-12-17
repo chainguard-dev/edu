@@ -1,5 +1,5 @@
 ---
-date: 2026-12-15T11:05:13Z
+date: 2026-12-16T11:16:07Z
 title: "chainctl libraries storage usage"
 slug: chainctl_libraries_storage_usage
 url: /platform/chainctl/chainctl-docs/chainctl_libraries_storage_usage/
@@ -57,5 +57,5 @@ chainctl libraries storage usage [--ecosystem ECOSYSTEM] [--parent ORG] [--outpu
 
 ### SEE ALSO
 
-* [chainctl libraries storage](/platform/chainctl/chainctl-docs/chainctl_libraries_storage/)	 - Show and delete your organization's uploads in Libraries.
+* [chainctl libraries storage](/platform/chainctl/chainctl-docs/chainctl_libraries_storage/)	 - List, show and delete your organization's uploads in Libraries.
 

@@ -1,5 +1,5 @@
 ---
-date: 2026-12-15T11:05:13Z
+date: 2026-12-16T11:16:07Z
 title: "chainctl libraries storage delete"
 slug: chainctl_libraries_storage_delete
 url: /platform/chainctl/chainctl-docs/chainctl_libraries_storage_delete/
@@ -72,5 +72,5 @@ chainctl libraries storage delete ECOSYSTEM NAME VERSION [--parent ORG] [--yes] 
 
 ### SEE ALSO
 
-* [chainctl libraries storage](/platform/chainctl/chainctl-docs/chainctl_libraries_storage/)	 - Show and delete your organization's uploads in Libraries.
+* [chainctl libraries storage](/platform/chainctl/chainctl-docs/chainctl_libraries_storage/)	 - List, show and delete your organization's uploads in Libraries.
 

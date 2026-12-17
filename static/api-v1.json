@@ -5552,8 +5552,22 @@
         ],
         "type": "string"
       },
+      "chainguard.platform.libraries.OrgBlockActivityStatus": {
+        "default": "ORG_BLOCK_ACTIVITY_STATUS_UNSPECIFIED",
+        "description": "Recorded activity in the reporting window, not the current block verdict.\n\n - ORG_BLOCK_ACTIVITY_STATUS_KEPT_OUT: A version was omitted from a listing.\n - ORG_BLOCK_ACTIVITY_STATUS_REFUSED: A request naming the version was refused.\n - ORG_BLOCK_ACTIVITY_STATUS_BOTH: Both listing omissions and named-version refusals were recorded.",
+        "enum": [
+          "ORG_BLOCK_ACTIVITY_STATUS_UNSPECIFIED",
+          "ORG_BLOCK_ACTIVITY_STATUS_KEPT_OUT",
+          "ORG_BLOCK_ACTIVITY_STATUS_REFUSED",
+          "ORG_BLOCK_ACTIVITY_STATUS_BOTH"
+        ],
+        "type": "string"
+      },
       "chainguard.platform.libraries.OrgBlockedVersion": {
         "properties": {
+          "activityStatus": {
+            "$ref": "#/components/schemas/chainguard.platform.libraries.OrgBlockActivityStatus"
+          },
           "ecosystem": {
             "type": "string"
           },
@@ -5566,7 +5580,17 @@
             "format": "date-time",
             "type": "string"
           },
+          "lastRefusedAt": {
+            "description": "Latest stored refusal timestamp among the selected daily/repository rows.\nUnset if unrecorded; never inferred from observation dates or counts.\nLate delivery can regress a stored row timestamp.",
+            "format": "date-time",
+            "type": "string"
+          },
           "packageName": {
+            "type": "string"
+          },
+          "recordedRefusalCount": {
+            "description": "Existing recorded named-version refusal counters summed in the window.\nDeduplicated observations, not exact request or failed-install totals.\nSelected daily ledger rows can contain activity for multiple reasons.",
+            "format": "int64",
             "type": "string"
           },
           "version": {
@@ -6809,6 +6833,25 @@
           "totalCount": {
             "description": "Total number of results matching the filter.\nOptional, provided for UI pagination.",
             "format": "int64",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "chainguard.platform.policies.v1.Overrides.UpdateOverrideBody": {
+        "description": "UpdateOverrideRequest changes the reason or the expiry of an override. Set at\nleast one of reason, expires_at and permanent; a field left empty keeps its\nvalue. What an override waives and where (its policy_id, artifact_id and\nparent) can't change, so this message has no field for them, and over REST a\nbody field it doesn't have is ignored. To change them, delete the override\nand create another.\nAn override whose expiry has passed can't be edited: the update fails with\nFAILED_PRECONDITION, and a new override takes its place. A deleted override\nis NOT_FOUND.\nA change reaches pull-time evaluation as quickly as a create or a delete\ndoes.",
+        "properties": {
+          "expiresAt": {
+            "description": "The new time the override stops applying, earlier or later than the\ncurrent one. It must be in the future, and it is stored to the second.\nUnset keeps the current expiry. It conflicts with permanent: true, and a\nrequest that sets both is refused. permanent: false is the same as leaving\npermanent unset.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "permanent": {
+            "description": "true makes the override never expire, clearing its expiry, and conflicts\nwith expires_at. false is the same as unset and changes nothing.",
+            "type": "boolean"
+          },
+          "reason": {
+            "description": "The new justification for the waiver. Empty keeps the current one.",
             "type": "string"
           }
         },
@@ -17652,6 +17695,29 @@
             }
           },
           {
+            "description": "Exact activity match; unspecified includes all activity statuses.\n\n - ORG_BLOCK_ACTIVITY_STATUS_KEPT_OUT: A version was omitted from a listing.\n - ORG_BLOCK_ACTIVITY_STATUS_REFUSED: A request naming the version was refused.\n - ORG_BLOCK_ACTIVITY_STATUS_BOTH: Both listing omissions and named-version refusals were recorded.",
+            "in": "query",
+            "name": "status",
+            "schema": {
+              "default": "ORG_BLOCK_ACTIVITY_STATUS_UNSPECIFIED",
+              "enum": [
+                "ORG_BLOCK_ACTIVITY_STATUS_UNSPECIFIED",
+                "ORG_BLOCK_ACTIVITY_STATUS_KEPT_OUT",
+                "ORG_BLOCK_ACTIVITY_STATUS_REFUSED",
+                "ORG_BLOCK_ACTIVITY_STATUS_BOTH"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "Selects versions with a recorded named-version refusal, including BOTH.\nApplied after combining daily/repository observations, before pagination.",
+            "in": "query",
+            "name": "requestedOnly",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
             "description": "Defaults to 50, capped at 100.",
             "in": "query",
             "name": "pageSize",
@@ -20169,6 +20235,59 @@
           }
         },
         "summary": "Delete Override",
+        "tags": [
+          "Overrides"
+        ]
+      },
+      "patch": {
+        "description": "UpdateOverride changes the reason or the expiry of an override. It is\nrefused, like CreateOverride, in an organization whose plan doesn't\ninclude policy exceptions.",
+        "operationId": "Overrides_UpdateOverride",
+        "parameters": [
+          {
+            "description": "The id of the override to update.",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "pattern": ".+",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "*/*": {
+              "schema": {
+                "$ref": "#/components/schemas/chainguard.platform.policies.v1.Overrides.UpdateOverrideBody"
+              }
+            }
+          },
+          "required": true,
+          "x-originalParamName": "body"
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/chainguard.platform.policies.v1.Override"
+                }
+              }
+            },
+            "description": "A successful response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/google.rpc.Status"
+                }
+              }
+            },
+            "description": "An unexpected error response."
+          }
+        },
+        "summary": "Update Override",
         "tags": [
           "Overrides"
         ]
