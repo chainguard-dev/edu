@@ -232,8 +232,8 @@ requirements apply:
 
 * All Linux distributions must use `glibc 2.28` or higher, such as RHEL 8, Ubuntu
   20.04, or Amazon Linux 2023.
-* On Windows and MacOS you must use a suitable Linux distribution with a
-  container solution, such as
+* To use these Chainguard-built wheels on Windows and macOS, you must use a
+  suitable Linux distribution with a container solution, such as
   [WSL2](https://learn.microsoft.com/en-us/windows/wsl/),
   [apple/container](https://apple.github.io/container/documentation/) or [Docker
   Desktop](https://docs.docker.com/desktop/).
@@ -242,21 +242,37 @@ requirements apply:
 
 ### Behavior on Windows and macOS
 
-As a result of the requirements detailed in the preceding section, the developer
-experience on Windows and MacOS platforms is impacted. Chainguard only provides
-packages including native binaries for Linux platforms. These are not suitable
-for use on Windows or MacOS.
+Chainguard builds packages that include native binaries only for Linux, and
+those packages don't run on Windows or macOS. What happens when you install them
+on Windows or macOS depends on your entitlement's [upstream
+fallback](/chainguard/libraries/introduction/overview/#upstream-fallback-and-controls)
+setting:
 
-When using Chainguard Libraries for Python on these platforms, retrieval for
-these libraries, and therefore application builds, fail. The suggested
-deployment, detailed in [Technical details](#technical-details) and [Global
-Configuration](/chainguard/libraries/python/global-configuration/), involves a
-repository manager that uses PyPI as a fall back for such packages. With this
-configuration, any build on Windows or MacOS continues to work and pulls the
-package from PyPI, since it is not available from Chainguard. Any build on Linux,
-however, uses a suitable package from Chainguard Libraries. When using CVE remediation,
-this also means that remediated packages with native binaries are only used on
-Linux.
+* With upstream fallback on, the default for new entitlements, installs on
+  Windows and macOS succeed. When Chainguard hasn't built a wheel for the
+  platform, the repository serves the upstream PyPI wheel instead. Chainguard
+  doesn't build that wheel, but the wheel must pass malware scanning, the
+  cooldown period, and your policy checks before the repository serves it.
+  Builds on Linux still get the Chainguard-built wheel.
+* With upstream fallback off, the repository serves only Chainguard-built
+  packages. Retrieval of packages with native binaries fails on Windows and
+  macOS, and so do the builds that depend on them.
+
+To use only Chainguard-built native binaries on developer workstations, turn
+upstream fallback off and run Python development in a Linux environment, such as
+a local container or a remote Linux development environment. Otherwise, you must
+build, review, and maintain your own Windows and macOS wheels.
+
+CVE-remediated packages that include native binaries are also available only for
+Linux, so builds on Windows and macOS don't get those fixes.
+
+{{< note >}}
+If your repository manager falls back to PyPI directly instead of using the
+built-in upstream fallback, packages from that PyPI remote skip Chainguard's
+malware scanning, cooldown, and policy checks. For details, read [Manually
+managing
+fallback](/chainguard/libraries/python/global-configuration/#manually-managing-fallback).
+{{< /note >}}
 
 <a id="manual"></a>
 
