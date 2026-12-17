@@ -27,9 +27,9 @@ banner: {
 sectiontitle: "Scanning, advisories, and keeping current"
 tutorials: [
   {
-    title: "Java exploit shields",
-    description: "Block a known Java vulnerability in a running service until you deploy the patched image",
-    url: "/chainguard/containers/security-and-compliance/shields-for-java/"
+    title: "Exploit shields",
+    description: "Block a known vulnerability in a running service until you deploy the patched image, starting with Java",
+    url: "/chainguard/containers/security-and-compliance/exploit-shields/"
   },
   {
     title: "Retrieve SBOMs",
