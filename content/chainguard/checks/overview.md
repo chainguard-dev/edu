@@ -39,8 +39,6 @@ GitHub calls each result in that list a check too. Chainguard Checks reports one
 
 Each new push to the pull request cancels the run for the previous push and starts a new one. A check that you set to run after a change merges runs on each new commit on your default branch. Those runs report on the commit, as **Chainguard Checks (postsubmit)**, instead of on a pull request. Refer to [Use Chainguard Checks on GitHub](/chainguard/checks/github/) for details.
 
-{{< note >}}Attestations for Checks runs are planned. With them, Chainguard Checks will verify an earlier passing run instead of running your checks again. Until then, Chainguard Checks runs your checks on every push to a pull request.{{< /note >}}
-
 Here's a minimal `.chainguard/ci.yaml` file for a Go repository:
 
 ```yaml {title=".chainguard/ci.yaml"}
