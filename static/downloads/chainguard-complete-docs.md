@@ -1,6 +1,6 @@
 # Chainguard Documentation Bundle
 
-_Compiled on: 2026-12-17 02:13:16_
+_Compiled on: 2026-12-18 02:12:27_
 
 This document contains Chainguard documentation compiled from multiple sources.
 
@@ -497,7 +497,7 @@ The support portal handles most requests, but it isn't the only route, and for s
 
 The support portal has two prerequisites.
 
-First, your organization needs a paid plan, such as Chainguard Team. Chainguard Starter doesn't include support tickets or root cause analysis. To compare the plans, see [Chainguard self-serve plans](/get-started/self-serve/plans/).
+First, your organization needs a paid plan, such as Chainguard Team. Chainguard Starter doesn't include support tickets or root cause analysis. To compare the plans, see [Chainguard self-serve plans](/get-started/plan-types/self-serve-plans/).
 
 Second, your identity has to be linked to an organization. The portal identifies you through your Chainguard Console account, and an unlinked identity produces an error. To check, sign in to the [Chainguard Console](https://console.chainguard.dev) and look for your organization in the left sidebar. If it isn't there, ask an administrator in your organization to invite you, then open the invitation email and complete the setup flow. Signing in without completing that flow leaves your identity unlinked.
 
@@ -978,108 +978,10 @@ Track what's changing with [security advisories](/chainguard/containers/security
 
 ---
 
-### Chainguard self-serve plans
-_Path: get-started/self-serve/plans.md_
-
-Chainguard offers two self-serve plans, which you can sign up for, use, and upgrade without involving anyone at Chainguard:
-
-* **Chainguard Starter** is free. It gives a small team access to Chainguard Containers, Chainguard Libraries, Chainguard Actions, Chainguard Agent Skills, Chainguard Checks, Chainguard Workspaces, and Guardener. To start, refer to [Sign up for Chainguard Starter](/get-started/self-serve/sign-up-starter/).
-* **Chainguard Team** is a paid plan for teams that outgrow Starter. It raises most Starter limits, removes the caps on members and CI identities, and includes ticket support. A Starter organization [upgrades to Team](/get-started/self-serve/upgrade-team/) in the Console or with `chainctl` and pays by card.
-
-Enterprise plans, which cover features such as FIPS images, SSO, and custom policies, are set by contract and offer two licensing options for Chainguard Containers: Catalog and Per-Image. To discuss one, [contact Chainguard](https://www.chainguard.dev/contact). For prices, refer to the [Chainguard pricing page](https://www.chainguard.dev/pricing).
-
-## Plan limits
-
-The following table lists what each self-serve plan includes:
-
-| | Chainguard Starter | Chainguard Team |
-| --- | --- | --- |
-| **Chainguard Containers** | | |
-| Catalog images | 5 application, base, or AI images | 5 application, base, or AI images, plus every other application, base, and AI image at its latest build |
-| Image swaps | None | 1 per rolling 30 days |
-| Helm charts | Charts for your 5 images | Charts for your 5 images |
-| Image egress | 100 GiB a month | 1 TiB a month |
-| Storage | 100 GiB | 500 GiB |
-| **Chainguard Libraries** | | |
-| Ecosystems | Java, Python, JavaScript, .NET, and Go | Java, Python, JavaScript, .NET, and Go |
-| CVE-remediated versions | Not included | Included |
-| Package pulls | 50,000 a month | 1,000,000 a month |
-| Cooldown period | Fixed at 7 days, no per-package override | 0 to 7 days |
-| **Chainguard Checks and Chainguard Workspaces** | | |
-| Checks compute | 30,000 vCPU minutes (500 vCPU-hours) a month | 60,000 vCPU minutes (1,000 vCPU-hours) a month |
-| Workspaces compute | 30,000 vCPU minutes (500 vCPU-hours) a month | 60,000 vCPU minutes (1,000 vCPU-hours) a month |
-| Workspaces sessions | 3 per organization, 1 per member | 3 per organization, 1 per member |
-| **Guardener** | | |
-| Model tokens | 1,000,000 a month | 5,000,000 a month |
-| **Organization and access** | | |
-| Members | Up to 5, from your email domain | Unlimited |
-| CI identities | 3 | Unlimited |
-| Pull tokens | 5 active, each valid for up to 30 days | 5 active, each valid for up to 30 days |
-| [CloudEvents](/platform/administration/cloudevents/) subscriptions | None | 1 |
-| SSO and SCIM | Not included | Not included |
-| **Support** | Community | Tickets during business hours, with no response-time commitment |
-
-Monthly limits reset at the start of each calendar month, in UTC. GiB and TiB are binary units: 1 GiB is 1,024 MiB, and 1 TiB is 1,024 GiB. Chainguard uses these units when it refuses a request.
-
-Chainguard counts Starter usage against the limits for image egress and package pulls now, and starts refusing requests past them on January 1, 2027. The storage limit already applies: a push that would take your organization past 100 GiB is refused. The CI-identity limit and the 30-day pull-token lifetime also apply already. The limit of 5 active pull tokens starts on January 1, 2027. For how Starter pull tokens work, refer to [Authenticate CI pipelines with a pull token](/chainguard/containers/reference/starter/#authenticate-ci-pipelines-with-a-pull-token). To find which limits you're approaching, run `chainctl plans quotas list --near`.
-
-Chainguard starts refusing Team requests past the limits on January 1, 2027. Until then, it doesn't refuse Team requests past the image egress, package pull, and active pull-token limits, and Team storage and compute keep running past their included amounts, as [What happens at a limit](#what-happens-at-a-limit) describes.
-
-Chainguard doesn't yet count Guardener tokens against either plan's allowance.
-
-FIPS, DevTools, and commercial images need an Enterprise plan.
-
-On Team, the 5 images you pick come with every build. Every other application, base, and AI image in the catalog comes at its latest build only: the build its `latest` tag points to, or `latest-dev` for the development variant, plus any build that one replaced in the last 14 days. A version tag such as `python:3.12` is refused, even when it points to the newest 3.12 build, because a later Python version exists. To pull a specific version, make the image one of your picks. To add one of these images, refer to [Add a catalog image outside your picks](/get-started/self-serve/upgrade-team/#add-a-catalog-image-outside-your-picks).
-
-On Starter, a newly published package version stays unavailable for 7 days, and you can't override the cooldown for a package. For how the Libraries cooldown limits work, refer to [Cooldown limits by plan](/chainguard/chainguard-repository/library-policies/#cooldown-limits-by-plan).
-
-A Starter organization created with a personal email address can have up to 5 members, including you. You can invite people at most email addresses, but not at some refused domains, such as disposable email services. Each invite works once, and a pending invite takes one of the 5 places until someone accepts it or it expires.
-
-The 30-day pull-token lifetime already applies to Team. A token created with a longer lifetime before December 14, 2026 keeps its expiry. To authenticate CI pipelines on Team without replacing a secret every month, use a CI identity, which Team doesn't cap. Refer to [Overview of assumable identities in Chainguard](/platform/administration/assumable-ids/assumable-ids/).
-
-### What the limits count
-
-* **Image egress** counts the full size of each image layer every time you download it. Manifests don't count.
-* **Package pulls** count one download of one package version, however many files the download includes. A version served from the upstream registry counts the same as one Chainguard built.
-* **Storage** counts the images, uploads, and skills your organization pushes, and the Libraries packages it uploads. The Chainguard images you pull don't count.
-* **Guardener tokens** count the model tokens Guardener uses for your organization: input and output tokens, including cached ones.
-
-## What happens at a limit
-
-A plan limit is a cap, an included amount, or a feature the plan doesn't include:
-
-* **A cap** refuses the next request that would go past it. Work that's already running, such as an image pull, finishes.
-* **An included amount** keeps serving you past the limit. Until January 1, 2027, Team storage and Checks and Workspaces compute are included amounts, and Team compute past 120,000 vCPU minutes (2,000 vCPU-hours) a month is refused. From January 1, they're caps.
-* **A feature the plan doesn't include**, such as SSO, is refused whenever you try to use it.
-
-Until January 1, 2027, a Team organization created with a personal email address, rather than a business email domain, can't go past its included compute.
-
-From January 1, 2027, when a Starter or Team organization reaches its limit for image egress, storage, package pulls, or Checks or Workspaces compute, you can buy Chainguard Credits to go past it.
-
-A refused request returns an error that names your plan and the limit, and what you've used or what you asked for, followed by a link to the pricing page and a `chainctl plans update` command for the next plan. For example:
-
-```output
-Team plan allows a library cooldown of 0 to 7 days (14 days requested). Upgrade: https://www.chainguard.dev/pricing or run: chainctl plans update --plan enterprise
-```
-
-To find your organization's plan and the limits it's close to, run `chainctl plans describe`:
-
-```shell
-chainctl plans describe
-```
-
-To list every limit with its current usage, run `chainctl plans quotas list`. Add `--near` to show only the limits you're close to.
-
-## Mirroring
-
-The self-serve plans' terms don't allow mirroring Chainguard images or packages into a repository manager, such as JFrog Artifactory.
-
----
-
 ### Sign up for Chainguard Starter
 _Path: get-started/self-serve/sign-up-starter.md_
 
-[Chainguard Starter](/get-started/self-serve/plans/) is Chainguard's free self-serve plan. You sign up with `chainctl starter init`, which creates a Starter organization for you and, optionally, adds your first images. This page covers signing up, adding images, joining an organization that already exists, and signing up from a script or a coding agent.
+[Chainguard Starter](/get-started/plan-types/self-serve-plans/) is Chainguard's free self-serve plan. You sign up with `chainctl starter init`, which creates a Starter organization for you and, optionally, adds your first images. This page covers signing up, adding images, joining an organization that already exists, and signing up from a script or a coding agent.
 
 ## Before you begin
 
@@ -1197,7 +1099,7 @@ When a coding agent signs up for you, add `--terms-step` so that you, not the ag
 With `--terms-step` and `--output json`, the JSON object also includes the following fields:
 
 * `terms`: the statement to accept and the documents it refers to.
-* `plan`: what the Starter plan includes and excludes. The list can include limits that Chainguard doesn't enforce yet. For the current limits, refer to [Chainguard self-serve plans](/get-started/self-serve/plans/).
+* `plan`: what the Starter plan includes and excludes. The list can include limits that Chainguard doesn't enforce yet. For the current limits, refer to [Chainguard self-serve plans](/get-started/plan-types/self-serve-plans/).
 * `human_step`: the step that only a person can take. Its `command` field holds the command that accepts the terms.
 
 Once the organization exists, `human_step` names the command that accepts the terms, and `next` is empty, so the agent has nothing to run. An owner of the organization reads the terms and runs the command. Replace `[[ORGANIZATION_ID]]` with the ID from the JSON's `organization` field:
@@ -1210,7 +1112,7 @@ The command prints what the Starter plan includes, then the terms, and asks you 
 
 ## Next steps
 
-* Compare what Starter and Team include in [Chainguard self-serve plans](/get-started/self-serve/plans/).
+* Compare what Starter and Team include in [Chainguard self-serve plans](/get-started/plan-types/self-serve-plans/).
 * To use Chainguard Checks and Chainguard Workspaces, refer to [Set up Chainguard Checks and Chainguard Workspaces](/get-started/checks-and-workspaces/set-up/).
 
 ---
@@ -1218,7 +1120,7 @@ The command prints what the Starter plan includes, then the terms, and asks you 
 ### Upgrade to Chainguard Team
 _Path: get-started/self-serve/upgrade-team.md_
 
-[Chainguard Team](/get-started/self-serve/plans/) is Chainguard's paid self-serve plan. You upgrade a Chainguard Starter organization to Team in the Chainguard Console or with `chainctl` and pay by card, and Team limits apply as soon as the first payment succeeds. This page covers upgrading, what changes afterward, how billing works, and how to change your card or cancel.
+[Chainguard Team](/get-started/plan-types/self-serve-plans/) is Chainguard's paid self-serve plan. You upgrade a Chainguard Starter organization to Team in the Chainguard Console or with `chainctl` and pay by card, and Team limits apply as soon as the first payment succeeds. This page covers upgrading, what changes afterward, how billing works, and how to change your card or cancel.
 
 ## Before you begin
 
@@ -1282,7 +1184,7 @@ To upgrade to Team in the [Chainguard Console](https://console.chainguard.dev) i
 
 Your organization keeps its name, members, and images, and gets the following:
 
-* **Team limits.** Refer to [Plan limits](/get-started/self-serve/plans/#plan-limits) for the full list.
+* **Team limits.** Refer to [Plan limits](/get-started/plan-types/self-serve-plans/#plan-limits) for the full list.
 * **The `owner` role for you.** The person who completes checkout is made an owner of the organization, as long as they still have the `owner` or `limited_owner` role when the upgrade completes. Other members keep their roles. Consider giving the `owner` role to a second person, so the organization doesn't depend on a single person.
 * **The rest of the catalog at its latest build.** Besides your 5 picks, you can add any other application, base, or AI image and pull its latest build. Refer to [Add a catalog image outside your picks](#add-a-catalog-image-outside-your-picks).
 * **Image swaps.** You can replace an image you chose with another one, once in a rolling 30 days.
@@ -1292,7 +1194,7 @@ Your organization keeps its name, members, and images, and gets the following:
 
 After the upgrade, `chainctl starter status` and `chainctl starter add-images` work as they did on Starter.
 
-Chainguard starts enforcing Team limits on January 1, 2027. Until then, Team storage and Checks and Workspaces compute keep running past their included amounts. Compute stops at 120,000 vCPU minutes (2,000 vCPU-hours) a month, or at the included amount if you created your organization with a personal email address. Team pull tokens already last at most 30 days, so use a CI identity for CI pipelines. Refer to [Chainguard self-serve plans](/get-started/self-serve/plans/#plan-limits).
+Chainguard starts enforcing Team limits on January 1, 2027. Until then, Team storage and Checks and Workspaces compute keep running past their included amounts. Compute stops at 120,000 vCPU minutes (2,000 vCPU-hours) a month, or at the included amount if you created your organization with a personal email address. Team pull tokens already last at most 30 days, so use a CI identity for CI pipelines. Refer to [Chainguard self-serve plans](/get-started/plan-types/self-serve-plans/#plan-limits).
 
 ## Add a catalog image outside your picks
 
@@ -1407,7 +1309,7 @@ While you wait, you can add the chart again from the Console or with `chainctl`.
 
 ## Chainguard Starter and Chainguard Team organizations
 
-A [Chainguard Starter or Chainguard Team](/get-started/self-serve/plans/) organization can add a chart with `chainctl images helm add-chart`, as described in [Add a chart with `chainctl`](#add-a-chart-with-chainctl). Each image the chart depends on that your organization doesn't already have uses one of its five image slots. To see which images a chart would add before you use any slots, run the command with `--dry-run` first.
+A [Chainguard Starter or Chainguard Team](/get-started/plan-types/self-serve-plans/) organization can add a chart with `chainctl images helm add-chart`, as described in [Add a chart with `chainctl`](#add-a-chart-with-chainctl). Each image the chart depends on that your organization doesn't already have uses one of its five image slots. To see which images a chart would add before you use any slots, run the command with `--dry-run` first.
 
 Chainguard refuses charts in the following cases:
 
@@ -1435,7 +1337,7 @@ Chainguard has two self-serve plans. **Chainguard Starter** is free, and
 **Chainguard Team** is a paid plan that a Starter organization upgrades to
 and pays for by card. This section covers the following:
 
-- **[Chainguard self-serve plans](/get-started/self-serve/plans/)** compares what Starter and Team include, with one table of their limits.
+- **[Chainguard self-serve plans](/get-started/plan-types/self-serve-plans/)** compares what Starter and Team include, with one table of their limits.
 - **[Sign up for Chainguard Starter](/get-started/self-serve/sign-up-starter/)** creates a free organization with `chainctl`.
 - **[Upgrade to Chainguard Team](/get-started/self-serve/upgrade-team/)** moves a Starter organization to Team.
 - **[Usage, limits, and billing](/get-started/self-serve/usage-and-billing/)** covers checking usage, responding to a plan limit, and buying Checks and Workspaces compute.
@@ -1447,7 +1349,7 @@ and pays for by card. This section covers the following:
 ### Usage, limits, and billing
 _Path: get-started/self-serve/usage-and-billing.md_
 
-Every Chainguard Starter and Chainguard Team organization has [plan limits](/get-started/self-serve/plans/#plan-limits). This page covers checking your usage against them, what to do when a request is refused, and what Chainguard charges you for.
+Every Chainguard Starter and Chainguard Team organization has [plan limits](/get-started/plan-types/self-serve-plans/#plan-limits). This page covers checking your usage against them, what to do when a request is refused, buying Chainguard Credits, and what Chainguard charges you for.
 
 ## Check your usage
 
@@ -1493,14 +1395,46 @@ To respond to a refusal, do one of the following:
 
 * **Stay within the limit.** For example, if you're at the pull-token limit, revoke a token you no longer use before you create another one.
 * **Wait for the monthly reset.** Monthly limits, such as image egress and package pulls, reset at the start of each calendar month, in UTC.
-* **Upgrade.** On Starter, [upgrade to Chainguard Team](/get-started/self-serve/upgrade-team/). Team doesn't raise every limit, so check [Plan limits](/get-started/self-serve/plans/#plan-limits) first. For example, Team has the same Workspaces session limits as Starter. On Team, [contact Chainguard](https://www.chainguard.dev/contact) about an Enterprise plan.
+* **Upgrade.** On Starter, [upgrade to Chainguard Team](/get-started/self-serve/upgrade-team/). Team doesn't raise every limit, so check [Plan limits](/get-started/plan-types/self-serve-plans/#plan-limits) first. For example, Team has the same Workspaces session limits as Starter. On Team, [contact Chainguard](https://www.chainguard.dev/contact) about an Enterprise plan.
 * **Ask Chainguard.** On either plan, to have more Workspaces sessions at a time, [contact Chainguard](https://www.chainguard.dev/contact).
+* **Buy Chainguard Credits.** To go past a usage limit, such as image egress, storage, package pulls, Checks or Workspaces compute, or Guardener tokens, [buy Chainguard Credits](#buy-chainguard-credits).
 
 A refusal stops only the next request. Work that's already running, such as an image pull, finishes.
 
+## Buy Chainguard Credits
+
+Chainguard Credits are a prepaid US dollar balance that pays for usage past your plan's monthly allowance. Your plan's allowance is always used first. Buying Credits is called a top-up.
+
+Credits pay for image egress, storage, package pulls, Checks and Workspaces compute, and Guardener tokens. They don't lift limits on how many of something your organization can have, such as Workspaces sessions at a time, pull tokens, or unique library versions.
+
+To buy Credits, run `chainctl plans top-up` with `--amount` set to the number of US dollars to spend:
+
+```shell
+chainctl plans top-up --amount 100
+```
+
+`--amount` takes whole US dollars from 25 to 5,000, and defaults to 100. Applicable tax is added. The following options also apply:
+
+* `--parent` names the organization to buy Credits for, if you belong to more than one.
+* `--no-browser` prints the checkout page's URL instead of opening it in a browser.
+* `--yes` skips the confirmation prompt on later purchases.
+
+What happens next depends on whether your organization has bought Credits before:
+
+* **First purchase.** `chainctl` opens a checkout page where an owner of the organization enters a card. The page states the terms you agree to, and the card is charged once for the balance. It isn't charged again to refill the balance.
+* **Later purchases.** `chainctl` states what it will charge the card on file and asks you to confirm. Your balance grows once the payment succeeds. Usage that ran past an earlier balance is deducted from the new balance first.
+
+Unused Credits expire a year after purchase.
+
+If the connection drops or the outcome of a charge is otherwise unclear, `chainctl` prints a request ID. Rerun the command with the same `--amount` and that request ID so you're charged at most once, replacing `REQUEST_ID` with the ID `chainctl` printed:
+
+```shell
+chainctl plans top-up --amount 100 --request-id REQUEST_ID
+```
+
 ## What Chainguard charges for
 
-Chainguard charges the Team plan fee to the card you save, monthly in advance. Refer to [How Team is billed](/get-started/self-serve/upgrade-team/#how-team-is-billed).
+Chainguard charges the Team plan fee to the card you save, monthly in advance. Refer to [How Team is billed](/get-started/self-serve/upgrade-team/#how-team-is-billed). Each purchase of [Chainguard Credits](#buy-chainguard-credits) is charged once to the card on file.
 
 Starter is free. Applicable tax is added to every charge. For prices, refer to the [Chainguard pricing page](https://www.chainguard.dev/pricing).
 
@@ -1509,7 +1443,7 @@ Starter is free. Applicable tax is added to every charge. For prices, refer to t
 ### Promotion codes for Chainguard Team
 _Path: get-started/self-serve/team-promotion-codes.md_
 
-A promotion code for [Chainguard Team](/get-started/self-serve/plans/) waives the monthly Team fee for a set number of months. You redeem it with `chainctl` when you upgrade a Chainguard Starter organization to Team. This page covers what a code gives you, how to redeem one, the rules a code follows, and what happens if Chainguard refuses a code.
+A promotion code for [Chainguard Team](/get-started/plan-types/self-serve-plans/) waives the monthly Team fee for a set number of months. You redeem it with `chainctl` when you upgrade a Chainguard Starter organization to Team. This page covers what a code gives you, how to redeem one, the rules a code follows, and what happens if Chainguard refuses a code.
 
 ## What a promotion code gives you
 
@@ -1524,7 +1458,7 @@ For example, if you save your card with a 3-month code on October 4, Team is fre
 
 To avoid the first charge, cancel at least five calendar days before the free months end. Refer to [Can I cancel during the free months?](#can-i-cancel-during-the-free-months)
 
-Chainguard doesn't bill for usage past Team's included amounts, during the free months or after them. Chainguard starts enforcing Team limits on January 1, 2027. From then, usage stops at each limit, and you can buy Chainguard Credits to go past one. Refer to [Chainguard self-serve plans](/get-started/self-serve/plans/#plan-limits).
+Chainguard doesn't bill for usage past Team's included amounts, during the free months or after them. Chainguard starts enforcing Team limits on January 1, 2027. From then, usage stops at each limit, and you can buy Chainguard Credits to go past one. Refer to [Chainguard self-serve plans](/get-started/plan-types/self-serve-plans/#plan-limits).
 
 The code waives only the Team fee. Chainguard bills anything else you buy, such as Chainguard Credits, as usual from the start. For how Team is billed, refer to [How Team is billed](/get-started/self-serve/upgrade-team/#how-team-is-billed).
 
@@ -1984,7 +1918,7 @@ To check what your first Workspaces session still needs, run `chainctl develop d
 
 ### What a Starter organization includes {#what-a-starter-organization-includes}
 
-An organization that `chainctl develop init` creates is on the Starter plan, and you have the `limited_owner` role in it. It includes Chainguard Checks and Chainguard Workspaces, each with its monthly allowance, and up to five non-FIPS container images. For all of the Starter plan's limits, and for upgrading to Chainguard Team, refer to [Chainguard self-serve plans](/get-started/self-serve/plans/).
+An organization that `chainctl develop init` creates is on the Starter plan, and you have the `limited_owner` role in it. It includes Chainguard Checks and Chainguard Workspaces, each with its monthly allowance, and up to five non-FIPS container images. For all of the Starter plan's limits, and for upgrading to Chainguard Team, refer to [Chainguard self-serve plans](/get-started/plan-types/self-serve-plans/).
 
 The command doesn't add any images. To add them, wait until the new organization finishes setting up, when `chainctl starter status` shows `READY`. Then choose images from the [Chainguard Directory](/chainguard/containers/registry/chainguard-directory/), and add them with [`chainctl starter add-images`](/platform/chainctl/chainctl-docs/chainctl_starter_add-images/), replacing `[[IMAGE]]` with an image's name:
 
@@ -2270,6 +2204,167 @@ Several names in `chainctl` and in the configuration don't match the product nam
 | `sandbox.user` | The IAM role that lets a member use both Chainguard Checks and Chainguard Workspaces. |
 | `CHAINCTL_SANDBOX_GROUP` | An environment variable that sets the default organization or folder for `chainctl develop --parent`. |
 | `::sandbox-summary::` | A line that a check prints to start a Markdown summary on its GitHub check. `::end-sandbox-summary::` ends it. |
+
+---
+
+### Chainguard Enterprise plan
+_Path: get-started/plan-types/enterprise-plan.md_
+
+Chainguard Enterprise is the plan for organizations that need higher usage limits and more customization than the self-serve Starter and Team plans provide. Enterprise plans are set by contract and offer two licensing options for Chainguard Containers: Catalog and Per-Image. To discuss an Enterprise plan, [contact Chainguard](https://www.chainguard.dev/contact). For prices, refer to the [Chainguard pricing page](https://www.chainguard.dev/pricing).
+
+Chainguard has three plans:
+
+* **Chainguard Starter** is free.
+* **Chainguard Team** is a paid plan you sign up for and pay for by card.
+* **Chainguard Enterprise** is set by contract.
+
+For what Starter and Team include, refer to [Chainguard self-serve plans](/get-started/plan-types/self-serve-plans/).
+
+## What Enterprise includes
+
+An Enterprise plan includes everything in Chainguard Team, with usage limits set by your contract, plus the following:
+
+* **Chainguard Containers:** [FIPS images](/platform/fips/fips-images/), [Custom Assembly](/chainguard/containers/custom-assembly/overview/), and Chainguard Commercial Builds, which are hardened versions of licensed third-party images, such as those from GitLab, Elastic, and F5 NGINX.
+* **Chainguard OS Packages:** every package, including FIPS-validated packages. Refer to [Chainguard OS Packages](/chainguard/chainguard-os/chainguard-os-packages/).
+* **Chainguard Libraries:** unlimited CVE-remediated versions, and a cooldown period you can configure beyond Team's range of 0 to 7 days.
+* **Chainguard Actions:** hardening of additional actions within one business day of your request.
+* **Chainguard Harness:** analysis of first-party and third-party code, with recommended fixes, reproducible vulnerability reports, and managed upstream disclosure.
+* **Repository mirroring:** you can mirror Chainguard artifacts into JFrog Artifactory, Sonatype Nexus Repository, and other repository managers. The self-serve plans don't allow this.
+* **Identity and governance:** single sign-on through [a custom identity provider](/platform/administration/custom-idps/custom-idps/), user provisioning with [SCIM](/platform/administration/custom-idps/scim-provisioning/scim-overview/), and audit logs.
+* **Support:** contractual SLAs, including the [CVE remediation SLA](https://www.chainguard.dev/legal/cve-policy), and enterprise support.
+
+## Licensing options for Chainguard Containers
+
+An Enterprise plan licenses Chainguard Containers in one of two ways. Catalog licensing covers the whole catalog, and Per-Image licensing covers a set of images you name.
+
+| | Catalog | Per-Image |
+| --- | --- | --- |
+| What you can use | Every non-FIPS image in the catalog: base, application, and AI images. A subscription can include FIPS images, depending on its tier. | The images your contract names. |
+| How pricing is set | By a band of the maximum number of developers who work on your containerized software | Per image, by image type: application, base, FIPS, or AI |
+| How images reach your organization | You add any catalog image yourself, in the Chainguard Console or with `chainctl` | Your administrators request an image, and it's added to your organization once approved |
+
+### Catalog licensing
+
+With Catalog licensing, your subscription sets a maximum number of developers, not a number of images. Your order form defines who counts as a developer. Chainguard doesn't meter image pulls, clusters, or environments.
+
+Because the subscription already covers the whole catalog, you add images to your organization without a new purchase. To add images and to learn the roles that adding them requires, refer to [Chainguard container catalog pricing](/chainguard/containers/reference/pricing/).
+
+### Per-Image licensing
+
+With Per-Image licensing, your organization's entitlement lists the images you've licensed. You can browse every image in the [Chainguard Containers Directory](https://images.chainguard.dev), but only your licensed images are permitted for builds, deployments, and production workloads. To add an image, ask your administrators to start a request. For the roles that manage the entitlement, refer to [Built-in roles and capabilities reference](/platform/administration/iam-organizations/roles-role-bindings/capabilities-reference/).
+
+## Move to Enterprise from a self-serve plan
+
+To move a Starter or Team organization to an Enterprise plan, [contact Chainguard](https://www.chainguard.dev/contact). Moving to Enterprise means leaving the self-serve plans, so the free Starter images aren't added on top of your Enterprise subscription. Chainguard works with you to map the images you chose on Starter or Team into your Enterprise plan. For more, refer to [What happens if I decide to upgrade to a paid plan?](/chainguard/containers/reference/starter/#what-happens-if-i-decide-to-upgrade-to-a-paid-plan)
+
+---
+
+### Chainguard self-serve plans
+_Path: get-started/plan-types/self-serve-plans.md_
+
+Chainguard offers two self-serve plans, which you can sign up for, use, and upgrade without involving anyone at Chainguard:
+
+* **Chainguard Starter** is free. It gives a small team access to Chainguard Containers, Chainguard Libraries, Chainguard Agent Skills, Chainguard Checks, Chainguard Workspaces, and Guardener. To start, refer to [Sign up for Chainguard Starter](/get-started/self-serve/sign-up-starter/).
+* **Chainguard Team** is a paid plan for teams that outgrow Starter. It adds Chainguard Actions, raises most Starter limits, removes the caps on members and CI identities, and includes ticket support. A Starter organization [upgrades to Team](/get-started/self-serve/upgrade-team/) in the Console or with `chainctl` and pays by card.
+
+[Enterprise plans](/get-started/plan-types/enterprise-plan/), which cover features such as FIPS images, SSO, and custom policies, are set by contract and offer two licensing options for Chainguard Containers: Catalog and Per-Image. To discuss one, [contact Chainguard](https://www.chainguard.dev/contact). For prices, refer to the [Chainguard pricing page](https://www.chainguard.dev/pricing).
+
+## Plan limits
+
+The following table lists what each self-serve plan includes:
+
+| | Chainguard Starter | Chainguard Team |
+| --- | --- | --- |
+| **Chainguard Containers** | | |
+| Catalog images | 5 application, base, or AI images | 5 application, base, or AI images, plus every other application, base, and AI image at its latest build |
+| Image swaps | None | 1 per rolling 30 days |
+| Helm charts | Charts for your 5 images | Charts for your 5 images |
+| Image egress | 100 GiB a month | 1 TiB a month |
+| Storage | 100 GiB | 500 GiB |
+| **Chainguard Libraries** | | |
+| Ecosystems | Java, Python, JavaScript, .NET, and Go | Java, Python, JavaScript, .NET, and Go |
+| CVE-remediated versions | Not included | Up to 5 |
+| Package pulls | 50,000 a month | 1,000,000 a month |
+| Cooldown period | Fixed at 7 days, no per-package override | 0 to 7 days |
+| **Chainguard Actions** | | |
+| Hardened actions catalog | Not included | 60,000 minutes a month |
+| **Chainguard Agent Skills** | | |
+| Hardened skills catalog | Included, with no limit | Included, with no limit |
+| **Chainguard Checks and Chainguard Workspaces** | | |
+| Checks compute | 30,000 vCPU minutes (500 vCPU-hours) a month | 60,000 vCPU minutes (1,000 vCPU-hours) a month |
+| Workspaces compute | 30,000 vCPU minutes (500 vCPU-hours) a month | 60,000 vCPU minutes (1,000 vCPU-hours) a month |
+| Workspaces sessions | 3 per organization, 1 per member | 3 per organization, 1 per member |
+| **Guardener** | | |
+| Model tokens | 1,000,000 a month | 5,000,000 a month |
+| **Organization and access** | | |
+| Members | Up to 5, from your email domain | Unlimited |
+| CI identities | 3 | Unlimited |
+| Pull tokens | 5 active, each valid for up to 30 days | 5 active, each valid for up to 30 days |
+| [CloudEvents](/platform/administration/cloudevents/) subscriptions | None | 1 |
+| SSO and SCIM | Not included | Not included |
+| **Support** | Community | Tickets during business hours, with no response-time commitment |
+
+Monthly limits reset at the start of each calendar month, in UTC. GiB and TiB are binary units: 1 GiB is 1,024 MiB, and 1 TiB is 1,024 GiB. Chainguard uses these units when it refuses a request.
+
+Chainguard counts Starter usage against the limits for image egress and package pulls now, and starts refusing requests past them on January 1, 2027. The storage limit already applies: a push that would take your organization past 100 GiB is refused. The CI-identity limit and the 30-day pull-token lifetime also apply already. The limit of 5 active pull tokens starts on January 1, 2027. For how Starter pull tokens work, refer to [Authenticate CI pipelines with a pull token](/chainguard/containers/reference/starter/#authenticate-ci-pipelines-with-a-pull-token). To find which limits you're approaching, run `chainctl plans quotas list --near`.
+
+Chainguard starts refusing Team requests past the limits on January 1, 2027. Until then, it doesn't refuse Team requests past the image egress, package pull, and active pull-token limits, and Team storage and compute keep running past their included amounts, as [What happens at a limit](#what-happens-at-a-limit) describes.
+
+Chainguard doesn't yet count Guardener tokens against either plan's allowance.
+
+FIPS, DevTools, and commercial images need an Enterprise plan.
+
+On Team, the 5 images you pick come with every build. Every other application, base, and AI image in the catalog comes at its latest build only: the build its `latest` tag points to, or `latest-dev` for the development variant, plus any build that one replaced in the last 14 days. A version tag such as `python:3.12` is refused, even when it points to the newest 3.12 build, because a later Python version exists. To pull a specific version, make the image one of your picks. To add one of these images, refer to [Add a catalog image outside your picks](/get-started/self-serve/upgrade-team/#add-a-catalog-image-outside-your-picks).
+
+On Starter, a newly published package version stays unavailable for 7 days, and you can't override the cooldown for a package. For how the Libraries cooldown limits work, refer to [Cooldown limits by plan](/chainguard/chainguard-repository/library-policies/#cooldown-limits-by-plan).
+
+A Starter organization created with a personal email address can have up to 5 members, including you. You can invite people at most email addresses, but not at some refused domains, such as disposable email services. Each invite works once, and a pending invite takes one of the 5 places until someone accepts it or it expires.
+
+The 30-day pull-token lifetime already applies to Team. A token created with a longer lifetime before December 14, 2026 keeps its expiry. To authenticate CI pipelines on Team without replacing a secret every month, use a CI identity, which Team doesn't cap. Refer to [Overview of assumable identities in Chainguard](/platform/administration/assumable-ids/assumable-ids/).
+
+### What the limits count
+
+* **Image egress** counts the full size of each image layer every time you download it. Manifests don't count.
+* **Package pulls** count one download of one package version, however many files the download includes. A version served from the upstream registry counts the same as one Chainguard built.
+* **Storage** counts the images, uploads, and skills your organization pushes, and the Libraries packages it uploads. The Chainguard images you pull don't count.
+* **Guardener tokens** count the model tokens Guardener uses for your organization: input and output tokens, including cached ones.
+
+## What happens at a limit
+
+A plan limit is a cap, an included amount, or a feature the plan doesn't include:
+
+* **A cap** refuses the next request that would go past it. Work that's already running, such as an image pull, finishes.
+* **An included amount** keeps serving you past the limit. Until January 1, 2027, Team storage and Checks and Workspaces compute are included amounts, and Team compute past 120,000 vCPU minutes (2,000 vCPU-hours) a month is refused. From January 1, they're caps.
+* **A feature the plan doesn't include**, such as SSO, is refused whenever you try to use it.
+
+Until January 1, 2027, a Team organization created with a personal email address, rather than a business email domain, can't go past its included compute.
+
+From January 1, 2027, when a Starter or Team organization reaches its limit for image egress, storage, package pulls, or Checks or Workspaces compute, you can buy Chainguard Credits to go past it.
+
+A refused request returns an error that names your plan and the limit, and what you've used or what you asked for, followed by a link to the pricing page and a `chainctl plans update` command for the next plan. For example:
+
+```output
+Team plan allows a library cooldown of 0 to 7 days (14 days requested). Upgrade: https://www.chainguard.dev/pricing or run: chainctl plans update --plan enterprise
+```
+
+To find your organization's plan and the limits it's close to, run `chainctl plans describe`:
+
+```shell
+chainctl plans describe
+```
+
+To list every limit with its current usage, run `chainctl plans quotas list`. Add `--near` to show only the limits you're close to.
+
+## Mirroring
+
+The self-serve plans' terms don't allow mirroring Chainguard images or packages into a repository manager, such as JFrog Artifactory.
+
+---
+
+### Plan types
+_Path: get-started/plan-types/_index.md_
+
+Chainguard has three plans. Starter and Team are self-serve plans that you sign up for and manage yourself. Enterprise is set by contract.
 
 ---
 
@@ -5495,7 +5590,7 @@ During the beta, Chainguard Workspaces has the following limits:
 - GitHub features, including pushing from a session, work only with repositories on github.com.
 - By default, each session has 4 vCPUs, 16 GB of memory, and a 50 GB disk. Unless Chainguard has raised your organization's limit, a session can't have more vCPUs or memory than that, but its disk can be up to 100 GB. Refer to [Resources](/chainguard/workspaces/session-environment/#resources) to change a session's size. The `/tmp` directory is held in memory and is limited to a quarter of the session's memory, 4 GB by default, so put large files under `/var/tmp` instead.
 - A session can't forward ports to your laptop.
-- `chainctl develop init` turns on a free monthly allowance, which resets on the first day of each month (UTC) and includes 30,000 vCPU minutes (500 vCPU-hours) of Workspaces. Chainguard Checks has its own allowance. Each user can have one session at a time, including a parked one, and the organization can have three. A service account counts as one user. To raise these session limits, [contact Chainguard](https://www.chainguard.dev/contact?utm=docs). On the Chainguard Team plan, the allowance is 60,000 vCPU minutes (1,000 vCPU-hours) of Workspaces, and until January 1, 2027, Workspaces keeps running past it, up to 120,000 (2,000 vCPU-hours); refer to [Chainguard self-serve plans](/get-started/self-serve/plans/#plan-limits). An allowance arranged with your Chainguard account team can differ.
+- `chainctl develop init` turns on a free monthly allowance, which resets on the first day of each month (UTC) and includes 30,000 vCPU minutes (500 vCPU-hours) of Workspaces. Chainguard Checks has its own allowance. Each user can have one session at a time, including a parked one, and the organization can have three. A service account counts as one user. To raise these session limits, [contact Chainguard](https://www.chainguard.dev/contact?utm=docs). On the Chainguard Team plan, the allowance is 60,000 vCPU minutes (1,000 vCPU-hours) of Workspaces, and until January 1, 2027, Workspaces keeps running past it, up to 120,000 (2,000 vCPU-hours); refer to [Chainguard self-serve plans](/get-started/plan-types/self-serve-plans/#plan-limits). An allowance arranged with your Chainguard account team can differ.
 
 A session counts its vCPUs against the allowance for every minute its VM runs, whether it's busy or idle. A session with the default 4 vCPUs uses 4 vCPU minutes for each minute it runs, including the time it keeps running while it's busy after you detach and the 10 idle minutes before it parks, and a parked session uses none. A 4-vCPU session created with `--keep always` and left running uses the month's allowance in about 5 days. Chainguard doesn't show your usage during the beta.
 
@@ -7585,6 +7680,228 @@ Refer to `chainctl policies --help` or the [chainctl reference pages](/platform/
 
 ---
 
+### Private Image Uploads
+_Path: chainguard/chainguard-repository/private-image-uploads.md_
+
+Private Image Uploads lets your organization store the container images it builds in Chainguard Repository. You push them to a private registry at `cgruser.dev/[[ORGANIZATION_ID]]/`, separate from the Chainguard images you pull from `cgr.dev`. Only members and identities with a role in your organization can pull them, and Chainguard keeps an image until you delete it.
+
+{{< beta feature="Private Image Uploads" >}}
+
+To share a throwaway image with no account and no login, use [Chainguard Temporary Registry](/chainguard/containers/registry/temporary-registry/) instead. Anyone who has the reference can pull an image from it, and its images expire within 24 hours.
+
+## Before you begin
+
+You need the following:
+
+* A Chainguard organization. A Starter organization works.
+* A role in that organization. After an `owner` accepts the upload terms, an `owner` or `editor` can push, and a `viewer` can pull. In a Starter organization, the `limited_owner` role works as `owner` does here.
+* `chainctl` version 0.2.429 or later. To check your version, run `chainctl version`. To install or update `chainctl`, refer to [How to install chainctl](/platform/chainctl-usage/how-to-install-chainctl/).
+* Docker, or another client listed in [Supported clients](#supported-clients).
+
+Sign in to `chainctl` before you start:
+
+```shell
+chainctl auth login
+```
+
+The commands on this page use `[[ORGANIZATION_ID]]` for your organization's ID. To find the ID, run `chainctl iam organizations list -o table`.
+
+## Accept the upload terms
+
+Before anyone in your organization can push, accept the [Secured Platform Terms](https://www.chainguard.dev/legal/secure-platform-terms) as an owner:
+
+```shell
+chainctl repository accept-terms --parent [[ORGANIZATION_ID]]
+```
+
+The command prompts you before it accepts the terms. In a script, add `--yes`, which accepts them on your organization's behalf without a prompt.
+
+You run this command once, and it covers everyone who pushes for your organization. Until you do, the registry refuses every push. You can pull and delete without accepting the terms. For the command's options, refer to the [`chainctl repository accept-terms` reference](/platform/chainctl/chainctl-docs/chainctl_repository_accept-terms/).
+
+## Optional: Create a repository
+
+When you push to a repository that doesn't exist, the registry creates it. To create a repository before you push, replacing `[[REPOSITORY]]` with a name such as `my-app` or `team/my-app`, run the following command:
+
+```shell
+chainctl registry repos create [[REPOSITORY]] --parent [[ORGANIZATION_ID]]
+```
+
+The command prints the new repository's name and ID. You need the ID to delete the repository later.
+
+Repository names are lowercase, and a name can have several segments separated by slashes. To record what a repository is for, add `--description`. For the command's other options, refer to the [`chainctl registry repos create` reference](/platform/chainctl/chainctl-docs/chainctl_registry_repos_create/).
+
+## Configure Docker
+
+To let Docker authenticate to `cgruser.dev` with your Chainguard login, add the registry to the hosts that Docker authenticates with the `chainctl` credential helper:
+
+```shell
+chainctl auth configure-docker --registered
+```
+
+The output lists `cgruser.dev` with the other Chainguard hosts:
+
+```output
+Updated auth config for cgr.dev
+Updated auth config for skills.cgr.dev
+Updated auth config for uploads.cgr.dev
+Updated auth config for cgruser.dev
+Docker uses the cgr credential helper for these hosts. It takes precedence over `docker login`, so logging in to them with docker has no effect.
+```
+
+You need a separate sign-in for the private registry, in addition to `chainctl auth login`. When you don't have one, `chainctl auth configure-docker --registered` opens your browser to sign in. That sign-in lasts 20 hours. When a push or pull fails after it expires, sign in again:
+
+```shell
+chainctl auth login --audience https://console-api.enforce.dev,cgruser.dev
+```
+
+## Push and pull an image
+
+Tag an image with your organization's path and a repository name, then push it. Replace `[[REPOSITORY]]` with the repository's name, such as `my-app`:
+
+```shell
+docker tag my-app:latest cgruser.dev/[[ORGANIZATION_ID]]/[[REPOSITORY]]:latest
+docker push cgruser.dev/[[ORGANIZATION_ID]]/[[REPOSITORY]]:latest
+```
+
+Pull the image from any machine where you [configured Docker](#configure-docker):
+
+```shell
+docker pull cgruser.dev/[[ORGANIZATION_ID]]/[[REPOSITORY]]:latest
+```
+
+When you push to the same tag again, the tag moves to the new image. You can still pull the earlier image by its digest. To run the same image you built, pull by the digest that `docker push` printed, replacing `[[DIGEST]]`:
+
+```shell
+docker pull cgruser.dev/[[ORGANIZATION_ID]]/[[REPOSITORY]]@sha256:[[DIGEST]]
+```
+
+## Manage repositories and images
+
+To list your organization's repositories and their IDs, run the following command:
+
+```shell
+chainctl registry repos list --parent [[ORGANIZATION_ID]]
+```
+
+To delete a tag or an image, use [crane](https://github.com/google/go-containerregistry/tree/main/cmd/crane):
+
+```shell
+crane delete cgruser.dev/[[ORGANIZATION_ID]]/[[REPOSITORY]]:[[TAG]]
+```
+
+When you delete by tag, you remove only that tag. When you delete by digest, you remove the image and every tag that points to it.
+
+To delete a repository and the images in it, pass the repository's ID from the list:
+
+```shell
+chainctl registry repos delete [[REPOSITORY_ID]]
+```
+
+The command asks you to confirm before it deletes the repository. In a script, add `--yes`.
+
+A repository that you create later under the same name starts empty.
+
+For the options of both commands, refer to the [`chainctl registry repos list` reference](/platform/chainctl/chainctl-docs/chainctl_registry_repos_list/) and the [`chainctl registry repos delete` reference](/platform/chainctl/chainctl-docs/chainctl_registry_repos_delete/).
+
+## Pull from Kubernetes
+
+Your cluster can't sign in through a browser, so it pulls with a [pull token](/chainguard/containers/registry/authenticating/#authenticating-with-a-pull-token). A pull token's built-in role covers `cgr.dev` only. To pull from the private registry, the token also needs the built-in `registry.private.pull` role.
+
+1. Create a pull token and load its credentials into your shell:
+
+    ```shell
+    eval "$(chainctl auth pull-token create --repository=oci \
+      --parent=[[ORGANIZATION_ID]] --name=private-image-pull \
+      --save=false --output=env)"
+    ```
+
+    The command sets `CHAINGUARD_IDENTITY_ID` to the token's username and `CHAINGUARD_TOKEN` to its password. Your plan sets how long a pull token can last, as described in [Chainguard plans](/get-started/self-serve/plans/).
+
+2. Bind the `registry.private.pull` role to the pull token:
+
+    ```shell
+    chainctl iam role-bindings create --parent=[[ORGANIZATION_ID]] \
+      --identity="$CHAINGUARD_IDENTITY_ID" --role=registry.private.pull
+    ```
+
+    The command asks you to confirm. In a script, add `--yes`.
+
+3. Store the credentials in the cluster as an image pull secret:
+
+    ```shell
+    kubectl create secret docker-registry cgruser-pull \
+      --docker-server=cgruser.dev \
+      --docker-username="$CHAINGUARD_IDENTITY_ID" \
+      --docker-password="$CHAINGUARD_TOKEN"
+    ```
+
+4. Add the secret to each Pod that runs a private image:
+
+    ```yaml
+    apiVersion: v1
+    kind: Pod
+    metadata:
+      name: private-image-example
+    spec:
+      containers:
+        - name: app
+          image: cgruser.dev/[[ORGANIZATION_ID]]/[[REPOSITORY]]:latest
+      imagePullSecrets:
+        - name: cgruser-pull
+    ```
+
+Your token can pull from every repository in your organization's private registry. It can't push.
+
+## Log in with a token
+
+For a client or a machine that can't use the credential helper, pass a short-lived token to the client's login command:
+
+```shell
+chainctl auth token --audience "https://console-api.enforce.dev,cgruser.dev" | \
+  docker login cgruser.dev --username _token --password-stdin
+```
+
+The token lasts 60 minutes. It needs both audiences, and the registry refuses a token issued for `cgruser.dev` alone.
+
+On a machine where you ran `chainctl auth configure-docker --registered`, the credential helper takes precedence over `docker login`.
+
+## Supported clients
+
+The private registry works with standard OCI clients. Chainguard has pushed and pulled with the following:
+
+* Docker, including Docker Buildx builds for several platforms with provenance and SBOM attestations
+* crane, ko, skopeo, and apko
+* ORAS, for artifacts other than container images
+* Helm, for charts
+* Cosign, which stores a signature as a referrer of the image it signs
+* Kubernetes, with an image pull secret
+
+Helm appends the chart's name to the path you push to. When you run `helm push demo-0.1.0.tgz oci://cgruser.dev/[[ORGANIZATION_ID]]/charts`, Helm pushes to the repository `charts/demo`.
+
+## Limits and behavior
+
+* **Your plan limits storage.** A push that would go over your plan's storage limit fails with a `413` response. Refer to [Chainguard plans](/get-started/self-serve/plans/#plan-limits).
+* **Nothing expires.** Chainguard doesn't remove an image until you delete it or its repository. On Chainguard Temporary Registry, a tag such as `1h` sets a lifetime. Here, it's an ordinary tag.
+* **You need credentials for every pull.** The registry has no anonymous access.
+* **The registry has no catalog endpoint.** To list repositories, use `chainctl registry repos list`.
+* **Your client uploads each layer in one request.** The registry doesn't accept a layer that a client splits across several upload requests. A client can still stream the layer within that one request. The clients in [Supported clients](#supported-clients) upload this way and need no changes.
+
+## Troubleshoot a refused request
+
+The registry returns `401 Unauthorized` to a request that carries no credentials. That response is the first step of a registry login, and it doesn't indicate a problem.
+
+When a push or pull ends with `401 Unauthorized` or `Authentication required`, your client sent no valid credentials. Run `chainctl auth configure-docker --registered`. If the output is `configure platform.registered-registry as a canonical registry host without a scheme or path`, your `chainctl` is earlier than version 0.2.429, or its `platform.registry` setting isn't `https://cgr.dev`. Update `chainctl` or correct the setting, then run the command again. If the command succeeds and the push or pull still ends with a `401`, sign in again with the command in [Configure Docker](#configure-docker). The registry sign-in lasts 20 hours.
+
+When the registry denies access to an authenticated push or pull, it returns the same `403 Forbidden` whatever the cause, so a response never reveals whether a repository exists. When a push or pull returns `403`, check the following:
+
+* **The repository exists, for a pull.** A push creates a missing repository, but a pull from one fails. Run `chainctl registry repos list --parent [[ORGANIZATION_ID]]` to check. For a Helm chart, the repository name ends with the chart's name.
+* **The path uses your organization's ID.** The path is `cgruser.dev/[[ORGANIZATION_ID]]/[[REPOSITORY]]`, with the ID that `chainctl iam organizations list -o table` shows. For an organization that isn't verified, a path with the organization's name returns `403`.
+* **An owner accepted the terms.** The registry refuses pushes until an owner [accepts the upload terms](#accept-the-upload-terms).
+* **Your role can push, for a push.** To push, you need the `owner`, `editor`, or `limited_owner` role. With the `viewer` role, you can pull, but a push returns `403`. A pull token can't push, whatever role you bind to it.
+* **Your identity has the `registry.use` capability.** A pull token needs the `registry.private.pull` role, as described in [Pull from Kubernetes](#pull-from-kubernetes).
+
+---
+
 ### Overview of Chainguard Repository
 _Path: chainguard/chainguard-repository/overview.md_
 
@@ -7601,6 +7918,7 @@ As of this writing, the Chainguard Repository contains the following artifact ty
 | [Chainguard Libraries for JavaScript](/chainguard/libraries/javascript/overview/) | Open source language dependencies rebuilt from source for JavaScript (npm). |
 | [Chainguard Libraries for Java](/chainguard/libraries/java/overview/) | Open source language dependencies rebuilt from source for Java (Maven). |
 | [Chainguard Libraries for Python](/chainguard/libraries/python/overview/) | Open source language dependencies rebuilt from source for Python (PyPI). |
+| [Private Image Uploads](/chainguard/chainguard-repository/private-image-uploads/) (beta) | Container images that your organization builds and pushes to its own private registry. |
 
 ## Endpoints
 
@@ -7611,13 +7929,18 @@ Each artifact type is accessible via its own endpoint:
 | Libraries for [JavaScript](/chainguard/libraries/javascript/overview/) | `https://libraries.cgr.dev/javascript/` |
 | Libraries for [Java](/chainguard/libraries/java/overview/) | `https://libraries.cgr.dev/java/` |
 | Libraries for [Python](/chainguard/libraries/python/overview/) | `https://libraries.cgr.dev/python/` |
+| [Private Image Uploads](/chainguard/chainguard-repository/private-image-uploads/) (beta) | `cgruser.dev/[[ORGANIZATION_ID]]/` |
 
-These endpoints are your organization's default repository. For JavaScript,
+The Libraries endpoints are your organization's default repository. For JavaScript,
 you can also create named repositories, each with its own URL and upstream
 fallback setting. Repositories are in beta; refer to
 [Repositories](/chainguard/libraries/repositories/overview/).
 
 See each artifact type's documentation for authentication and configuration details.
+
+## Private Image Uploads
+
+Chainguard Repository can also store the container images your organization builds. Private Image Uploads, in beta, gives your organization a private registry at `cgruser.dev/[[ORGANIZATION_ID]]/` that you push to and pull from with your Chainguard login. Refer to [Private Image Uploads](/chainguard/chainguard-repository/private-image-uploads/).
 
 ## Policies for Chainguard Libraries
 
@@ -7670,6 +7993,7 @@ Access the Console at [console.chainguard.dev](https://console.chainguard.dev).
 * [Chainguard Libraries for JavaScript](/chainguard/libraries/javascript/overview/)
 * [Chainguard Libraries for Java](/chainguard/libraries/java/overview/)
 * [Chainguard Libraries for Python](/chainguard/libraries/python/overview/)
+* [Private Image Uploads](/chainguard/chainguard-repository/private-image-uploads/)
 
 ---
 
@@ -8230,7 +8554,7 @@ Your organization's plan sets the cooldown periods you can choose and whether yo
 | Team | 0 to 7 days | Allowed |
 | Enterprise | 0 to 30 days | Allowed |
 
-The Starter plan is the free plan described in [Chainguard self-serve plans](/get-started/self-serve/plans/).
+The Starter plan is the free plan described in [Chainguard self-serve plans](/get-started/plan-types/self-serve-plans/).
 
 On the Team plan, the `cooldown` policy's `days` value must be at least 1. For no cooldown, [turn off the cooldown](#turn-off-the-cooldown).
 
@@ -9919,7 +10243,7 @@ Before getting started:
 * Ensure your organization is entitled to Chainguard Libraries. To add an
   entitlement for an ecosystem, contact your Chainguard account team.
 
-Chainguard Libraries are also included in the self-serve plans. A Chainguard Starter organization can pull Java, Python, JavaScript, .NET, and Go packages, without CVE-remediated versions. Chainguard Team adds the remediated versions. Refer to [Chainguard self-serve plans](/get-started/self-serve/plans/#plan-limits).
+Chainguard Libraries are also included in the self-serve plans. A Chainguard Starter organization can pull Java, Python, JavaScript, .NET, and Go packages, without CVE-remediated versions. Chainguard Team adds the remediated versions. Refer to [Chainguard self-serve plans](/get-started/plan-types/self-serve-plans/#plan-limits).
 
 ## Step 1: Choose your access method
 
@@ -11487,6 +11811,40 @@ Suppressed Vulnerabilities (Total: 1)
 Note that using the definition `werkzeug==3.0.2` without the local version
 qualifier in `requirements.txt` causes Trivy to wrongly assume the use of that
 specific version and therefore reports an invalid vulnerability.
+
+#### Standalone JAR files
+
+Trivy might not identify a remediated Java library when you scan its JAR file
+without a lockfile or SBOM. When this happens, Trivy omits the JAR from the
+results without a finding or a warning, so a clean result doesn't confirm that
+Trivy scanned the JAR.
+
+This affects remediated JAR files that lack usable Maven metadata. Trivy
+identifies a JAR file by checking, in order, for a `pom.properties` file in
+`META-INF/maven/`, the coordinates in `MANIFEST.MF`, a SHA-1 checksum match in
+Maven Central, and the filename. Libraries that upstream projects build with
+Apache Ant, such as `tomcat-embed-core`, don't include `pom.properties`, and
+their manifest retains the upstream version. Because Chainguard rebuilds the
+remediated JAR, its checksum differs from the Maven Central artifact, and the
+remediated version, such as `11.0.24-0.cgr.1`, doesn't exist in Maven Central.
+
+To scan a JAR file, use `trivy rootfs`. The `trivy filesystem` command analyzes
+source repositories and lockfiles, not JAR files. For details, refer to the
+[Trivy language coverage
+documentation](https://trivy.dev/docs/latest/guide/coverage/language/).
+
+To check whether Trivy skipped a JAR file, run the scan with the `--debug`
+flag. Trivy logs the following message for a JAR file it can't identify:
+
+```output
+[jar] No such POM in the central repositories
+```
+
+To scan remediated Java libraries with Trivy, scan one of the following
+instead of the standalone JAR file:
+
+- Your project's dependency lockfile.
+- An SBOM generated by your build tool.
 
 For additional guidance for Trivy users, refer to our guide [Using Trivy to Scan
 Software
@@ -15134,8 +15492,8 @@ requirements apply:
 
 * All Linux distributions must use `glibc 2.28` or higher, such as RHEL 8, Ubuntu
   20.04, or Amazon Linux 2023.
-* On Windows and MacOS you must use a suitable Linux distribution with a
-  container solution, such as
+* To use these Chainguard-built wheels on Windows and macOS, you must use a
+  suitable Linux distribution with a container solution, such as
   [WSL2](https://learn.microsoft.com/en-us/windows/wsl/),
   [apple/container](https://apple.github.io/container/documentation/) or [Docker
   Desktop](https://docs.docker.com/desktop/).
@@ -15144,21 +15502,37 @@ requirements apply:
 
 ### Behavior on Windows and macOS
 
-As a result of the requirements detailed in the preceding section, the developer
-experience on Windows and MacOS platforms is impacted. Chainguard only provides
-packages including native binaries for Linux platforms. These are not suitable
-for use on Windows or MacOS.
+Chainguard builds packages that include native binaries only for Linux, and
+those packages don't run on Windows or macOS. What happens when you install them
+on Windows or macOS depends on your entitlement's [upstream
+fallback](/chainguard/libraries/introduction/overview/#upstream-fallback-and-controls)
+setting:
 
-When using Chainguard Libraries for Python on these platforms, retrieval for
-these libraries, and therefore application builds, fail. The suggested
-deployment, detailed in [Technical details](#technical-details) and [Global
-Configuration](/chainguard/libraries/python/global-configuration/), involves a
-repository manager that uses PyPI as a fall back for such packages. With this
-configuration, any build on Windows or MacOS continues to work and pulls the
-package from PyPI, since it is not available from Chainguard. Any build on Linux,
-however, uses a suitable package from Chainguard Libraries. When using CVE remediation,
-this also means that remediated packages with native binaries are only used on
-Linux.
+* With upstream fallback on, the default for new entitlements, installs on
+  Windows and macOS succeed. When Chainguard hasn't built a wheel for the
+  platform, the repository serves the upstream PyPI wheel instead. Chainguard
+  doesn't build that wheel, but the wheel must pass malware scanning, the
+  cooldown period, and your policy checks before the repository serves it.
+  Builds on Linux still get the Chainguard-built wheel.
+* With upstream fallback off, the repository serves only Chainguard-built
+  packages. Retrieval of packages with native binaries fails on Windows and
+  macOS, and so do the builds that depend on them.
+
+To use only Chainguard-built native binaries on developer workstations, turn
+upstream fallback off and run Python development in a Linux environment, such as
+a local container or a remote Linux development environment. Otherwise, you must
+build, review, and maintain your own Windows and macOS wheels.
+
+CVE-remediated packages that include native binaries are also available only for
+Linux, so builds on Windows and macOS don't get those fixes.
+
+{{< note >}}
+If your repository manager falls back to PyPI directly instead of using the
+built-in upstream fallback, packages from that PyPI remote skip Chainguard's
+malware scanning, cooldown, and policy checks. For details, read [Manually
+managing
+fallback](/chainguard/libraries/python/global-configuration/#manually-managing-fallback).
+{{< /note >}}
 
 <a id="manual"></a>
 
@@ -24471,7 +24845,7 @@ The `environment` key sets up the VM each check runs in:
 | `services` | Services, such as a database, to start in each check's VM before the check's commands run. Refer to [Services](/chainguard/checks/variations-services-caches/#services). |
 | `caches` | Caches that carry build output and downloaded packages from earlier runs into each check's VM. Refer to [Caches](/chainguard/checks/variations-services-caches/#caches). |
 
-Every check's VM starts from a minimal base with BusyBox, GNU tar, and nothing else. Anything a check needs, including `git`, `bash`, `make`, `curl`, or a language toolchain, must be in `packages`. Chainguard Checks installs them from Chainguard's public Wolfi and Extra Packages repositories, and from your organization's Private APK Repository, which adds the packages your organization is entitled to. Refer to [Overview of Chainguard's package repositories](/chainguard/containers/building-and-modifying/packages/package-model/).
+Every check's VM starts from a minimal base with BusyBox, GNU tar, and nothing else. Anything a check needs, including `git`, `bash`, `make`, `curl`, or a language toolchain, must be in `packages`. Chainguard Checks installs them from Chainguard's public Wolfi and Extra Packages repositories, and from your organization's Private APK Repository, which adds the packages your organization is entitled to. FIPS packages are only in the Private APK Repository, so a check can list them only if your organization is entitled to them. Refer to [Overview of Chainguard's package repositories](/chainguard/containers/building-and-modifying/packages/package-model/).
 
 Package names often include a version, such as `go-1.24`, `nodejs-22`, or `python-3.13`. To pin a more specific version, add a version constraint after a tilde, such as `go-1.24~1.24.3`.
 
@@ -26864,6 +27238,7 @@ No. You can use either product on its own. Chainguard Checks runs on your pull r
 Chainguard Checks gives you the following controls:
 
 - Each check runs in a fresh microVM, built on Chainguard OS, with only the packages that your configuration lists.
+- A check can install FIPS packages from your organization's Private APK Repository, if your organization is entitled to them. Refer to [Environment](/chainguard/checks/configuration/#environment).
 - A check gets no long-lived credentials. A check that must authenticate to Google Cloud, AWS, Azure, or Chainguard requests a short-lived [workload identity](/chainguard/checks/identity-and-trust/). A `trust` section on your default branch can limit which pull requests get one.
 - A check can reach only the hosts it lists, and Chainguard Checks records which hosts each check connects to.
 
@@ -26876,7 +27251,7 @@ By compute. Chainguard counts each check's vCPUs for as long as its VM runs, so 
 - Chainguard Starter: 30,000 vCPU minutes (500 vCPU-hours) a month. The allowance resets on the first day of each month (UTC). When it's used up, Chainguard Checks doesn't start new runs until it resets.
 - Chainguard Team: 60,000 vCPU minutes (1,000 vCPU-hours) a month. Until January 1, 2027, Chainguard Checks keeps running past it, up to 120,000 (2,000 vCPU-hours).
 
-If your organization arranged access with its Chainguard account team, its allowance can differ. Refer to [Availability and limits](/chainguard/checks/overview/#availability-and-limits) and [Chainguard self-serve plans](/get-started/self-serve/plans/#plan-limits).
+If your organization arranged access with its Chainguard account team, its allowance can differ. Refer to [Availability and limits](/chainguard/checks/overview/#availability-and-limits) and [Chainguard self-serve plans](/get-started/plan-types/self-serve-plans/#plan-limits).
 
 ## Is Chainguard Checks in beta? {#beta}
 
@@ -27578,8 +27953,6 @@ GitHub calls each result in that list a check too. Chainguard Checks reports one
 
 Each new push to the pull request cancels the run for the previous push and starts a new one. A check that you set to run after a change merges runs on each new commit on your default branch. Those runs report on the commit, as **Chainguard Checks (postsubmit)**, instead of on a pull request. Refer to [Use Chainguard Checks on GitHub](/chainguard/checks/github/) for details.
 
-{{< note >}}Attestations for Checks runs are planned. With them, Chainguard Checks will verify an earlier passing run instead of running your checks again. Until then, Chainguard Checks runs your checks on every push to a pull request.{{< /note >}}
-
 Here's a minimal `.chainguard/ci.yaml` file for a Go repository:
 
 ```yaml {title=".chainguard/ci.yaml"}
@@ -27647,7 +28020,7 @@ During the beta, Chainguard Checks has the following limits:
 
 Chainguard counts each check's vCPUs for as long as its VM runs. A check with the [default resources](/chainguard/checks/configuration/#resources) uses 2 vCPU minutes for each minute it runs, and a `medium` check uses 4. Chainguard doesn't show your usage during the beta. When the allowance is used up, Chainguard Checks doesn't start new runs until it resets, and runs already in progress finish. Refer to [Troubleshoot Chainguard Checks](/chainguard/checks/troubleshooting/#the-summary-check-says-the-run-couldnt-be-created-or-failed) for what a pull request shows then.
 
-On the Chainguard Team plan, the allowance is 60,000 vCPU minutes (1,000 vCPU-hours) of Checks each month. Until January 1, 2027, Checks keeps running past it, up to 120,000 (2,000 vCPU-hours). For both plans' limits, refer to [Chainguard self-serve plans](/get-started/self-serve/plans/#plan-limits).
+On the Chainguard Team plan, the allowance is 60,000 vCPU minutes (1,000 vCPU-hours) of Checks each month. Until January 1, 2027, Checks keeps running past it, up to 120,000 (2,000 vCPU-hours). For both plans' limits, refer to [Chainguard self-serve plans](/get-started/plan-types/self-serve-plans/#plan-limits).
 
 If your organization arranged access with its Chainguard account team, its allowance and limits can differ.
 
@@ -30213,7 +30586,7 @@ Chainguard offers three plans for Chainguard Containers: Chainguard Starter is f
 | Images | 5 images of your choice, all supported versions | Your 5 images, plus every other application, base, and AI image at its latest build | Catalog or Per-Image licensing, including FIPS, DevTools, and commercial images |
 | Support | Community | Tickets during business hours | Contractual SLAs and support |
 
-For the full limits of Starter and Team, refer to [Chainguard self-serve plans](/get-started/self-serve/plans/). For prices, refer to the [Chainguard pricing page](https://www.chainguard.dev/pricing).
+For the full limits of Starter and Team, refer to [Chainguard self-serve plans](/get-started/plan-types/self-serve-plans/). For what Enterprise includes, refer to [Chainguard Enterprise plan](/get-started/plan-types/enterprise-plan/). For prices, refer to the [Chainguard pricing page](https://www.chainguard.dev/pricing).
 
 ## Are Chainguard's container images available on Docker Hub? {#are-chainguard-containers-available-on-docker-hub}
 
@@ -30689,7 +31062,7 @@ _Path: chainguard/containers/guarded-components.md_
 
 {{< beta feature="Custom Assembly Overlays" >}}
 
-A *Guarded Component* is a replacement for a core open source component, built so that a whole class of bugs, such as memory-safety bugs, can't occur in it. Guarded Components come from Chainguard Project Theseus, an effort to rebuild core open source components one at a time, in the open.
+A *Guarded Component* is a replacement for a core open source component, built to rule out a whole class of bugs, such as memory-safety bugs. Guarded Components come from Chainguard Project Theseus, an effort to rebuild core open source components one at a time, in the open.
 
 Chainguard ships Guarded Components in experimental `-theseus` images. Each `-theseus` image is the standard image with every applicable Guarded Component swapped in. For example, `nginx-theseus` uses cg-pcre2 in place of PCRE2, and `redis-theseus` uses challoc in place of jemalloc.
 
@@ -30705,6 +31078,7 @@ The following Guarded Components are available in `-theseus` images:
 | --- | --- | --- |
 | challoc | glibc malloc, jemalloc, tcmalloc, mimalloc | [challoc](https://github.com/chainguard-project-theseus/challoc) |
 | cg-pcre2 | PCRE2 | [cg-pcre2](https://github.com/chainguard-project-theseus/cg-pcre2) |
+| cg-libpng | libpng | [cg-libpng](https://github.com/chainguard-project-theseus/cg-libpng) |
 
 For the full list of components, refer to the [Chainguard Project Theseus repositories](https://github.com/chainguard-project-theseus).
 
@@ -50741,7 +51115,7 @@ _Path: chainguard/containers/security-and-compliance/post-quantum-cryptography.m
 
 Chainguard Containers use post-quantum key exchange for TLS 1.3 by default. When your application connects to a server that also supports it, post-quantum key exchange protects the connection against "harvest now, decrypt later" attacks, in which an attacker records encrypted traffic today to decrypt it once quantum computers can break classical cryptography.
 
-Post-quantum key exchange is on in Chainguard Containers on every plan, including the [Chainguard Starter and Chainguard Team](/get-started/self-serve/plans/) plans. You don't need a FIPS container image to get post-quantum key exchange. Choose a FIPS container image only when a framework such as FedRAMP requires a validated cryptographic module. For more on FIPS container images and post-quantum cryptography, refer to [Verify that Chainguard FIPS containers are configured to use FIPS modules](/platform/fips/verify-fips/).
+Post-quantum key exchange is on in Chainguard Containers on every plan, including the [Chainguard Starter and Chainguard Team](/get-started/plan-types/self-serve-plans/) plans. You don't need a FIPS container image to get post-quantum key exchange. Choose a FIPS container image only when a framework such as FedRAMP requires a validated cryptographic module. For more on FIPS container images and post-quantum cryptography, refer to [Verify that Chainguard FIPS containers are configured to use FIPS modules](/platform/fips/verify-fips/).
 
 ## How post-quantum key exchange works in Chainguard Containers
 
@@ -51666,1175 +52040,6 @@ Navigate to our [container images](/chainguard/containers/) landing page or [Get
 
 ---
 
-### Load a shield on Java FIPS images
-_Path: chainguard/containers/security-and-compliance/shields-for-java/fips.md_
-
-This page shows how to load an exploit shield on the `jdk-fips` and `jre-fips` images. A shield adds no security provider and no cryptography, so the image keeps its FIPS settings with the shield loaded. The risk is in how the `-javaagent` option reaches the JVM.
-
-The Java 17 and 21 FIPS images set two environment variables, and the image breaks if you replace either one:
-
-```
-JAVA_TOOL_OPTIONS=--module-path=/usr/share/java/bouncycastle-fips
-JDK_JAVA_OPTIONS=--add-exports=java.base/sun.security.internal.spec=ALL-UNNAMED --add-exports=java.base/sun.security.provider=ALL-UNNAMED -Djavax.net.ssl.trustStoreType=FIPS
-```
-
-From Java 25 on, the FIPS settings are built into the JDK and the images set neither variable.
-
-The `docker run -e` flag and a Kubernetes `env` entry both replace a variable. Use one of the methods on this page instead.
-
-Before you start, [get the shield and verify it](/chainguard/containers/security-and-compliance/shields-for-java/load-a-shield/#get-the-shield-and-verify-it).
-
-## Load the shield with Docker
-
-On `jre-fips`, the entrypoint is `java`, so pass the option as an argument:
-
-```shell
-docker run --rm \
-  -v "$PWD/shields:/shields:ro" \
-  cgr.dev/chainguard/jre-fips:<tag> \
-  -javaagent:/shields/shield-CVE-2026-114938.jar -jar /app/app.jar
-```
-
-On `jdk-fips`, there's no entrypoint, so the command starts with `java`:
-
-```shell
-docker run --rm \
-  -v "$PWD/shields:/shields:ro" \
-  cgr.dev/chainguard/jdk-fips:<tag> \
-  java -javaagent:/shields/shield-CVE-2026-114938.jar -jar /app/app.jar
-```
-
-If the option has to go in `JDK_JAVA_OPTIONS`, include the image's own value first. Read that value with `docker inspect --format '{{json .Config.Env}}' <image>`. On Java 17 and 21, the command looks like the following:
-
-```shell
-docker run --rm \
-  -v "$PWD/shields:/shields:ro" \
-  -e JDK_JAVA_OPTIONS="--add-exports=java.base/sun.security.internal.spec=ALL-UNNAMED --add-exports=java.base/sun.security.provider=ALL-UNNAMED -Djavax.net.ssl.trustStoreType=FIPS -javaagent:/shields/shield-CVE-2026-114938.jar" \
-  cgr.dev/chainguard/jre-fips:<tag> -jar /app/app.jar
-```
-
-In a Dockerfile, append to the variable without repeating its value:
-
-```dockerfile
-ENV JDK_JAVA_OPTIONS="${JDK_JAVA_OPTIONS} -javaagent:/shields/shield-CVE-2026-114938.jar"
-```
-
-If you run the container with `--read-only`, add `--tmpfs /tmp:exec`. The FIPS entropy source needs a writable `/tmp`, with or without a shield.
-
-## Check the FIPS settings
-
-The JVM prints its own security settings. Run the image the way you run it with the shield, with `-XshowSettings:security:providers -version` in place of the application:
-
-```shell
-docker run --rm \
-  -v "$PWD/shields:/shields:ro" \
-  cgr.dev/chainguard/jdk-fips:<tag> \
-  java -javaagent:/shields/shield-CVE-2026-114938.jar \
-  -XshowSettings:security:providers -version 2>&1 |
-  grep -E 'chainguard-shield|Picked up|Provider name'
-```
-
-The output looks like the following:
-
-```
-NOTE: Picked up JDK_JAVA_OPTIONS: --add-exports=java.base/sun.security.internal.spec=ALL-UNNAMED --add-exports=java.base/sun.security.provider=ALL-UNNAMED -Djavax.net.ssl.trustStoreType=FIPS
-Picked up JAVA_TOOL_OPTIONS: --module-path=/usr/share/java/bouncycastle-fips
-chainguard-shield id=CVE-2026-114938 event=loaded mode=log status=installed ...
-        Provider name: BCFIPS
-        Provider name: BCJSSE
-        Provider name: BCRNG
-        ...
-```
-
-Check two things:
-
-* The provider list starts with `BCFIPS`, `BCJSSE`, and `BCRNG`, the same as without the option.
-* On Java 17 and 21, the `Picked up JDK_JAVA_OPTIONS` line still contains `-Djavax.net.ssl.trustStoreType=FIPS`. If it contains only the `-javaagent` option, you replaced the variable.
-
-Java 25 and later print neither `Picked up` line.
-
-The following table shows what happens with each method on the Java 17 and 21 images:
-
-| What you set | `jre-fips` | `jdk-fips` |
-| --- | --- | --- |
-| The option as an argument | Works | Works |
-| The option appended to `JDK_JAVA_OPTIONS` | Works | Works |
-| `JDK_JAVA_OPTIONS` replaced | TLS fails with `DER length more than 4 bytes` | TLS fails with `DER length more than 4 bytes` |
-| `JAVA_TOOL_OPTIONS` replaced | Works, because the entrypoint repeats the module path | Fails with `AES KeyGenerator not available` |
-
-## Load the shield in Kubernetes
-
-Follow [Load the shield in Kubernetes](/chainguard/containers/security-and-compliance/shields-for-java/load-a-shield/#load-the-shield-in-kubernetes) with the FIPS image, with one change: don't set `JDK_JAVA_OPTIONS`. An `env` entry replaces the value the image sets, and on Java 17 and 21 that value carries the FIPS settings.
-
-Give the file to `java` as its first argument instead:
-
-```yaml
-containers:
-  - name: app
-    image: cgr.dev/ORGANIZATION/jre-fips:<tag>
-    args: ["@/shields/java.args", "-jar", "/app/app.jar"]
-```
-
-On `jdk-fips`, which has no entrypoint, the command is `java` and the file is its first argument. Don't add an `env` entry for `JDK_JAVA_OPTIONS` or `JAVA_TOOL_OPTIONS`. Then [check the FIPS settings](#check-the-fips-settings) in the running pod's log.
-
----
-
-### Load a shield
-_Path: chainguard/containers/security-and-compliance/shields-for-java/load-a-shield.md_
-
-This page shows how to load an exploit shield into a Java application. Every image follows the same five steps:
-
-1. Get the shield and verify it.
-2. Mount it read-only in the application's container.
-3. Add the `-javaagent` option in log-only form and restart.
-4. Read the startup log.
-5. Switch to blocking.
-
-For what changes in your deployment on the day of a CVE, how failure modes behave, and how to turn a shield off, refer to [When a CVE lands](/chainguard/containers/security-and-compliance/shields-for-java/when-a-cve-lands/).
-
-The examples use the `jre` and `jdk` images for Java 17, 21, 25, and 27, and their `-dev` variants. For other images, follow steps one and two here, then refer to the guide for your image:
-
-* [Load a shield on Java FIPS images](/chainguard/containers/security-and-compliance/shields-for-java/fips/)
-* [Load a shield on Elasticsearch, Keycloak, and Kafka](/chainguard/containers/security-and-compliance/shields-for-java/application-images/)
-
-## Prerequisites
-
-Before you start, you need the following:
-
-* [`crane`](https://github.com/google/go-containerregistry/blob/main/cmd/crane/README.md), [`cosign`](https://docs.sigstore.dev/cosign/system_config/installation/), [`jq`](https://jqlang.org/), and [`oras`](https://oras.land/docs/installation) installed.
-* A login to the Chainguard Registry. Run `chainctl auth configure-docker` to set one up.
-* Exploit shields turned on for your organization. They are in beta and opt-in: an owner runs the following once, and the shields arrive under `cgr.dev/ORGANIZATION/shields/java/` within about 30 minutes.
-
-  ```sh
-  chainctl images shields init --parent ORGANIZATION
-  ```
-
-  The command also adds the `shield-fetch` image to your organization, which the Kubernetes steps on this page use. It takes one image slot. Check that the shields have arrived:
-
-  ```sh
-  crane ls cgr.dev/ORGANIZATION/shields/java/catalog
-  ```
-
-  This prints `latest` once they have. If the repository isn't found, shields aren't on yet.
-* The identity that signs shields and the issuer of that identity. Chainguard publishes both with each shield.
-
-## Get the shield and verify it
-
-Set the following variables. Replace `ORGANIZATION` with your organization's name in the Chainguard Registry. The identity and issuer are the ones that sign every shield:
-
-```shell
-export SHIELD=cgr.dev/ORGANIZATION/shields/java/cve-2026-114938
-export ID=CVE-2026-114938
-export VERSION=0.1.3
-export SHIELD_IDENTITY=https://issuer.enforce.dev/ce2d1984a010471142503340d670612d63ffb9f6/7c36e3c503573537
-export SHIELD_ISSUER=https://issuer.enforce.dev
-```
-
-[Available shields](/chainguard/containers/security-and-compliance/shields-for-java/available-shields/) lists the current version of each shield.
-
-Then resolve the tag to a digest, verify the signature, check the annotations, and pull the JAR file:
-
-```shell
-DIGEST=$(crane digest "$SHIELD:$VERSION") &&
-cosign verify "$SHIELD@$DIGEST" \
-  --certificate-identity "$SHIELD_IDENTITY" \
-  --certificate-oidc-issuer "$SHIELD_ISSUER" &&
-crane manifest "$SHIELD@$DIGEST" | jq -e --arg id "$ID" --arg v "$VERSION" '.annotations
-  | .["dev.chainguard.shield.id"] == $id
-    and .["dev.chainguard.shield.version"] == $v
-    and .["dev.chainguard.shield.status"] == "active"' &&
-mkdir -p shields &&
-oras pull "$SHIELD@$DIGEST" -o shields &&
-chmod a+rx shields && chmod a+r "shields/shield-$ID.jar"
-```
-
-This writes `shields/shield-CVE-2026-114938.jar`. Each command runs only when the one before it succeeds:
-
-* `crane digest` resolves the tag once. Every later command uses that digest, so a tag that moves between two commands changes nothing.
-* `cosign verify` checks the signature against the signing identity. On cosign older than 3.1, add `--use-signed-timestamps` to this command, or it fails with `threshold not met for verified log entry integrated timestamps`.
-* The `jq` filter checks that the manifest names the shield and version you asked for, and that its status was `active` when Chainguard published it. One identity signs every shield, so the signature alone doesn't tell you which shield you have.
-* `chmod` lets the application's user read the JAR file.
-
-> **Note**: These commands don't detect a withdrawal. A manifest never changes, so a shield that Chainguard withdraws after publishing still passes them. In Kubernetes, `shield-fetch` checks for a withdrawal at every start. If you pull a shield by hand, watch its advisory.
-
-## Load the shield with Docker
-
-Mount the `shields` directory read-only at `/shields` and add the `-javaagent` option.
-
-The `jre` images use `/usr/bin/java` as their entrypoint, so the option goes in front of the application's arguments:
-
-```shell
-docker run --rm \
-  -v "$PWD/shields:/shields:ro" \
-  cgr.dev/chainguard/jre:<tag> \
-  -javaagent:/shields/shield-CVE-2026-114938.jar -jar /app/app.jar
-```
-
-The `jdk` images have no entrypoint, so the command starts with `java`:
-
-```shell
-docker run --rm \
-  -v "$PWD/shields:/shields:ro" \
-  cgr.dev/chainguard/jdk:<tag> \
-  java -javaagent:/shields/shield-CVE-2026-114938.jar -jar /app/app.jar
-```
-
-If you can't change the arguments, set `JDK_JAVA_OPTIONS` instead:
-
-```shell
-docker run --rm \
-  -v "$PWD/shields:/shields:ro" \
-  -e JDK_JAVA_OPTIONS=-javaagent:/shields/shield-CVE-2026-114938.jar \
-  cgr.dev/chainguard/jre:<tag> -jar /app/app.jar
-```
-
-The `jre` and `jdk` images don't set `JDK_JAVA_OPTIONS`. Other images might. Check with the following command, and if the image sets the variable, keep its value and add the option after it:
-
-```shell
-docker inspect --format '{{json .Config.Env}}' <image>
-```
-
-## Read the startup log
-
-The shield writes one line to standard error for each JVM:
-
-```
-chainguard-shield id=CVE-2026-114938 event=loaded mode=log status=installed target=java.util.Base64$Decoder.decode0 jdk=21.0.13.0.3 ...
-```
-
-The JVM might print lines of its own before it, such as `NOTE: Picked up JDK_JAVA_OPTIONS`.
-
-| What the log shows | Meaning |
-| --- | --- |
-| `event=loaded ... status=installed` | The JVM needs the guard and has it. |
-| `event=loaded ... status=partial` | The shield guarded some copies of the class and not others. An `event=not-installed` line names each copy it left. |
-| `event=not-installed reason="not needed: ..."` | The JDK already has the fix. The shield changes nothing. |
-| No `chainguard-shield` line | The option didn't reach the JVM. |
-
-A shield for a library writes `status=armed` when it loads, and an `event=guarded` line for each copy of the library it guards:
-
-```
-chainguard-shield id=CVE-2021-44228 event=loaded mode=log status=armed target=org.apache.logging.log4j.core.lookup.JndiLookup.lookup ...
-chainguard-shield id=CVE-2021-44228 event=guarded target=org.apache.logging.log4j.core.lookup.JndiLookup library=log4j-core version=2.14.1
-```
-
-In log-only mode, each input the shield would refuse shows as an `event=would-block` line.
-
-## Switch to blocking
-
-Switch to blocking when the logs show no `event=would-block` lines from legitimate traffic. You can switch in either of two ways:
-
-* Add `=mode=block` to the option: `-javaagent:/shields/shield-CVE-2026-114938.jar=mode=block`.
-* Set `CHAINGUARD_SHIELD_MODE=block` in the container's environment.
-
-For example:
-
-```shell
-docker run --rm \
-  -v "$PWD/shields:/shields:ro" \
-  -e CHAINGUARD_SHIELD_MODE=block \
-  cgr.dev/chainguard/jre:<tag> \
-  -javaagent:/shields/shield-CVE-2026-114938.jar -jar /app/app.jar
-```
-
-After the restart, the startup line shows `mode=block`:
-
-```
-chainguard-shield id=CVE-2026-114938 event=loaded mode=block status=installed ...
-```
-
-Each refused input shows as an `event=blocked` line.
-
-## Load the shield in Kubernetes
-
-In Kubernetes, the `shield-fetch` image does the first two steps for you. An init container runs `shield-fetch pull` before the application starts. It does the following:
-
-1. Reads the signed catalog from your organization, at the digest you name.
-2. Pulls every shield the catalog lists and verifies each signature.
-3. Checks that Chainguard hasn't withdrawn any of them.
-4. Writes the shields, and a file named `java.args` with one `-javaagent` option for each, to a volume the application mounts read-only.
-
-The application's container reads that file through `JDK_JAVA_OPTIONS`. Each shield then checks the JVM and its libraries for itself, and stays out where it isn't needed.
-
-The init container fails open. If it can't read the catalog, reach the registry, or verify a signature, it writes the file without that shield, the application starts, and a `chainguard-shield-fetch event=failed reason="..."` line in the init container's log says why.
-
-`shield-fetch pull` allows 30 seconds for all its registry work unless you pass `--timeout`. On a slow network that isn't enough for the whole catalog, and the pod starts with only some of the shields. The example below allows five minutes. Probes start after an init container finishes, so the longer limit doesn't affect them.
-
-### Pin the catalog and the image
-
-Name the catalog and the `shield-fetch` image by digest:
-
-```shell
-crane digest cgr.dev/ORGANIZATION/shields/java/catalog:latest
-crane digest cgr.dev/ORGANIZATION/shield-fetch:latest
-```
-
-With a digest, the shields a pod can load are written in its spec. A new shield arrives when you change the digest and roll out, as any other change to the workload does. A pod restart alone never adds one.
-
-### Give the cluster a login
-
-The shields and the `shield-fetch` image are in your organization, so the cluster needs a pull secret:
-
-```shell
-chainctl auth pull-token create --parent=ORGANIZATION --ttl=24h
-kubectl create secret docker-registry shields-pull \
-  --docker-server=cgr.dev \
-  --docker-username=<username> \
-  --docker-password=<password>
-```
-
-Use the username and password that the first command prints. Choose a `--ttl` that suits the workload: the init container needs the secret at every start.
-
-### The pod
-
-The parts of the pod template that load shields look like the following:
-
-```yaml
-spec:
-  imagePullSecrets:
-    - name: shields-pull
-  initContainers:
-    - name: shields
-      image: cgr.dev/ORGANIZATION/shield-fetch@sha256:<digest>
-      command: ["/usr/bin/shield-fetch"]
-      args:
-        - pull
-        - --catalog=oci://cgr.dev/ORGANIZATION/shields/java/catalog@sha256:<digest>
-        - --java-home=
-        - --dir=/shields
-        - --args-file=java.args
-        - --mode=log
-        - --identity=https://issuer.enforce.dev/ce2d1984a010471142503340d670612d63ffb9f6/7c36e3c503573537
-        - --issuer=https://issuer.enforce.dev
-        - --timeout=5m
-      env:
-        - name: DOCKER_CONFIG
-          value: /registry-auth
-      volumeMounts:
-        - name: shields
-          mountPath: /shields
-        - name: registry-auth
-          mountPath: /registry-auth
-          readOnly: true
-        - name: tmp
-          mountPath: /tmp
-  containers:
-    - name: app
-      image: cgr.dev/ORGANIZATION/jre:<tag>
-      args: ["-jar", "/app/app.jar"]
-      env:
-        - name: JDK_JAVA_OPTIONS
-          value: "@/shields/java.args"
-      volumeMounts:
-        - name: shields
-          mountPath: /shields
-          readOnly: true
-  volumes:
-    - name: shields
-      emptyDir: {}
-    - name: tmp
-      emptyDir: {}
-    - name: registry-auth
-      secret:
-        secretName: shields-pull
-        items:
-          - key: .dockerconfigjson
-            path: config.json
-```
-
-Check the following when you adapt the example:
-
-* **`--java-home=` is empty on purpose.** The init container has no JDK to inspect, so it pulls every shield in the catalog, and each shield decides inside the application's JVM.
-* **`JDK_JAVA_OPTIONS` is the whole value.** Kubernetes can't append to a variable. If the image or your Deployment already sets `JDK_JAVA_OPTIONS`, state those options first and `@/shields/java.args` after them.
-* **Some images read another variable.** An image that starts `java` from a script takes `@/shields/java.args` in the variable its script reads. Refer to [Load a shield on Elasticsearch, Keycloak, and Kafka](/chainguard/containers/security-and-compliance/shields-for-java/application-images/) and [Load a shield on Java FIPS images](/chainguard/containers/security-and-compliance/shields-for-java/fips/).
-* **Java 8 doesn't read `JDK_JAVA_OPTIONS`.** Use `JAVA_TOOL_OPTIONS` there.
-* **Mount the shields read-only in the application.** Anyone who can write to that directory chooses what code runs in the JVM.
-
-Read what the init container did, then the shields' own lines:
-
-```shell
-kubectl logs <pod> -c shields
-kubectl logs <pod> -c app | grep chainguard-shield
-```
-
-The first shows an `event=ready` line and an `event=loading` line for each shield. The second shows one `event=loaded` or `event=not-installed` line for each.
-
-For a complete example that you can run in a local cluster, from a new organization to a blocked exploit, refer to the [Log4Shell on Kubernetes demo](https://github.com/chainguard-demo/exploit-shields/tree/main/log4shell-kubernetes). It runs on any CPU. The chart it installs is in the same repository, under [`chart/log4shell-demo`](https://github.com/chainguard-demo/exploit-shields/tree/main/log4shell-kubernetes/chart/log4shell-demo).
-
-### Switch to blocking in Kubernetes
-
-Change `--mode=log` to `--mode=block` on the init container and roll out. Every shield the catalog lists then blocks. Because the catalog is pinned by digest, that is exactly the set you watched in log-only mode: a shield that Chainguard publishes later isn't loaded until you move the digest.
-
-When you move the digest to a newer catalog, switch back to `--mode=log` in the same change if you want to watch the new shields before they block.
-
-To load no shields without changing the pod's shape, set `CHAINGUARD_SHIELD_DISABLE` to any value on the init container. It then writes `java.args` empty. To turn shields back on, remove the variable. Setting it to `0` or `false` still disables them.
-
-## Remove the shield
-
-Remove the option after the patched image is running. On a JDK that has the fix, the shield stays out on its own, so an option you leave in place does no harm.
-
----
-
-### Available shields
-_Path: chainguard/containers/security-and-compliance/shields-for-java/available-shields.md_
-
-This page lists the shields that Chainguard has published. Each one guards against one vulnerability, in the JDK or in a Java library that your application bundles.
-
-To use the first table, find your Java version in the "Needed on" column. If your version is at or past the release in "Fixed in", you already have the fix and don't need the shield.
-
-You don't have to get this exactly right. A shield checks the Java version itself when it loads. On a version that doesn't need it, it does nothing and logs `not needed`.
-
-## Shields for the JDK
-
-| Shield | Version | Vulnerability | Needed on | Fixed in |
-| --- | --- | --- | --- | --- |
-| `CVE-2026-114938` | `0.1.3` | Java4Shell: crafted Base64 input writes outside a buffer in the JVM | Java 17 to 27, on x86-64 only | 17.0.21.1, 21.0.13.1, 25.0.5.1, 27.0.1.1 |
-| `CVE-2026-114940` | `0.1.1` | A TLS client accepts a key exchange from a server that sent no certificate | Java 8, and 11 to 27 | 8u514, 11.0.33.1, 17.0.21.1, 21.0.13.1, 25.0.5.1, 27.0.1.1 |
-| `CVE-2026-47063` | `0.1.4` | A forged CMS signature is accepted as valid | Java 8 to 25 | 8u502, 11.0.32, 17.0.20, 21.0.12, 25.0.4 |
-| `CVE-2022-34169` | `0.1.3` | A crafted XSLT stylesheet makes the JDK build a corrupt class | Java 8 to 18 | 8u341, 11.0.16, 17.0.4, 18.0.2 |
-| `CVE-2022-21449` | `0.1.3` | Psychic Signatures: a blank ECDSA signature is accepted as valid | Java 15 to 18 | 17.0.3, 18.0.1 |
-| `CVE-2018-3149` | `0.1.4` | A JNDI lookup loads code from a remote address | Java 8 | 8u191 |
-
-Java4Shell only exists on x86-64 CPUs that have AVX-512 VBMI, because the faulty code is a decoder the JVM uses only there. On other CPUs, arm64 included, the JDK isn't exposed and `shield-fetch` leaves this shield out.
-
-## Shields for libraries
-
-A library shield guards a library that your application bundles. It checks each copy of the library the JVM loads, guards the copies that need it, and stays out of the ones that have the fix.
-
-| Shield | Version | Vulnerability | Library | Fixed in |
-| --- | --- | --- | --- | --- |
-| `CVE-2021-44228` | `0.1.2` | Log4Shell: Log4j runs a JNDI lookup from a logged message | `org.apache.logging.log4j:log4j-core` 2.0 and later | 2.15.0, or 2.12.2 on 2.12, or 2.3.1 on 2.3 |
-| `CVE-2022-22965` | `0.1.3` | Spring4Shell: Spring data binding exposes the class loader | `org.springframework:spring-beans`, on Java 9 to 27 | 5.3.18, or 5.2.20 on 5.2 |
-| `CVE-2022-42889` | `0.1.2` | Text4Shell: Commons Text interpolation runs script, DNS, and URL lookups | `org.apache.commons:commons-text` 1.5 and later | 1.10.0 |
-| `CVE-2022-1471` | `0.1.2` | SnakeYAML builds any class that a YAML document names | `org.yaml:snakeyaml` 1.0 and later | 2.0 |
-
-Every shield needs Java 8 or later. The "Version" column is the current version of each shield. Earlier versions stay in the registry, and the catalog marks them superseded.
-
-## What each shield refuses
-
-In blocking mode a shield refuses only the input that triggers its vulnerability:
-
-| Shield | What it refuses |
-| --- | --- |
-| `CVE-2026-114938` | Base64 input whose last one to three bytes end in padding, before the affected decoder runs. |
-| `CVE-2026-114940` | A TLS key exchange or end of handshake message that arrives while the server's certificate is still expected. |
-| `CVE-2026-47063` | A CMS signature with no signed attributes, when the content it's checked against is itself a DER SET. |
-| `CVE-2022-34169` | A generated class with more than 65,535 constants, before the XSLT compiler writes it. |
-| `CVE-2022-21449` | An ECDSA signature whose values are zero or out of range. |
-| `CVE-2018-3149` | Loading a JNDI object factory class from a remote code base, unless you've set `com.sun.jndi.ldap.object.trustURLCodebase` to `true`. |
-| `CVE-2021-44228` | A JNDI lookup from a logged message that can leave the JVM. The lookup returns nothing and logging carries on. |
-| `CVE-2022-22965` | Data binding to any property of a class but its names, and to any class loader or protection domain property. |
-| `CVE-2022-42889` | A script, DNS, or URL lookup made through the default string interpolator. |
-| `CVE-2022-1471` | A YAML tag that names a class outside the safe JDK value types and the types the caller expects. |
-
-## Find the shield in the registry
-
-Each shield is published under its ID in lower case, with a version tag:
-
-```
-cgr.dev/ORGANIZATION/shields/java/cve-2026-114938:0.1.3
-```
-
-Replace `ORGANIZATION` with your organization's registry path. The shields are there once an owner has turned them on with `chainctl images shields init`. To list them, run `chainctl images repos list --parent ORGANIZATION`. [Load a shield](/chainguard/containers/security-and-compliance/shields-for-java/load-a-shield/#get-the-shield-and-verify-it) shows how to verify and download one.
-
-## Try a shield
-
-Two demos show a shield blocking a real exploit. Their sources are in [chainguard-demo/exploit-shields](https://github.com/chainguard-demo/exploit-shields):
-
-| Demo | What it shows | Where it runs |
-| --- | --- | --- |
-| [Log4Shell on Kubernetes](https://github.com/chainguard-demo/exploit-shields/tree/main/log4shell-kubernetes) | A vulnerable application in a local cluster, exploited, then run with shields in log-only mode, then in blocking mode. Uses the `CVE-2021-44228` shield. | Any CPU, x86-64 or arm64. This includes a Mac with Apple Silicon. |
-| [Java4Shell](https://github.com/chainguard-demo/exploit-shields/tree/main/java4shell/DEMO.md) | A test program that triggers the bug on a JDK that doesn't have the fix, with and without the `CVE-2026-114938` shield. | Linux on an x86-64 CPU with AVX-512 VBMI only. |
-
-The Java4Shell demo has nothing to show on a Mac with Apple Silicon. Running the x86-64 image there with `--platform linux/amd64` doesn't help: the emulated CPU has no AVX-512, so the JDK isn't exposed and the test program reports `CLEAN` before any shield is loaded.
-
----
-
-### Frequently asked questions about Java exploit shields
-_Path: chainguard/containers/security-and-compliance/shields-for-java/faq.md_
-
-Short answers to the questions people ask first. Each one links to the page with the detail.
-
-## The basics
-
-### What is a shield, in one sentence?
-
-A small signed file that Java loads at startup, which blocks the input that triggers one known vulnerability until you deploy the image that fixes it.
-
-### Is a shield a patch?
-
-No. The fix is the patched image. A shield buys you time to deploy that image on your normal schedule. Plan to deploy the fix either way.
-
-### Does it change my image or my code?
-
-No. Your image stays the same and your code stays the same. You add one JVM option and restart.
-
-### Do I have to restart my application?
-
-Yes. Java loads a shield only when it starts. A restart here means starting the same image again. It isn't a build, and you don't retest your dependencies.
-
-### Does one shield cover every vulnerability?
-
-No. Each shield covers one vulnerability, in the JDK or in a library such as Log4j, and is named for it. You can load several at once. [Available shields](/chainguard/containers/security-and-compliance/shields-for-java/available-shields/) lists them.
-
-### What does it cost my application?
-
-The shield adds a check in front of one method. Requests that don't touch that method never meet it.
-
-## Safety
-
-### Can a shield break my application?
-
-It starts in log-only mode, where it blocks nothing and only reports what it would block. Switch to blocking after the logs stay quiet under your real traffic. If it ever blocks something legitimate, switch back to log-only mode and restart. Refer to [A shield blocks legitimate traffic](/chainguard/containers/security-and-compliance/shields-for-java/troubleshooting/#a-shield-blocks-legitimate-traffic).
-
-### What if the shield can't be downloaded when my application starts?
-
-With `shield-fetch`, your application starts anyway, without the shield, and the log says why. If you'd rather the application not start without a shield, `--require` does that. Refer to [When the registry or shield is unavailable](/chainguard/containers/security-and-compliance/shields-for-java/when-a-cve-lands/#when-the-registry-or-shield-is-unavailable).
-
-One case to know: if you pass `-javaagent` yourself and the file is missing, the JVM doesn't start. Loading through `shield-fetch` avoids this.
-
-### How do I know the file really came from Chainguard?
-
-Every shield is signed. You verify the signature before you load the file, or `shield-fetch` does it for you at every start. Refer to [Get the shield and verify it](/chainguard/containers/security-and-compliance/shields-for-java/load-a-shield/#get-the-shield-and-verify-it).
-
-### Does a shield send data anywhere?
-
-No. A shield makes no network calls. It writes lines to your application's standard error and nothing else.
-
-### How was the shield tested?
-
-Before Chainguard publishes a shield, it runs a working exploit for the vulnerability on every supported Java version, with the shield loaded and without it. The results are signed and attached to the shield.
-
-### Can Chainguard take a shield back?
-
-Yes. If a shield turns out to be wrong, Chainguard withdraws it with a signed statement. `shield-fetch` checks for a withdrawal each time your application starts and doesn't load a withdrawn shield.
-
-## Day to day
-
-### How do I know it loaded?
-
-Look for a line that starts with `chainguard-shield` in the log right after startup. `status=installed` means it's guarding. Refer to [Read the startup log](/chainguard/containers/security-and-compliance/shields-for-java/load-a-shield/#read-the-startup-log).
-
-### What's the difference between log-only and blocking mode?
-
-In log-only mode the shield writes `event=would-block` and lets the input through. In blocking mode it refuses the input and writes `event=blocked`. Log-only is the default.
-
-### What happens when I deploy the patched image?
-
-Nothing you have to do. On a Java version with the fix, the shield logs `not needed` and does nothing. Remove the option when it's convenient.
-
-### How do I turn a shield off?
-
-Remove the `-javaagent` option and restart. With `shield-fetch`, you can also set `CHAINGUARD_SHIELD_DISABLE=1`. Refer to [How to turn a shield off](/chainguard/containers/security-and-compliance/shields-for-java/when-a-cve-lands/#how-to-turn-a-shield-off).
-
-### How does my organization get shields?
-
-An owner turns them on once with `chainctl images shields init --parent ORGANIZATION`. Shields are in beta and opt-in, and free on every plan. After that the registry copies every published shield into your organization, and each new one when it is published. The command also adds the `shield-fetch` image, which takes one image slot. Pass `--no-shield-fetch` to leave it out.
-
-### How do I stop receiving shields?
-
-Run `chainctl images shields disable --parent ORGANIZATION`. New shields stop arriving: the command deletes your organization's copy of the catalog. The shields you have stay, so an application that names a shield by version keeps loading it. One that reads the catalog through `shield-fetch` no longer finds it, and starts without shields. Add `--purge` to delete the shields too. On a Starter plan, ask Chainguard to turn them off. This is different from turning a shield off in a workload, described above.
-
-### Do I have to edit my deployment for every new shield?
-
-One line. In Kubernetes the workload names the catalog of shields by digest, so a new shield arrives when you move that digest and roll out. Nothing else in the deployment changes. Refer to [In Kubernetes: move the catalog digest and roll out](/chainguard/containers/security-and-compliance/shields-for-java/when-a-cve-lands/#in-kubernetes-move-the-catalog-digest-and-roll-out).
-
-## Compatibility
-
-### Is there a demo I can run?
-
-Yes, two, with their sources in [chainguard-demo/exploit-shields](https://github.com/chainguard-demo/exploit-shields). [Log4Shell on Kubernetes](https://github.com/chainguard-demo/exploit-shields/tree/main/log4shell-kubernetes) runs in a local cluster on any CPU, a Mac with Apple Silicon included. The [Java4Shell demo](https://github.com/chainguard-demo/exploit-shields/tree/main/java4shell/DEMO.md) needs Linux on an x86-64 CPU with AVX-512 VBMI, because the vulnerability only exists there.
-
-### Which Java versions work?
-
-Every shield needs Java 8 or later. Each shield then says which Java versions or library versions it's needed on. Refer to [Available shields](/chainguard/containers/security-and-compliance/shields-for-java/available-shields/).
-
-### Does it work on images that aren't from Chainguard?
-
-A shield works on any image that runs a supported JDK. The guides here are written for Chainguard Containers, where each image's way of passing options to the JVM is known.
-
-### Does it work with FIPS images?
-
-Yes, with one rule: add to the image's Java options and never replace them. Refer to [Load a shield on Java FIPS images](/chainguard/containers/security-and-compliance/shields-for-java/fips/).
-
-### Does it work with Elasticsearch, Keycloak, and Kafka?
-
-Yes. Each one reads JVM options from its own variable or file. Refer to [Load a shield on Elasticsearch, Keycloak, and Kafka](/chainguard/containers/security-and-compliance/shields-for-java/application-images/).
-
-### Does it work in Kubernetes?
-
-Yes. An init container runs `shield-fetch`, which pulls and verifies the shields before your application starts. Refer to [Load the shield in Kubernetes](/chainguard/containers/security-and-compliance/shields-for-java/load-a-shield/#load-the-shield-in-kubernetes).
-
----
-
-### When a CVE lands
-_Path: chainguard/containers/security-and-compliance/shields-for-java/when-a-cve-lands.md_
-
-When a Java CVE is announced, an exploit shield lets you guard running workloads before you rebuild and deploy patched images. What you need to do on the day of a CVE depends on how your workload loads shields.
-
-## Short answers
-
-| Question | Answer |
-| --- | --- |
-| Does a shield reach a running workload by itself? | No. A JVM loads Java agents at startup. Your workload has to receive the JAR file and `-javaagent` option, then restart. |
-| Do I have to rebuild my image? | No. You keep the same image and mount or fetch the shield JAR file at startup. |
-| Do I have to change my deployment? | The first time, yes, to add the shield or `shield-fetch`. After that, a new shield is one change: the catalog digest in Kubernetes, or one more shield reference if you name shields yourself. |
-| Do I have to restart the application? | Yes. A restart rolls the existing image without a build or dependency retest. |
-| What happens when the patched image arrives? | On a patched JDK, the shield logs `event=not-installed` with `reason="not needed: ..."` and stays out. Remove the shield when convenient. |
-| What if the registry or shield is unavailable? | With `shield-fetch`, the application still starts without the shield (unless you pass `--require` to `shield-fetch run`). With a bare `-javaagent` and a missing JAR file, the JVM refuses to start. |
-| How do I verify it worked? | Check standard error for one line per shield starting with `chainguard-shield id=`. |
-| How do I turn it off? | Set `CHAINGUARD_SHIELD_DISABLE=1` (with `shield-fetch`), use `--skip <CVE>`, or remove the `-javaagent` option and restart. |
-
-## In Kubernetes: move the catalog digest and roll out
-
-Your organization holds a signed catalog of every published shield at `cgr.dev/ORGANIZATION/shields/java/catalog`, once an owner has run `chainctl images shields init`. A workload set up as in [Load the shield in Kubernetes](/chainguard/containers/security-and-compliance/shields-for-java/load-a-shield/#load-the-shield-in-kubernetes) names that catalog by digest and loads every shield it lists.
-
-On the day of a CVE, the steps are:
-
-1. Read the digest of the current catalog:
-
-   ```shell
-   crane digest cgr.dev/ORGANIZATION/shields/java/catalog:latest
-   ```
-
-2. Put that digest in the init container's `--catalog`, with `--mode=log`, and roll out. The new shield loads in log-only mode.
-3. Confirm the startup log shows the new shield and watch for `event=would-block` lines under normal traffic.
-4. Switch to `--mode=block` and roll out.
-5. Deploy the patched image on your normal release schedule.
-
-A pinned digest means a pod restart alone never changes which shields load. What a pod can load is in its spec, and a new shield is an ordinary rollout you can review and roll back.
-
-You can follow `catalog:latest` instead of a digest. Then any restart picks up a new shield with no change to the workload, one pod at a time, and nothing in the spec says so. With `--mode=block`, a shield published later blocks from the restart that first loads it, before you've watched it log. Pin the digest unless you've decided you want that.
-
-## Outside Kubernetes: name the shield and restart
-
-Without the catalog, you name each shield when a CVE lands. You don't rebuild the application image, but you add the new shield and restart.
-
-You have two ways to load a named shield:
-
-* **Mount the JAR file by hand.** Pull and verify the shield with `crane`, `cosign`, and `oras`, mount it read-only at `/shields`, and pass `-javaagent:/shields/shield-CVE-2026-114938.jar` to the JVM. Refer to [Load a shield](/chainguard/containers/security-and-compliance/shields-for-java/load-a-shield/#get-the-shield-and-verify-it).
-* **Fetch at startup with `shield-fetch run`.** Put `shield-fetch run` in front of your `java` command and pass `--shield` with the versioned reference:
-
-```shell
-shield-fetch run --dir /shields \
-  --shield cgr.dev/ORGANIZATION/shields/java/cve-2026-114938:0.1.3 \
-  --identity https://issuer.enforce.dev/ce2d1984a010471142503340d670612d63ffb9f6/7c36e3c503573537 \
-  --issuer https://issuer.enforce.dev \
-  -- java -jar /app/app.jar
-```
-
-Replace `ORGANIZATION` with your organization's name in the Chainguard Registry. The `--identity` and `--issuer` values are the identity that signs every shield and its OIDC issuer. The `shield-fetch` binary is at `/usr/bin/shield-fetch` in your organization's `shield-fetch` image.
-
-`shield-fetch run` also takes `--catalog oci://cgr.dev/ORGANIZATION/shields/java/catalog@sha256:<digest>` in place of `--shield`. It then inspects the JDK that the command starts and loads only the shields that apply to it.
-
-The steps are the same as in Kubernetes: load in log-only mode, watch the log, switch to blocking (`=mode=block`, `--block CVE-2026-114938`, or `CHAINGUARD_SHIELD_MODE=block`), then deploy the patched image.
-
-## When the patched image arrives
-
-You don't need to remove the shield before deploying the patched image. At startup, each shield checks the JDK version and architecture. On a JDK that includes the fix, the shield does nothing and logs:
-
-```
-chainguard-shield id=CVE-2026-114938 event=not-installed reason="not needed: this JDK has the fix"
-```
-
-Remove the `-javaagent` option or `--shield` flag when convenient. A workload that loads the catalog needs no change: the shield stays in the list and stays out of a JVM that has the fix.
-
-## When the registry or shield is unavailable
-
-Failure behavior depends on how you load the shield:
-
-* **`shield-fetch pull` in an init container, and `shield-fetch run` (default).** Fail open. If the registry is unreachable, `--timeout` (default `30s`) expires, the signature fails verification, or Chainguard withdrew the shield, `shield-fetch` logs a `chainguard-shield-fetch event=failed` line and your application starts without that shield.
-* **`shield-fetch run --require`.** Fails closed for the shields you name. Pass `--require <CVE>` (or `--require '*'` for every chosen shield) to refuse starting the application if a required shield doesn't load.
-* **Bare `-javaagent`.** Fails closed. If the mounted JAR file is missing or unreadable, the JVM exits without starting the application.
-
-## How to verify it worked
-
-Check standard error (or `kubectl logs <pod> -c <container> | grep chainguard-shield`) after the restart. Every shield writes one line per JVM:
-
-```
-chainguard-shield id=CVE-2026-114938 event=loaded mode=log status=installed target=java.util.Base64$Decoder.decode0 jdk=21.0.13.0.3 ...
-```
-
-Look for:
-
-* `event=loaded` and `status=installed`: the JVM needs the shield and has it active.
-* `mode=log` or `mode=block`: confirms whether the shield is logging or refusing matching input.
-* `event=would-block` (in `log` mode) or `event=blocked` (in `block` mode): records each matching input.
-
-If no `chainguard-shield` line appears, the `-javaagent` option didn't reach the JVM. Refer to [Troubleshoot a shield](/chainguard/containers/security-and-compliance/shields-for-java/troubleshooting/#the-log-has-no-chainguard-shield-line).
-
-## How to turn a shield off
-
-How you disable a shield depends on how it's loaded:
-
-* **Disable `shield-fetch` without editing the command.** Set `CHAINGUARD_SHIELD_DISABLE=1` where `shield-fetch` runs (the init container in Kubernetes) and restart. Any non-empty value disables it, including `0` or `false`. Remove the variable to turn it back on.
-* **Disable one shield in `shield-fetch`.** Add `--skip CVE-2026-114938` (or the shield ID) and restart.
-* **Switch from blocking back to logging.** Set `--mode=log` on the init container, or remove `=mode=block` or `--block`, and restart.
-* **Remove a bare `-javaagent`.** Delete the `-javaagent` option from your command or environment variable and restart.
-
----
-
-### Overview of Java exploit shields
-_Path: chainguard/containers/security-and-compliance/shields-for-java/overview.md_
-
-A patched image fixes a vulnerability, but deploying it takes time. You test the new image, wait for a release window, and roll it out. Until then, the vulnerable code keeps running.
-
-An exploit shield covers that gap. A shield is one signed JAR file that guards a Java application against one known vulnerability. The JVM loads it with one option and a restart. You don't rebuild the image or change the application.
-
-This page explains what a shield is, how it behaves, and how Chainguard publishes one. If you're new to shields, [Start here](/chainguard/containers/security-and-compliance/shields-for-java/start-here/) is a gentler first read, and the [FAQ](/chainguard/containers/security-and-compliance/shields-for-java/faq/) has short answers. The other pages in this section cover the details:
-
-* [Available shields](/chainguard/containers/security-and-compliance/shields-for-java/available-shields/)
-* [When a CVE lands](/chainguard/containers/security-and-compliance/shields-for-java/when-a-cve-lands/)
-* [Load a shield](/chainguard/containers/security-and-compliance/shields-for-java/load-a-shield/)
-* [Load a shield on Java FIPS images](/chainguard/containers/security-and-compliance/shields-for-java/fips/)
-* [Load a shield on Elasticsearch, Keycloak, and Kafka](/chainguard/containers/security-and-compliance/shields-for-java/application-images/)
-* [Troubleshoot a shield](/chainguard/containers/security-and-compliance/shields-for-java/troubleshooting/)
-
-## What a shield is
-
-A shield is a Java agent. You load it with the JVM's `-javaagent` option:
-
-```
--javaagent:/shields/shield-CVE-2026-114938.jar
-```
-
-Each shield targets one vulnerability and names it in its ID. At startup, the shield checks the JDK it's running in and does one of two things:
-
-* **The JDK needs the guard.** The shield adds a check in front of the vulnerable code. The check refuses the input that triggers the vulnerability and lets everything else through.
-* **The JDK already has the fix.** The shield changes nothing and says so in the log.
-
-A shield for a library works the same way. It checks each copy of the library the JVM loads, such as Log4j, and guards the copies that need it.
-
-A shield is a stopgap. The fix is the patched image. Remove the option after the patched image is running.
-
-A shield runs inside your application's own JVM. There is no extra container, no service on the node, and no network call from the shield. Every shield needs Java 8 or later.
-
-## What a shield does at runtime
-
-A shield runs in one of two modes:
-
-| Mode | What the shield does |
-| --- | --- |
-| `log` (the default) | Logs each input it would block and changes nothing. |
-| `block` | Refuses each matching input and logs it. |
-
-Start in `log` mode. Watch the logs under real traffic, then switch to `block` when the logs show no matches from legitimate requests.
-
-The shield writes one line to standard error when the JVM starts:
-
-```
-chainguard-shield id=CVE-2026-114938 event=loaded mode=log status=installed ...
-```
-
-Refer to [Read the startup log](/chainguard/containers/security-and-compliance/shields-for-java/load-a-shield/#read-the-startup-log) for what each field means.
-
-## How Chainguard publishes a shield
-
-Chainguard publishes each shield as a signed OCI artifact in the Chainguard Registry. Before a shield is published, Chainguard tests it against a working exploit for the vulnerability on every supported Java version, with the shield loaded and without it.
-
-Every shield has the following:
-
-* A version tag, such as `0.1.0`. Refer to a shield by its version tag or digest, never by `latest`.
-* A signature that you verify with `cosign` before you load the JAR file.
-* Annotations that name the shield's ID, version, advisory, and status.
-* Signed test results, attached to the shield, from the exploit runs described above.
-
-Chainguard also publishes a signed catalog: the list of every published shield, with the Java versions and library versions each one is needed on. The `shield-fetch` tool reads it to load the shields.
-
-Shields are opt-in. Once an owner runs `chainctl images shields init`, your organization holds its own copy of the catalog and of each shield, under `cgr.dev/ORGANIZATION/shields/java/`, and the registry keeps them current. [Available shields](/chainguard/containers/security-and-compliance/shields-for-java/available-shields/) shows the same list for people.
-
-Chainguard can withdraw a shield after publishing it. A withdrawal is a signed statement attached to the shield. The `shield-fetch` tool checks for a withdrawal each time your application starts.
-
-## Supported images
-
-The guides in this section cover the following Chainguard Containers:
-
-| Image | Guide |
-| --- | --- |
-| `jdk` and `jre`, Java 17, 21, 25, and 27, including `-dev` variants | [Load a shield](/chainguard/containers/security-and-compliance/shields-for-java/load-a-shield/) |
-| `jdk-fips` and `jre-fips` | [Load a shield on Java FIPS images](/chainguard/containers/security-and-compliance/shields-for-java/fips/) |
-| `elasticsearch`, `keycloak`, and `kafka` | [Load a shield on Elasticsearch, Keycloak, and Kafka](/chainguard/containers/security-and-compliance/shields-for-java/application-images/) |
-
-A shield works on any image that runs a supported JDK. What differs between images is how the `-javaagent` option reaches the JVM.
-
-## Security considerations
-
-A shield is code that runs inside your JVM. Treat it the way you treat any other code you deploy:
-
-* Verify the signature before you load a shield. [Load a shield](/chainguard/containers/security-and-compliance/shields-for-java/load-a-shield/#get-the-shield-and-verify-it) shows the commands.
-* Mount the shield read-only. Anyone who can write to the directory that holds the JAR file chooses what code runs in your JVM.
-* Refer to container images and shields by digest in production.
-
----
-
-### Load a shield on Elasticsearch, Keycloak, and Kafka
-_Path: chainguard/containers/security-and-compliance/shields-for-java/application-images.md_
-
-Some Chainguard Containers start the JVM from a launcher script. On these images, arguments after the image name aren't JVM options, so the `-javaagent` option reaches the JVM through a variable or file that the launcher reads.
-
-| Image | Where the option goes |
-| --- | --- |
-| `elasticsearch` | A file in `jvm.options.d`, or `ES_JAVA_OPTS` |
-| `keycloak` | `JAVA_OPTS_APPEND` |
-| `kafka` | `KAFKA_OPTS` |
-
-Before you start, [get the shield and verify it](/chainguard/containers/security-and-compliance/shields-for-java/load-a-shield/#get-the-shield-and-verify-it). The Kubernetes examples on this page use the init container and volumes from [Load the shield in Kubernetes](/chainguard/containers/security-and-compliance/shields-for-java/load-a-shield/#load-the-shield-in-kubernetes), and change only where `@/shields/java.args` goes.
-
-## Elasticsearch
-
-The Elasticsearch launcher reads JVM options from `config/jvm.options.d/*.options` and from `ES_JAVA_OPTS`. Chainguard tested both methods on Elasticsearch 9.2.
-
-### Docker
-
-Use a file in `jvm.options.d`. This leaves `ES_JAVA_OPTS` free for your own settings, such as heap size. Write the file next to the JAR file:
-
-```shell
-echo "-javaagent:/shields/shield-CVE-2026-114938.jar" > shields/shield.options
-chmod a+r shields/shield.options shields/shield-CVE-2026-114938.jar
-docker run -d --name es \
-  -e discovery.type=single-node \
-  -v "$PWD/shields:/shields:ro" \
-  -v "$PWD/shields/shield.options:/usr/share/elasticsearch/config/jvm.options.d/shield.options:ro" \
-  cgr.dev/chainguard/elasticsearch:<tag>
-docker logs es 2>&1 | grep chainguard-shield
-```
-
-To block, change the line in `shield.options` to `-javaagent:/shields/shield-CVE-2026-114938.jar=mode=block` and restart.
-
-You can use `ES_JAVA_OPTS` instead. Keep any options you already set there:
-
-```shell
-docker run -d --name es \
-  -e discovery.type=single-node \
-  -e ES_JAVA_OPTS="-Xms1g -Xmx1g -javaagent:/shields/shield-CVE-2026-114938.jar" \
-  -v "$PWD/shields:/shields:ro" \
-  cgr.dev/chainguard/elasticsearch:<tag>
-```
-
-The image doesn't set `ES_JAVA_OPTS` itself.
-
-### Kubernetes
-
-Keep the init container as it is, and put the file in `ES_JAVA_OPTS` on the Elasticsearch container, not in `JDK_JAVA_OPTIONS`:
-
-```yaml
-env:
-  - name: ES_JAVA_OPTS
-    value: "@/shields/java.args"
-```
-
-If you already set `ES_JAVA_OPTS`, keep your options and add `@/shields/java.args` after them.
-
-Elasticsearch needs two security settings that differ from the `jre` and `jdk` images. Without them, it stops before it serves requests, with or without a shield:
-
-* Set `runAsUser: 1000` and `runAsGroup: 1000` in the pod's `securityContext`. The image's user owns `/usr/share/elasticsearch/config`.
-* Set `readOnlyRootFilesystem: false` on the container. Elasticsearch writes its keystore into `config` at every start.
-
-The server's JVM reads `ES_JAVA_OPTS`, so the server's log has the shields' startup lines.
-
-## Keycloak
-
-The Keycloak entrypoint is `kc.sh`, which builds the JVM's options and adds `JAVA_OPTS_APPEND` at the end. Use `JAVA_OPTS_APPEND`, not `JAVA_OPTS`, which replaces the heap and garbage collection settings that `kc.sh` chooses. Chainguard tested this method on Keycloak 26.4.
-
-### Docker
-
-```shell
-docker run -d --name kc \
-  -e KC_BOOTSTRAP_ADMIN_USERNAME=admin -e KC_BOOTSTRAP_ADMIN_PASSWORD=<password> \
-  -e JAVA_OPTS_APPEND="-javaagent:/shields/shield-CVE-2026-114938.jar" \
-  -v "$PWD/shields:/shields:ro" \
-  cgr.dev/chainguard/keycloak:<tag> start-dev
-docker logs kc 2>&1 | grep chainguard-shield
-```
-
-The `start` and `start-dev` commands can run two JVMs, one that builds the server and one that runs it, so the startup line might appear twice.
-
-To block, add `-e CHAINGUARD_SHIELD_MODE=block`, or end the option with `=mode=block`. If you already set `JAVA_OPTS_APPEND`, add the option to its value.
-
-### Kubernetes
-
-Keep the init container as it is, and put the file in `JAVA_OPTS_APPEND` on the Keycloak container:
-
-```yaml
-env:
-  - name: JAVA_OPTS_APPEND
-    value: "@/shields/java.args"
-```
-
-If you already set `JAVA_OPTS_APPEND`, keep your options and add `@/shields/java.args` after them.
-
-## Kafka
-
-The Kafka image starts with `/etc/kafka/docker/run`, which calls `kafka-server-start.sh`. That script passes `KAFKA_OPTS` to the JVM. Chainguard tested this method on Apache Kafka 4.1.
-
-### Docker
-
-```shell
-docker run -d --name kafka \
-  -e KAFKA_OPTS="-javaagent:/shields/shield-CVE-2026-114938.jar" \
-  -v "$PWD/shields:/shields:ro" \
-  cgr.dev/chainguard/kafka:<tag>
-docker logs kafka 2>&1 | grep chainguard-shield
-```
-
-To block, add `-e CHAINGUARD_SHIELD_MODE=block`, or end the option with `=mode=block`.
-
-`KAFKA_OPTS` can carry other options, such as a JAAS file. If you already set it, add the option to its value. The `kafka-*.sh` command-line tools read `KAFKA_OPTS` too, so they load the shield when you run them in the same container.
-
-### Kubernetes
-
-Keep the init container as it is, and put the file in `KAFKA_OPTS` on the Kafka container:
-
-```yaml
-env:
-  - name: KAFKA_OPTS
-    value: "@/shields/java.args"
-```
-
-If you already set `KAFKA_OPTS`, keep your options and add `@/shields/java.args` after them.
-
-Kafka needs two security settings that differ from the `jre` and `jdk` images. Without them, the run script stops before Java starts:
-
-* Set `runAsUser: 1000` and `runAsGroup: 1000` in the pod's `securityContext`.
-* Set `readOnlyRootFilesystem: false` on the container. The run script writes its configuration into `/opt/kafka/config` at every start.
-
-The `kafka-*.sh` tools in the same container read `KAFKA_OPTS` too, so they load the shields when you run them there.
-
-If an option reaches the JVM twice, for example through both `KAFKA_OPTS` and `JDK_JAVA_OPTIONS`, the log has a second line:
-
-```
-chainguard-shield id=CVE-2026-114938 event=not-installed reason="this Shield is already loaded in this JVM"
-```
-
-The second copy stays out. The first line is the one that counts.
-
----
-
-### Troubleshoot a shield
-_Path: chainguard/containers/security-and-compliance/shields-for-java/troubleshooting.md_
-
-This page lists problems you might see after you add an exploit shield to a Java application, and how to fix each one.
-
-## The JVM doesn't start
-
-The JVM reports that it can't find or open the agent JAR file. The file isn't at the path that the `-javaagent` option names. A JVM refuses to start when a `-javaagent` file is missing.
-
-To fix this, correct the volume mount or remove the option. Check that the application's user can read the file:
-
-```shell
-chmod a+rx shields && chmod a+r shields/shield-CVE-2026-114938.jar
-```
-
-This can't happen with `shield-fetch`, which adds the option only for a JAR file that it verified and wrote.
-
-## The log has no chainguard-shield line
-
-The option didn't reach the JVM. Check the variable or file that your image reads:
-
-| Image | Where the option goes |
-| --- | --- |
-| `jdk`, `jre`, `jdk-fips`, and `jre-fips` | An argument to `java`, or `JDK_JAVA_OPTIONS` |
-| `elasticsearch` | A file in `jvm.options.d`, or `ES_JAVA_OPTS` |
-| `keycloak` | `JAVA_OPTS_APPEND` |
-| `kafka` | `KAFKA_OPTS` |
-
-In Kubernetes, check that the variable holds `@/shields/java.args` and that the application's container mounts the `shields` volume.
-
-On Java 8, the JVM doesn't read `JDK_JAVA_OPTIONS`. Use `JAVA_TOOL_OPTIONS`, or add `--env=JAVA_TOOL_OPTIONS` to `shield-fetch run`.
-
-## The log shows event=not-installed
-
-Read the `reason` field:
-
-| Reason | Meaning |
-| --- | --- |
-| `not needed: this JDK has the fix` | The JDK is patched. The shield changes nothing, and you can remove the option. |
-| `not covered: this Shield was not built for Java N` | The vulnerability doesn't exist in this Java version, so there's no shield for it. Nothing to do. |
-| `this Shield is already loaded in this JVM` | The option reached the JVM twice. The first copy is in force. |
-
-## The log shows chainguard-shield-fetch event=failed
-
-`shield-fetch` couldn't load a shield, and the application started without it. In Kubernetes the line is in the init container's log (`kubectl logs <pod> -c shields`). The `reason` field says why. Check the following:
-
-* **Shields are on.** `crane ls cgr.dev/ORGANIZATION/shields/java/catalog` prints `latest`. If the repository isn't found, an owner hasn't run `chainctl images shields init` yet, or the shields haven't arrived.
-* **The catalog.** The digest in `--catalog` is one your organization holds. Read the current one with `crane digest cgr.dev/ORGANIZATION/shields/java/catalog:latest`.
-* **The registry.** The init container can reach the registry, the pull secret is mounted in it with `DOCKER_CONFIG` pointed at it, and the pull token hasn't expired.
-* **The signing identity.** `--identity` and `--issuer` are the values in [Load a shield](/chainguard/containers/security-and-compliance/shields-for-java/load-a-shield/#get-the-shield-and-verify-it).
-* **The directory.** The init container can write to the path that `--dir` names. Mount an `emptyDir` volume there.
-
-## The pod restarts before the application starts
-
-`shield-fetch run` does all its registry work before `java` starts. With no route to the registry, the application starts only when `--timeout` runs out, and a startup probe tuned for the image alone can end the pod first. Keep `--timeout` inside the probe's budget, or give the probe more time. An init container doesn't have this problem: probes start after it finishes.
-
-## A FIPS image fails TLS after you add a shield
-
-You replaced a variable that the image sets. On the Java 17 and 21 FIPS images, `JDK_JAVA_OPTIONS` and `JAVA_TOOL_OPTIONS` carry the FIPS settings. Refer to [Check the FIPS settings](/chainguard/containers/security-and-compliance/shields-for-java/fips/#check-the-fips-settings).
-
-## A test of Java4Shell finds nothing to block
-
-You run a test for `CVE-2026-114938` on a JDK that doesn't have the fix, with no shield, and it reports that the JDK isn't vulnerable. The [Java4Shell demo](https://github.com/chainguard-demo/exploit-shields/tree/main/java4shell/DEMO.md) prints `repro: CLEAN` with the line `cpu AVX-512 VBMI absent`.
-
-The CPU is the reason. Java4Shell only exists on x86-64 CPUs that have AVX-512 VBMI. A Mac with Apple Silicon doesn't qualify, and neither does an x86-64 container run there under emulation with `--platform linux/amd64`. Nothing is wrong with the image or the shield.
-
-To see the shield block the exploit, run the test on Linux where this prints `avx512vbmi`:
-
-```sh
-grep -m1 -o avx512vbmi /proc/cpuinfo
-```
-
-To see a shield block an exploit on any CPU, use the [Log4Shell on Kubernetes demo](https://github.com/chainguard-demo/exploit-shields/tree/main/log4shell-kubernetes).
-
-## A shield blocks legitimate traffic
-
-Switch the shield back to log-only mode: remove `=mode=block` from the option, or set `CHAINGUARD_SHIELD_MODE=log`, and restart. Then contact Chainguard customer support with the `event=blocked` lines from the log.
-
-For other ways to disable a shield or control fail-open and fail-closed startup behavior, refer to [When a CVE lands](/chainguard/containers/security-and-compliance/shields-for-java/when-a-cve-lands/).
-
----
-
-### Start here: Java exploit shields in five minutes
-_Path: chainguard/containers/security-and-compliance/shields-for-java/start-here.md_
-
-New to shields? Read this page first. It takes about five minutes and assumes you know nothing about them.
-
-## The problem a shield solves
-
-A serious vulnerability is announced in Java. The fix is a new image, and you want it. But you can't deploy it this afternoon: you have to test it, wait for a release window, and roll it out. That can take days or weeks. Until then, your application runs the vulnerable code.
-
-A shield protects the application during that wait.
-
-## What a shield is
-
-A shield is one small file. You tell Java to load it when your application starts. From then on it stands in front of the one piece of vulnerable code and turns away the input that would trigger the vulnerability. Everything else passes through untouched.
-
-Think of it as a bandage, not a cure:
-
-* You don't rebuild your image.
-* You don't change your application's code.
-* You add one option and restart.
-* When the fixed image is running, the shield notices and steps aside by itself.
-
-Each shield guards against exactly one vulnerability, in Java itself or in a library such as Log4j, and its name says which: `shield-CVE-2026-114938.jar` guards against CVE-2026-114938.
-
-## Do I need one?
-
-You need a shield when all three of these are true:
-
-1. Your application runs on Java.
-2. A vulnerability has been announced that affects the Java version or a library you run, and Chainguard has published a shield for it. [Available shields](/chainguard/containers/security-and-compliance/shields-for-java/available-shields/) lists them.
-3. You can't deploy the fixed image right away.
-
-If you can deploy the fixed image today, do that instead. It is the real fix.
-
-If you're not sure which Java version you run, don't worry. A shield checks for itself when it loads. On a Java version that doesn't need it, it does nothing and says so.
-
-## Your first shield in three steps
-
-This is the short version, so you can see the shape of it. [Load a shield](/chainguard/containers/security-and-compliance/shields-for-java/load-a-shield/) has every command.
-
-Exploit shields are in beta and opt-in. Before step 1, an owner of your organization turns them on once:
-
-```shell
-chainctl images shields init --parent ORGANIZATION
-```
-
-Within about 30 minutes the registry copies every shield into your organization, under `cgr.dev/ORGANIZATION/shields/java/`. It then keeps them current and adds each new one.
-
-**Step 1. Get the shield and check it's genuine.** You download the file from the Chainguard Registry and verify its signature. The signature proves Chainguard made the file and nobody changed it.
-
-**Step 2. Load it in watch-only mode and restart.** You make the file available to your application and add one option:
-
-```
--javaagent:/shields/shield-CVE-2026-114938.jar
-```
-
-In this first mode the shield blocks nothing. It only writes a log line each time it sees input it would have blocked. That lets you confirm it won't get in the way of your real traffic.
-
-**Step 3. Turn on blocking and restart.** When the logs stay quiet under normal traffic, you add `=mode=block` to the option. Now the shield turns the dangerous input away.
-
-That's all. Later, deploy the fixed image on your normal schedule. You can remove the option whenever it's convenient.
-
-## How do I know it's working?
-
-Look in your application's log right after it starts. A shield that loaded writes one line that begins with `chainguard-shield`:
-
-```
-chainguard-shield id=CVE-2026-114938 event=loaded mode=log status=installed ...
-```
-
-| You see | It means |
-| --- | --- |
-| `event=loaded` and `status=installed` | The shield is in place and guarding. |
-| `event=not-installed` and `not needed` | Your Java already has the fix. Nothing to do. |
-| No `chainguard-shield` line at all | The option didn't reach Java. [Troubleshoot a shield](/chainguard/containers/security-and-compliance/shields-for-java/troubleshooting/) shows where to look. |
-
-## Is it safe to add?
-
-Three things keep a shield from making matters worse:
-
-* **It starts by watching, not blocking.** Nothing is refused until you say so.
-* **It can't stop your application from starting**, when you load it with the `shield-fetch` tool. If the shield can't be downloaded or verified, your application starts without it and the log says why.
-* **It's one option to remove.** Take the option away and restart, and the shield is gone. It leaves nothing behind in your image.
-
-A shield never sends anything over the network. It writes to your application's log and nothing else.
-
-## Words you'll meet
-
-| Word | What it means here |
-| --- | --- |
-| CVE | The public ID of a vulnerability, such as CVE-2026-114938. |
-| JVM | The Java Virtual Machine: the program that runs your Java application. |
-| Java agent | A file the JVM loads at startup, before your application. A shield is one. |
-| `-javaagent` | The JVM option that names an agent file to load. |
-| Log-only mode | The shield reports what it would block and blocks nothing. The default. |
-| Blocking mode | The shield refuses the dangerous input. |
-| `shield-fetch` | A small tool that downloads and verifies shields each time your application starts. |
-| Catalog | The signed list of shields that Chainguard has published. |
-| Patched image | The new image that contains the real fix. |
-
-## Where to go next
-
-| If you want to | Read |
-| --- | --- |
-| Load a shield now, with every command | [Load a shield](/chainguard/containers/security-and-compliance/shields-for-java/load-a-shield/) |
-| Try it end to end in a local Kubernetes cluster, on any CPU | [Log4Shell on Kubernetes demo](https://github.com/chainguard-demo/exploit-shields/tree/main/log4shell-kubernetes) |
-| Watch a shield for the JDK block Java4Shell, on Linux x86-64 | [Java4Shell demo](https://github.com/chainguard-demo/exploit-shields/tree/main/java4shell/DEMO.md) |
-| Read the source of both demos | [chainguard-demo/exploit-shields](https://github.com/chainguard-demo/exploit-shields) |
-| Get quick answers | [Frequently asked questions](/chainguard/containers/security-and-compliance/shields-for-java/faq/) |
-| See which vulnerabilities have a shield | [Available shields](/chainguard/containers/security-and-compliance/shields-for-java/available-shields/) |
-| Plan for the day a CVE is announced | [When a CVE lands](/chainguard/containers/security-and-compliance/shields-for-java/when-a-cve-lands/) |
-| Understand how shields are built and published | [Overview](/chainguard/containers/security-and-compliance/shields-for-java/overview/) |
-| Fix a problem | [Troubleshoot a shield](/chainguard/containers/security-and-compliance/shields-for-java/troubleshooting/) |
-
----
-
-### Java exploit shields
-_Path: chainguard/containers/security-and-compliance/shields-for-java/_index.md_
-
-An exploit shield is a small signed file that protects a running Java application against one known vulnerability, until you deploy the image that fixes it. You don't rebuild your image or change your code. You add one option and restart.
-
-**New here?** Read [Start here](/chainguard/containers/security-and-compliance/shields-for-java/start-here/) first. It explains shields in plain language in about five minutes.
-
-## Learn
-
-* [Start here: Java exploit shields in five minutes](/chainguard/containers/security-and-compliance/shields-for-java/start-here/)
-* [Frequently asked questions](/chainguard/containers/security-and-compliance/shields-for-java/faq/)
-* [Overview of Java exploit shields](/chainguard/containers/security-and-compliance/shields-for-java/overview/)
-* [Available shields](/chainguard/containers/security-and-compliance/shields-for-java/available-shields/)
-
-## Do
-
-* [Load a shield](/chainguard/containers/security-and-compliance/shields-for-java/load-a-shield/)
-* [Load a shield on Java FIPS images](/chainguard/containers/security-and-compliance/shields-for-java/fips/)
-* [Load a shield on Elasticsearch, Keycloak, and Kafka](/chainguard/containers/security-and-compliance/shields-for-java/application-images/)
-
-## Plan and fix
-
-* [When a CVE lands](/chainguard/containers/security-and-compliance/shields-for-java/when-a-cve-lands/)
-* [Troubleshoot a shield](/chainguard/containers/security-and-compliance/shields-for-java/troubleshooting/)
-
----
-
 ### Using the Compliance Dashboard in the Chainguard Console
 _Path: chainguard/containers/security-and-compliance/compliance-dashboard/index.md_
 
@@ -53724,6 +52929,1182 @@ Once all the failures have been addressed, you can switch to `failureAction: Enf
 By combining Kyverno with Chainguard Containers, you gain a powerful way to enforce security and compliance across your Kubernetes clusters. Kyverno ensures that only container images meeting your defined policies are deployed, while Chainguard Containers provides a minimal, hardened foundation to reduce risk from the start. Together, they help teams ship software more securely and confidently, without slowing down development.
 
 If you'd like to learn more about Kyverno, we encourage you to refer to the [official documentation](https://kyverno.io/docs/).
+
+---
+
+### Overview of exploit shields
+_Path: chainguard/containers/security-and-compliance/exploit-shields/overview.md_
+
+An exploit shield is a small signed file that protects a running application against one known vulnerability, until you deploy the image that fixes it. You don't rebuild your image or change your code. You load the shield when the application starts, and remove it once the fix is running.
+
+A shield is a stopgap, not a patch. The fix is still the patched image or the updated library, and a vulnerability scanner keeps reporting the finding until that fix is deployed.
+
+Every shield follows the same rules:
+
+* **One vulnerability each.** A shield names the CVE it guards against, and does nothing else.
+* **Log-only first.** A shield can report an attempt without blocking it, so you can see what it would do before it blocks anything.
+* **Steps aside when the fix is running.** A shield checks the runtime it loads into. If the fix is already there, it changes nothing and says so in the log.
+* **Signed and tested.** Chainguard builds each shield, tests it against a working exploit, and signs it like a Chainguard image.
+
+Exploit shields are in beta and opt-in. An owner of your organization turns them on once, as [Load a shield](/chainguard/containers/security-and-compliance/exploit-shields/java/load-a-shield/) describes.
+
+## Shields by runtime
+
+Shields are built for a runtime, because each one attaches to code inside that runtime or its libraries.
+
+* [Java exploit shields](/chainguard/containers/security-and-compliance/exploit-shields/java/): shields for the JDK and for Java libraries such as Log4j, Spring Framework, Apache Commons Text, and SnakeYAML.
+
+Java is the first runtime with shields. This page lists each new runtime as its shields are published.
+
+## Where to start
+
+* New to shields: [Start here: Java exploit shields in five minutes](/chainguard/containers/security-and-compliance/exploit-shields/java/start-here/)
+* Ready to load one: [Load a shield](/chainguard/containers/security-and-compliance/exploit-shields/java/load-a-shield/)
+* Looking for a CVE: [Available shields](/chainguard/containers/security-and-compliance/exploit-shields/java/available-shields/)
+
+---
+
+### Load a shield on Java FIPS images
+_Path: chainguard/containers/security-and-compliance/exploit-shields/java/fips.md_
+
+This page shows how to load an exploit shield on the `jdk-fips` and `jre-fips` images. A shield adds no security provider and no cryptography, so the image keeps its FIPS settings with the shield loaded. The risk is in how the `-javaagent` option reaches the JVM.
+
+The Java 17 and 21 FIPS images set two environment variables, and the image breaks if you replace either one:
+
+```
+JAVA_TOOL_OPTIONS=--module-path=/usr/share/java/bouncycastle-fips
+JDK_JAVA_OPTIONS=--add-exports=java.base/sun.security.internal.spec=ALL-UNNAMED --add-exports=java.base/sun.security.provider=ALL-UNNAMED -Djavax.net.ssl.trustStoreType=FIPS
+```
+
+From Java 25 on, the FIPS settings are built into the JDK and the images set neither variable.
+
+The `docker run -e` flag and a Kubernetes `env` entry both replace a variable. Use one of the methods on this page instead.
+
+Before you start, [get the shield and verify it](/chainguard/containers/security-and-compliance/exploit-shields/java/load-a-shield/#get-the-shield-and-verify-it).
+
+## Load the shield with Docker
+
+On `jre-fips`, the entrypoint is `java`, so pass the option as an argument:
+
+```shell
+docker run --rm \
+  -v "$PWD/shields:/shields:ro" \
+  cgr.dev/chainguard/jre-fips:<tag> \
+  -javaagent:/shields/shield-CVE-2026-114938.jar -jar /app/app.jar
+```
+
+On `jdk-fips`, there's no entrypoint, so the command starts with `java`:
+
+```shell
+docker run --rm \
+  -v "$PWD/shields:/shields:ro" \
+  cgr.dev/chainguard/jdk-fips:<tag> \
+  java -javaagent:/shields/shield-CVE-2026-114938.jar -jar /app/app.jar
+```
+
+If the option has to go in `JDK_JAVA_OPTIONS`, include the image's own value first. Read that value with `docker inspect --format '{{json .Config.Env}}' <image>`. On Java 17 and 21, the command looks like the following:
+
+```shell
+docker run --rm \
+  -v "$PWD/shields:/shields:ro" \
+  -e JDK_JAVA_OPTIONS="--add-exports=java.base/sun.security.internal.spec=ALL-UNNAMED --add-exports=java.base/sun.security.provider=ALL-UNNAMED -Djavax.net.ssl.trustStoreType=FIPS -javaagent:/shields/shield-CVE-2026-114938.jar" \
+  cgr.dev/chainguard/jre-fips:<tag> -jar /app/app.jar
+```
+
+In a Dockerfile, append to the variable without repeating its value:
+
+```dockerfile
+ENV JDK_JAVA_OPTIONS="${JDK_JAVA_OPTIONS} -javaagent:/shields/shield-CVE-2026-114938.jar"
+```
+
+If you run the container with `--read-only`, add `--tmpfs /tmp:exec`. The FIPS entropy source needs a writable `/tmp`, with or without a shield.
+
+## Check the FIPS settings
+
+The JVM prints its own security settings. Run the image the way you run it with the shield, with `-XshowSettings:security:providers -version` in place of the application:
+
+```shell
+docker run --rm \
+  -v "$PWD/shields:/shields:ro" \
+  cgr.dev/chainguard/jdk-fips:<tag> \
+  java -javaagent:/shields/shield-CVE-2026-114938.jar \
+  -XshowSettings:security:providers -version 2>&1 |
+  grep -E 'chainguard-shield|Picked up|Provider name'
+```
+
+The output looks like the following:
+
+```
+NOTE: Picked up JDK_JAVA_OPTIONS: --add-exports=java.base/sun.security.internal.spec=ALL-UNNAMED --add-exports=java.base/sun.security.provider=ALL-UNNAMED -Djavax.net.ssl.trustStoreType=FIPS
+Picked up JAVA_TOOL_OPTIONS: --module-path=/usr/share/java/bouncycastle-fips
+chainguard-shield id=CVE-2026-114938 event=loaded mode=log status=installed ...
+        Provider name: BCFIPS
+        Provider name: BCJSSE
+        Provider name: BCRNG
+        ...
+```
+
+Check two things:
+
+* The provider list starts with `BCFIPS`, `BCJSSE`, and `BCRNG`, the same as without the option.
+* On Java 17 and 21, the `Picked up JDK_JAVA_OPTIONS` line still contains `-Djavax.net.ssl.trustStoreType=FIPS`. If it contains only the `-javaagent` option, you replaced the variable.
+
+Java 25 and later print neither `Picked up` line.
+
+The following table shows what happens with each method on the Java 17 and 21 images:
+
+| What you set | `jre-fips` | `jdk-fips` |
+| --- | --- | --- |
+| The option as an argument | Works | Works |
+| The option appended to `JDK_JAVA_OPTIONS` | Works | Works |
+| `JDK_JAVA_OPTIONS` replaced | TLS fails with `DER length more than 4 bytes` | TLS fails with `DER length more than 4 bytes` |
+| `JAVA_TOOL_OPTIONS` replaced | Works, because the entrypoint repeats the module path | Fails with `AES KeyGenerator not available` |
+
+## Load the shield in Kubernetes
+
+Follow [Load the shield in Kubernetes](/chainguard/containers/security-and-compliance/exploit-shields/java/load-a-shield/#load-the-shield-in-kubernetes) with the FIPS image, with one change: don't set `JDK_JAVA_OPTIONS`. An `env` entry replaces the value the image sets, and on Java 17 and 21 that value carries the FIPS settings.
+
+Give the file to `java` as its first argument instead:
+
+```yaml
+containers:
+  - name: app
+    image: cgr.dev/ORGANIZATION/jre-fips:<tag>
+    args: ["@/shields/java.args", "-jar", "/app/app.jar"]
+```
+
+On `jdk-fips`, which has no entrypoint, the command is `java` and the file is its first argument. Don't add an `env` entry for `JDK_JAVA_OPTIONS` or `JAVA_TOOL_OPTIONS`. Then [check the FIPS settings](#check-the-fips-settings) in the running pod's log.
+
+---
+
+### Load a shield
+_Path: chainguard/containers/security-and-compliance/exploit-shields/java/load-a-shield.md_
+
+This page shows how to load an exploit shield into a Java application. Every image follows the same five steps:
+
+1. Get the shield and verify it.
+2. Mount it read-only in the application's container.
+3. Add the `-javaagent` option in log-only form and restart.
+4. Read the startup log.
+5. Switch to blocking.
+
+For what changes in your deployment on the day of a CVE, how failure modes behave, and how to turn a shield off, refer to [When a CVE lands](/chainguard/containers/security-and-compliance/exploit-shields/java/when-a-cve-lands/).
+
+The examples use the `jre` and `jdk` images for Java 17, 21, 25, and 27, and their `-dev` variants. For other images, follow steps one and two here, then refer to the guide for your image:
+
+* [Load a shield on Java FIPS images](/chainguard/containers/security-and-compliance/exploit-shields/java/fips/)
+* [Load a shield on Elasticsearch, Keycloak, and Kafka](/chainguard/containers/security-and-compliance/exploit-shields/java/application-images/)
+
+## Prerequisites
+
+Before you start, you need the following:
+
+* [`crane`](https://github.com/google/go-containerregistry/blob/main/cmd/crane/README.md), [`cosign`](https://docs.sigstore.dev/cosign/system_config/installation/), [`jq`](https://jqlang.org/), and [`oras`](https://oras.land/docs/installation) installed.
+* A login to the Chainguard Registry. Run `chainctl auth configure-docker` to set one up.
+* Exploit shields turned on for your organization. They are in beta and opt-in: an owner runs the following once, and the shields arrive under `cgr.dev/ORGANIZATION/shields/java/` within about 30 minutes.
+
+  ```sh
+  chainctl images shields init --parent ORGANIZATION
+  ```
+
+  The command also adds the `shield-fetch` image to your organization, which the Kubernetes steps on this page use. It takes one image slot. Check that the shields have arrived:
+
+  ```sh
+  crane ls cgr.dev/ORGANIZATION/shields/java/catalog
+  ```
+
+  This prints `latest` once they have. If the repository isn't found, shields aren't on yet.
+* The identity that signs shields and the issuer of that identity. Chainguard publishes both with each shield.
+
+## Get the shield and verify it
+
+Set the following variables. Replace `ORGANIZATION` with your organization's name in the Chainguard Registry. The identity and issuer are the ones that sign every shield:
+
+```shell
+export SHIELD=cgr.dev/ORGANIZATION/shields/java/cve-2026-114938
+export ID=CVE-2026-114938
+export VERSION=0.1.3
+export SHIELD_IDENTITY=https://issuer.enforce.dev/ce2d1984a010471142503340d670612d63ffb9f6/7c36e3c503573537
+export SHIELD_ISSUER=https://issuer.enforce.dev
+```
+
+[Available shields](/chainguard/containers/security-and-compliance/exploit-shields/java/available-shields/) lists the current version of each shield.
+
+Then resolve the tag to a digest, verify the signature, check the annotations, and pull the JAR file:
+
+```shell
+DIGEST=$(crane digest "$SHIELD:$VERSION") &&
+cosign verify "$SHIELD@$DIGEST" \
+  --certificate-identity "$SHIELD_IDENTITY" \
+  --certificate-oidc-issuer "$SHIELD_ISSUER" &&
+crane manifest "$SHIELD@$DIGEST" | jq -e --arg id "$ID" --arg v "$VERSION" '.annotations
+  | .["dev.chainguard.shield.id"] == $id
+    and .["dev.chainguard.shield.version"] == $v
+    and .["dev.chainguard.shield.status"] == "active"' &&
+mkdir -p shields &&
+oras pull "$SHIELD@$DIGEST" -o shields &&
+chmod a+rx shields && chmod a+r "shields/shield-$ID.jar"
+```
+
+This writes `shields/shield-CVE-2026-114938.jar`. Each command runs only when the one before it succeeds:
+
+* `crane digest` resolves the tag once. Every later command uses that digest, so a tag that moves between two commands changes nothing.
+* `cosign verify` checks the signature against the signing identity. On cosign older than 3.1, add `--use-signed-timestamps` to this command, or it fails with `threshold not met for verified log entry integrated timestamps`.
+* The `jq` filter checks that the manifest names the shield and version you asked for, and that its status was `active` when Chainguard published it. One identity signs every shield, so the signature alone doesn't tell you which shield you have.
+* `chmod` lets the application's user read the JAR file.
+
+> **Note**: These commands don't detect a withdrawal. A manifest never changes, so a shield that Chainguard withdraws after publishing still passes them. In Kubernetes, `shield-fetch` checks for a withdrawal at every start. If you pull a shield by hand, watch its advisory.
+
+## Load the shield with Docker
+
+Mount the `shields` directory read-only at `/shields` and add the `-javaagent` option.
+
+The `jre` images use `/usr/bin/java` as their entrypoint, so the option goes in front of the application's arguments:
+
+```shell
+docker run --rm \
+  -v "$PWD/shields:/shields:ro" \
+  cgr.dev/chainguard/jre:<tag> \
+  -javaagent:/shields/shield-CVE-2026-114938.jar -jar /app/app.jar
+```
+
+The `jdk` images have no entrypoint, so the command starts with `java`:
+
+```shell
+docker run --rm \
+  -v "$PWD/shields:/shields:ro" \
+  cgr.dev/chainguard/jdk:<tag> \
+  java -javaagent:/shields/shield-CVE-2026-114938.jar -jar /app/app.jar
+```
+
+If you can't change the arguments, set `JDK_JAVA_OPTIONS` instead:
+
+```shell
+docker run --rm \
+  -v "$PWD/shields:/shields:ro" \
+  -e JDK_JAVA_OPTIONS=-javaagent:/shields/shield-CVE-2026-114938.jar \
+  cgr.dev/chainguard/jre:<tag> -jar /app/app.jar
+```
+
+The `jre` and `jdk` images don't set `JDK_JAVA_OPTIONS`. Other images might. Check with the following command, and if the image sets the variable, keep its value and add the option after it:
+
+```shell
+docker inspect --format '{{json .Config.Env}}' <image>
+```
+
+## Read the startup log
+
+The shield writes one line to standard error for each JVM:
+
+```
+chainguard-shield id=CVE-2026-114938 event=loaded mode=log status=installed target=java.util.Base64$Decoder.decode0 jdk=21.0.13.0.3 ...
+```
+
+The JVM might print lines of its own before it, such as `NOTE: Picked up JDK_JAVA_OPTIONS`.
+
+| What the log shows | Meaning |
+| --- | --- |
+| `event=loaded ... status=installed` | The JVM needs the guard and has it. |
+| `event=loaded ... status=partial` | The shield guarded some copies of the class and not others. An `event=not-installed` line names each copy it left. |
+| `event=not-installed reason="not needed: ..."` | The JDK already has the fix. The shield changes nothing. |
+| No `chainguard-shield` line | The option didn't reach the JVM. |
+
+A shield for a library writes `status=armed` when it loads, and an `event=guarded` line for each copy of the library it guards:
+
+```
+chainguard-shield id=CVE-2021-44228 event=loaded mode=log status=armed target=org.apache.logging.log4j.core.lookup.JndiLookup.lookup ...
+chainguard-shield id=CVE-2021-44228 event=guarded target=org.apache.logging.log4j.core.lookup.JndiLookup library=log4j-core version=2.14.1
+```
+
+In log-only mode, each input the shield would refuse shows as an `event=would-block` line.
+
+## Switch to blocking
+
+Switch to blocking when the logs show no `event=would-block` lines from legitimate traffic. You can switch in either of two ways:
+
+* Add `=mode=block` to the option: `-javaagent:/shields/shield-CVE-2026-114938.jar=mode=block`.
+* Set `CHAINGUARD_SHIELD_MODE=block` in the container's environment.
+
+For example:
+
+```shell
+docker run --rm \
+  -v "$PWD/shields:/shields:ro" \
+  -e CHAINGUARD_SHIELD_MODE=block \
+  cgr.dev/chainguard/jre:<tag> \
+  -javaagent:/shields/shield-CVE-2026-114938.jar -jar /app/app.jar
+```
+
+After the restart, the startup line shows `mode=block`:
+
+```
+chainguard-shield id=CVE-2026-114938 event=loaded mode=block status=installed ...
+```
+
+Each refused input shows as an `event=blocked` line.
+
+## Load the shield in Kubernetes
+
+In Kubernetes, the `shield-fetch` image does the first two steps for you. An init container runs `shield-fetch pull` before the application starts. It does the following:
+
+1. Reads the signed catalog from your organization, at the digest you name.
+2. Pulls every shield the catalog lists and verifies each signature.
+3. Checks that Chainguard hasn't withdrawn any of them.
+4. Writes the shields, and a file named `java.args` with one `-javaagent` option for each, to a volume the application mounts read-only.
+
+The application's container reads that file through `JDK_JAVA_OPTIONS`. Each shield then checks the JVM and its libraries for itself, and stays out where it isn't needed.
+
+The init container fails open. If it can't read the catalog, reach the registry, or verify a signature, it writes the file without that shield, the application starts, and a `chainguard-shield-fetch event=failed reason="..."` line in the init container's log says why.
+
+`shield-fetch pull` allows 30 seconds for all its registry work unless you pass `--timeout`. On a slow network that isn't enough for the whole catalog, and the pod starts with only some of the shields. The example below allows five minutes. Probes start after an init container finishes, so the longer limit doesn't affect them.
+
+### Pin the catalog and the image
+
+Name the catalog and the `shield-fetch` image by digest:
+
+```shell
+crane digest cgr.dev/ORGANIZATION/shields/java/catalog:latest
+crane digest cgr.dev/ORGANIZATION/shield-fetch:latest
+```
+
+With a digest, the shields a pod can load are written in its spec. A new shield arrives when you change the digest and roll out, as any other change to the workload does. A pod restart alone never adds one.
+
+### Give the cluster a login
+
+The shields and the `shield-fetch` image are in your organization, so the cluster needs a pull secret:
+
+```shell
+chainctl auth pull-token create --parent=ORGANIZATION --ttl=24h
+kubectl create secret docker-registry shields-pull \
+  --docker-server=cgr.dev \
+  --docker-username=<username> \
+  --docker-password=<password>
+```
+
+Use the username and password that the first command prints. Choose a `--ttl` that suits the workload: the init container needs the secret at every start.
+
+### The pod
+
+The parts of the pod template that load shields look like the following:
+
+```yaml
+spec:
+  imagePullSecrets:
+    - name: shields-pull
+  initContainers:
+    - name: shields
+      image: cgr.dev/ORGANIZATION/shield-fetch@sha256:<digest>
+      command: ["/usr/bin/shield-fetch"]
+      args:
+        - pull
+        - --catalog=oci://cgr.dev/ORGANIZATION/shields/java/catalog@sha256:<digest>
+        - --java-home=
+        - --dir=/shields
+        - --args-file=java.args
+        - --mode=log
+        - --identity=https://issuer.enforce.dev/ce2d1984a010471142503340d670612d63ffb9f6/7c36e3c503573537
+        - --issuer=https://issuer.enforce.dev
+        - --timeout=5m
+      env:
+        - name: DOCKER_CONFIG
+          value: /registry-auth
+      volumeMounts:
+        - name: shields
+          mountPath: /shields
+        - name: registry-auth
+          mountPath: /registry-auth
+          readOnly: true
+        - name: tmp
+          mountPath: /tmp
+  containers:
+    - name: app
+      image: cgr.dev/ORGANIZATION/jre:<tag>
+      args: ["-jar", "/app/app.jar"]
+      env:
+        - name: JDK_JAVA_OPTIONS
+          value: "@/shields/java.args"
+      volumeMounts:
+        - name: shields
+          mountPath: /shields
+          readOnly: true
+  volumes:
+    - name: shields
+      emptyDir: {}
+    - name: tmp
+      emptyDir: {}
+    - name: registry-auth
+      secret:
+        secretName: shields-pull
+        items:
+          - key: .dockerconfigjson
+            path: config.json
+```
+
+Check the following when you adapt the example:
+
+* **`--java-home=` is empty on purpose.** The init container has no JDK to inspect, so it pulls every shield in the catalog, and each shield decides inside the application's JVM.
+* **`JDK_JAVA_OPTIONS` is the whole value.** Kubernetes can't append to a variable. If the image or your Deployment already sets `JDK_JAVA_OPTIONS`, state those options first and `@/shields/java.args` after them.
+* **Some images read another variable.** An image that starts `java` from a script takes `@/shields/java.args` in the variable its script reads. Refer to [Load a shield on Elasticsearch, Keycloak, and Kafka](/chainguard/containers/security-and-compliance/exploit-shields/java/application-images/) and [Load a shield on Java FIPS images](/chainguard/containers/security-and-compliance/exploit-shields/java/fips/).
+* **Java 8 doesn't read `JDK_JAVA_OPTIONS`.** Use `JAVA_TOOL_OPTIONS` there.
+* **Mount the shields read-only in the application.** Anyone who can write to that directory chooses what code runs in the JVM.
+
+Read what the init container did, then the shields' own lines:
+
+```shell
+kubectl logs <pod> -c shields
+kubectl logs <pod> -c app | grep chainguard-shield
+```
+
+The first shows an `event=ready` line and an `event=loading` line for each shield. The second shows one `event=loaded` or `event=not-installed` line for each.
+
+For a complete example that you can run in a local cluster, from a new organization to a blocked exploit, refer to the [Log4Shell on Kubernetes demo](https://github.com/chainguard-demo/exploit-shields/tree/main/log4shell-kubernetes). It runs on any CPU. The chart it installs is in the same repository, under [`chart/log4shell-demo`](https://github.com/chainguard-demo/exploit-shields/tree/main/log4shell-kubernetes/chart/log4shell-demo).
+
+### Switch to blocking in Kubernetes
+
+Change `--mode=log` to `--mode=block` on the init container and roll out. Every shield the catalog lists then blocks. Because the catalog is pinned by digest, that is exactly the set you watched in log-only mode: a shield that Chainguard publishes later isn't loaded until you move the digest.
+
+When you move the digest to a newer catalog, switch back to `--mode=log` in the same change if you want to watch the new shields before they block.
+
+To load no shields without changing the pod's shape, set `CHAINGUARD_SHIELD_DISABLE` to any value on the init container. It then writes `java.args` empty. To turn shields back on, remove the variable. Setting it to `0` or `false` still disables them.
+
+## Remove the shield
+
+Remove the option after the patched image is running. On a JDK that has the fix, the shield stays out on its own, so an option you leave in place does no harm.
+
+---
+
+### Available shields
+_Path: chainguard/containers/security-and-compliance/exploit-shields/java/available-shields.md_
+
+This page lists the shields that Chainguard has published. Each one guards against one vulnerability, in the JDK or in a Java library that your application bundles.
+
+To use the first table, find your Java version in the "Needed on" column. If your version is at or past the release in "Fixed in", you already have the fix and don't need the shield.
+
+You don't have to get this exactly right. A shield checks the Java version itself when it loads. On a version that doesn't need it, it does nothing and logs `not needed`.
+
+## Shields for the JDK
+
+| Shield | Version | Vulnerability | Needed on | Fixed in |
+| --- | --- | --- | --- | --- |
+| `CVE-2026-114938` | `0.1.3` | Java4Shell: crafted Base64 input writes outside a buffer in the JVM | Java 17 to 27, on x86-64 only | 17.0.21.1, 21.0.13.1, 25.0.5.1, 27.0.1.1 |
+| `CVE-2026-114940` | `0.1.1` | A TLS client accepts a key exchange from a server that sent no certificate | Java 8, and 11 to 27 | 8u514, 11.0.33.1, 17.0.21.1, 21.0.13.1, 25.0.5.1, 27.0.1.1 |
+| `CVE-2026-47063` | `0.1.4` | A forged CMS signature is accepted as valid | Java 8 to 25 | 8u502, 11.0.32, 17.0.20, 21.0.12, 25.0.4 |
+| `CVE-2022-34169` | `0.1.3` | A crafted XSLT stylesheet makes the JDK build a corrupt class | Java 8 to 18 | 8u341, 11.0.16, 17.0.4, 18.0.2 |
+| `CVE-2022-21449` | `0.1.3` | Psychic Signatures: a blank ECDSA signature is accepted as valid | Java 15 to 18 | 17.0.3, 18.0.1 |
+| `CVE-2018-3149` | `0.1.4` | A JNDI lookup loads code from a remote address | Java 8 | 8u191 |
+
+Java4Shell only exists on x86-64 CPUs that have AVX-512 VBMI, because the faulty code is a decoder the JVM uses only there. On other CPUs, arm64 included, the JDK isn't exposed and `shield-fetch` leaves this shield out.
+
+## Shields for libraries
+
+A library shield guards a library that your application bundles. It checks each copy of the library the JVM loads, guards the copies that need it, and stays out of the ones that have the fix.
+
+| Shield | Version | Vulnerability | Library | Fixed in |
+| --- | --- | --- | --- | --- |
+| `CVE-2021-44228` | `0.1.2` | Log4Shell: Log4j runs a JNDI lookup from a logged message | `org.apache.logging.log4j:log4j-core` 2.0 and later | 2.15.0, or 2.12.2 on 2.12, or 2.3.1 on 2.3 |
+| `CVE-2022-22965` | `0.1.3` | Spring4Shell: Spring data binding exposes the class loader | `org.springframework:spring-beans`, on Java 9 to 27 | 5.3.18, or 5.2.20 on 5.2 |
+| `CVE-2022-42889` | `0.1.2` | Text4Shell: Commons Text interpolation runs script, DNS, and URL lookups | `org.apache.commons:commons-text` 1.5 and later | 1.10.0 |
+| `CVE-2022-1471` | `0.1.2` | SnakeYAML builds any class that a YAML document names | `org.yaml:snakeyaml` 1.0 and later | 2.0 |
+
+Every shield needs Java 8 or later. The "Version" column is the current version of each shield. Earlier versions stay in the registry, and the catalog marks them superseded.
+
+## What each shield refuses
+
+In blocking mode a shield refuses only the input that triggers its vulnerability:
+
+| Shield | What it refuses |
+| --- | --- |
+| `CVE-2026-114938` | Base64 input whose last one to three bytes end in padding, before the affected decoder runs. |
+| `CVE-2026-114940` | A TLS key exchange or end of handshake message that arrives while the server's certificate is still expected. |
+| `CVE-2026-47063` | A CMS signature with no signed attributes, when the content it's checked against is itself a DER SET. |
+| `CVE-2022-34169` | A generated class with more than 65,535 constants, before the XSLT compiler writes it. |
+| `CVE-2022-21449` | An ECDSA signature whose values are zero or out of range. |
+| `CVE-2018-3149` | Loading a JNDI object factory class from a remote code base, unless you've set `com.sun.jndi.ldap.object.trustURLCodebase` to `true`. |
+| `CVE-2021-44228` | A JNDI lookup from a logged message that can leave the JVM. The lookup returns nothing and logging carries on. |
+| `CVE-2022-22965` | Data binding to any property of a class but its names, and to any class loader or protection domain property. |
+| `CVE-2022-42889` | A script, DNS, or URL lookup made through the default string interpolator. |
+| `CVE-2022-1471` | A YAML tag that names a class outside the safe JDK value types and the types the caller expects. |
+
+## Find the shield in the registry
+
+Each shield is published under its ID in lower case, with a version tag:
+
+```
+cgr.dev/ORGANIZATION/shields/java/cve-2026-114938:0.1.3
+```
+
+Replace `ORGANIZATION` with your organization's registry path. The shields are there once an owner has turned them on with `chainctl images shields init`. To list them, run `chainctl images repos list --parent ORGANIZATION --recursive`. Without `--recursive` the command shows only the top-level repositories, and the shields sit under `shields/java/`. [Load a shield](/chainguard/containers/security-and-compliance/exploit-shields/java/load-a-shield/#get-the-shield-and-verify-it) shows how to verify and download one.
+
+## Try a shield
+
+Two demos show a shield blocking a real exploit. Their sources are in [chainguard-demo/exploit-shields](https://github.com/chainguard-demo/exploit-shields):
+
+| Demo | What it shows | Where it runs |
+| --- | --- | --- |
+| [Log4Shell on Kubernetes](https://github.com/chainguard-demo/exploit-shields/tree/main/log4shell-kubernetes) | A vulnerable application in a local cluster, exploited, then run with shields in log-only mode, then in blocking mode. Uses the `CVE-2021-44228` shield. | Any CPU, x86-64 or arm64. This includes a Mac with Apple Silicon. |
+| [Java4Shell](https://github.com/chainguard-demo/exploit-shields/tree/main/java4shell/DEMO.md) | A test program that triggers the bug on a JDK that doesn't have the fix, with and without the `CVE-2026-114938` shield. | Linux on an x86-64 CPU with AVX-512 VBMI only. |
+
+The Java4Shell demo has nothing to show on a Mac with Apple Silicon. Running the x86-64 image there with `--platform linux/amd64` doesn't help: the emulated CPU has no AVX-512, so the JDK isn't exposed and the test program reports `CLEAN` before any shield is loaded.
+
+---
+
+### Frequently asked questions about Java exploit shields
+_Path: chainguard/containers/security-and-compliance/exploit-shields/java/faq.md_
+
+Short answers to the questions people ask first. Each one links to the page with the detail.
+
+## The basics
+
+### What is a shield, in one sentence?
+
+A small signed file that Java loads at startup, which blocks the input that triggers one known vulnerability until you deploy the image that fixes it.
+
+### Is a shield a patch?
+
+No. The fix is the patched image. A shield buys you time to deploy that image on your normal schedule. Plan to deploy the fix either way.
+
+### Does it change my image or my code?
+
+No. Your image stays the same and your code stays the same. You add one JVM option and restart.
+
+### Do I have to restart my application?
+
+Yes. Java loads a shield only when it starts. A restart here means starting the same image again. It isn't a build, and you don't retest your dependencies.
+
+### Does one shield cover every vulnerability?
+
+No. Each shield covers one vulnerability, in the JDK or in a library such as Log4j, and is named for it. You can load several at once. [Available shields](/chainguard/containers/security-and-compliance/exploit-shields/java/available-shields/) lists them.
+
+### What does it cost my application?
+
+The shield adds a check in front of one method. Requests that don't touch that method never meet it.
+
+## Safety
+
+### Can a shield break my application?
+
+It starts in log-only mode, where it blocks nothing and only reports what it would block. Switch to blocking after the logs stay quiet under your real traffic. If it ever blocks something legitimate, switch back to log-only mode and restart. Refer to [A shield blocks legitimate traffic](/chainguard/containers/security-and-compliance/exploit-shields/java/troubleshooting/#a-shield-blocks-legitimate-traffic).
+
+### What if the shield can't be downloaded when my application starts?
+
+With `shield-fetch`, your application starts anyway, without the shield, and the log says why. If you'd rather the application not start without a shield, `--require` does that. Refer to [When the registry or shield is unavailable](/chainguard/containers/security-and-compliance/exploit-shields/java/when-a-cve-lands/#when-the-registry-or-shield-is-unavailable).
+
+One case to know: if you pass `-javaagent` yourself and the file is missing, the JVM doesn't start. Loading through `shield-fetch` avoids this.
+
+### How do I know the file really came from Chainguard?
+
+Every shield is signed. You verify the signature before you load the file, or `shield-fetch` does it for you at every start. Refer to [Get the shield and verify it](/chainguard/containers/security-and-compliance/exploit-shields/java/load-a-shield/#get-the-shield-and-verify-it).
+
+### Does a shield send data anywhere?
+
+No. A shield makes no network calls. It writes lines to your application's standard error and nothing else.
+
+### How was the shield tested?
+
+Before Chainguard publishes a shield, it runs a working exploit for the vulnerability on every supported Java version, with the shield loaded and without it. The results are signed and attached to the shield.
+
+### Can Chainguard take a shield back?
+
+Yes. If a shield turns out to be wrong, Chainguard withdraws it with a signed statement. `shield-fetch` checks for a withdrawal each time your application starts and doesn't load a withdrawn shield.
+
+## Day to day
+
+### How do I know it loaded?
+
+Look for a line that starts with `chainguard-shield` in the log right after startup. `status=installed` means it's guarding. Refer to [Read the startup log](/chainguard/containers/security-and-compliance/exploit-shields/java/load-a-shield/#read-the-startup-log).
+
+### What's the difference between log-only and blocking mode?
+
+In log-only mode the shield writes `event=would-block` and lets the input through. In blocking mode it refuses the input and writes `event=blocked`. Log-only is the default.
+
+### What happens when I deploy the patched image?
+
+Nothing you have to do. On a Java version with the fix, the shield logs `not needed` and does nothing. Remove the option when it's convenient.
+
+### How do I turn a shield off?
+
+Remove the `-javaagent` option and restart. With `shield-fetch`, you can also set `CHAINGUARD_SHIELD_DISABLE=1`. Refer to [How to turn a shield off](/chainguard/containers/security-and-compliance/exploit-shields/java/when-a-cve-lands/#how-to-turn-a-shield-off).
+
+### How does my organization get shields?
+
+An owner turns them on once with `chainctl images shields init --parent ORGANIZATION`. Shields are in beta and opt-in, and free on every plan. After that the registry copies every published shield into your organization, and each new one when it is published. The command also adds the `shield-fetch` image, which takes one image slot. Pass `--no-shield-fetch` to leave it out.
+
+### How do I stop receiving shields?
+
+Run `chainctl images shields disable --parent ORGANIZATION`. New shields stop arriving: the command deletes your organization's copy of the catalog. The shields you have stay, so an application that names a shield by version keeps loading it. One that reads the catalog through `shield-fetch` no longer finds it, and starts without shields. Add `--purge` to delete the shields too. On a Starter plan, ask Chainguard to turn them off. This is different from turning a shield off in a workload, described above.
+
+### Do I have to edit my deployment for every new shield?
+
+One line. In Kubernetes the workload names the catalog of shields by digest, so a new shield arrives when you move that digest and roll out. Nothing else in the deployment changes. Refer to [In Kubernetes: move the catalog digest and roll out](/chainguard/containers/security-and-compliance/exploit-shields/java/when-a-cve-lands/#in-kubernetes-move-the-catalog-digest-and-roll-out).
+
+## Compatibility
+
+### Is there a demo I can run?
+
+Yes, two, with their sources in [chainguard-demo/exploit-shields](https://github.com/chainguard-demo/exploit-shields). [Log4Shell on Kubernetes](https://github.com/chainguard-demo/exploit-shields/tree/main/log4shell-kubernetes) runs in a local cluster on any CPU, a Mac with Apple Silicon included. The [Java4Shell demo](https://github.com/chainguard-demo/exploit-shields/tree/main/java4shell/DEMO.md) needs Linux on an x86-64 CPU with AVX-512 VBMI, because the vulnerability only exists there.
+
+### Which Java versions work?
+
+Every shield needs Java 8 or later. Each shield then says which Java versions or library versions it's needed on. Refer to [Available shields](/chainguard/containers/security-and-compliance/exploit-shields/java/available-shields/).
+
+### Does it work on images that aren't from Chainguard?
+
+A shield works on any image that runs a supported JDK. The guides here are written for Chainguard Containers, where each image's way of passing options to the JVM is known.
+
+### Does it work with FIPS images?
+
+Yes, with one rule: add to the image's Java options and never replace them. Refer to [Load a shield on Java FIPS images](/chainguard/containers/security-and-compliance/exploit-shields/java/fips/).
+
+### Does it work with Elasticsearch, Keycloak, and Kafka?
+
+Yes. Each one reads JVM options from its own variable or file. Refer to [Load a shield on Elasticsearch, Keycloak, and Kafka](/chainguard/containers/security-and-compliance/exploit-shields/java/application-images/).
+
+### Does it work in Kubernetes?
+
+Yes. An init container runs `shield-fetch`, which pulls and verifies the shields before your application starts. Refer to [Load the shield in Kubernetes](/chainguard/containers/security-and-compliance/exploit-shields/java/load-a-shield/#load-the-shield-in-kubernetes).
+
+---
+
+### When a CVE lands
+_Path: chainguard/containers/security-and-compliance/exploit-shields/java/when-a-cve-lands.md_
+
+When a Java CVE is announced, an exploit shield lets you guard running workloads before you rebuild and deploy patched images. What you need to do on the day of a CVE depends on how your workload loads shields.
+
+## Short answers
+
+| Question | Answer |
+| --- | --- |
+| Does a shield reach a running workload by itself? | No. A JVM loads Java agents at startup. Your workload has to receive the JAR file and `-javaagent` option, then restart. |
+| Do I have to rebuild my image? | No. You keep the same image and mount or fetch the shield JAR file at startup. |
+| Do I have to change my deployment? | The first time, yes, to add the shield or `shield-fetch`. After that, a new shield is one change: the catalog digest in Kubernetes, or one more shield reference if you name shields yourself. |
+| Do I have to restart the application? | Yes. A restart rolls the existing image without a build or dependency retest. |
+| What happens when the patched image arrives? | On a patched JDK, the shield logs `event=not-installed` with `reason="not needed: ..."` and stays out. Remove the shield when convenient. |
+| What if the registry or shield is unavailable? | With `shield-fetch`, the application still starts without the shield (unless you pass `--require` to `shield-fetch run`). With a bare `-javaagent` and a missing JAR file, the JVM refuses to start. |
+| How do I verify it worked? | Check standard error for one line per shield starting with `chainguard-shield id=`. |
+| How do I turn it off? | Set `CHAINGUARD_SHIELD_DISABLE=1` (with `shield-fetch`), use `--skip <CVE>`, or remove the `-javaagent` option and restart. |
+
+## In Kubernetes: move the catalog digest and roll out
+
+Your organization holds a signed catalog of every published shield at `cgr.dev/ORGANIZATION/shields/java/catalog`, once an owner has run `chainctl images shields init`. A workload set up as in [Load the shield in Kubernetes](/chainguard/containers/security-and-compliance/exploit-shields/java/load-a-shield/#load-the-shield-in-kubernetes) names that catalog by digest and loads every shield it lists.
+
+On the day of a CVE, the steps are:
+
+1. Read the digest of the current catalog:
+
+   ```shell
+   crane digest cgr.dev/ORGANIZATION/shields/java/catalog:latest
+   ```
+
+2. Put that digest in the init container's `--catalog`, with `--mode=log`, and roll out. The new shield loads in log-only mode.
+3. Confirm the startup log shows the new shield and watch for `event=would-block` lines under normal traffic.
+4. Switch to `--mode=block` and roll out.
+5. Deploy the patched image on your normal release schedule.
+
+A pinned digest means a pod restart alone never changes which shields load. What a pod can load is in its spec, and a new shield is an ordinary rollout you can review and roll back.
+
+You can follow `catalog:latest` instead of a digest. Then any restart picks up a new shield with no change to the workload, one pod at a time, and nothing in the spec says so. With `--mode=block`, a shield published later blocks from the restart that first loads it, before you've watched it log. Pin the digest unless you've decided you want that.
+
+## Outside Kubernetes: name the shield and restart
+
+Without the catalog, you name each shield when a CVE lands. You don't rebuild the application image, but you add the new shield and restart.
+
+You have two ways to load a named shield:
+
+* **Mount the JAR file by hand.** Pull and verify the shield with `crane`, `cosign`, and `oras`, mount it read-only at `/shields`, and pass `-javaagent:/shields/shield-CVE-2026-114938.jar` to the JVM. Refer to [Load a shield](/chainguard/containers/security-and-compliance/exploit-shields/java/load-a-shield/#get-the-shield-and-verify-it).
+* **Fetch at startup with `shield-fetch run`.** Put `shield-fetch run` in front of your `java` command and pass `--shield` with the versioned reference:
+
+```shell
+shield-fetch run --dir /shields \
+  --shield cgr.dev/ORGANIZATION/shields/java/cve-2026-114938:0.1.3 \
+  --identity https://issuer.enforce.dev/ce2d1984a010471142503340d670612d63ffb9f6/7c36e3c503573537 \
+  --issuer https://issuer.enforce.dev \
+  -- java -jar /app/app.jar
+```
+
+Replace `ORGANIZATION` with your organization's name in the Chainguard Registry. The `--identity` and `--issuer` values are the identity that signs every shield and its OIDC issuer. The `shield-fetch` binary is at `/usr/bin/shield-fetch` in your organization's `shield-fetch` image.
+
+`shield-fetch run` also takes `--catalog oci://cgr.dev/ORGANIZATION/shields/java/catalog@sha256:<digest>` in place of `--shield`. It then inspects the JDK that the command starts and loads only the shields that apply to it.
+
+The steps are the same as in Kubernetes: load in log-only mode, watch the log, switch to blocking (`=mode=block`, `--block CVE-2026-114938`, or `CHAINGUARD_SHIELD_MODE=block`), then deploy the patched image.
+
+## When the patched image arrives
+
+You don't need to remove the shield before deploying the patched image. At startup, each shield checks the JDK version and architecture. On a JDK that includes the fix, the shield does nothing and logs:
+
+```
+chainguard-shield id=CVE-2026-114938 event=not-installed reason="not needed: this JDK has the fix"
+```
+
+Remove the `-javaagent` option or `--shield` flag when convenient. A workload that loads the catalog needs no change: the shield stays in the list and stays out of a JVM that has the fix.
+
+## When the registry or shield is unavailable
+
+Failure behavior depends on how you load the shield:
+
+* **`shield-fetch pull` in an init container, and `shield-fetch run` (default).** Fail open. If the registry is unreachable, `--timeout` (default `30s`) expires, the signature fails verification, or Chainguard withdrew the shield, `shield-fetch` logs a `chainguard-shield-fetch event=failed` line and your application starts without that shield.
+* **`shield-fetch run --require`.** Fails closed for the shields you name. Pass `--require <CVE>` (or `--require '*'` for every chosen shield) to refuse starting the application if a required shield doesn't load.
+* **Bare `-javaagent`.** Fails closed. If the mounted JAR file is missing or unreadable, the JVM exits without starting the application.
+
+## How to verify it worked
+
+Check standard error (or `kubectl logs <pod> -c <container> | grep chainguard-shield`) after the restart. Every shield writes one line per JVM:
+
+```
+chainguard-shield id=CVE-2026-114938 event=loaded mode=log status=installed target=java.util.Base64$Decoder.decode0 jdk=21.0.13.0.3 ...
+```
+
+Look for:
+
+* `event=loaded` and `status=installed`: the JVM needs the shield and has it active.
+* `mode=log` or `mode=block`: confirms whether the shield is logging or refusing matching input.
+* `event=would-block` (in `log` mode) or `event=blocked` (in `block` mode): records each matching input.
+
+If no `chainguard-shield` line appears, the `-javaagent` option didn't reach the JVM. Refer to [Troubleshoot a shield](/chainguard/containers/security-and-compliance/exploit-shields/java/troubleshooting/#the-log-has-no-chainguard-shield-line).
+
+## How to turn a shield off
+
+How you disable a shield depends on how it's loaded:
+
+* **Disable `shield-fetch` without editing the command.** Set `CHAINGUARD_SHIELD_DISABLE=1` where `shield-fetch` runs (the init container in Kubernetes) and restart. Any non-empty value disables it, including `0` or `false`. Remove the variable to turn it back on.
+* **Disable one shield in `shield-fetch`.** Add `--skip CVE-2026-114938` (or the shield ID) and restart.
+* **Switch from blocking back to logging.** Set `--mode=log` on the init container, or remove `=mode=block` or `--block`, and restart.
+* **Remove a bare `-javaagent`.** Delete the `-javaagent` option from your command or environment variable and restart.
+
+---
+
+### Overview of Java exploit shields
+_Path: chainguard/containers/security-and-compliance/exploit-shields/java/overview.md_
+
+A patched image fixes a vulnerability, but deploying it takes time. You test the new image, wait for a release window, and roll it out. Until then, the vulnerable code keeps running.
+
+An exploit shield covers that gap. A shield is one signed JAR file that guards a Java application against one known vulnerability. The JVM loads it with one option and a restart. You don't rebuild the image or change the application.
+
+This page explains what a shield is, how it behaves, and how Chainguard publishes one. If you're new to shields, [Start here](/chainguard/containers/security-and-compliance/exploit-shields/java/start-here/) is a gentler first read, and the [FAQ](/chainguard/containers/security-and-compliance/exploit-shields/java/faq/) has short answers. The other pages in this section cover the details:
+
+* [Available shields](/chainguard/containers/security-and-compliance/exploit-shields/java/available-shields/)
+* [When a CVE lands](/chainguard/containers/security-and-compliance/exploit-shields/java/when-a-cve-lands/)
+* [Load a shield](/chainguard/containers/security-and-compliance/exploit-shields/java/load-a-shield/)
+* [Load a shield on Java FIPS images](/chainguard/containers/security-and-compliance/exploit-shields/java/fips/)
+* [Load a shield on Elasticsearch, Keycloak, and Kafka](/chainguard/containers/security-and-compliance/exploit-shields/java/application-images/)
+* [Troubleshoot a shield](/chainguard/containers/security-and-compliance/exploit-shields/java/troubleshooting/)
+
+## What a shield is
+
+A shield is a Java agent. You load it with the JVM's `-javaagent` option:
+
+```
+-javaagent:/shields/shield-CVE-2026-114938.jar
+```
+
+Each shield targets one vulnerability and names it in its ID. At startup, the shield checks the JDK it's running in and does one of two things:
+
+* **The JDK needs the guard.** The shield adds a check in front of the vulnerable code. The check refuses the input that triggers the vulnerability and lets everything else through.
+* **The JDK already has the fix.** The shield changes nothing and says so in the log.
+
+A shield for a library works the same way. It checks each copy of the library the JVM loads, such as Log4j, and guards the copies that need it.
+
+A shield is a stopgap. The fix is the patched image. Remove the option after the patched image is running.
+
+A shield runs inside your application's own JVM. There is no extra container, no service on the node, and no network call from the shield. Every shield needs Java 8 or later.
+
+## What a shield does at runtime
+
+A shield runs in one of two modes:
+
+| Mode | What the shield does |
+| --- | --- |
+| `log` (the default) | Logs each input it would block and changes nothing. |
+| `block` | Refuses each matching input and logs it. |
+
+Start in `log` mode. Watch the logs under real traffic, then switch to `block` when the logs show no matches from legitimate requests.
+
+The shield writes one line to standard error when the JVM starts:
+
+```
+chainguard-shield id=CVE-2026-114938 event=loaded mode=log status=installed ...
+```
+
+Refer to [Read the startup log](/chainguard/containers/security-and-compliance/exploit-shields/java/load-a-shield/#read-the-startup-log) for what each field means.
+
+## How Chainguard publishes a shield
+
+Chainguard publishes each shield as a signed OCI artifact in the Chainguard Registry. Before a shield is published, Chainguard tests it against a working exploit for the vulnerability on every supported Java version, with the shield loaded and without it.
+
+Every shield has the following:
+
+* A version tag, such as `0.1.0`. Refer to a shield by its version tag or digest, never by `latest`.
+* A signature that you verify with `cosign` before you load the JAR file.
+* Annotations that name the shield's ID, version, advisory, and status.
+* Signed test results, attached to the shield, from the exploit runs described above.
+
+Chainguard also publishes a signed catalog: the list of every published shield, with the Java versions and library versions each one is needed on. The `shield-fetch` tool reads it to load the shields.
+
+Shields are opt-in. Once an owner runs `chainctl images shields init`, your organization holds its own copy of the catalog and of each shield, under `cgr.dev/ORGANIZATION/shields/java/`, and the registry keeps them current. [Available shields](/chainguard/containers/security-and-compliance/exploit-shields/java/available-shields/) shows the same list for people.
+
+The copies are exact, so they keep Chainguard's signatures and digests. That also means the references inside the catalog, and the subject names in the attestations on each shield, name Chainguard's source repository under `cgr.dev/chainguard-private/`, which your organization can't pull. Nothing needs it: `shield-fetch` loads the copy in your organization and matches it to the catalog by digest.
+
+Chainguard can withdraw a shield after publishing it. A withdrawal is a signed statement attached to the shield. The `shield-fetch` tool checks for a withdrawal each time your application starts.
+
+## Supported images
+
+The guides in this section cover the following Chainguard Containers:
+
+| Image | Guide |
+| --- | --- |
+| `jdk` and `jre`, Java 17, 21, 25, and 27, including `-dev` variants | [Load a shield](/chainguard/containers/security-and-compliance/exploit-shields/java/load-a-shield/) |
+| `jdk-fips` and `jre-fips` | [Load a shield on Java FIPS images](/chainguard/containers/security-and-compliance/exploit-shields/java/fips/) |
+| `elasticsearch`, `keycloak`, and `kafka` | [Load a shield on Elasticsearch, Keycloak, and Kafka](/chainguard/containers/security-and-compliance/exploit-shields/java/application-images/) |
+
+A shield works on any image that runs a supported JDK. What differs between images is how the `-javaagent` option reaches the JVM.
+
+## Security considerations
+
+A shield is code that runs inside your JVM. Treat it the way you treat any other code you deploy:
+
+* Verify the signature before you load a shield. [Load a shield](/chainguard/containers/security-and-compliance/exploit-shields/java/load-a-shield/#get-the-shield-and-verify-it) shows the commands.
+* Mount the shield read-only. Anyone who can write to the directory that holds the JAR file chooses what code runs in your JVM.
+* Refer to container images and shields by digest in production.
+
+---
+
+### Load a shield on Elasticsearch, Keycloak, and Kafka
+_Path: chainguard/containers/security-and-compliance/exploit-shields/java/application-images.md_
+
+Some Chainguard Containers start the JVM from a launcher script. On these images, arguments after the image name aren't JVM options, so the `-javaagent` option reaches the JVM through a variable or file that the launcher reads.
+
+| Image | Where the option goes |
+| --- | --- |
+| `elasticsearch` | A file in `jvm.options.d`, or `ES_JAVA_OPTS` |
+| `keycloak` | `JAVA_OPTS_APPEND` |
+| `kafka` | `KAFKA_OPTS` |
+
+Before you start, [get the shield and verify it](/chainguard/containers/security-and-compliance/exploit-shields/java/load-a-shield/#get-the-shield-and-verify-it). The Kubernetes examples on this page use the init container and volumes from [Load the shield in Kubernetes](/chainguard/containers/security-and-compliance/exploit-shields/java/load-a-shield/#load-the-shield-in-kubernetes), and change only where `@/shields/java.args` goes.
+
+## Elasticsearch
+
+The Elasticsearch launcher reads JVM options from `config/jvm.options.d/*.options` and from `ES_JAVA_OPTS`. Chainguard tested both methods on Elasticsearch 9.2.
+
+### Docker
+
+Use a file in `jvm.options.d`. This leaves `ES_JAVA_OPTS` free for your own settings, such as heap size. Write the file next to the JAR file:
+
+```shell
+echo "-javaagent:/shields/shield-CVE-2026-114938.jar" > shields/shield.options
+chmod a+r shields/shield.options shields/shield-CVE-2026-114938.jar
+docker run -d --name es \
+  -e discovery.type=single-node \
+  -v "$PWD/shields:/shields:ro" \
+  -v "$PWD/shields/shield.options:/usr/share/elasticsearch/config/jvm.options.d/shield.options:ro" \
+  cgr.dev/chainguard/elasticsearch:<tag>
+docker logs es 2>&1 | grep chainguard-shield
+```
+
+To block, change the line in `shield.options` to `-javaagent:/shields/shield-CVE-2026-114938.jar=mode=block` and restart.
+
+You can use `ES_JAVA_OPTS` instead. Keep any options you already set there:
+
+```shell
+docker run -d --name es \
+  -e discovery.type=single-node \
+  -e ES_JAVA_OPTS="-Xms1g -Xmx1g -javaagent:/shields/shield-CVE-2026-114938.jar" \
+  -v "$PWD/shields:/shields:ro" \
+  cgr.dev/chainguard/elasticsearch:<tag>
+```
+
+The image doesn't set `ES_JAVA_OPTS` itself.
+
+### Kubernetes
+
+Keep the init container as it is, and put the file in `ES_JAVA_OPTS` on the Elasticsearch container, not in `JDK_JAVA_OPTIONS`:
+
+```yaml
+env:
+  - name: ES_JAVA_OPTS
+    value: "@/shields/java.args"
+```
+
+If you already set `ES_JAVA_OPTS`, keep your options and add `@/shields/java.args` after them.
+
+Elasticsearch needs two security settings that differ from the `jre` and `jdk` images. Without them, it stops before it serves requests, with or without a shield:
+
+* Set `runAsUser: 1000` and `runAsGroup: 1000` in the pod's `securityContext`. The image's user owns `/usr/share/elasticsearch/config`.
+* Set `readOnlyRootFilesystem: false` on the container. Elasticsearch writes its keystore into `config` at every start.
+
+The server's JVM reads `ES_JAVA_OPTS`, so the server's log has the shields' startup lines.
+
+## Keycloak
+
+The Keycloak entrypoint is `kc.sh`, which builds the JVM's options and adds `JAVA_OPTS_APPEND` at the end. Use `JAVA_OPTS_APPEND`, not `JAVA_OPTS`, which replaces the heap and garbage collection settings that `kc.sh` chooses. Chainguard tested this method on Keycloak 26.4.
+
+### Docker
+
+```shell
+docker run -d --name kc \
+  -e KC_BOOTSTRAP_ADMIN_USERNAME=admin -e KC_BOOTSTRAP_ADMIN_PASSWORD=<password> \
+  -e JAVA_OPTS_APPEND="-javaagent:/shields/shield-CVE-2026-114938.jar" \
+  -v "$PWD/shields:/shields:ro" \
+  cgr.dev/chainguard/keycloak:<tag> start-dev
+docker logs kc 2>&1 | grep chainguard-shield
+```
+
+The `start` and `start-dev` commands can run two JVMs, one that builds the server and one that runs it, so the startup line might appear twice.
+
+To block, add `-e CHAINGUARD_SHIELD_MODE=block`, or end the option with `=mode=block`. If you already set `JAVA_OPTS_APPEND`, add the option to its value.
+
+### Kubernetes
+
+Keep the init container as it is, and put the file in `JAVA_OPTS_APPEND` on the Keycloak container:
+
+```yaml
+env:
+  - name: JAVA_OPTS_APPEND
+    value: "@/shields/java.args"
+```
+
+If you already set `JAVA_OPTS_APPEND`, keep your options and add `@/shields/java.args` after them.
+
+## Kafka
+
+The Kafka image starts with `/etc/kafka/docker/run`, which calls `kafka-server-start.sh`. That script passes `KAFKA_OPTS` to the JVM. Chainguard tested this method on Apache Kafka 4.1.
+
+### Docker
+
+```shell
+docker run -d --name kafka \
+  -e KAFKA_OPTS="-javaagent:/shields/shield-CVE-2026-114938.jar" \
+  -v "$PWD/shields:/shields:ro" \
+  cgr.dev/chainguard/kafka:<tag>
+docker logs kafka 2>&1 | grep chainguard-shield
+```
+
+To block, add `-e CHAINGUARD_SHIELD_MODE=block`, or end the option with `=mode=block`.
+
+`KAFKA_OPTS` can carry other options, such as a JAAS file. If you already set it, add the option to its value. The `kafka-*.sh` command-line tools read `KAFKA_OPTS` too, so they load the shield when you run them in the same container.
+
+### Kubernetes
+
+Keep the init container as it is, and put the file in `KAFKA_OPTS` on the Kafka container:
+
+```yaml
+env:
+  - name: KAFKA_OPTS
+    value: "@/shields/java.args"
+```
+
+If you already set `KAFKA_OPTS`, keep your options and add `@/shields/java.args` after them.
+
+Kafka needs two security settings that differ from the `jre` and `jdk` images. Without them, the run script stops before Java starts:
+
+* Set `runAsUser: 1000` and `runAsGroup: 1000` in the pod's `securityContext`.
+* Set `readOnlyRootFilesystem: false` on the container. The run script writes its configuration into `/opt/kafka/config` at every start.
+
+The `kafka-*.sh` tools in the same container read `KAFKA_OPTS` too, so they load the shields when you run them there.
+
+If an option reaches the JVM twice, for example through both `KAFKA_OPTS` and `JDK_JAVA_OPTIONS`, the log has a second line:
+
+```
+chainguard-shield id=CVE-2026-114938 event=not-installed reason="this Shield is already loaded in this JVM"
+```
+
+The second copy stays out. The first line is the one that counts.
+
+---
+
+### Troubleshoot a shield
+_Path: chainguard/containers/security-and-compliance/exploit-shields/java/troubleshooting.md_
+
+This page lists problems you might see after you add an exploit shield to a Java application, and how to fix each one.
+
+## The JVM doesn't start
+
+The JVM reports that it can't find or open the agent JAR file. The file isn't at the path that the `-javaagent` option names. A JVM refuses to start when a `-javaagent` file is missing.
+
+To fix this, correct the volume mount or remove the option. Check that the application's user can read the file:
+
+```shell
+chmod a+rx shields && chmod a+r shields/shield-CVE-2026-114938.jar
+```
+
+This can't happen with `shield-fetch`, which adds the option only for a JAR file that it verified and wrote.
+
+## The log has no chainguard-shield line
+
+The option didn't reach the JVM. Check the variable or file that your image reads:
+
+| Image | Where the option goes |
+| --- | --- |
+| `jdk`, `jre`, `jdk-fips`, and `jre-fips` | An argument to `java`, or `JDK_JAVA_OPTIONS` |
+| `elasticsearch` | A file in `jvm.options.d`, or `ES_JAVA_OPTS` |
+| `keycloak` | `JAVA_OPTS_APPEND` |
+| `kafka` | `KAFKA_OPTS` |
+
+In Kubernetes, check that the variable holds `@/shields/java.args` and that the application's container mounts the `shields` volume.
+
+On Java 8, the JVM doesn't read `JDK_JAVA_OPTIONS`. Use `JAVA_TOOL_OPTIONS`, or add `--env=JAVA_TOOL_OPTIONS` to `shield-fetch run`.
+
+## The log shows event=not-installed
+
+Read the `reason` field:
+
+| Reason | Meaning |
+| --- | --- |
+| `not needed: this JDK has the fix` | The JDK is patched. The shield changes nothing, and you can remove the option. |
+| `not covered: this Shield was not built for Java N` | The vulnerability doesn't exist in this Java version, so there's no shield for it. Nothing to do. |
+| `this Shield is already loaded in this JVM` | The option reached the JVM twice. The first copy is in force. |
+
+## The log shows chainguard-shield-fetch event=failed
+
+`shield-fetch` couldn't load a shield, and the application started without it. In Kubernetes the line is in the init container's log (`kubectl logs <pod> -c shields`). The `reason` field says why. Check the following:
+
+* **Shields are on.** `crane ls cgr.dev/ORGANIZATION/shields/java/catalog` prints `latest`. If the repository isn't found, an owner hasn't run `chainctl images shields init` yet, or the shields haven't arrived.
+* **The catalog.** The digest in `--catalog` is one your organization holds. Read the current one with `crane digest cgr.dev/ORGANIZATION/shields/java/catalog:latest`.
+* **The registry.** The init container can reach the registry, the pull secret is mounted in it with `DOCKER_CONFIG` pointed at it, and the pull token hasn't expired.
+* **The signing identity.** `--identity` and `--issuer` are the values in [Load a shield](/chainguard/containers/security-and-compliance/exploit-shields/java/load-a-shield/#get-the-shield-and-verify-it).
+* **The directory.** The init container can write to the path that `--dir` names. Mount an `emptyDir` volume there.
+
+## The pod restarts before the application starts
+
+`shield-fetch run` does all its registry work before `java` starts. With no route to the registry, the application starts only when `--timeout` runs out, and a startup probe tuned for the image alone can end the pod first. Keep `--timeout` inside the probe's budget, or give the probe more time. An init container doesn't have this problem: probes start after it finishes.
+
+## A FIPS image fails TLS after you add a shield
+
+You replaced a variable that the image sets. On the Java 17 and 21 FIPS images, `JDK_JAVA_OPTIONS` and `JAVA_TOOL_OPTIONS` carry the FIPS settings. Refer to [Check the FIPS settings](/chainguard/containers/security-and-compliance/exploit-shields/java/fips/#check-the-fips-settings).
+
+## A test of Java4Shell finds nothing to block
+
+You run a test for `CVE-2026-114938` on a JDK that doesn't have the fix, with no shield, and it reports that the JDK isn't vulnerable. The [Java4Shell demo](https://github.com/chainguard-demo/exploit-shields/tree/main/java4shell/DEMO.md) prints `repro: CLEAN` with the line `cpu AVX-512 VBMI absent`.
+
+The CPU is the reason. Java4Shell only exists on x86-64 CPUs that have AVX-512 VBMI. A Mac with Apple Silicon doesn't qualify, and neither does an x86-64 container run there under emulation with `--platform linux/amd64`. Nothing is wrong with the image or the shield.
+
+To see the shield block the exploit, run the test on Linux where this prints `avx512vbmi`:
+
+```sh
+grep -m1 -o avx512vbmi /proc/cpuinfo
+```
+
+To see a shield block an exploit on any CPU, use the [Log4Shell on Kubernetes demo](https://github.com/chainguard-demo/exploit-shields/tree/main/log4shell-kubernetes).
+
+## A shield blocks legitimate traffic
+
+Switch the shield back to log-only mode: remove `=mode=block` from the option, or set `CHAINGUARD_SHIELD_MODE=log`, and restart. Then contact Chainguard customer support with the `event=blocked` lines from the log.
+
+For other ways to disable a shield or control fail-open and fail-closed startup behavior, refer to [When a CVE lands](/chainguard/containers/security-and-compliance/exploit-shields/java/when-a-cve-lands/).
+
+---
+
+### Start here: Java exploit shields in five minutes
+_Path: chainguard/containers/security-and-compliance/exploit-shields/java/start-here.md_
+
+New to shields? Read this page first. It takes about five minutes and assumes you know nothing about them.
+
+## The problem a shield solves
+
+A serious vulnerability is announced in Java. The fix is a new image, and you want it. But you can't deploy it this afternoon: you have to test it, wait for a release window, and roll it out. That can take days or weeks. Until then, your application runs the vulnerable code.
+
+A shield protects the application during that wait.
+
+## What a shield is
+
+A shield is one small file. You tell Java to load it when your application starts. From then on it stands in front of the one piece of vulnerable code and turns away the input that would trigger the vulnerability. Everything else passes through untouched.
+
+Think of it as a bandage, not a cure:
+
+* You don't rebuild your image.
+* You don't change your application's code.
+* You add one option and restart.
+* When the fixed image is running, the shield notices and steps aside by itself.
+
+Each shield guards against exactly one vulnerability, in Java itself or in a library such as Log4j, and its name says which: `shield-CVE-2026-114938.jar` guards against CVE-2026-114938.
+
+## Do I need one?
+
+You need a shield when all three of these are true:
+
+1. Your application runs on Java.
+2. A vulnerability has been announced that affects the Java version or a library you run, and Chainguard has published a shield for it. [Available shields](/chainguard/containers/security-and-compliance/exploit-shields/java/available-shields/) lists them.
+3. You can't deploy the fixed image right away.
+
+If you can deploy the fixed image today, do that instead. It is the real fix.
+
+If you're not sure which Java version you run, don't worry. A shield checks for itself when it loads. On a Java version that doesn't need it, it does nothing and says so.
+
+## Your first shield in three steps
+
+This is the short version, so you can see the shape of it. [Load a shield](/chainguard/containers/security-and-compliance/exploit-shields/java/load-a-shield/) has every command.
+
+Exploit shields are in beta and opt-in. Before step 1, an owner of your organization turns them on once:
+
+```shell
+chainctl images shields init --parent ORGANIZATION
+```
+
+Within about 30 minutes the registry copies every shield into your organization, under `cgr.dev/ORGANIZATION/shields/java/`. It then keeps them current and adds each new one.
+
+**Step 1. Get the shield and check it's genuine.** You download the file from the Chainguard Registry and verify its signature. The signature proves Chainguard made the file and nobody changed it.
+
+**Step 2. Load it in watch-only mode and restart.** You make the file available to your application and add one option:
+
+```
+-javaagent:/shields/shield-CVE-2026-114938.jar
+```
+
+In this first mode the shield blocks nothing. It only writes a log line each time it sees input it would have blocked. That lets you confirm it won't get in the way of your real traffic.
+
+**Step 3. Turn on blocking and restart.** When the logs stay quiet under normal traffic, you add `=mode=block` to the option. Now the shield turns the dangerous input away.
+
+That's all. Later, deploy the fixed image on your normal schedule. You can remove the option whenever it's convenient.
+
+## How do I know it's working?
+
+Look in your application's log right after it starts. A shield that loaded writes one line that begins with `chainguard-shield`:
+
+```
+chainguard-shield id=CVE-2026-114938 event=loaded mode=log status=installed ...
+```
+
+| You see | It means |
+| --- | --- |
+| `event=loaded` and `status=installed` | The shield is in place and guarding. |
+| `event=not-installed` and `not needed` | Your Java already has the fix. Nothing to do. |
+| No `chainguard-shield` line at all | The option didn't reach Java. [Troubleshoot a shield](/chainguard/containers/security-and-compliance/exploit-shields/java/troubleshooting/) shows where to look. |
+
+## Is it safe to add?
+
+Three things keep a shield from making matters worse:
+
+* **It starts by watching, not blocking.** Nothing is refused until you say so.
+* **It can't stop your application from starting**, when you load it with the `shield-fetch` tool. If the shield can't be downloaded or verified, your application starts without it and the log says why.
+* **It's one option to remove.** Take the option away and restart, and the shield is gone. It leaves nothing behind in your image.
+
+A shield never sends anything over the network. It writes to your application's log and nothing else.
+
+## Words you'll meet
+
+| Word | What it means here |
+| --- | --- |
+| CVE | The public ID of a vulnerability, such as CVE-2026-114938. |
+| JVM | The Java Virtual Machine: the program that runs your Java application. |
+| Java agent | A file the JVM loads at startup, before your application. A shield is one. |
+| `-javaagent` | The JVM option that names an agent file to load. |
+| Log-only mode | The shield reports what it would block and blocks nothing. The default. |
+| Blocking mode | The shield refuses the dangerous input. |
+| `shield-fetch` | A small tool that downloads and verifies shields each time your application starts. |
+| Catalog | The signed list of shields that Chainguard has published. |
+| Patched image | The new image that contains the real fix. |
+
+## Where to go next
+
+| If you want to | Read |
+| --- | --- |
+| Load a shield now, with every command | [Load a shield](/chainguard/containers/security-and-compliance/exploit-shields/java/load-a-shield/) |
+| Try it end to end in a local Kubernetes cluster, on any CPU | [Log4Shell on Kubernetes demo](https://github.com/chainguard-demo/exploit-shields/tree/main/log4shell-kubernetes) |
+| Watch a shield for the JDK block Java4Shell, on Linux x86-64 | [Java4Shell demo](https://github.com/chainguard-demo/exploit-shields/tree/main/java4shell/DEMO.md) |
+| Read the source of both demos | [chainguard-demo/exploit-shields](https://github.com/chainguard-demo/exploit-shields) |
+| Get quick answers | [Frequently asked questions](/chainguard/containers/security-and-compliance/exploit-shields/java/faq/) |
+| See which vulnerabilities have a shield | [Available shields](/chainguard/containers/security-and-compliance/exploit-shields/java/available-shields/) |
+| Plan for the day a CVE is announced | [When a CVE lands](/chainguard/containers/security-and-compliance/exploit-shields/java/when-a-cve-lands/) |
+| Understand how shields are built and published | [Overview](/chainguard/containers/security-and-compliance/exploit-shields/java/overview/) |
+| Fix a problem | [Troubleshoot a shield](/chainguard/containers/security-and-compliance/exploit-shields/java/troubleshooting/) |
 
 ---
 
@@ -56528,7 +56909,7 @@ _Path: chainguard/containers/reference/starter.md_
 
 Chainguard Starter is a way to try production-grade Chainguard Containers for free, without committing to a full subscription. It lets you choose a set of five container images from the broader Chainguard catalog so you can validate security, performance, and operational fit in your own environment.
 
-Starter is a free plan. Besides the five container images this page covers, it includes Chainguard Libraries, Chainguard Actions, Chainguard Agent Skills, Chainguard Checks, Chainguard Workspaces, and Guardener. For everything Starter includes, refer to [Chainguard self-serve plans](/get-started/self-serve/plans/).
+Starter is a free plan. Besides the five container images this page covers, it includes Chainguard Libraries, Chainguard Agent Skills, Chainguard Checks, Chainguard Workspaces, and Guardener. For everything Starter includes, refer to [Chainguard self-serve plans](/get-started/plan-types/self-serve-plans/).
 
 To sign up for Starter, follow the steps on this page. Once set up, you can start piloting up to five secure container images from the Chainguard catalog.
 
@@ -56545,7 +56926,7 @@ Starter is designed as a standalone free plan, separate from Catalog and Per-Ima
 ### 1. Sign up and select your images
 
 1. Go to [console.chainguard.dev/signup](https://console.chainguard.dev/signup).
-2. Sign up with an email address, or click **Continue with Google**, **Continue with GitHub**, or **Continue with GitLab**. A work email address, including a Google account on your company's domain, creates a verified organization named after your email domain. A personal email address, such as a Gmail address, or a GitHub or GitLab sign-in, creates an unverified organization. You can't verify it later, so use a work email address if you want a [verified organization](/platform/administration/iam-organizations/verified-orgs/#how-an-organization-gets-verified).
+2. Sign up with an email address, or click **Continue with Google**, **Continue with GitHub**, or **Continue with GitLab**. A work email address creates a verified organization named after your email domain, including a Google, GitHub, or GitLab account whose primary email address is on your company's domain. A personal email address, such as a Gmail address, creates an unverified organization. You can't verify it later, so use a work email address if you want a [verified organization](/platform/administration/iam-organizations/verified-orgs/#how-an-organization-gets-verified).
 3. On the **Welcome to Chainguard Starter** page, click **Create organization**.
 4. Complete the form, which asks for your legal name and job title. If your organization is unverified, it also asks for an organization name, which the Console saves in lowercase.
 5. Click **Create Chainguard Starter organization**. The Console opens your organization's **Overview** page while Chainguard sets up the organization's access to images, which usually takes a few minutes.
@@ -56622,7 +57003,7 @@ To free a place, delete one of the identities with `chainctl iam identity delete
 
 After trying out Chainguard Containers with Starter, you can upgrade to the paid Chainguard Team plan yourself, in the Console or with `chainctl`. Team raises the Starter limits and lets you swap images. Refer to [Upgrade to Chainguard Team](/get-started/self-serve/upgrade-team/).
 
-For more images or features, such as access to FIPS images, contact our sales team about an Enterprise plan, which offers two licensing options:
+For more images or features, such as access to FIPS images, contact our sales team about an [Enterprise plan](/get-started/plan-types/enterprise-plan/), which offers two licensing options:
 
 * [Catalog pricing](/chainguard/containers/reference/pricing/) — a subscription that grants broad access to the full Chainguard Containers catalog with self-service provisioning through the Console.
 * Per-image pricing — a scoped set of images licensed individually, often used for tightly defined image deployments.
@@ -56750,7 +57131,7 @@ If you know you’ll need more than five images, it’s usually better to start 
 
 ### Can I sign up with Google, GitHub, or GitLab?
 
-Yes. A work email address, including a Google account on your company's domain, creates a verified organization. A GitHub or GitLab sign-in, or a personal email address such as a Gmail address, creates an unverified organization. Chainguard doesn't yet offer a way to verify an existing Starter organization. For what that changes, refer to [Unverified Starter and Team organizations](/platform/administration/iam-organizations/verified-orgs/#unverified-starter-and-team-organizations).
+Yes. A work email address creates a verified organization, including a Google, GitHub, or GitLab account whose primary email address is on your company's domain. A personal email address, such as a Gmail address, creates an unverified organization. Chainguard doesn't yet offer a way to verify an existing Starter organization. For what that changes, refer to [Unverified Starter and Team organizations](/platform/administration/iam-organizations/verified-orgs/#unverified-starter-and-team-organizations).
 
 You can also sign up from the command line with `chainctl starter init`, as described in [Sign up with `chainctl`](#sign-up-with-chainctl).
 
@@ -56758,7 +57139,7 @@ You can also sign up from the command line with `chainctl starter init`, as desc
 
 If you upgrade to Chainguard Team, your organization keeps its images and members and gets Team's limits. Refer to [What changes when you upgrade](/get-started/self-serve/upgrade-team/#what-changes-when-you-upgrade).
 
-When you upgrade to an Enterprise plan through Chainguard's sales team:
+When you upgrade to an [Enterprise plan](/get-started/plan-types/enterprise-plan/) through Chainguard's sales team:
 
 * Your organization moves off the free Starter plan.
 * You gain access to the broader capabilities of your Enterprise plan (for example, FIPS access or Custom Assembly), as well as Chainguard's full support services and CVE SLA.
@@ -57075,7 +57456,7 @@ OCI and Docker runtimes ignore the tag in this format, so there's no guarantee t
 ### Chainguard container catalog pricing
 _Path: chainguard/containers/reference/pricing/index.md_
 
-Catalog is one of two licensing options under the Chainguard Enterprise plan, alongside Per-Image. Catalog licensing provides access to the full catalog of Chainguard Containers and lets you add individual images from the wider Chainguard catalog to your organization's repository using the Self-Serve Catalog Experience.
+Catalog is one of two licensing options under the [Chainguard Enterprise plan](/get-started/plan-types/enterprise-plan/), alongside Per-Image. Catalog licensing provides access to the full catalog of Chainguard Containers and lets you add individual images from the wider Chainguard catalog to your organization's repository using the Self-Serve Catalog Experience.
 
 This article highlights the benefits of Catalog licensing and outlines how you can provision container images through the Self-Serve Experience.
 
@@ -62551,7 +62932,7 @@ Verifying your organization lets you:
 
 ## How an organization gets verified
 
-How your organization gets verified depends on how it was created. Verification isn't a feature of a [plan](/get-started/self-serve/plans/), and you can't verify an organization yourself.
+How your organization gets verified depends on how it was created. Verification isn't a feature of a [plan](/get-started/plan-types/self-serve-plans/), and you can't verify an organization yourself.
 
 | How the organization was created | Verified? | Organization name |
 | --- | --- | --- |
@@ -62566,7 +62947,7 @@ Chainguard decides this once, when the organization is created. [Upgrading to Ch
 An unverified Starter or Team organization keeps its plan's images, libraries, and other products. It differs from a verified organization in these ways:
 
 - Its registry path uses the organization's ID, such as `cgr.dev/[[ORGANIZATION_ID]]/python`, instead of a name.
-- It isn't tied to an email domain, which changes who you can invite and, on Team until January 1, 2027, how much compute it can use. For details, refer to [Plan limits](/get-started/self-serve/plans/#plan-limits).
+- It isn't tied to an email domain, which changes who you can invite and, on Team until January 1, 2027, how much compute it can use. For details, refer to [Plan limits](/get-started/plan-types/self-serve-plans/#plan-limits).
 
 Chainguard doesn't yet offer a way to verify an existing Starter or Team organization. If you plan to invite colleagues or want to pull images by name, [sign up for Chainguard Starter](/get-started/self-serve/sign-up-starter/) with a business email address. That creates a new organization, separate from any organization you created with a personal address.
 
@@ -63670,7 +64051,7 @@ Provisioning behaves the same way for every provider:
 
 The provider guides share the following prerequisites:
 
-* An organization whose plan includes SSO and SCIM. The Chainguard Starter and Chainguard Team plans don't; refer to [Chainguard self-serve plans](/get-started/self-serve/plans/).
+* An organization whose plan includes SSO and SCIM. The Chainguard Starter and Chainguard Team plans don't; refer to [Chainguard self-serve plans](/get-started/plan-types/self-serve-plans/).
 * A custom identity provider already configured for login to Chainguard. If you haven't set one up yet, refer to our guide on [using custom identity providers](/platform/administration/custom-idps/custom-idps/).
 * An IAM role that can manage identity providers in your organization, such as the owner role.
 * At least one owner in your organization who can sign in and whose owner role is assigned directly, not through SCIM or a group mapping. Enabling SCIM requires this, so that access to your organization never depends entirely on the IdP that SCIM controls. Group mappings don't count: Chainguard grants their roles per session at login, which an IdP outage would interrupt. Organizations that manage access through groups often have only their creator as a directly assigned owner, so consider assigning a second owner directly before you enable SCIM.
@@ -64438,7 +64819,7 @@ Multi-factor authentication follows the same split. Your own identity provider m
 
 ## Setup and administration
 
-Custom identity providers, SCIM provisioning, and group role mappings aren't included in the Chainguard Starter and Chainguard Team plans. Refer to [Chainguard self-serve plans](/get-started/self-serve/plans/).
+Custom identity providers, SCIM provisioning, and group role mappings aren't included in the Chainguard Starter and Chainguard Team plans. Refer to [Chainguard self-serve plans](/get-started/plan-types/self-serve-plans/).
 
 Chainguard SSO supports OpenID Connect (OIDC) compatible identity providers. In addition, identity providers must support the following:
 
@@ -65246,7 +65627,7 @@ Steps 2 and 3 outline how to use `chainctl` to point Chainguard at a groups clai
 
 To complete this guide, you need the following:
 
-- An organization whose plan includes SSO and SCIM. The Chainguard Starter and Chainguard Team plans don't; refer to [Chainguard self-serve plans](/get-started/self-serve/plans/).
+- An organization whose plan includes SSO and SCIM. The Chainguard Starter and Chainguard Team plans don't; refer to [Chainguard self-serve plans](/get-started/plan-types/self-serve-plans/).
 - A custom identity provider (such as [Okta](/platform/administration/custom-idps/idp-providers/okta/) or [Microsoft Entra ID](/platform/administration/custom-idps/idp-providers/ms-entra-id/)) already configured for login to Chainguard. If you haven't set one up yet, refer to our guide [Using custom identity providers to authenticate to Chainguard](/platform/administration/custom-idps/custom-idps/).
 - An IAM role that can manage identity providers and role-bindings in your organization, such as the `owner` role.
 - [`chainctl` installed](/platform/chainctl-usage/how-to-install-chainctl/) on your local machine. You must also authenticate with `chainctl auth login`.
@@ -65550,7 +65931,7 @@ The Console manages one identity provider per organization. If you need more tha
 
 To follow this guide, you need the following:
 
-- An organization whose plan includes SSO and SCIM. The Chainguard Starter and Chainguard Team plans don't; refer to [Chainguard self-serve plans](/get-started/self-serve/plans/).
+- An organization whose plan includes SSO and SCIM. The Chainguard Starter and Chainguard Team plans don't; refer to [Chainguard self-serve plans](/get-started/plan-types/self-serve-plans/).
 - An OIDC application registered with your identity provider, and its issuer URL, client ID, and client secret. To register one, follow the guide for your provider, such as [Okta](/platform/administration/custom-idps/idp-providers/okta/) or [Microsoft Entra ID](/platform/administration/custom-idps/idp-providers/ms-entra-id/), up to the step where you configure Chainguard. For any other provider, follow the [generic integration guide](/platform/administration/custom-idps/custom-idps/#generic-integration-guide).
 - A role in your Chainguard organization with the identity provider capabilities, such as the `owner` role. Setting up SCIM also requires the `identity_providers.scim.manage` capability. Without the required capability, the Console shows the matching buttons as unavailable.
 
@@ -65903,7 +66284,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://issuer.enforce.dev
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the organization signed in to
-Ce-Time: 2026-12-15T11:05:23.706268276Z
+Ce-Time: 2026-12-16T11:16:20.81138792Z
 Ce-Type: dev.chainguard.oidc.sso_only.break_glass.signed_in.v1
 Content-Length: 101
 Content-Type: application/json
@@ -65917,7 +66298,7 @@ User-Agent: Chainguard Enforce
 {
   "body": {
     "organization": "UIDP of the organization signed in to",
-    "when": "2026-12-15T11:05:23.704588"
+    "when": "2026-12-16T11:16:20.808817"
   }
 }
 
@@ -65940,7 +66321,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the organization whose sign-in is changing
-Ce-Time: 2026-12-15T11:05:23.70636105Z
+Ce-Time: 2026-12-16T11:16:20.811721591Z
 Ce-Type: dev.chainguard.api.iam.break_glass.used.v1
 Content-Length: 297
 Content-Type: application/json
@@ -65955,7 +66336,7 @@ User-Agent: Chainguard Enforce
   "body": {
     "action": "The change: update_auth_policy, set_break_glass_admins, start_validation, update_identity_provider, delete_identity_provider, reset_correlation_rule or delete_organization",
     "organization": "UIDP of the organization whose sign-in is changing",
-    "when": "2026-12-15T11:05:23.704909"
+    "when": "2026-12-16T11:16:20.808839"
   }
 }
 
@@ -65978,7 +66359,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: cgr.dev
 Ce-Specversion: 1.0
 Ce-Subject: The identifier of the repository being pulled from
-Ce-Time: 2026-12-15T11:05:23.706079453Z
+Ce-Time: 2026-12-16T11:16:20.810999518Z
 Ce-Type: dev.chainguard.registry.pull.v1
 Content-Length: 1518
 Content-Type: application/json
@@ -66015,7 +66396,7 @@ User-Agent: Chainguard Enforce
     "tag": "The tag of the image being pulled",
     "type": "Type determines whether the object being pulled is a manifest or blob",
     "user_agent": "The user-agent of the client who pulled",
-    "when": "2026-12-15T11:05:23.704913"
+    "when": "2026-12-16T11:16:20.808844"
   }
 }
 
@@ -66038,7 +66419,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: cgr.dev
 Ce-Specversion: 1.0
 Ce-Subject: The identifier of the repository being pushed to
-Ce-Time: 2026-12-15T11:05:23.705098314Z
+Ce-Time: 2026-12-16T11:16:20.809101926Z
 Ce-Type: dev.chainguard.registry.push.v1
 Content-Length: 707
 Content-Type: application/json
@@ -66067,7 +66448,7 @@ User-Agent: Chainguard Enforce
     "tag": "The tag of the image being pushed",
     "type": "Type determines whether the object being pushed is a manifest or blob",
     "user_agent": "The user-agent of the client who pushed",
-    "when": "2026-12-15T11:05:23.704910"
+    "when": "2026-12-16T11:16:20.808840"
   }
 }
 
@@ -66090,7 +66471,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/auth/v1/register
 Ce-Specversion: 1.0
 Ce-Subject: Chainguard UIDP
-Ce-Time: 2026-12-15T11:05:23.712257636Z
+Ce-Time: 2026-12-16T11:16:20.846962133Z
 Ce-Type: dev.chainguard.api.auth.registered.v1
 Content-Length: 154
 Content-Type: application/json
@@ -66130,7 +66511,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/events/v1/subscriptions
 Ce-Specversion: 1.0
 Ce-Subject: UIDP identifier of the subscription
-Ce-Time: 2026-12-15T11:05:23.718999874Z
+Ce-Time: 2026-12-16T11:16:20.830937848Z
 Ce-Type: dev.chainguard.api.events.subscription.created.v1
 Content-Length: 152
 Content-Type: application/json
@@ -66168,7 +66549,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/events/v1/subscriptions
 Ce-Specversion: 1.0
 Ce-Subject: UIDP identifier of the subscription to delete
-Ce-Time: 2026-12-15T11:05:23.71906003Z
+Ce-Time: 2026-12-16T11:16:20.831091852Z
 Ce-Type: dev.chainguard.api.events.subscription.deleted.v1
 Content-Length: 119
 Content-Type: application/json
@@ -66207,7 +66588,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v1/externalGroupRoleMappings
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the mapping
-Ce-Time: 2026-12-15T11:05:23.71915188Z
+Ce-Time: 2026-12-16T11:16:20.835940547Z
 Ce-Type: dev.chainguard.api.iam.external_group_role_mappings.created.v1
 Content-Length: 290
 Content-Type: application/json
@@ -66248,7 +66629,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v1/externalGroupRoleMappings
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the mapping
-Ce-Time: 2026-12-15T11:05:23.719209264Z
+Ce-Time: 2026-12-16T11:16:20.836184969Z
 Ce-Type: dev.chainguard.api.iam.external_group_role_mappings.deleted.v1
 Content-Length: 93
 Content-Type: application/json
@@ -66285,7 +66666,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v1/externalGroupRoleMappings:batchDelete
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the identity provider
-Ce-Time: 2026-12-15T11:05:23.719261333Z
+Ce-Time: 2026-12-16T11:16:20.836353004Z
 Ce-Type: dev.chainguard.api.iam.external_group_role_mappings.deleted.batch.v1
 Content-Length: 346
 Content-Type: application/json
@@ -66333,7 +66714,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v1/account_associations
 Ce-Specversion: 1.0
 Ce-Subject: UIDP with which this account information is associated
-Ce-Time: 2026-12-15T11:05:23.720842164Z
+Ce-Time: 2026-12-16T11:16:20.840964253Z
 Ce-Type: dev.chainguard.api.iam.account_associations.created.v1
 Content-Length: 385
 Content-Type: application/json
@@ -66379,7 +66760,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v1/account_associations
 Ce-Specversion: 1.0
 Ce-Subject: UIDP with which this account information is associated
-Ce-Time: 2026-12-15T11:05:23.720899368Z
+Ce-Time: 2026-12-16T11:16:20.841124217Z
 Ce-Type: dev.chainguard.api.iam.account_associations.updated.v1
 Content-Length: 336
 Content-Type: application/json
@@ -66425,7 +66806,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v1/account_associations
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the group whose associations will be deleted
-Ce-Time: 2026-12-15T11:05:23.720954796Z
+Ce-Time: 2026-12-16T11:16:20.84124624Z
 Ce-Type: dev.chainguard.api.iam.account_associations.deleted.v1
 Content-Length: 129
 Content-Type: application/json
@@ -66464,7 +66845,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v1/group_invites
 Ce-Specversion: 1.0
 Ce-Subject: group UIDP under which this invite resides
-Ce-Time: 2026-12-15T11:05:23.70766614Z
+Ce-Time: 2026-12-16T11:16:20.831272719Z
 Ce-Type: dev.chainguard.api.iam.group_invite.created.v1
 Content-Length: 145
 Content-Type: application/json
@@ -66504,7 +66885,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v1/group_invites
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the record
-Ce-Time: 2026-12-15T11:05:23.707759906Z
+Ce-Time: 2026-12-16T11:16:20.831396413Z
 Ce-Type: dev.chainguard.api.iam.group_invite.deleted.v1
 Content-Length: 92
 Content-Type: application/json
@@ -66543,7 +66924,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v1/groups
 Ce-Specversion: 1.0
 Ce-Subject: group UIDP under which this group resides
-Ce-Time: 2026-12-15T11:05:23.719597962Z
+Ce-Time: 2026-12-16T11:16:20.842087088Z
 Ce-Type: dev.chainguard.api.iam.group.created.v1
 Content-Length: 169
 Content-Type: application/json
@@ -66582,7 +66963,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v1/groups
 Ce-Specversion: 1.0
 Ce-Subject: group UIDP under which this group resides
-Ce-Time: 2026-12-15T11:05:23.719646115Z
+Ce-Time: 2026-12-16T11:16:20.842306623Z
 Ce-Type: dev.chainguard.api.iam.group.updated.v1
 Content-Length: 169
 Content-Type: application/json
@@ -66621,7 +67002,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v1/groups
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the record
-Ce-Time: 2026-12-15T11:05:23.719712047Z
+Ce-Time: 2026-12-16T11:16:20.842500208Z
 Ce-Type: dev.chainguard.api.iam.group.deleted.v1
 Content-Length: 92
 Content-Type: application/json
@@ -66660,7 +67041,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v1/identities
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of identity
-Ce-Time: 2026-12-15T11:05:23.719378169Z
+Ce-Time: 2026-12-16T11:16:20.831619364Z
 Ce-Type: dev.chainguard.api.iam.identity.created.v1
 Content-Length: 329
 Content-Type: application/json
@@ -66703,7 +67084,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v1/identities
 Ce-Specversion: 1.0
 Ce-Subject: The unique identifier of this specific identity
-Ce-Time: 2026-12-15T11:05:23.719432633Z
+Ce-Time: 2026-12-16T11:16:20.831822925Z
 Ce-Type: dev.chainguard.api.iam.identity.updated.v1
 Content-Length: 245
 Content-Type: application/json
@@ -66743,7 +67124,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v1/identities
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the record
-Ce-Time: 2026-12-15T11:05:23.719522931Z
+Ce-Time: 2026-12-16T11:16:20.832003231Z
 Ce-Type: dev.chainguard.api.iam.identity.deleted.v1
 Content-Length: 92
 Content-Type: application/json
@@ -66782,7 +67163,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v1/identityProviders
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of identity provider
-Ce-Time: 2026-12-15T11:05:23.708266444Z
+Ce-Time: 2026-12-16T11:16:20.822312161Z
 Ce-Type: dev.chainguard.api.iam.identity_providers.created.v1
 Content-Length: 378
 Content-Type: application/json
@@ -66825,7 +67206,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v1/identityProviders
 Ce-Specversion: 1.0
 Ce-Subject: The UIDP of the IAM group to nest this identity provider under
-Ce-Time: 2026-12-15T11:05:23.708359574Z
+Ce-Time: 2026-12-16T11:16:20.822969775Z
 Ce-Type: dev.chainguard.api.iam.identity_providers.updated.v1
 Content-Length: 279
 Content-Type: application/json
@@ -66865,7 +67246,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v1/identityProviders
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the IdP
-Ce-Time: 2026-12-15T11:05:23.708439481Z
+Ce-Time: 2026-12-16T11:16:20.823173895Z
 Ce-Type: dev.chainguard.api.iam.identity_providers.deleted.v1
 Content-Length: 89
 Content-Type: application/json
@@ -66902,7 +67283,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v1/identityProviders
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the identity provider
-Ce-Time: 2026-12-15T11:05:23.708502748Z
+Ce-Time: 2026-12-16T11:16:20.823361809Z
 Ce-Type: dev.chainguard.api.iam.identity_providers.scim_token.generated.v1
 Content-Length: 250
 Content-Type: application/json
@@ -66942,7 +67323,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v1/identityProviders
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the identity provider
-Ce-Time: 2026-12-15T11:05:23.708602962Z
+Ce-Time: 2026-12-16T11:16:20.82358652Z
 Ce-Type: dev.chainguard.api.iam.identity_providers.scim_token.regenerated.v1
 Content-Length: 319
 Content-Type: application/json
@@ -66986,7 +67367,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v1/identityProviders
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the identity provider
-Ce-Time: 2026-12-15T11:05:23.708726582Z
+Ce-Time: 2026-12-16T11:16:20.82381423Z
 Ce-Type: dev.chainguard.api.iam.identity_providers.scim_token.revoked.v1
 Content-Length: 189
 Content-Type: application/json
@@ -67025,7 +67406,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v1/identityProviders
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the identity provider
-Ce-Time: 2026-12-15T11:05:23.708805052Z
+Ce-Time: 2026-12-16T11:16:20.82397621Z
 Ce-Type: dev.chainguard.api.iam.identity_providers.scim_enabled.updated.v1
 Content-Length: 187
 Content-Type: application/json
@@ -67066,7 +67447,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v1/rolebindings
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the Role to bind
-Ce-Time: 2026-12-15T11:05:23.723469466Z
+Ce-Time: 2026-12-16T11:16:20.843334921Z
 Ce-Type: dev.chainguard.api.iam.rolebindings.created.v1
 Content-Length: 261
 Content-Type: application/json
@@ -67108,7 +67489,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v1/rolebindings/batch
 Ce-Specversion: 1.0
 Ce-Subject: UID of this role binding, under a parent group UIDP
-Ce-Time: 2026-12-15T11:05:23.723545813Z
+Ce-Time: 2026-12-16T11:16:20.845155254Z
 Ce-Type: dev.chainguard.api.iam.rolebindings.created.batch.v1
 Content-Length: 220
 Content-Type: application/json
@@ -67151,7 +67532,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v1/rolebindings
 Ce-Specversion: 1.0
 Ce-Subject: UID of this role binding
-Ce-Time: 2026-12-15T11:05:23.723613297Z
+Ce-Time: 2026-12-16T11:16:20.845377005Z
 Ce-Type: dev.chainguard.api.iam.rolebindings.updated.v1
 Content-Length: 173
 Content-Type: application/json
@@ -67190,7 +67571,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v1/rolebindings
 Ce-Specversion: 1.0
 Ce-Subject: UID of the record
-Ce-Time: 2026-12-15T11:05:23.723721477Z
+Ce-Time: 2026-12-16T11:16:20.84578267Z
 Ce-Type: dev.chainguard.api.iam.rolebindings.deleted.v1
 Content-Length: 91
 Content-Type: application/json
@@ -67229,7 +67610,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v1/roles
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the role under the group
-Ce-Time: 2026-12-15T11:05:23.708012173Z
+Ce-Time: 2026-12-16T11:16:20.834542558Z
 Ce-Type: dev.chainguard.api.iam.roles.created.v1
 Content-Length: 159
 Content-Type: application/json
@@ -67268,7 +67649,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v1/roles
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the role under the group
-Ce-Time: 2026-12-15T11:05:23.708074949Z
+Ce-Time: 2026-12-16T11:16:20.834742567Z
 Ce-Type: dev.chainguard.api.iam.roles.updated.v1
 Content-Length: 159
 Content-Type: application/json
@@ -67307,7 +67688,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v1/roles
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the role to delete
-Ce-Time: 2026-12-15T11:05:23.708153044Z
+Ce-Time: 2026-12-16T11:16:20.834936424Z
 Ce-Type: dev.chainguard.api.iam.roles.deleted.v1
 Content-Length: 101
 Content-Type: application/json
@@ -67346,7 +67727,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v1/terms
 Ce-Specversion: 1.0
 Ce-Subject: Chainguard UIDP of the organization
-Ce-Time: 2026-12-15T11:05:23.715411847Z
+Ce-Time: 2026-12-16T11:16:20.82704632Z
 Ce-Type: dev.chainguard.api.iam.terms.accepted.v1
 Content-Length: 159
 Content-Type: application/json
@@ -67389,7 +67770,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/libraries/v1/aws-marketplace-subscriptions
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the subscription
-Ce-Time: 2026-12-15T11:05:23.717033112Z
+Ce-Time: 2026-12-16T11:16:20.835171046Z
 Ce-Type: dev.chainguard.api.libraries.aws_marketplace.subscription.created.v1
 Content-Length: 180
 Content-Type: application/json
@@ -67434,7 +67815,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/libraries/v1/aws-marketplace-subscriptions
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the subscription
-Ce-Time: 2026-12-15T11:05:23.717119374Z
+Ce-Time: 2026-12-16T11:16:20.835415139Z
 Ce-Type: dev.chainguard.api.libraries.aws_marketplace.subscription.updated.v1
 Content-Length: 180
 Content-Type: application/json
@@ -67479,7 +67860,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/libraries/v1/aws-marketplace-subscriptions
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the subscription
-Ce-Time: 2026-12-15T11:05:23.717182006Z
+Ce-Time: 2026-12-16T11:16:20.835652625Z
 Ce-Type: dev.chainguard.api.libraries.aws_marketplace.subscription.unsubscribed.v1
 Content-Length: 180
 Content-Type: application/json
@@ -67526,7 +67907,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/libraries/v1/resolutioncache
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the organization whose resolution cache was zapped
-Ce-Time: 2026-12-15T11:05:23.718024318Z
+Ce-Time: 2026-12-16T11:16:20.830285322Z
 Ce-Type: dev.chainguard.api.libraries.resolutioncache.zapped.v1
 Content-Length: 132
 Content-Type: application/json
@@ -67563,7 +67944,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/libraries/v1/resolutioncache
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the organization
-Ce-Time: 2026-12-15T11:05:23.718087802Z
+Ce-Time: 2026-12-16T11:16:20.830514208Z
 Ce-Type: dev.chainguard.api.libraries.resolutioncache.optout.updated.v1
 Content-Length: 181
 Content-Type: application/json
@@ -67610,7 +67991,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/registry/v1/repos
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the destination organization
-Ce-Time: 2026-12-15T11:05:23.715503769Z
+Ce-Time: 2026-12-16T11:16:20.824199809Z
 Ce-Type: dev.chainguard.api.platform.registry.chart.added.v1
 Content-Length: 208
 Content-Type: application/json
@@ -67655,7 +68036,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/registry/v1/repos
 Ce-Specversion: 1.0
 Ce-Subject: The identifier of this specific repository
-Ce-Time: 2026-12-15T11:05:23.709630538Z
+Ce-Time: 2026-12-16T11:16:20.817882242Z
 Ce-Type: dev.chainguard.api.platform.registry.repo.created.v1
 Content-Length: 243
 Content-Type: application/json
@@ -67697,7 +68078,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/registry/v1/repos
 Ce-Specversion: 1.0
 Ce-Subject: The identifier of this specific repository
-Ce-Time: 2026-12-15T11:05:23.709754398Z
+Ce-Time: 2026-12-16T11:16:20.818189139Z
 Ce-Type: dev.chainguard.api.platform.registry.repo.updated.v1
 Content-Length: 243
 Content-Type: application/json
@@ -67739,7 +68120,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/registry/v1/repos
 Ce-Specversion: 1.0
 Ce-Subject: The identifier of this specific repository
-Ce-Time: 2026-12-15T11:05:23.709820701Z
+Ce-Time: 2026-12-16T11:16:20.818419345Z
 Ce-Type: dev.chainguard.api.platform.registry.repo.deleted.v1
 Content-Length: 116
 Content-Type: application/json
@@ -67776,7 +68157,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/registry/v1/tags
 Ce-Specversion: 1.0
 Ce-Subject: The identifier of this specific tag
-Ce-Time: 2026-12-15T11:05:23.709879517Z
+Ce-Time: 2026-12-16T11:16:20.818586036Z
 Ce-Type: dev.chainguard.api.platform.registry.tag.created.v1
 Content-Length: 197
 Content-Type: application/json
@@ -67815,7 +68196,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/registry/v1/tags
 Ce-Specversion: 1.0
 Ce-Subject: The identifier of this specific tag
-Ce-Time: 2026-12-15T11:05:23.709950701Z
+Ce-Time: 2026-12-16T11:16:20.818799756Z
 Ce-Type: dev.chainguard.api.platform.registry.tag.updated.v1
 Content-Length: 197
 Content-Type: application/json
@@ -67854,7 +68235,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/registry/v1/tags
 Ce-Specversion: 1.0
 Ce-Subject: The identifier of this specific tag
-Ce-Time: 2026-12-15T11:05:23.710007749Z
+Ce-Time: 2026-12-16T11:16:20.81898487Z
 Ce-Type: dev.chainguard.api.platform.registry.tag.deleted.v1
 Content-Length: 109
 Content-Type: application/json
@@ -67893,7 +68274,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/policies/v1/bindings
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the binding
-Ce-Time: 2026-12-15T11:05:23.720212722Z
+Ce-Time: 2026-12-16T11:16:20.837418451Z
 Ce-Type: dev.chainguard.api.policies.bindings.created.v1
 Content-Length: 245
 Content-Type: application/json
@@ -67937,7 +68318,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/policies/v1/bindings
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the binding
-Ce-Time: 2026-12-15T11:05:23.720295948Z
+Ce-Time: 2026-12-16T11:16:20.837708637Z
 Ce-Type: dev.chainguard.api.policies.bindings.updated.v1
 Content-Length: 245
 Content-Type: application/json
@@ -67981,7 +68362,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/policies/v1/bindings
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the binding
-Ce-Time: 2026-12-15T11:05:23.720355692Z
+Ce-Time: 2026-12-16T11:16:20.837920853Z
 Ce-Type: dev.chainguard.api.policies.bindings.deleted.v1
 Content-Length: 93
 Content-Type: application/json
@@ -68020,7 +68401,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/policies/v1/overrides
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the override
-Ce-Time: 2026-12-15T11:05:23.720417008Z
+Ce-Time: 2026-12-16T11:16:20.838133221Z
 Ce-Type: dev.chainguard.api.policies.overrides.created.v1
 Content-Length: 303
 Content-Type: application/json
@@ -68047,6 +68428,63 @@ User-Agent: Chainguard Enforce
 
 ```
 
+### Method: UpdateOverride
+
+#### Example HTTP Headers
+
+```
+POST / HTTP/1.1
+Host: console-api.enforce.dev
+Accept-Encoding: gzip
+Authorization: Bearer oidctoken
+Ce-Audience: customer
+Ce-Group: UID of parent group
+Ce-Id: cloudevent generated UUID
+Ce-Source: https://console-api.enforce.dev/policies/v1/overrides
+Ce-Specversion: 1.0
+Ce-Subject: UIDP of the override
+Ce-Time: 2026-12-16T11:16:20.83834774Z
+Ce-Type: dev.chainguard.api.policies.overrides.updated.v1
+Content-Length: 827
+Content-Type: application/json
+User-Agent: Chainguard Enforce
+
+```
+
+#### Example HTTP Body
+
+```json
+{
+  "actor": {
+    "subject": "identity that triggered the event"
+  },
+  "body": {
+    "artifactId": "Manifest digest or PURL of the artifact being waived",
+    "createdAt": "2026-01-01T00:00:00Z",
+    "createdBy": "Identity of the actor that created the override",
+    "expiresAt": "2026-03-01T00:00:00Z",
+    "id": "UIDP of the override",
+    "policyId": "UIDP of the policy being waived",
+    "reason": "Justification for the waiver, after the update"
+  },
+  "change": {
+    "previous": {
+      "artifactId": "Manifest digest or PURL of the artifact being waived",
+      "createdAt": "2026-01-01T00:00:00Z",
+      "createdBy": "Identity of the actor that created the override",
+      "expiresAt": "2026-02-01T00:00:00Z",
+      "id": "UIDP of the override",
+      "policyId": "UIDP of the policy being waived",
+      "reason": "Justification for the waiver, before the update"
+    },
+    "at": "2026-01-15T00:00:00Z",
+    "client": "console",
+    "client_version": "unknown"
+  }
+}
+
+```
+
 ### Method: DeleteOverride
 
 #### Example HTTP Headers
@@ -68062,7 +68500,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/policies/v1/overrides
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the override
-Ce-Time: 2026-12-15T11:05:23.720496587Z
+Ce-Time: 2026-12-16T11:16:20.838657021Z
 Ce-Type: dev.chainguard.api.policies.overrides.deleted.v1
 Content-Length: 94
 Content-Type: application/json
@@ -68101,7 +68539,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/policies/v1/policies
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the policy
-Ce-Time: 2026-12-15T11:05:23.719975373Z
+Ce-Time: 2026-12-16T11:16:20.836682443Z
 Ce-Type: dev.chainguard.api.policies.policies.created.v1
 Content-Length: 337
 Content-Type: application/json
@@ -68145,7 +68583,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/policies/v1/policies
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the policy
-Ce-Time: 2026-12-15T11:05:23.720072907Z
+Ce-Time: 2026-12-16T11:16:20.836963966Z
 Ce-Type: dev.chainguard.api.policies.policies.updated.v1
 Content-Length: 337
 Content-Type: application/json
@@ -68189,7 +68627,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/policies/v1/policies
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the policy
-Ce-Time: 2026-12-15T11:05:23.72014635Z
+Ce-Time: 2026-12-16T11:16:20.837193604Z
 Ce-Type: dev.chainguard.api.policies.policies.deleted.v1
 Content-Length: 92
 Content-Type: application/json
@@ -68228,7 +68666,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/accountAssociations
 Ce-Specversion: 1.0
 Ce-Subject: UIDP with which this account information is associated
-Ce-Time: 2026-12-15T11:05:23.710408334Z
+Ce-Time: 2026-12-16T11:16:20.813781274Z
 Ce-Type: dev.chainguard.api.iam.account_associations.created.v1
 Content-Length: 385
 Content-Type: application/json
@@ -68274,7 +68712,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/accountAssociations
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the group whose associations will be deleted
-Ce-Time: 2026-12-15T11:05:23.710476738Z
+Ce-Time: 2026-12-16T11:16:20.814124152Z
 Ce-Type: dev.chainguard.api.iam.account_associations.deleted.v1
 Content-Length: 129
 Content-Type: application/json
@@ -68311,7 +68749,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/accountAssociations
 Ce-Specversion: 1.0
 Ce-Subject: UIDP with which this account information is associated
-Ce-Time: 2026-12-15T11:05:23.710678305Z
+Ce-Time: 2026-12-16T11:16:20.814370341Z
 Ce-Type: dev.chainguard.api.iam.account_associations.updated.v1
 Content-Length: 336
 Content-Type: application/json
@@ -68359,7 +68797,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/authPolicies
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the root organization the policy governs
-Ce-Time: 2026-12-15T11:05:23.717323489Z
+Ce-Time: 2026-12-16T11:16:20.839488877Z
 Ce-Type: dev.chainguard.api.iam.auth_policies.updated.v1
 Content-Length: 347
 Content-Type: application/json
@@ -68409,7 +68847,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/authPolicies
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the root organization the validation is for
-Ce-Time: 2026-12-15T11:05:23.71742143Z
+Ce-Time: 2026-12-16T11:16:20.839692686Z
 Ce-Type: dev.chainguard.api.iam.auth_policies.validation.started.v1
 Content-Length: 145
 Content-Type: application/json
@@ -68448,7 +68886,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/authPolicies
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the root organization the policy governs
-Ce-Time: 2026-12-15T11:05:23.717496005Z
+Ce-Time: 2026-12-16T11:16:20.839862769Z
 Ce-Type: dev.chainguard.api.iam.auth_policies.break_glass.updated.v1
 Content-Length: 176
 Content-Type: application/json
@@ -68491,7 +68929,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/externalGroupRoleMappings
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the mapping
-Ce-Time: 2026-12-15T11:05:23.718439847Z
+Ce-Time: 2026-12-16T11:16:20.841438953Z
 Ce-Type: dev.chainguard.api.iam.external_group_role_mappings.created.v1
 Content-Length: 290
 Content-Type: application/json
@@ -68532,7 +68970,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/externalGroupRoleMappings
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the mapping
-Ce-Time: 2026-12-15T11:05:23.718493179Z
+Ce-Time: 2026-12-16T11:16:20.841649825Z
 Ce-Type: dev.chainguard.api.iam.external_group_role_mappings.deleted.v1
 Content-Length: 93
 Content-Type: application/json
@@ -68569,7 +69007,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/externalGroupRoleMappings:batchDelete
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the identity provider
-Ce-Time: 2026-12-15T11:05:23.718551775Z
+Ce-Time: 2026-12-16T11:16:20.841792694Z
 Ce-Type: dev.chainguard.api.iam.external_group_role_mappings.deleted.batch.v1
 Content-Length: 346
 Content-Type: application/json
@@ -68617,7 +69055,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/groupInvites
 Ce-Specversion: 1.0
 Ce-Subject: group UIDP under which this invite resides
-Ce-Time: 2026-12-15T11:05:23.708911425Z
+Ce-Time: 2026-12-16T11:16:20.840020213Z
 Ce-Type: dev.chainguard.api.iam.group_invite.created.v1
 Content-Length: 145
 Content-Type: application/json
@@ -68657,7 +69095,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/groupInvites
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the record
-Ce-Time: 2026-12-15T11:05:23.708972425Z
+Ce-Time: 2026-12-16T11:16:20.840148963Z
 Ce-Type: dev.chainguard.api.iam.group_invite.deleted.v1
 Content-Length: 92
 Content-Type: application/json
@@ -68696,7 +69134,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/groups
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the record
-Ce-Time: 2026-12-15T11:05:23.710169174Z
+Ce-Time: 2026-12-16T11:16:20.819886193Z
 Ce-Type: dev.chainguard.api.iam.group.deleted.v1
 Content-Length: 92
 Content-Type: application/json
@@ -68733,7 +69171,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/groups
 Ce-Specversion: 1.0
 Ce-Subject: group UIDP under which this group resides
-Ce-Time: 2026-12-15T11:05:23.710229974Z
+Ce-Time: 2026-12-16T11:16:20.820860895Z
 Ce-Type: dev.chainguard.api.iam.group.created.v1
 Content-Length: 169
 Content-Type: application/json
@@ -68772,7 +69210,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/groups
 Ce-Specversion: 1.0
 Ce-Subject: group UIDP under which this group resides
-Ce-Time: 2026-12-15T11:05:23.710306557Z
+Ce-Time: 2026-12-16T11:16:20.821049737Z
 Ce-Type: dev.chainguard.api.iam.group.updated.v1
 Content-Length: 169
 Content-Type: application/json
@@ -68813,7 +69251,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/identities
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of identity
-Ce-Time: 2026-12-15T11:05:23.712670093Z
+Ce-Time: 2026-12-16T11:16:20.821326364Z
 Ce-Type: dev.chainguard.api.iam.identity.created.v1
 Content-Length: 329
 Content-Type: application/json
@@ -68856,7 +69294,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/identities
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the record
-Ce-Time: 2026-12-15T11:05:23.714712554Z
+Ce-Time: 2026-12-16T11:16:20.821599767Z
 Ce-Type: dev.chainguard.api.iam.identity.deleted.v1
 Content-Length: 92
 Content-Type: application/json
@@ -68893,7 +69331,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/identities
 Ce-Specversion: 1.0
 Ce-Subject: The unique identifier of this specific identity
-Ce-Time: 2026-12-15T11:05:23.714784357Z
+Ce-Time: 2026-12-16T11:16:20.821785617Z
 Ce-Type: dev.chainguard.api.iam.identity.updated.v1
 Content-Length: 245
 Content-Type: application/json
@@ -68933,7 +69371,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/identities:updateIdentityMetadata
 Ce-Specversion: 1.0
 Ce-Subject: The caller's identity UID
-Ce-Time: 2026-12-15T11:05:23.714850868Z
+Ce-Time: 2026-12-16T11:16:20.821941317Z
 Ce-Type: dev.chainguard.api.iam.identity.metadata.updated.v1
 Content-Length: 225
 Content-Type: application/json
@@ -68974,7 +69412,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/identityProviders
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of identity provider
-Ce-Time: 2026-12-15T11:05:23.715975034Z
+Ce-Time: 2026-12-16T11:16:20.827323227Z
 Ce-Type: dev.chainguard.api.iam.identity_providers.created.v1
 Content-Length: 378
 Content-Type: application/json
@@ -69017,7 +69455,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/identityProviders
 Ce-Specversion: 1.0
 Ce-Subject: The UIDP of the IAM group to nest this identity provider under
-Ce-Time: 2026-12-15T11:05:23.716033294Z
+Ce-Time: 2026-12-16T11:16:20.827475632Z
 Ce-Type: dev.chainguard.api.iam.identity_providers.updated.v1
 Content-Length: 279
 Content-Type: application/json
@@ -69057,7 +69495,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/identityProviders
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the IdP
-Ce-Time: 2026-12-15T11:05:23.716091146Z
+Ce-Time: 2026-12-16T11:16:20.827707518Z
 Ce-Type: dev.chainguard.api.iam.identity_providers.deleted.v1
 Content-Length: 89
 Content-Type: application/json
@@ -69094,7 +69532,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/identityProviders
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the identity provider
-Ce-Time: 2026-12-15T11:05:23.716153354Z
+Ce-Time: 2026-12-16T11:16:20.827814686Z
 Ce-Type: dev.chainguard.api.iam.identity_providers.scim_token.generated.v1
 Content-Length: 250
 Content-Type: application/json
@@ -69134,7 +69572,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/identityProviders
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the identity provider
-Ce-Time: 2026-12-15T11:05:23.716212358Z
+Ce-Time: 2026-12-16T11:16:20.827929637Z
 Ce-Type: dev.chainguard.api.iam.identity_providers.scim_token.regenerated.v1
 Content-Length: 319
 Content-Type: application/json
@@ -69178,7 +69616,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/identityProviders
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the identity provider
-Ce-Time: 2026-12-15T11:05:23.716273174Z
+Ce-Time: 2026-12-16T11:16:20.828059899Z
 Ce-Type: dev.chainguard.api.iam.identity_providers.scim_token.revoked.v1
 Content-Length: 189
 Content-Type: application/json
@@ -69217,7 +69655,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/identityProviders
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the identity provider
-Ce-Time: 2026-12-15T11:05:23.716322775Z
+Ce-Time: 2026-12-16T11:16:20.828172219Z
 Ce-Type: dev.chainguard.api.iam.identity_providers.scim_enabled.updated.v1
 Content-Length: 187
 Content-Type: application/json
@@ -69256,7 +69694,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/identityProviders
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the identity provider
-Ce-Time: 2026-12-15T11:05:23.716384619Z
+Ce-Time: 2026-12-16T11:16:20.828281674Z
 Ce-Type: dev.chainguard.api.iam.identity_providers.correlation_rule.reset.v1
 Content-Length: 419
 Content-Type: application/json
@@ -69308,7 +69746,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/identityProviders
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the identity provider
-Ce-Time: 2026-12-15T11:05:23.716505995Z
+Ce-Time: 2026-12-16T11:16:20.828514593Z
 Ce-Type: dev.chainguard.api.iam.identity_providers.manual_bindings.removed.v1
 Content-Length: 355
 Content-Type: application/json
@@ -69359,7 +69797,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/roleBindings
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the Role to bind
-Ce-Time: 2026-12-15T11:05:23.720588917Z
+Ce-Time: 2026-12-16T11:16:20.840302647Z
 Ce-Type: dev.chainguard.api.iam.rolebindings.created.v1
 Content-Length: 261
 Content-Type: application/json
@@ -69401,7 +69839,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/roleBindings
 Ce-Specversion: 1.0
 Ce-Subject: UID of the record
-Ce-Time: 2026-12-15T11:05:23.720644745Z
+Ce-Time: 2026-12-16T11:16:20.84042635Z
 Ce-Type: dev.chainguard.api.iam.rolebindings.deleted.v1
 Content-Length: 91
 Content-Type: application/json
@@ -69438,7 +69876,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/roleBindings:batchCreate
 Ce-Specversion: 1.0
 Ce-Subject: UID of this role binding, under a parent group UIDP
-Ce-Time: 2026-12-15T11:05:23.720700917Z
+Ce-Time: 2026-12-16T11:16:20.84058285Z
 Ce-Type: dev.chainguard.api.iam.rolebindings.created.batch.v1
 Content-Length: 220
 Content-Type: application/json
@@ -69481,7 +69919,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/roleBindings
 Ce-Specversion: 1.0
 Ce-Subject: UID of this role binding
-Ce-Time: 2026-12-15T11:05:23.720765345Z
+Ce-Time: 2026-12-16T11:16:20.840713712Z
 Ce-Type: dev.chainguard.api.iam.rolebindings.updated.v1
 Content-Length: 173
 Content-Type: application/json
@@ -69522,7 +69960,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/roles
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the role under the group
-Ce-Time: 2026-12-15T11:05:23.706740717Z
+Ce-Time: 2026-12-16T11:16:20.838969885Z
 Ce-Type: dev.chainguard.api.iam.roles.created.v1
 Content-Length: 159
 Content-Type: application/json
@@ -69561,7 +69999,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/roles
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the role under the group
-Ce-Time: 2026-12-15T11:05:23.706850606Z
+Ce-Time: 2026-12-16T11:16:20.839156007Z
 Ce-Type: dev.chainguard.api.iam.roles.updated.v1
 Content-Length: 159
 Content-Type: application/json
@@ -69600,7 +70038,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/roles
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the role to delete
-Ce-Time: 2026-12-15T11:05:23.706906454Z
+Ce-Time: 2026-12-16T11:16:20.839305363Z
 Ce-Type: dev.chainguard.api.iam.roles.deleted.v1
 Content-Length: 101
 Content-Type: application/json
@@ -69639,7 +70077,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/terms
 Ce-Specversion: 1.0
 Ce-Subject: Chainguard UIDP of the organization
-Ce-Time: 2026-12-15T11:05:23.715633317Z
+Ce-Time: 2026-12-16T11:16:20.826182962Z
 Ce-Type: dev.chainguard.api.iam.terms.accepted.v1
 Content-Length: 159
 Content-Type: application/json
@@ -69682,7 +70120,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2beta1/accountAssociations
 Ce-Specversion: 1.0
 Ce-Subject: UIDP with which this account information is associated
-Ce-Time: 2026-12-15T11:05:23.70907917Z
+Ce-Time: 2026-12-16T11:16:20.832272731Z
 Ce-Type: dev.chainguard.api.iam.account_associations.created.v1
 Content-Length: 385
 Content-Type: application/json
@@ -69728,7 +70166,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2beta1/accountAssociations
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the group whose associations will be deleted
-Ce-Time: 2026-12-15T11:05:23.709196583Z
+Ce-Time: 2026-12-16T11:16:20.832530607Z
 Ce-Type: dev.chainguard.api.iam.account_associations.deleted.v1
 Content-Length: 129
 Content-Type: application/json
@@ -69765,7 +70203,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2beta1/accountAssociations
 Ce-Specversion: 1.0
 Ce-Subject: UIDP with which this account information is associated
-Ce-Time: 2026-12-15T11:05:23.709261126Z
+Ce-Time: 2026-12-16T11:16:20.832728752Z
 Ce-Type: dev.chainguard.api.iam.account_associations.updated.v1
 Content-Length: 336
 Content-Type: application/json
@@ -69813,7 +70251,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2beta1/externalGroupRoleMappings
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the mapping
-Ce-Time: 2026-12-15T11:05:23.70739583Z
+Ce-Time: 2026-12-16T11:16:20.826390138Z
 Ce-Type: dev.chainguard.api.iam.external_group_role_mappings.created.v1
 Content-Length: 290
 Content-Type: application/json
@@ -69854,7 +70292,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2beta1/externalGroupRoleMappings
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the mapping
-Ce-Time: 2026-12-15T11:05:23.707497667Z
+Ce-Time: 2026-12-16T11:16:20.826587251Z
 Ce-Type: dev.chainguard.api.iam.external_group_role_mappings.deleted.v1
 Content-Length: 93
 Content-Type: application/json
@@ -69891,7 +70329,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2beta1/externalGroupRoleMappings:batchDelete
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the identity provider
-Ce-Time: 2026-12-15T11:05:23.707571498Z
+Ce-Time: 2026-12-16T11:16:20.826773317Z
 Ce-Type: dev.chainguard.api.iam.external_group_role_mappings.deleted.batch.v1
 Content-Length: 346
 Content-Type: application/json
@@ -69939,7 +70377,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2beta1/groupInvites
 Ce-Specversion: 1.0
 Ce-Subject: group UIDP under which this invite resides
-Ce-Time: 2026-12-15T11:05:23.716626371Z
+Ce-Time: 2026-12-16T11:16:20.814752256Z
 Ce-Type: dev.chainguard.api.iam.group_invite.created.v1
 Content-Length: 145
 Content-Type: application/json
@@ -69979,7 +70417,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2beta1/groupInvites
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the record
-Ce-Time: 2026-12-15T11:05:23.716686075Z
+Ce-Time: 2026-12-16T11:16:20.815066152Z
 Ce-Type: dev.chainguard.api.iam.group_invite.deleted.v1
 Content-Length: 92
 Content-Type: application/json
@@ -70018,7 +70456,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2beta1/groups
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the record
-Ce-Time: 2026-12-15T11:05:23.718202627Z
+Ce-Time: 2026-12-16T11:16:20.812382988Z
 Ce-Type: dev.chainguard.api.iam.group.deleted.v1
 Content-Length: 92
 Content-Type: application/json
@@ -70055,7 +70493,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2beta1/groups
 Ce-Specversion: 1.0
 Ce-Subject: group UIDP under which this group resides
-Ce-Time: 2026-12-15T11:05:23.718272278Z
+Ce-Time: 2026-12-16T11:16:20.812661679Z
 Ce-Type: dev.chainguard.api.iam.group.created.v1
 Content-Length: 169
 Content-Type: application/json
@@ -70094,7 +70532,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2beta1/groups
 Ce-Specversion: 1.0
 Ce-Subject: group UIDP under which this group resides
-Ce-Time: 2026-12-15T11:05:23.718333438Z
+Ce-Time: 2026-12-16T11:16:20.813008325Z
 Ce-Type: dev.chainguard.api.iam.group.updated.v1
 Content-Length: 169
 Content-Type: application/json
@@ -70135,7 +70573,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2beta1/identities
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of identity
-Ce-Time: 2026-12-15T11:05:23.717598015Z
+Ce-Time: 2026-12-16T11:16:20.846027356Z
 Ce-Type: dev.chainguard.api.iam.identity.created.v1
 Content-Length: 329
 Content-Type: application/json
@@ -70178,7 +70616,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2beta1/identities
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the record
-Ce-Time: 2026-12-15T11:05:23.71766041Z
+Ce-Time: 2026-12-16T11:16:20.846300183Z
 Ce-Type: dev.chainguard.api.iam.identity.deleted.v1
 Content-Length: 92
 Content-Type: application/json
@@ -70215,7 +70653,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2beta1/identities
 Ce-Specversion: 1.0
 Ce-Subject: The unique identifier of this specific identity
-Ce-Time: 2026-12-15T11:05:23.717709635Z
+Ce-Time: 2026-12-16T11:16:20.846528574Z
 Ce-Type: dev.chainguard.api.iam.identity.updated.v1
 Content-Length: 245
 Content-Type: application/json
@@ -70255,7 +70693,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2beta1/identities:updateIdentityMetadata
 Ce-Specversion: 1.0
 Ce-Subject: The caller's identity UID
-Ce-Time: 2026-12-15T11:05:23.71778101Z
+Ce-Time: 2026-12-16T11:16:20.846726478Z
 Ce-Type: dev.chainguard.api.iam.identity.metadata.updated.v1
 Content-Length: 225
 Content-Type: application/json
@@ -70296,7 +70734,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2beta1/identityProviders
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of identity provider
-Ce-Time: 2026-12-15T11:05:23.714989595Z
+Ce-Time: 2026-12-16T11:16:20.824607458Z
 Ce-Type: dev.chainguard.api.iam.identity_providers.created.v1
 Content-Length: 378
 Content-Type: application/json
@@ -70339,7 +70777,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2beta1/identityProviders
 Ce-Specversion: 1.0
 Ce-Subject: The UIDP of the IAM group to nest this identity provider under
-Ce-Time: 2026-12-15T11:05:23.715046711Z
+Ce-Time: 2026-12-16T11:16:20.824809715Z
 Ce-Type: dev.chainguard.api.iam.identity_providers.updated.v1
 Content-Length: 279
 Content-Type: application/json
@@ -70379,7 +70817,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2beta1/identityProviders
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the IdP
-Ce-Time: 2026-12-15T11:05:23.715117811Z
+Ce-Time: 2026-12-16T11:16:20.82497299Z
 Ce-Type: dev.chainguard.api.iam.identity_providers.deleted.v1
 Content-Length: 89
 Content-Type: application/json
@@ -70416,7 +70854,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2beta1/identityProviders
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the identity provider
-Ce-Time: 2026-12-15T11:05:23.715175159Z
+Ce-Time: 2026-12-16T11:16:20.82513565Z
 Ce-Type: dev.chainguard.api.iam.identity_providers.scim_token.generated.v1
 Content-Length: 250
 Content-Type: application/json
@@ -70456,7 +70894,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2beta1/identityProviders
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the identity provider
-Ce-Time: 2026-12-15T11:05:23.715226799Z
+Ce-Time: 2026-12-16T11:16:20.825277831Z
 Ce-Type: dev.chainguard.api.iam.identity_providers.scim_token.regenerated.v1
 Content-Length: 319
 Content-Type: application/json
@@ -70500,7 +70938,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2beta1/identityProviders
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the identity provider
-Ce-Time: 2026-12-15T11:05:23.715288895Z
+Ce-Time: 2026-12-16T11:16:20.82542598Z
 Ce-Type: dev.chainguard.api.iam.identity_providers.scim_token.revoked.v1
 Content-Length: 189
 Content-Type: application/json
@@ -70539,7 +70977,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2beta1/identityProviders
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the identity provider
-Ce-Time: 2026-12-15T11:05:23.715345076Z
+Ce-Time: 2026-12-16T11:16:20.825597583Z
 Ce-Type: dev.chainguard.api.iam.identity_providers.scim_enabled.updated.v1
 Content-Length: 187
 Content-Type: application/json
@@ -70580,7 +71018,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/registry/v2beta1/repos
 Ce-Specversion: 1.0
 Ce-Subject: The identifier of the repository the image was deleted from
-Ce-Time: 2026-12-15T11:05:23.717924833Z
+Ce-Time: 2026-12-16T11:16:20.828773773Z
 Ce-Type: dev.chainguard.api.platform.registry.image.deleted.v1
 Content-Length: 258
 Content-Type: application/json
@@ -70625,7 +71063,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/registry/v2beta1/overlayBindings
 Ce-Specversion: 1.0
 Ce-Subject: The identifier of this overlay binding
-Ce-Time: 2026-12-15T11:05:23.721692572Z
+Ce-Time: 2026-12-16T11:16:20.829001236Z
 Ce-Type: dev.chainguard.api.platform.registry.overlay_binding.created.v1
 Content-Length: 449
 Content-Type: application/json
@@ -70680,7 +71118,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/registry/v2beta1/overlayBindings
 Ce-Specversion: 1.0
 Ce-Subject: The identifier of this overlay binding
-Ce-Time: 2026-12-15T11:05:23.723208351Z
+Ce-Time: 2026-12-16T11:16:20.829203188Z
 Ce-Type: dev.chainguard.api.platform.registry.overlay_binding.updated.v1
 Content-Length: 449
 Content-Type: application/json
@@ -70735,7 +71173,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/registry/v2beta1/overlayBindings
 Ce-Specversion: 1.0
 Ce-Subject: The identifier of the deleted overlay binding
-Ce-Time: 2026-12-15T11:05:23.723338471Z
+Ce-Time: 2026-12-16T11:16:20.829348665Z
 Ce-Type: dev.chainguard.api.platform.registry.overlay_binding.deleted.v1
 Content-Length: 120
 Content-Type: application/json
@@ -70774,7 +71212,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/registry/v2beta1/overlays
 Ce-Specversion: 1.0
 Ce-Subject: The identifier of this overlay
-Ce-Time: 2026-12-15T11:05:23.718650201Z
+Ce-Time: 2026-12-16T11:16:20.815425165Z
 Ce-Type: dev.chainguard.api.platform.registry.overlay.created.v1
 Content-Length: 224
 Content-Type: application/json
@@ -70819,7 +71257,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/registry/v2beta1/overlays
 Ce-Specversion: 1.0
 Ce-Subject: The identifier of this overlay
-Ce-Time: 2026-12-15T11:05:23.718758114Z
+Ce-Time: 2026-12-16T11:16:20.815790249Z
 Ce-Type: dev.chainguard.api.platform.registry.overlay.updated.v1
 Content-Length: 521
 Content-Type: application/json
@@ -70881,7 +71319,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/registry/v2beta1/overlays
 Ce-Specversion: 1.0
 Ce-Subject: The identifier of the deleted overlay
-Ce-Time: 2026-12-15T11:05:23.718837097Z
+Ce-Time: 2026-12-16T11:16:20.816053237Z
 Ce-Type: dev.chainguard.api.platform.registry.overlay.deleted.v1
 Content-Length: 112
 Content-Type: application/json
@@ -70918,7 +71356,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/registry/v2beta1/overlays
 Ce-Specversion: 1.0
 Ce-Subject: The identifier of this overlay
-Ce-Time: 2026-12-15T11:05:23.718898373Z
+Ce-Time: 2026-12-16T11:16:20.816290739Z
 Ce-Type: dev.chainguard.api.platform.registry.overlay.updated.v1
 Content-Length: 521
 Content-Type: application/json
@@ -70982,7 +71420,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/registry/v2beta1/repos
 Ce-Specversion: 1.0
 Ce-Subject: The identifier of this specific repository
-Ce-Time: 2026-12-15T11:05:23.716783232Z
+Ce-Time: 2026-12-16T11:16:20.833715165Z
 Ce-Type: dev.chainguard.api.platform.registry.repo.created.v1
 Content-Length: 243
 Content-Type: application/json
@@ -71024,7 +71462,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/registry/v2beta1/repos
 Ce-Specversion: 1.0
 Ce-Subject: The identifier of this specific repository
-Ce-Time: 2026-12-15T11:05:23.716839829Z
+Ce-Time: 2026-12-16T11:16:20.833917645Z
 Ce-Type: dev.chainguard.api.platform.registry.repo.updated.v1
 Content-Length: 243
 Content-Type: application/json
@@ -71066,7 +71504,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/registry/v2beta1/repos
 Ce-Specversion: 1.0
 Ce-Subject: The identifier of this specific repository
-Ce-Time: 2026-12-15T11:05:23.716895741Z
+Ce-Time: 2026-12-16T11:16:20.834131805Z
 Ce-Type: dev.chainguard.api.platform.registry.repo.deleted.v1
 Content-Length: 116
 Content-Type: application/json
@@ -71103,7 +71541,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/registry/v2beta1/repos
 Ce-Specversion: 1.0
 Ce-Subject: The identifier of this specific repository
-Ce-Time: 2026-12-15T11:05:23.716963701Z
+Ce-Time: 2026-12-16T11:16:20.834337373Z
 Ce-Type: dev.chainguard.api.platform.registry.repo.updated.v1
 Content-Length: 243
 Content-Type: application/json
@@ -71147,7 +71585,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2beta1/roleBindings
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the Role to bind
-Ce-Time: 2026-12-15T11:05:23.707024206Z
+Ce-Time: 2026-12-16T11:16:20.816594708Z
 Ce-Type: dev.chainguard.api.iam.rolebindings.created.v1
 Content-Length: 261
 Content-Type: application/json
@@ -71189,7 +71627,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2beta1/roleBindings
 Ce-Specversion: 1.0
 Ce-Subject: UID of the record
-Ce-Time: 2026-12-15T11:05:23.707119336Z
+Ce-Time: 2026-12-16T11:16:20.816819411Z
 Ce-Type: dev.chainguard.api.iam.rolebindings.deleted.v1
 Content-Length: 91
 Content-Type: application/json
@@ -71226,7 +71664,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2beta1/roleBindings:batchCreate
 Ce-Specversion: 1.0
 Ce-Subject: UID of this role binding, under a parent group UIDP
-Ce-Time: 2026-12-15T11:05:23.707196415Z
+Ce-Time: 2026-12-16T11:16:20.817088342Z
 Ce-Type: dev.chainguard.api.iam.rolebindings.created.batch.v1
 Content-Length: 220
 Content-Type: application/json
@@ -71269,7 +71707,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2beta1/roleBindings
 Ce-Specversion: 1.0
 Ce-Subject: UID of this role binding
-Ce-Time: 2026-12-15T11:05:23.707310239Z
+Ce-Time: 2026-12-16T11:16:20.817355378Z
 Ce-Type: dev.chainguard.api.iam.rolebindings.updated.v1
 Content-Length: 173
 Content-Type: application/json
@@ -71310,7 +71748,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2beta1/roles
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the role under the group
-Ce-Time: 2026-12-15T11:05:23.715732778Z
+Ce-Time: 2026-12-16T11:16:20.83298498Z
 Ce-Type: dev.chainguard.api.iam.roles.created.v1
 Content-Length: 159
 Content-Type: application/json
@@ -71349,7 +71787,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2beta1/roles
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the role under the group
-Ce-Time: 2026-12-15T11:05:23.715795146Z
+Ce-Time: 2026-12-16T11:16:20.833222362Z
 Ce-Type: dev.chainguard.api.iam.roles.updated.v1
 Content-Length: 159
 Content-Type: application/json
@@ -71388,7 +71826,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2beta1/roles
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the role to delete
-Ce-Time: 2026-12-15T11:05:23.715842079Z
+Ce-Time: 2026-12-16T11:16:20.833424859Z
 Ce-Type: dev.chainguard.api.iam.roles.deleted.v1
 Content-Length: 101
 Content-Type: application/json
@@ -71427,7 +71865,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/registry/v2beta1/tags
 Ce-Specversion: 1.0
 Ce-Subject: The identifier of this specific tag
-Ce-Time: 2026-12-15T11:05:23.711975879Z
+Ce-Time: 2026-12-16T11:16:20.829771897Z
 Ce-Type: dev.chainguard.api.platform.registry.tag.created.v1
 Content-Length: 197
 Content-Type: application/json
@@ -71466,7 +71904,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/registry/v2beta1/tags
 Ce-Specversion: 1.0
 Ce-Subject: The identifier of this specific tag
-Ce-Time: 2026-12-15T11:05:23.712116337Z
+Ce-Time: 2026-12-16T11:16:20.830006039Z
 Ce-Type: dev.chainguard.api.platform.registry.tag.deleted.v1
 Content-Length: 109
 Content-Type: application/json
@@ -71505,7 +71943,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2beta1/terms
 Ce-Specversion: 1.0
 Ce-Subject: Chainguard UIDP of the organization
-Ce-Time: 2026-12-15T11:05:23.707886821Z
+Ce-Time: 2026-12-16T11:16:20.830784516Z
 Ce-Type: dev.chainguard.api.iam.terms.accepted.v1
 Content-Length: 159
 Content-Type: application/json
@@ -72431,7 +72869,7 @@ This command creates an identity named `cg-gitlab-id` with the following claim m
 * Subject: Restricts access to a specific GitLab project running on the main branch
 * Audience: `https://gitlab.com` (the intended recipient of the token)
 
-These options' values are string literals; you can use `--identity-issuer-pattern`, `--subject-pattern`, and `--audience-pattern` to use regular expressions instead.
+These options' values are string literals; you can use `--identity-issuer-pattern`, `--subject-pattern`, and `--audience-pattern` to use regular expressions instead. These pattern flags don't work with pinned signing keys, as explained in [Self-managed GitLab instances](#self-managed-gitlab-instances).
 
 This command also binds the `viewer` role to the new identity. The `viewer` role provides read-only access to Chainguard resources, which is appropriate for most CI/CD use cases that need to pull images or inspect resources. The `viewer` role can pull container images but not Chainguard Libraries. To pull libraries, bind the matching role listed in [Choosing a role](/platform/administration/assumable-ids/assumable-ids/#choosing-a-role). You can also chain together multiple roles, as in `--role=registry.push,registry.pull`.
 
@@ -72466,6 +72904,8 @@ chainctl iam identities create cg-gitlab-id \
 
 Set `--identity-issuer` and `--audience` to your instance's URL instead of `https://gitlab.com`.
 
+An identity with pinned keys matches the subject as an exact string. `chainctl` rejects `--subject-pattern`, `--identity-issuer-pattern`, and `--audience-pattern` when you pass `--issuer-keys`, so you can't use a regular expression to match more than one branch. Because GitLab includes the branch name in the token's subject by default, each branch that assumes an identity with pinned keys needs an identity of its own. To use one identity for every branch instead, change the subject GitLab sends, as described in the next section.
+
 Because the keys are pinned rather than fetched on demand, the identity doesn't pick up key rotations automatically. GitLab rotates its signing keys, so `chainctl` creates a static identity that expires after a set period: 365 days by default, which is also the maximum. To set a shorter period, pass `--expiration=yyyy-mm-dd`.
 
 Whenever the keys rotate, or before the identity expires, update the identity in place with the current JWKS and a new expiration date. Updating the identity keeps its ID and role bindings, so you don't need to recreate it. Replace `[[IDENTITY_ID]]` with the identity's UIDP and `[[EXPIRATION_DATE]]` with the new expiration date, in `YYYY-MM-DD` format:
@@ -72479,6 +72919,48 @@ chainctl iam identities update [[IDENTITY_ID]] \
 Updating only `--issuer-keys` leaves the existing expiration unchanged, so pass `--expiration` as well to extend it.
 
 > **Note**: You don't need to register your self-managed GitLab as a [custom identity provider](/platform/administration/custom-idps/custom-idps/) to assume an identity from a pipeline. Custom identity providers federate human sign-in to Chainguard, whereas a pipeline assumes an identity through the OIDC token exchange described above. Registering a private instance as an identity provider won't work in any case, because Chainguard can't reach its issuer to validate it — the same reachability limit that requires you to pin the keys with `--issuer-keys`.
+
+#### Use one identity for every branch
+
+In GitLab 17.10 and later, the project setting `ci_id_token_sub_claim_components` controls what goes into the token's subject. By default, it includes the project path, the ref type, and the ref, so each branch sends a different subject:
+
+```
+project_path:[[GROUP_NAME]]/[[PROJECT_NAME]]:ref_type:branch:ref:main
+project_path:[[GROUP_NAME]]/[[PROJECT_NAME]]:ref_type:branch:ref:feature-x
+```
+
+If you set it to `["project_path"]`, every pipeline in the project sends the same subject, so a single identity with pinned keys matches all of them:
+
+```
+project_path:[[GROUP_NAME]]/[[PROJECT_NAME]]
+```
+
+{{< note >}}
+This setting lets every pipeline in the project assume the identity, including pipelines for any branch, tag, or merge request, and branch protection doesn't limit which ones. It also changes the subject of every ID token the project issues, so update any other service that matches on the branch in that subject. Bind the smallest role the pipelines need, such as `registry.pull`.
+{{< /note >}}
+
+To change the setting, use the GitLab [Projects API](https://docs.gitlab.com/api/projects/#update-a-project). You need the Maintainer or Owner role on the project, and an access token with the `api` scope. Replace `[[GITLAB_TOKEN]]` with the token and `[[PROJECT_ID]]` with the project's numeric ID:
+
+```shell
+curl --request PUT \
+  --header "PRIVATE-TOKEN: [[GITLAB_TOKEN]]" \
+  --header "Content-Type: application/json" \
+  --data '{"ci_id_token_sub_claim_components": ["project_path"]}' \
+  "https://[[GITLAB_HOST]]/api/v4/projects/[[PROJECT_ID]]"
+```
+
+The response includes `"ci_id_token_sub_claim_components": ["project_path"]` when the change succeeds.
+
+Then create the identity with the shorter subject:
+
+```shell
+chainctl iam identities create cg-gitlab-id \
+  --identity-issuer="https://[[GITLAB_HOST]]" \
+  --issuer-keys="$(curl -s https://[[GITLAB_HOST]]/oauth/discovery/keys)" \
+  --subject="project_path:[[GROUP_NAME]]/[[PROJECT_NAME]]" \
+  --audience="https://[[GITLAB_HOST]]" \
+  --role=registry.pull
+```
 
 ## Create an assumable identity with Terraform
 
@@ -82421,7 +82903,7 @@ chainctl auth pull-token [flags]
       --description string   Optional description for the pull token.
       --name string          Optional name for the pull token. (default "pull-token")
       --parent string        Name or UIDP of the organization or folder the pull token belongs to. Pass ORG/REPO, such as example.com/prod, for a token that pulls only from one Libraries repository.
-      --repository string    Comma-separated repository types to create one pull token for, each one of: oci, apk, python, python_athena, javascript_athena, rust, swift_athena, java, dotnet, go, ruby, ruby_athena, rust_athena, php_athena, swift, go_athena, php, javascript, java_athena, dotnet_athena. "all" selects oci and apk. The token gets one role binding per repository type. This names the kind of registry, not a Libraries repository: pass that in --parent as ORG/REPO. (default "oci")
+      --repository string    Comma-separated repository types to create one pull token for, each one of: oci, apk, java, python, python_athena, go_athena, php, php_athena, javascript, go, ruby, rust, swift, swift_athena, javascript_athena, dotnet, rust_athena, java_athena, dotnet_athena, ruby_athena. "all" selects oci and apk. The token gets one role binding per repository type. This names the kind of registry, not a Libraries repository: pass that in --parent as ORG/REPO. (default "oci")
       --save[=true|false]    Save the OCI registry pull token to the Docker configuration.
       --ttl ns               Time To Live for the validity of the pull token. Valid unit strings range from nanoseconds to hours and are ns, `us`, `ms`, `s`, `m`, and `h`. The maximum depends on the organization's plan: 720h (30 days) for Starter and Team, and 8760h (one year) for other plans. (default 720h0m0s)
 ```
@@ -83734,7 +84216,7 @@ _Path: platform/chainctl/chainctl-docs/chainctl_auth_pull-token_list.md_
 List all pull-tokens
 
 ```
-chainctl auth pull-token list [--parent=PARENT] [--expired=true|false] [--repository={oci|apk|python|python_athena|javascript_athena|rust|swift_athena|java|dotnet|go|ruby|ruby_athena|rust_athena|php_athena|swift|go_athena|php|javascript|java_athena|dotnet_athena}] [flags]
+chainctl auth pull-token list [--parent=PARENT] [--expired=true|false] [--repository={oci|apk|java|python|python_athena|go_athena|php|php_athena|javascript|go|ruby|rust|swift|swift_athena|javascript_athena|dotnet|rust_athena|java_athena|dotnet_athena|ruby_athena}] [flags]
 ```
 
 ### Examples
@@ -83761,7 +84243,7 @@ chainctl auth pull-token list [--parent=PARENT] [--expired=true|false] [--reposi
 ```
       --expired[=true|false]   If true return only expired pull tokens.
       --parent string          The IAM organization or folder with which the pull-token identity is associated.
-      --repository string      The repository type to list pull tokens for. Must be one of: oci, apk, python, python_athena, javascript_athena, rust, swift_athena, java, dotnet, go, ruby, ruby_athena, rust_athena, php_athena, swift, go_athena, php, javascript, java_athena, dotnet_athena
+      --repository string      The repository type to list pull tokens for. Must be one of: oci, apk, java, python, python_athena, go_athena, php, php_athena, javascript, go, ruby, rust, swift, swift_athena, javascript_athena, dotnet, rust_athena, java_athena, dotnet_athena, ruby_athena
 ```
 
 ### Options inherited from parent commands
@@ -85402,6 +85884,94 @@ chainctl iam identity-providers group-mappings delete IDENTITY_PROVIDER {MAPPING
 
 ---
 
+### chainctl policy binding update
+_Path: platform/chainctl/chainctl-docs/chainctl_policy_binding_update.md_
+
+## chainctl policy binding update
+
+Update a policy binding.
+
+### Synopsis
+
+Update an existing policy binding: change its mode, set a parameter, or
+add and remove single values of a list parameter.
+
+Name the binding by its ID as a positional argument, or with --policy and,
+if needed, --parent. When several policies share the --policy name (one
+blocklist per resource type, say), pass --resource-type to pick one.
+
+--mode sets the enforcement mode. ENFORCE blocks pulls that violate the
+policy. DRY_RUN records violations without blocking pulls.
+
+--param=KEY=VALUE (repeatable) replaces a parameter's whole value. For
+STRING_LIST parameters, items are comma-separated within a single value.
+
+--add-param=KEY=VALUE and --remove-param=KEY=VALUE (repeatable) add values
+to and remove values from a STRING_LIST parameter, leaving its other
+values in place. Separate several values with commas. Adding a value
+already in the list changes nothing. Removing a value that is not in the
+list is an error. PURL values match as the server stores them, so
+pkg:npm/%40angular/core names pkg:npm/@angular/core.
+
+Parameters, the mode and resource types that no flag names are kept as
+they are. The binding must exist: create one with "chainctl policy enable".
+
+The update reads the binding and writes it back whole, so two updates of
+one binding at the same time can lose one of the changes.
+
+```
+chainctl policy binding update [BINDING_ID | --policy POLICY [--resource-type TYPE]] [--parent ORG] [--mode MODE] [--param KEY=VALUE] [--add-param KEY=VALUE] [--remove-param KEY=VALUE] [--output=json|table] [flags]
+```
+
+### Examples
+
+```
+  # Add one package to the Python block list
+  chainctl policy binding update --policy=blocklist --resource-type=Python --parent=engineering --add-param=blocked_purls=pkg:pypi/foo
+  
+  # Remove one package from the Python block list
+  chainctl policy binding update --policy=blocklist --resource-type=Python --parent=engineering --remove-param=blocked_purls=pkg:pypi/foo
+  
+  # Replace the whole block list
+  chainctl policy binding update --policy=blocklist --resource-type=Python --parent=engineering --param=blocked_purls=pkg:pypi/foo,pkg:pypi/bar
+  
+  # Switch a binding to dry-run mode by ID
+  chainctl policy binding update <binding-id> --mode=DRY_RUN
+```
+
+### Options
+
+```
+      --add-param stringArray      Add values to a list parameter, as key=value; separate several values with commas. Repeatable.
+      --mode string                The new policy mode (ENFORCE or DRY_RUN).
+      --param stringArray          Replace a parameter's whole value, as key=value. Repeatable.
+      --parent string              The name or id of the organization (used when updating by policy).
+      --policy string              The name or UIDP of the policy whose binding to update.
+      --remove-param stringArray   Remove values from a list parameter, as key=value; separate several values with commas. Repeatable.
+      --resource-type string       Resource type used to disambiguate a policy referenced by name (shorthand: Repo, Python, Java, Javascript; or a full type). Ignored when the policy is given by UIDP.
+```
+
+### Options inherited from parent commands
+
+```
+      --api string                 The url of the Chainguard platform API. (default "https://console-api.enforce.dev")
+      --audience string            The Chainguard token audience to request. (default "https://console-api.enforce.dev")
+      --config string              A specific chainctl config file. Uses CHAINCTL_CONFIG environment variable if a file is not passed explicitly.
+      --console string             The url of the Chainguard platform Console. (default "https://console.chainguard.dev")
+      --force-color[=true|false]   Force color output even when stdout is not a TTY.
+  -h, --help[=true|false]          Help for chainctl
+      --issuer string              The url of the Chainguard STS endpoint. (default "https://issuer.enforce.dev")
+      --log-level string           Set the log level (debug, info) (default "ERROR")
+  -o, --output string              Output format. One of: [csv, env, go-template, id, json, markdown, none, table, terse, tree, wide]
+  -v, --v int                      Set the log verbosity level.
+```
+
+### SEE ALSO
+
+* [chainctl policy binding](/platform/chainctl/chainctl-docs/chainctl_policy_binding/)	 - Manage policy bindings.
+
+---
+
 ### chainctl registry repos create
 _Path: platform/chainctl/chainctl-docs/chainctl_registry_repos_create.md_
 
@@ -85530,7 +86100,7 @@ for each ecosystem and its own upstream fallback setting; see
 * [chainctl libraries policy](/platform/chainctl/chainctl-docs/chainctl_libraries_policy/)	 - Manage Libraries policies.
 * [chainctl libraries remediate](/platform/chainctl/chainctl-docs/chainctl_libraries_remediate/)	 - Discover and apply Chainguard -cgr.N CVE remediations for a JavaScript project
 * [chainctl libraries repos](/platform/chainctl/chainctl-docs/chainctl_libraries_repos/)	 - Manage Libraries repositories.
-* [chainctl libraries storage](/platform/chainctl/chainctl-docs/chainctl_libraries_storage/)	 - Show and delete your organization's uploads in Libraries.
+* [chainctl libraries storage](/platform/chainctl/chainctl-docs/chainctl_libraries_storage/)	 - List, show and delete your organization's uploads in Libraries.
 * [chainctl libraries update-hashes](/platform/chainctl/chainctl-docs/chainctl_libraries_update-hashes/)	 - Update lockfile integrity hashes with Chainguard Libraries checksums
 * [chainctl libraries verify](/platform/chainctl/chainctl-docs/chainctl_libraries_verify/)	 - A tool to analyze the use of Chainguard Libraries in various artifacts
 
@@ -87821,7 +88391,7 @@ pulls within that group; without a binding the policy has no effect.
 Currently, bindings support linking a policy to an organization ID,
 which applies the policy to all images under that organization.
 
-Use these commands to create or delete bindings.
+Use these commands to create, update or delete bindings.
 
 ### Options inherited from parent commands
 
@@ -87844,6 +88414,7 @@ Use these commands to create or delete bindings.
 * [chainctl policy binding create](/platform/chainctl/chainctl-docs/chainctl_policy_binding_create/)	 - Create a policy binding.
 * [chainctl policy binding delete](/platform/chainctl/chainctl-docs/chainctl_policy_binding_delete/)	 - Delete a policy binding.
 * [chainctl policy binding list](/platform/chainctl/chainctl-docs/chainctl_policy_binding_list/)	 - List policy bindings.
+* [chainctl policy binding update](/platform/chainctl/chainctl-docs/chainctl_policy_binding_update/)	 - Update a policy binding.
 
 ---
 
@@ -88291,7 +88862,7 @@ repository's URL, never from the default repository or another repository,
 and grants no right to change the repository.
 
 ```
-chainctl auth pull-token create [--save=true|false] [--name=NAME] [--description=DESC] [--ttl=NUM_HOURS_ACTIVE] [--parent=PARENT] [--repository={oci|apk|python|python_athena|javascript_athena|rust|swift_athena|java|dotnet|go|ruby|ruby_athena|rust_athena|php_athena|swift|go_athena|php|javascript|java_athena|dotnet_athena}[,...] | --repository=all] [flags]
+chainctl auth pull-token create [--save=true|false] [--name=NAME] [--description=DESC] [--ttl=NUM_HOURS_ACTIVE] [--parent=PARENT] [--repository={oci|apk|java|python|python_athena|go_athena|php|php_athena|javascript|go|ruby|rust|swift|swift_athena|javascript_athena|dotnet|rust_athena|java_athena|dotnet_athena|ruby_athena}[,...] | --repository=all] [flags]
 ```
 
 ### Examples
@@ -88337,7 +88908,7 @@ chainctl auth pull-token create [--save=true|false] [--name=NAME] [--description
       --description string   Optional description for the pull token.
       --name string          Optional name for the pull token. (default "pull-token")
       --parent string        Name or UIDP of the organization or folder the pull token belongs to. Pass ORG/REPO, such as example.com/prod, for a token that pulls only from one Libraries repository.
-      --repository string    Comma-separated repository types to create one pull token for, each one of: oci, apk, python, python_athena, javascript_athena, rust, swift_athena, java, dotnet, go, ruby, ruby_athena, rust_athena, php_athena, swift, go_athena, php, javascript, java_athena, dotnet_athena. "all" selects oci and apk. The token gets one role binding per repository type. This names the kind of registry, not a Libraries repository: pass that in --parent as ORG/REPO. (default "oci")
+      --repository string    Comma-separated repository types to create one pull token for, each one of: oci, apk, java, python, python_athena, go_athena, php, php_athena, javascript, go, ruby, rust, swift, swift_athena, javascript_athena, dotnet, rust_athena, java_athena, dotnet_athena, ruby_athena. "all" selects oci and apk. The token gets one role binding per repository type. This names the kind of registry, not a Libraries repository: pass that in --parent as ORG/REPO. (default "oci")
       --save[=true|false]    Save the OCI registry pull token to the Docker configuration.
       --ttl ns               Time To Live for the validity of the pull token. Valid unit strings range from nanoseconds to hours and are ns, `us`, `ms`, `s`, `m`, and `h`. The maximum depends on the organization's plan: 720h (30 days) for Starter and Team, and 8760h (one year) for other plans. (default 720h0m0s)
 ```
@@ -90181,6 +90752,78 @@ Skills registry related commands.
 
 ---
 
+### chainctl libraries storage versions
+_Path: platform/chainctl/chainctl-docs/chainctl_libraries_storage_versions.md_
+
+## chainctl libraries storage versions
+
+List the versions of a package your organization uploaded.
+
+### Synopsis
+
+List the live versions of one package your organization uploaded to
+Chainguard Libraries, with the identity that pushed each version and when.
+Deleted versions are not listed, and a package your organization did not
+upload lists none.
+
+ECOSYSTEM is one of go, java, python, javascript or dotnet. NAME is the
+package name as the ecosystem spells it, as for "libraries storage delete".
+Each row prints the name and version in the form "libraries storage delete"
+takes them: the server's normal form, so a Python or NuGet name, or a
+version, can differ from how it was pushed. Versions are in the order the
+server stores them, character by character, so 1.10 comes before 1.9.
+
+Quote a name or version that holds characters your shell treats specially.
+In this command and in "libraries storage delete", put the arguments after
+"--" if one starts with "-":
+
+  chainctl libraries storage delete --parent=example.com -- java com.example:app -rc1
+
+Listing needs the ecosystem's list capability, for example
+libraries.python.list, bound at the organization itself. The built-in pull
+and owner roles hold it.
+
+```
+chainctl libraries storage versions ECOSYSTEM NAME [--parent ORG] [--output=json|table] [flags]
+```
+
+### Examples
+
+```
+  # List the versions of the Python package requests that example.com uploaded
+  chainctl libraries storage versions python requests --parent=example.com
+  
+  # List the versions of an npm package as JSON
+  chainctl libraries storage versions javascript @acme/widget --parent=example.com -o json
+```
+
+### Options
+
+```
+      --parent string   Name or UIDP of the organization that uploaded the package.
+```
+
+### Options inherited from parent commands
+
+```
+      --api string                 The url of the Chainguard platform API. (default "https://console-api.enforce.dev")
+      --audience string            The Chainguard token audience to request. (default "https://console-api.enforce.dev")
+      --config string              A specific chainctl config file. Uses CHAINCTL_CONFIG environment variable if a file is not passed explicitly.
+      --console string             The url of the Chainguard platform Console. (default "https://console.chainguard.dev")
+      --force-color[=true|false]   Force color output even when stdout is not a TTY.
+  -h, --help[=true|false]          Help for chainctl
+      --issuer string              The url of the Chainguard STS endpoint. (default "https://issuer.enforce.dev")
+      --log-level string           Set the log level (debug, info) (default "ERROR")
+  -o, --output string              Output format. One of: [csv, env, go-template, id, json, markdown, none, table, terse, tree, wide]
+  -v, --v int                      Set the log verbosity level.
+```
+
+### SEE ALSO
+
+* [chainctl libraries storage](/platform/chainctl/chainctl-docs/chainctl_libraries_storage/)	 - List, show and delete your organization's uploads in Libraries.
+
+---
+
 ### chainctl actions entitlements list
 _Path: platform/chainctl/chainctl-docs/chainctl_actions_entitlements_list.md_
 
@@ -91933,6 +92576,7 @@ Auth related commands for the Chainguard platform.
 * [chainctl auth configure-npm](/platform/chainctl/chainctl-docs/chainctl_auth_configure-npm/)	 - Configure npm credentials for Chainguard Libraries for JavaScript
 * [chainctl auth configure-refresh-service](/platform/chainctl/chainctl-docs/chainctl_auth_configure-refresh-service/)	 - Manage a background service that keeps Chainguard tokens refreshed (deprecated)
 * [chainctl auth delete-account](/platform/chainctl/chainctl-docs/chainctl_auth_delete-account/)	 - Permanently delete your user account.
+* [chainctl auth goauth](/platform/chainctl/chainctl-docs/chainctl_auth_goauth/)	 - GOAUTH credential helper for Chainguard Libraries for Go.
 * [chainctl auth login](/platform/chainctl/chainctl-docs/chainctl_auth_login/)	 - Login to the Chainguard platform.
 * [chainctl auth logout](/platform/chainctl/chainctl-docs/chainctl_auth_logout/)	 - Logout from the Chainguard platform.
 * [chainctl auth pull-token](/platform/chainctl/chainctl-docs/chainctl_auth_pull-token/)	 - Create a pull token.
@@ -93527,7 +94171,7 @@ chainctl libraries storage usage [--ecosystem ECOSYSTEM] [--parent ORG] [--outpu
 
 ### SEE ALSO
 
-* [chainctl libraries storage](/platform/chainctl/chainctl-docs/chainctl_libraries_storage/)	 - Show and delete your organization's uploads in Libraries.
+* [chainctl libraries storage](/platform/chainctl/chainctl-docs/chainctl_libraries_storage/)	 - List, show and delete your organization's uploads in Libraries.
 
 ---
 
@@ -95256,7 +95900,7 @@ entries to clear that list).
 Packages are identified by their package URL (purl); see
 "chainctl libraries policy create --help" for the supported purl formats.
 
-Deprecated: it is being replaced by "chainctl policy enable --policy=cooldown --mode=MODE --resource-type=ECOSYSTEM --param=days=N" for --cooldown-days=N, "chainctl policy binding delete BINDING_ID" for --cooldown-days=0, "chainctl policy enable --policy=blocklist --mode=MODE --resource-type=ECOSYSTEM --param=blocked_purls=ALL_PURLS" for --block, --remove-block, --replace-block, "chainctl policy override create --policy=POLICY --resource-type=ECOSYSTEM --artifact-id=PURL --reason=REASON" for --allow, --replace-allow, "chainctl policy override delete OVERRIDE_ID" for --remove-allow, --replace-allow. ECOSYSTEM is one of DotNet, Go, Java, Javascript, Python. MODE is ENFORCE or DRY_RUN, which replaces PREVIEW. Keep using it until Chainguard announces that your organization has moved to the policies API.
+Deprecated: it is being replaced by "chainctl policy enable --policy=cooldown --mode=MODE --resource-type=ECOSYSTEM --param=days=N" for --cooldown-days=N, "chainctl policy binding delete BINDING_ID" for --cooldown-days=0, "chainctl policy binding update --policy=blocklist --resource-type=ECOSYSTEM --add-param=blocked_purls=PURL" for --block, "chainctl policy binding update --policy=blocklist --resource-type=ECOSYSTEM --remove-param=blocked_purls=PURL" for --remove-block, "chainctl policy enable --policy=blocklist --mode=MODE --resource-type=ECOSYSTEM --param=blocked_purls=ALL_PURLS" for --replace-block, "chainctl policy override create --policy=POLICY --resource-type=ECOSYSTEM --artifact-id=PURL --reason=REASON" for --allow, --replace-allow, "chainctl policy override delete OVERRIDE_ID" for --remove-allow, --replace-allow. ECOSYSTEM is one of DotNet, Go, Java, Javascript, Python. MODE is ENFORCE or DRY_RUN, which replaces PREVIEW. Keep using it until Chainguard announces that your organization has moved to the policies API.
 
 ```
 chainctl libraries policy update POLICY [--cooldown-days N] [--block ...] [--allow ...] [--remove-block ...] [--remove-allow ...] [--replace-block] [--replace-allow] [flags]
@@ -96683,12 +97327,13 @@ _Path: platform/chainctl/chainctl-docs/chainctl_libraries_storage.md_
 
 ## chainctl libraries storage
 
-Show and delete your organization's uploads in Libraries.
+List, show and delete your organization's uploads in Libraries.
 
 ### Synopsis
 
-Show how much Libraries storage your organization's own uploads use, per
-ecosystem, and delete a version your organization uploaded.
+List the packages your organization uploaded to Libraries and their
+versions, show how much storage its uploads use per ecosystem, and delete a
+version it uploaded.
 
 Only artifacts your organization uploaded count, and only they can be deleted;
 Chainguard-built and mirrored upstream artifacts cannot. Go reports usage
@@ -96714,8 +97359,9 @@ reads them, and otherwise "usage" fails with FAILED_PRECONDITION.
 
 * [chainctl libraries](/platform/chainctl/chainctl-docs/chainctl_libraries/)	 - Ecosystem library related commands.
 * [chainctl libraries storage delete](/platform/chainctl/chainctl-docs/chainctl_libraries_storage_delete/)	 - Delete a version your organization uploaded to Libraries.
-* [chainctl libraries storage list](/platform/chainctl/chainctl-docs/chainctl_libraries_storage_list/)	 - List storage usage per ecosystem.
+* [chainctl libraries storage list](/platform/chainctl/chainctl-docs/chainctl_libraries_storage_list/)	 - List the packages your organization uploaded in one ecosystem.
 * [chainctl libraries storage usage](/platform/chainctl/chainctl-docs/chainctl_libraries_storage_usage/)	 - Show storage usage per ecosystem.
+* [chainctl libraries storage versions](/platform/chainctl/chainctl-docs/chainctl_libraries_storage_versions/)	 - List the versions of a package your organization uploaded.
 
 ---
 
@@ -97460,7 +98106,7 @@ Update a Libraries policy binding.
 
 Update the mode of an existing Libraries policy binding.
 
-Deprecated: it is being replaced by "chainctl policy binding create --policy=POLICY --mode=MODE --resource-type=ECOSYSTEM --param=KEY=VALUE". ECOSYSTEM is one of DotNet, Go, Java, Javascript, Python. MODE is ENFORCE or DRY_RUN, which replaces PREVIEW. Keep using it until Chainguard announces that your organization has moved to the policies API.
+Deprecated: it is being replaced by "chainctl policy binding update --policy=POLICY --resource-type=ECOSYSTEM --mode=MODE". ECOSYSTEM is one of DotNet, Go, Java, Javascript, Python. MODE is ENFORCE or DRY_RUN, which replaces PREVIEW. Keep using it until Chainguard announces that your organization has moved to the policies API.
 
 ```
 chainctl libraries policy binding update BINDING_ID --mode ENFORCE|PREVIEW [flags]
@@ -98018,17 +98664,45 @@ _Path: platform/chainctl/chainctl-docs/chainctl_libraries_storage_list.md_
 
 ## chainctl libraries storage list
 
-List storage usage per ecosystem.
+List the packages your organization uploaded in one ecosystem.
+
+### Synopsis
+
+List the packages your organization uploaded to Chainguard Libraries in one
+ecosystem, with the number of live versions of each. A package whose versions
+are all deleted is not listed. Chainguard-built and mirrored upstream
+artifacts are not listed.
+
+ECOSYSTEM is one of go, java, python, javascript or dotnet. Each name is
+printed in the form "libraries storage delete" takes it: the server's normal
+form, so a Python or NuGet name can differ in case or punctuation from how it
+was pushed.
+
+Listing needs the ecosystem's list capability, for example
+libraries.python.list, bound at the organization itself. The built-in pull
+and owner roles hold it.
+
+For storage usage per ecosystem, use "chainctl libraries storage usage".
 
 ```
-chainctl libraries storage list [--ecosystem ECOSYSTEM] [--parent ORG] [--output=json|table] [flags]
+chainctl libraries storage list --ecosystem ECOSYSTEM [--parent ORG] [--output=json|table] [flags]
+```
+
+### Examples
+
+```
+  # List the Python packages example.com uploaded
+  chainctl libraries storage list --ecosystem=python --parent=example.com
+  
+  # List the npm packages as JSON
+  chainctl libraries storage list --ecosystem=javascript --parent=example.com -o json
 ```
 
 ### Options
 
 ```
-      --ecosystem string   Only list storage usage for this ecosystem (go, java, python, javascript or dotnet). Omit for every ecosystem that reports usage.
-      --parent string      The name or id of the organization whose storage usage to list.
+      --ecosystem string   The ecosystem to list: go, java, python, javascript or dotnet.
+      --parent string      Name or UIDP of the organization whose uploaded packages to list.
 ```
 
 ### Options inherited from parent commands
@@ -98048,7 +98722,7 @@ chainctl libraries storage list [--ecosystem ECOSYSTEM] [--parent ORG] [--output
 
 ### SEE ALSO
 
-* [chainctl libraries storage](/platform/chainctl/chainctl-docs/chainctl_libraries_storage/)	 - Show and delete your organization's uploads in Libraries.
+* [chainctl libraries storage](/platform/chainctl/chainctl-docs/chainctl_libraries_storage/)	 - List, show and delete your organization's uploads in Libraries.
 
 ---
 
@@ -98449,6 +99123,80 @@ chainctl libraries policy disable [POLICY] [--parent ORGANIZATION_NAME | ORGANIZ
 ### SEE ALSO
 
 * [chainctl libraries policy](/platform/chainctl/chainctl-docs/chainctl_libraries_policy/)	 - Manage Libraries policies.
+
+---
+
+### chainctl auth goauth
+_Path: platform/chainctl/chainctl-docs/chainctl_auth_goauth.md_
+
+## chainctl auth goauth
+
+GOAUTH credential helper for Chainguard Libraries for Go.
+
+### Synopsis
+
+GOAUTH credential helper for Chainguard Libraries for Go.
+
+The go command runs this command to authenticate its requests to Chainguard
+Libraries for Go, so no long-lived pull token needs to be stored in ~/.netrc.
+It prints your current Chainguard session's token for the libraries registry
+in the format described by "go help goauth", refreshing the token first when
+it is about to expire.
+
+Credentials are only ever printed for the Chainguard Libraries registry host,
+spelled exactly as chainctl names it in GOPROXY. GOAUTH is consulted for every
+HTTPS host the go command fetches from, and every other host gets no
+credentials from this command. When the go command's GOPROXY does not name the
+registry, this command prints nothing and does not touch your session.
+
+When you have no session, the go command's first call starts the usual
+chainctl login, with its messages on your terminal, as long as GOPROXY names
+the Chainguard Libraries registry and the go command was started from a
+terminal. Calls the go command makes to retry a failed request never start a
+login, so parallel fetches cannot open several browsers. That login cannot
+show the identity provider chooser: if you sign in with an organization's
+identity provider, run "chainctl auth login" first, or set
+default.org-name or default.identity-provider in the chainctl config.
+
+Without a terminal, when the CI environment variable is set, or when
+CHAINCTL_GOAUTH_NO_LOGIN is true, this command never starts a login: log in
+first, in CI with an assumable identity (for example with --identity). Set
+CHAINCTL_GOAUTH_NO_LOGIN=true for programs that run the go command in the
+background from a terminal, such as gopls in a terminal editor.
+
+```
+chainctl auth goauth [URL] [flags]
+```
+
+### Examples
+
+```
+  # Use your Chainguard session for Chainguard Libraries for Go.
+  go env -w GOPROXY=https://libraries.cgr.dev/go
+  go env -w GOAUTH='chainctl auth goauth;netrc'
+  
+  # Print the credentials the go command would receive.
+  chainctl auth goauth
+```
+
+### Options inherited from parent commands
+
+```
+      --api string                 The url of the Chainguard platform API. (default "https://console-api.enforce.dev")
+      --audience string            The Chainguard token audience to request. (default "https://console-api.enforce.dev")
+      --config string              A specific chainctl config file. Uses CHAINCTL_CONFIG environment variable if a file is not passed explicitly.
+      --console string             The url of the Chainguard platform Console. (default "https://console.chainguard.dev")
+      --force-color[=true|false]   Force color output even when stdout is not a TTY.
+  -h, --help[=true|false]          Help for chainctl
+      --issuer string              The url of the Chainguard STS endpoint. (default "https://issuer.enforce.dev")
+      --log-level string           Set the log level (debug, info) (default "ERROR")
+  -o, --output string              Output format. One of: [csv, env, go-template, id, json, markdown, none, table, terse, tree, wide]
+  -v, --v int                      Set the log verbosity level.
+```
+
+### SEE ALSO
+
+* [chainctl auth](/platform/chainctl/chainctl-docs/chainctl_auth/)	 - Auth related commands for the Chainguard platform.
 
 ---
 
@@ -99573,7 +100321,7 @@ chainctl libraries storage delete ECOSYSTEM NAME VERSION [--parent ORG] [--yes] 
 
 ### SEE ALSO
 
-* [chainctl libraries storage](/platform/chainctl/chainctl-docs/chainctl_libraries_storage/)	 - Show and delete your organization's uploads in Libraries.
+* [chainctl libraries storage](/platform/chainctl/chainctl-docs/chainctl_libraries_storage/)	 - List, show and delete your organization's uploads in Libraries.
 
 ---
 
