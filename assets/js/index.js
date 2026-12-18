@@ -1,3 +1,8 @@
+import "./snippets.js";
+import "./titles.js";
+import "./copypage.js";
+import "./feedback-widget.js";
+
 // Matches $MobileLayoutWidth in assets/scss/common/_breakpoints.scss.
 const PHONE_QUERY = "(max-width: 672px)";
 

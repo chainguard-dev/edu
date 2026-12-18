@@ -124,18 +124,6 @@
       {{ partial "footer/main/docs-navigation.html" . }}
 
     </main>
-    {{- $snippets := resources.Get "js/snippets.js" -}}
-    {{ $snippets := $snippets | minify }}
-    <script src="{{ $snippets.RelPermalink }}" integrity="{{ $snippets.Data.Integrity }}" defer></script>
-    {{- $titles := resources.Get "js/titles.js" -}}
-    {{ $titles := $titles | minify }}
-    <script src="{{ $titles.RelPermalink }}" integrity="{{ $titles.Data.Integrity }}" defer></script>
-    {{- $copypage := resources.Get "js/copypage.js" -}}
-    {{ $copypage := $copypage | minify }}
-    <script src="{{ $copypage.RelPermalink }}" integrity="{{ $copypage.Data.Integrity }}" defer></script>
-    {{- $feedbackWidget := resources.Get "js/feedback-widget.js" -}}
-    {{ $feedbackWidget := $feedbackWidget | minify }}
-    <script src="{{ $feedbackWidget.RelPermalink }}" integrity="{{ $feedbackWidget.Data.Integrity }}" defer></script>
     {{ if ne .Params.toc false -}}
     <nav class="docs-toc{{ if ne .Site.Params.options.navbarSticky true }} docs-toc-top{{ end }}" aria-label="Secondary navigation">
       {{ partial "sidebar/docs-toc.html" . }}

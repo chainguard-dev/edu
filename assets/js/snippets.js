@@ -177,6 +177,8 @@ const customizeUI = (pre, toast) => {
 };
 
 document.addEventListener("DOMContentLoaded", () => {
+  const blocks = document.querySelectorAll("pre:not(.scalar-app pre)");
+  if (!blocks.length) return;
   const toast = createToast();
-  document.querySelectorAll("pre:not(.scalar-app pre)").forEach((pre) => customizeUI(pre, toast));
+  blocks.forEach((pre) => customizeUI(pre, toast));
 });
