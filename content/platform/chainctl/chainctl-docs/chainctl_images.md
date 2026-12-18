@@ -1,5 +1,5 @@
 ---
-date: 2026-12-16T11:16:07Z
+date: 2026-12-17T23:35:15Z
 title: "chainctl images"
 slug: chainctl_images
 url: /platform/chainctl/chainctl-docs/chainctl_images/
@@ -42,5 +42,6 @@ Images related commands for the Chainguard platform.
 * [chainctl images list](/platform/chainctl/chainctl-docs/chainctl_images_list/)	 - List tagged images from Chainguard registries.
 * [chainctl images overlays](/platform/chainctl/chainctl-docs/chainctl_images_overlays/)	 - Manage Custom Assembly overlays and the repos they are attached to.
 * [chainctl images repos](/platform/chainctl/chainctl-docs/chainctl_images_repos/)	 - Image repo related commands for the Chainguard platform.
+* [chainctl images shields](/platform/chainctl/chainctl-docs/chainctl_images_shields/)	 - Java exploit shields: small Java agents that block one known vulnerability until the patched image is deployed.
 * [chainctl images tags](/platform/chainctl/chainctl-docs/chainctl_images_tags/)	 - Tags related commands for images.
 

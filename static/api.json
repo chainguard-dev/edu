@@ -3,7 +3,7 @@
     "schemas": {
       "chainguard.capabilities.Capability": {
         "default": "UNKNOWN",
-        "description": "Capability is an enumeration of the Chainguard IAM capabilities.\n\n - CAP_IAM_GROUPS_RENAME: Renames an unverified organization that has a plan kind, and nothing\nelse: no other field, no folder, no verified organization, whose name\nis its domain. groups.update covers renames everywhere else.\n - CAP_TENANT_VULN_REPORTS_LIST: TODO(colin): deprecate this cap once the legacy endpoint is removed\n - CAP_IAM_AUTH_POLICIES_UPDATE: Auth policies: an organization's sign-in controls (today, sso_only).\nupdate can shut members who do not sign in through the organization's\nidentity provider out of it, so it is owner-only; list (which also\nauthorizes Get) sits with the other IAM read capabilities. Numbered in a\nfresh block, update/list in the 2/3 slots the IAM resources above use;\nthe create/delete slots are reserved below.\n - CAP_IAM_AUTH_POLICIES_BREAK_GLASS_UPDATE: auth_policies.break_glass.update designates the organization's\nbreak-glass identities (AuthPoliciesService.SetBreakGlassAdmins).\nSeparate from auth_policies.update so an organization can grant exactly\nthis through a custom role without also granting the sso_only switch;\namong the built-in roles it is owner-only, like update.\n - CAP_REPO_BLOBS_GET: repo.blobs.get is a capability required to pull container images.\nWe explicitly define this to distinguish roles that allow browsing/viewing\nmetadata associated with images vs pulling the image itself.\n - CAP_REPO_CREATE: TODO(laney): cassie's CAS/ActionCache/ByteStream handlers also\naccept CAP_REPO_CREATE as a transitional grant for write access to\nits REAPI cache surface. Once consumers have migrated to\nCAP_CASSIE_CAS_WRITE, drop the dual-accept in cassie.\n - CAP_REPO_LIST: TODO(laney): cassie's CAS/ActionCache/ByteStream handlers also\naccept CAP_REPO_LIST as a transitional grant for read access to\nits REAPI cache surface. Once consumers have migrated to\nCAP_CASSIE_CAS_READ, drop the dual-accept in cassie.\n - CAP_REPO_INTERNAL_ADMIN: repo.internal.admin allows administering internal-only repository fields\n(catalog tier, bundles, aliases, active tags, README, and sync settings)\nthat are otherwise read-only to customers.\n - CAP_APK_BLOBS_GET: apk.blobs.get is a capability required to pull APKs.\nWe explicitly define this to distinguish roles that allow browsing/viewing\nmetadata associated with APKs vs pulling the APK itself.\n - CAP_BUILD_REPORT_LIST: Custom Image Build\n - CAP_LIBRARIES_ENTITLEMENTS_CREATE: Global libraries capabilities\n - CAP_LIBRARIES_PYTHON_LIST: Ecosystems specific capabilities\n - CAP_LIBRARIES_RUST_CREATE: Asks serve-rust to mirror a crate from crates.io into the upstream\nregistry; there is no customer upload of crates, so owners do not hold it.\n - CAP_LIBRARIES_JAVA_DELETE: Deleting an org's own uploaded version. Held by the owner role (and so by\nsupport, which is built from OwnerCaps), not by repository.publisher: CI\nthat publishes does not need to delete, and a leaked publisher token must\nnot be able to remove versions clients pin.\n - CAP_LIBRARIES_CACHE_INVALIDATE: Cache invalidation capability for the libraries cache (covers all ecosystems).\nGranted to org owners and account admins; not to regular developer members.\n - CAP_LIBRARIES_CACHE_LIST: Read capability for the libraries resolution cache (status and entry\nlisting). Separate from CAP_LIBRARIES_ENTITLEMENTS_LIST on purpose: an\norg's dependency-consumption history is sensitive data.\n - CAP_LIBRARIES_REBUILDER_REQUESTS_CREATE: Rebuilder API capabilities\n - CAP_LIBRARIES_PIPELINE_TRACKING_SUBMIT: Native publisher execution history is separate from build/remediation APIs.\n - CAP_LIBRARIES_HOTSEAT_READ: HotSeat operator verbs, served through rebuilder-api. read covers ls,\nshow, seat files (work) and demand without -open; write covers open and\nreport. Internal only: Chainguard staff operate HotSeat, so no\ncustomer-grantable role may carry either.\n - CAP_LIBRARIES_AWS_MARKETPLACE_SUBSCRIPTIONS_CREATE: AWS Marketplace Subscriptions (Chainguard Libraries on AWS Security Hub Extended)\n - CAP_LIBRARIES_REQUEST_GROUPS_LIST: Library requests: the library versions an organization tracks, requested\nor used.\n\nSeparate from the libraries.rebuilder.* capabilities above, which are\ninternal_only and are never grantable to a customer organization.\n\nlist covers the per-library reads: the tracked libraries, their versions,\nand the CVEs on one version.\n - CAP_LIBRARIES_REMOTE_REGISTRIES_CREATE: Remote registries: an org's configured upstream registries for virtual\nrepositories. Creating or deleting one changes where the org's builds\npull dependencies from, so both are owner-only alongside the library\npolicy capabilities; list is ordinary member read.\n - CAP_LIBRARIES_STORAGE_USAGE_GET: Storage usage: how much storage an org's own uploads consume in each\nlanguage ecosystem. Owner-only because it is org-wide accounting (and the\nbasis for upcoming quotas), not something every member needs to see.\n - CAP_LIBRARIES_MALWARE_STATUS_UPDATE: Malware status: stamps the per-version scanned/malicious flags on upstream\nrows in serve-v2, and blocks or unblocks packages on serve-v2's global\nmalware block-list (POST /-/api/malware and /-/api/malware/batch). An\nunscanned upstream version is withheld until it is stamped, and an unblock\napplies to every tenant, so whoever holds this decides what reaches\ncustomers; it is internal_only so only Chainguard's scan pipeline can hold\nit.\n - CAP_REPOSITORIES_CREATE: Repositories: an org's named Libraries repositories, each an IAM folder\ndirectly under the org. Bound at the org. create, update (a repository's\nupstream list) and delete are owner-only; list is ordinary member read.\n - CAP_REGISTRY_ENTITLEMENTS_LIST: Registry Entitlements\n - CAP_REGISTRY_SETTINGS_LIST: Registry Settings\n - CAP_REGISTRY_OVERLAYS_LIST: Registry Overlays (tag-scoped Custom Assembly)\n - CAP_REGISTRY_CHARTS_ADD: Registry Charts\nFor adding a catalog Helm chart to an organization through AddChart,\nwhich creates only the chart's folder, chart repo and selected image\nrepos. It grants no repo.create or groups.create, every source still\nneeds the organization's entitlement, and entitling the selected images\non per-image and Starter plans also requires\nregistry.entitlements.images.add.\n - CAP_REGISTRY_USE: Customer-registry access also requires the operation's repository and\ncontent permissions.\n - CAP_REGISTRY_WRITE: Writing to an organization's private registered registry (enrolling the\nRegistry, creating/deleting repositories, and pushing/deleting OCI\ncontent on cgruser.dev) without granting write access to cgr.dev.\n - CAP_REGISTRY_DEPLOYMENTS_CREATE: Registry Deployments\n - CAP_POLICIES_POLICY_CREATE: Policies\n - CAP_POLICIES_OVERRIDE_CREATE: Policy overrides waive enforcement for a specific artifact. These are\nseparate capabilities from binding management so they can be granted\nindependently. By default create, update and delete are held by org owners\n(like binding management) and listing is available to viewers.\n - CAP_POLICIES_WAIVER_CREATE: A policy waiver asks an approver for overrides on one artifact.\nwaiver.create files a waiver and cancels or lists the caller's own.\n - CAP_POLICIES_WAIVER_LIST: waiver.list reads every waiver in the organization.\n - CAP_TERMS_ACCEPT: Terms\n - CAP_GULFSTREAM: This is orthogonal enough that we should leave\nit somewhat separate, so add new capabilities above.\nTODO(mattmoor): Think about whether we can encode specific\ncontroller capabilities into our access control here?\ne.g. could each logical controller/webhook be its own\ncapability?\n - CAP_GUARDENER_DFC_CONVERT: Guardener\n - CAP_GUARDENER_ASSOCIATION_MANAGE: guardener.association.manage gates self-service linking/unlinking of a\nGitHub org to a Chainguard group (the GroupAccountAssociations record).\n - CAP_GUARDENER_ASSOCIATION_LIST: guardener.association.list gates read-only listing of the GitHub org\ninstallations linked to a Chainguard group (the read counterpart to\nguardener.association.manage).\n - CAP_GUARDENER_ENTITLEMENT_MANAGE: guardener.entitlement.manage gates the support-only surface for configuring a\ngroup's guardener entitlement (e.g. which repo visibility scope guardener\nresponds to). It is internal_only: it can never be granted by a role\navailable to customer organizations.\n - CAP_GUARDENER_ENTITLEMENT_LIST: guardener.entitlement.list gates read-only access to a group's guardener\nentitlement. Unlike guardener.entitlement.manage it is not internal_only, so\nnormal viewers can see the settings that apply to their group.\n - CAP_GUARDENER_ACTIONS_MIGRATE: Guardener actions migrator — on-demand enqueue of a repository's GitHub\nActions migration (opens a pull request), tracked via a long-running\noperation. Mutating, so distinct from the read-only actions catalog cap.\n - CAP_GUARDENER_SCAN_LIST: guardener.scan.list gates listing summaries of the dependency scans\nguardener builds for the group's linked repositories.\n - CAP_GUARDENER_SCAN_GET: guardener.scan.get gates reading one dependency scan by id (its declared\nartifacts and their relationships).\n - CAP_GUARDENER_IMAGES_MIGRATE: Authorizes requesting and reading repository image migrations.\n - CAP_MCP_TOOL_CALL: MCP tool calls\n - CAP_SKILLS_PUBLISH: Skills registry — publishing skill artifacts to skills.cgr.dev\n - CAP_SKILLS_ENTITLEMENTS_CREATE: Skills registry entitlements\n - CAP_SKILLS_LIST: Skills catalog metadata table (description / license / category) backing\nListSkills/GetSkill and search. One org-agnostic set: per-org isolation is\nthe UIDP scope on each RPC, not separate caps. These gate the catalog\ntable's CRUD only; publishing skill artifacts to the registry stays\nCAP_SKILLS_PUBLISH and entitlements stay CAP_SKILLS_ENTITLEMENTS_*.\n\nskills.list is customer-facing (read the catalog for orgs you can access).\nThe writes are internal_only: the catalog is populated by the Chainguard\npublish pipeline, not by customer orgs, so a customer role can never be\ngranted them (a role carrying them must also grant CAP_INTERNAL).\nskills.write is a single create-or-update cap: UpdateSkill is one\nAIP-134 create-or-update RPC, so there is no separate create vs update.\n - CAP_SKILLS_HARDEN_READ: Skills harden — access to the Skills harden API, split per RPC so read,\nsubmit, and cancel can be granted independently. Customer-facing: an org\nmember holds these on the target group named by `chainctl skills harden\n--group`.\n  read   -\u003e GetHardenOperation, ListHardenOperations\n  write  -\u003e HardenSkill (submit)\n  cancel -\u003e CancelHardenOperation\nThese let a customer kick off and track a harden; they do NOT let the caller\nwrite the hardened output. Publishing the hardened artifact and recording the\njob result into the skills registry/catalog is done by internal identities\nvia the internal_only skills.write cap, and the pipeline's record-result RPC\nis gated on CAP_INTERNAL — so a customer can never push into the hardened\narea directly.\n - CAP_ARGOS_DOCUMENTS_CREATE: Argos — client-side encrypted document records.\n - CAP_ARGOS_DOCUMENTATION_READ: Argos — documentation visibility. Grants read access to Argos API\ndocumentation.\n - CAP_ARGOS_OSV_READ: Argos — Private OSV API (customer-facing OSV query surface).\n - CAP_ARGOS_COALITION_MEMBER: Argos — identity types. Mutually exclusive: an identity holding both is\ntreated as a mitigation partner (the more restrictive of the two) for any\nAPI call which varies the return value based on identity type.\n - CAP_ARGOS_PARTNER_CAPABILITY_REQUEST: Argos — mitigation partner capabilities. request lets a partner submit\nits capabilities and interests; approve lets staff review them.\n - CAP_ARGOS_MITIGATION_REPORT: report lets a partner submit, edit and withdraw its mitigation reports.\n - CAP_LIBRARIES_POLICY_CREATE: Libraries Policy Gates — customer-facing policies and bindings that\nconfigure the cooldown and malware gates applied to upstream package pulls,\nplus the block events recorded when a pull is withheld.\n - CAP_BUILDAPI_BUILD_CREATE: Build API\n - CAP_BUILDAPI_BUILD_LOGS_READ: Reading a build's logs and the failure analyses written from them.\n - CAP_CASSIE_CAS_READ: Cassie REAPI cache surface. CAS (blobs + ByteStream) and the ActionCache\nare separately gated: a caller may read or write action results without\nany authority over the underlying content blobs, and vice versa.\n - CAP_LOGGIE_LOGS_READ: Loggie: the live-log service. Readers tailing a stream hold logs.read;\na producer appending to its streams holds logs.write; the orchestrator\nissuing streams holds logs.create. Appending also requires the stream's\nsigned write name, so a logs.write holder can only append to streams it\nwas handed. An archiver that has copied a finished stream out of loggie\nholds logs.retire to shorten the stream's hot-tier retention. Retire is\nkeyed by the read name, which carries no token, so it is not folded into\nlogs.write: every write holder could otherwise expire any finished\nstream it can name.\n - CAP_REX_EXECUTIONS_CREATE: Rex: the remote-execution service. The edge authorizes submitting an\nexecution; the scheduler authorizes a worker joining the pool; the\nexecutions query surface authorizes cross-run reads at the instance.\n - CAP_REX_CLASS_USE: Gated platform classes. USE authorizes submitting an execution that\ndemands a gated class; SERVE authorizes a worker pool advertising one.\nBoth are evaluated at the class's own UIDP node, never at the instance.\n - CAP_ACTIONS_LIST: Actions catalog — the read-only catalog of Chainguard-published GitHub\nActions and the upstreams they mirror. Writes are internal (importer only).\n - CAP_ACTIONS_DEPENDENCIES_UPDATE: Recording the dependency edges of a composite action's revision, i.e. the\n`uses:` steps of its action.yml. Internal only: the edges are derived by\nthe hardening pipeline that reads the action.yml, and are not something a\ncustomer asserts about the shared graph.\n - CAP_ACTIONS_DEPENDENCIES_LIST: Reading the dependency graph. Internal only: reads are fenced to groups the\ncaller holds a capability in, which no customer does for these actions.\n - CAP_SANDBOX_LIMITS_GET: Cross-organization sandbox limit snapshots, held by the public API's\ninternal reader at the configured authorization root.\n - CAP_SANDBOX_RUN_CREATE: Sandbox: the ACID sandbox Runs control plane (the WorkflowRuns API,\nai-cicd/sandbox). Customer-grantable — an org's members run, watch, and\ncancel workflow runs in the org's own instance — via the sandbox.user\nrole, and held by Owners. The SANDBOX service principal's internal\nsandbox.service_agent role carries the same capabilities.\n - CAP_SANDBOX_INSTALLATIONS_RESOLVE: Resolving a guardener GitHub App installation to the root group it is\nlinked to. Internal only: the answer names another customer's\norganization, so it is held by the sandbox GitHub reconciler alone and\nchecked at the acid-sandbox group, never at a customer group.\n - CAP_ENTITLEMENTS_FEATURES_LIST: Central Entitlements Service FEATURE entitlements (product features such\nas sandbox_checks). Reading an organization's FEATURE rows. Internal only:\nit is held by the SANDBOX service principal's sandbox.service_agent role,\nwhich reads the org's rows to admit work. It is separate from\nregistry.entitlements.list so the SANDBOX principal cannot read image\nentitlements.\n - CAP_ENTITLEMENTS_FEATURES_MANAGE: Writing and deleting an organization's FEATURE rows as Chainguard\n(the INTERNAL and CONSOLE_ADMIN sources). Internal only: it is the support\nsurface for backfill, trial extension and the kill switch, held through the\nsupport role.\n - CAP_SANDBOX_SESSION_CREATE: Sandbox develop sessions (the Sessions API, ai-cicd/sandbox): resident\ndevelopment sessions opened with `chainctl develop`. session.create opens\nsessions and lets the caller see and manage its own; it is\ncustomer-grantable via the sandbox.user role. session.list sees and\nmanages (renames, deletes) every user's sessions in the instance — an\nadministrative power held by Owners, not by sandbox.user.\n - CAP_SANDBOX_IDENTITY_CREATE: Sandbox develop session identities: the GCP (and later other cloud)\nidentities a session may act as. identity.create defines, updates, and\ndeletes the caller's own personal identities, via the sandbox.user role.\nidentity.use consents a shared identity into one's session; it is checked\nat the shared identity's groups, so it has its own role\n(sandbox.identity.user) that an owner binds at the groups they choose.\nidentity.admin defines shared identities and sees every identity in the\ninstance; Owners hold it.\n - CAP_TELEMETRY_CONTAINERS_LIST: Telemetry: read access to the container images a group's linked\nrepositories declare, as observed by the telemetry reconciler.\nprotolint:disable:next ENUM_FIELD_NAMES_PREFIX MAX_LINE_LENGTH\n - CAP_BILLING_MANAGE: Billing: buying and paying for a self-serve plan for an org. Starting a\ncheckout leads to a charge and, once the first invoice is paid, to the\npurchaser becoming the org's owner, so it is held by owner and\nlimited_owner only.\n - CAP_HARNESS_HUNTS_CREATE: Baddie Hunter harness hunts (the Hunts intake API,\nchainguard.platform.harness.v1alpha1 and v1alpha2): submitting source\nbundles to be hunted (v1alpha1) or requesting a hunt over uploads\n(v1alpha2), reading the hunts' metadata and, in v1alpha2 only, cancelling\na hunt an operator hasn't started. Customer-facing — an org's members hunt\ntheir own source in their own organization — and held by Owners. In\nv1alpha1, hunts.create also authorizes Hunts.GetOrgPublicKey, the\nharness-keyring key a submitter seals the bundle under.\n\nNone of them reaches the submitted source or the hunt's findings: the\nbundle is sealed to a key this API cannot use, and these grant hunt\nmetadata only.\n - CAP_HARNESS_UPLOADS_CREATE: Baddie Hunter harness uploads (the Uploads intake API,\nchainguard.platform.harness.v1alpha1 and v1alpha2): submitting one\nrepository's sealed source bundle, reading the org's uploads and deleting\none. Customer-facing and held by Owners. uploads.create also authorizes\nUploads.GetOrgPublicKey (the key a submitter seals the bundle under) and\nv1alpha2's Uploads.UpdateUpload (renaming an upload). Uploading starts no\nhunt.\n\nNone of them reaches the submitted source: the bundle is sealed to a key\nthis API cannot use, and these grant upload metadata only.\n - CAP_HARNESS_REPORTS_READ: Baddie Hunter harness reports (the Reports API,\nchainguard.platform.harness.v1alpha2): fetching a hunt's released report\nset. Customer-facing and held by Owners. It is separate from the hunt caps\nbecause a hunt's findings are more sensitive than its status.\n\nIt returns ciphertext only: the report key comes back wrapped to the\ncustomer's report public key, and Chainguard does not hold the matching\nprivate key.\n - CAP_ENTITLEMENTS_GET: Reading an organization's plan and effective product limits.",
+        "description": "Capability is an enumeration of the Chainguard IAM capabilities.\n\n - CAP_IAM_GROUPS_RENAME: Renames an unverified organization that has a plan kind, and nothing\nelse: no other field, no folder, no verified organization, whose name\nis its domain. groups.update covers renames everywhere else.\n - CAP_TENANT_VULN_REPORTS_LIST: TODO(colin): deprecate this cap once the legacy endpoint is removed\n - CAP_IAM_AUTH_POLICIES_UPDATE: Auth policies: an organization's sign-in controls (today, sso_only).\nupdate can shut members who do not sign in through the organization's\nidentity provider out of it, so it is owner-only; list (which also\nauthorizes Get) sits with the other IAM read capabilities. Numbered in a\nfresh block, update/list in the 2/3 slots the IAM resources above use;\nthe create/delete slots are reserved below.\n - CAP_IAM_AUTH_POLICIES_BREAK_GLASS_UPDATE: auth_policies.break_glass.update designates the organization's\nbreak-glass identities (AuthPoliciesService.SetBreakGlassAdmins).\nSeparate from auth_policies.update so an organization can grant exactly\nthis through a custom role without also granting the sso_only switch;\namong the built-in roles it is owner-only, like update.\n - CAP_REPO_BLOBS_GET: repo.blobs.get is a capability required to pull container images.\nWe explicitly define this to distinguish roles that allow browsing/viewing\nmetadata associated with images vs pulling the image itself.\n - CAP_REPO_CREATE: TODO(laney): cassie's CAS/ActionCache/ByteStream handlers also\naccept CAP_REPO_CREATE as a transitional grant for write access to\nits REAPI cache surface. Once consumers have migrated to\nCAP_CASSIE_CAS_WRITE, drop the dual-accept in cassie.\n - CAP_REPO_LIST: TODO(laney): cassie's CAS/ActionCache/ByteStream handlers also\naccept CAP_REPO_LIST as a transitional grant for read access to\nits REAPI cache surface. Once consumers have migrated to\nCAP_CASSIE_CAS_READ, drop the dual-accept in cassie.\n - CAP_REPO_INTERNAL_ADMIN: repo.internal.admin allows administering internal-only repository fields\n(catalog tier, bundles, aliases, active tags, README, and sync settings)\nthat are otherwise read-only to customers.\n - CAP_APK_BLOBS_GET: apk.blobs.get is a capability required to pull APKs.\nWe explicitly define this to distinguish roles that allow browsing/viewing\nmetadata associated with APKs vs pulling the APK itself.\n - CAP_BUILD_REPORT_LIST: Custom Image Build\n - CAP_LIBRARIES_ENTITLEMENTS_CREATE: Global libraries capabilities\n - CAP_LIBRARIES_PYTHON_LIST: Ecosystems specific capabilities\n - CAP_LIBRARIES_RUST_CREATE: Asks serve-rust to mirror a crate from crates.io into the upstream\nregistry; there is no customer upload of crates, so owners do not hold it.\n - CAP_LIBRARIES_JAVA_DELETE: Deleting an org's own uploaded version. Held by the owner role (and so by\nsupport, which is built from OwnerCaps), not by repository.publisher: CI\nthat publishes does not need to delete, and a leaked publisher token must\nnot be able to remove versions clients pin.\n - CAP_LIBRARIES_CACHE_INVALIDATE: Cache invalidation capability for the libraries cache (covers all ecosystems).\nGranted to org owners and account admins; not to regular developer members.\n - CAP_LIBRARIES_CACHE_LIST: Read capability for the libraries resolution cache (status and entry\nlisting). Separate from CAP_LIBRARIES_ENTITLEMENTS_LIST on purpose: an\norg's dependency-consumption history is sensitive data.\n - CAP_LIBRARIES_REBUILDER_REQUESTS_CREATE: Rebuilder API capabilities\n - CAP_LIBRARIES_PIPELINE_TRACKING_SUBMIT: Native publisher execution history is separate from build/remediation APIs.\n - CAP_LIBRARIES_HOTSEAT_READ: HotSeat operator verbs, served through rebuilder-api. read covers ls,\nshow, seat files (work) and demand without -open; write covers open and\nreport. Internal only: Chainguard staff operate HotSeat, so no\ncustomer-grantable role may carry either.\n - CAP_LIBRARIES_AWS_MARKETPLACE_SUBSCRIPTIONS_CREATE: AWS Marketplace Subscriptions (Chainguard Libraries on AWS Security Hub Extended)\n - CAP_LIBRARIES_REQUEST_GROUPS_LIST: Library requests: the library versions an organization tracks, requested\nor used.\n\nSeparate from the libraries.rebuilder.* capabilities above, which are\ninternal_only and are never grantable to a customer organization.\n\nlist covers the per-library reads: the tracked libraries, their versions,\nand the CVEs on one version.\n - CAP_LIBRARIES_REMOTE_REGISTRIES_CREATE: Remote registries: an org's configured upstream registries for virtual\nrepositories. Creating or deleting one changes where the org's builds\npull dependencies from, so both are owner-only alongside the library\npolicy capabilities; list is ordinary member read.\n - CAP_LIBRARIES_STORAGE_USAGE_GET: Storage usage: how much storage an org's own uploads consume in each\nlanguage ecosystem. Owner-only because it is org-wide accounting (and the\nbasis for upcoming quotas), not something every member needs to see.\n - CAP_LIBRARIES_MALWARE_STATUS_UPDATE: Malware status: stamps the per-version scanned/malicious flags on upstream\nrows in serve-v2, and blocks or unblocks packages on serve-v2's global\nmalware block-list (POST /-/api/malware and /-/api/malware/batch). An\nunscanned upstream version is withheld until it is stamped, and an unblock\napplies to every tenant, so whoever holds this decides what reaches\ncustomers; it is internal_only so only Chainguard's scan pipeline can hold\nit.\n - CAP_REPOSITORIES_CREATE: Repositories: an org's named Libraries repositories, each an IAM folder\ndirectly under the org. Bound at the org. create, update (a repository's\nupstream list) and delete are owner-only; list is ordinary member read.\n - CAP_REGISTRY_ENTITLEMENTS_LIST: Registry Entitlements\n - CAP_REGISTRY_SETTINGS_LIST: Registry Settings\n - CAP_REGISTRY_OVERLAYS_LIST: Registry Overlays (tag-scoped Custom Assembly)\n - CAP_REGISTRY_CHARTS_ADD: Registry Charts\nFor adding a catalog Helm chart to an organization through AddChart,\nwhich creates only the chart's folder, chart repo and selected image\nrepos. It grants no repo.create or groups.create, every source still\nneeds the organization's entitlement, and entitling the selected images\non per-image and Starter plans also requires\nregistry.entitlements.images.add.\n - CAP_REGISTRY_USE: Customer-registry access also requires the operation's repository and\ncontent permissions.\n - CAP_REGISTRY_WRITE: Writing to an organization's private registered registry (enrolling the\nRegistry, creating/deleting repositories, and pushing/deleting OCI\ncontent on cgruser.dev) without granting write access to cgr.dev.\n - CAP_REGISTRY_GUARDED_COMPONENTS_EDIT: Allows enabling, disabling, or detaching overlays that contain only\nguarded_components. It grants no other overlay or repository edits.\n - CAP_REGISTRY_DEPLOYMENTS_CREATE: Registry Deployments\n - CAP_POLICIES_POLICY_CREATE: Policies\n - CAP_POLICIES_OVERRIDE_CREATE: Policy overrides waive enforcement for a specific artifact. These are\nseparate capabilities from binding management so they can be granted\nindependently. By default create, update and delete are held by org owners\n(like binding management) and listing is available to viewers.\n - CAP_POLICIES_WAIVER_CREATE: A policy waiver asks an approver for overrides on one artifact.\nwaiver.create files a waiver and cancels or lists the caller's own.\n - CAP_POLICIES_WAIVER_LIST: waiver.list reads every waiver in the organization.\n - CAP_TERMS_ACCEPT: Terms\n - CAP_GULFSTREAM: This is orthogonal enough that we should leave\nit somewhat separate, so add new capabilities above.\nTODO(mattmoor): Think about whether we can encode specific\ncontroller capabilities into our access control here?\ne.g. could each logical controller/webhook be its own\ncapability?\n - CAP_GUARDENER_DFC_CONVERT: Guardener\n - CAP_GUARDENER_ASSOCIATION_MANAGE: guardener.association.manage gates self-service linking/unlinking of a\nGitHub org to a Chainguard group (the GroupAccountAssociations record).\n - CAP_GUARDENER_ASSOCIATION_LIST: guardener.association.list gates read-only listing of the GitHub org\ninstallations linked to a Chainguard group (the read counterpart to\nguardener.association.manage).\n - CAP_GUARDENER_ENTITLEMENT_MANAGE: guardener.entitlement.manage gates the support-only surface for configuring a\ngroup's guardener entitlement (e.g. which repo visibility scope guardener\nresponds to). It is internal_only: it can never be granted by a role\navailable to customer organizations.\n - CAP_GUARDENER_ENTITLEMENT_LIST: guardener.entitlement.list gates read-only access to a group's guardener\nentitlement. Unlike guardener.entitlement.manage it is not internal_only, so\nnormal viewers can see the settings that apply to their group.\n - CAP_GUARDENER_ACTIONS_MIGRATE: Guardener actions migrator — on-demand enqueue of a repository's GitHub\nActions migration (opens a pull request), tracked via a long-running\noperation. Mutating, so distinct from the read-only actions catalog cap.\n - CAP_GUARDENER_SCAN_LIST: guardener.scan.list gates listing summaries of the dependency scans\nguardener builds for the group's linked repositories.\n - CAP_GUARDENER_SCAN_GET: guardener.scan.get gates reading one dependency scan by id (its declared\nartifacts and their relationships).\n - CAP_GUARDENER_IMAGES_MIGRATE: Authorizes requesting and reading repository image migrations.\n - CAP_MCP_TOOL_CALL: MCP tool calls\n - CAP_SKILLS_PUBLISH: Skills registry — publishing skill artifacts to skills.cgr.dev\n - CAP_SKILLS_ENTITLEMENTS_CREATE: Skills registry entitlements\n - CAP_SKILLS_LIST: Skills catalog metadata table (description / license / category) backing\nListSkills/GetSkill and search. One org-agnostic set: per-org isolation is\nthe UIDP scope on each RPC, not separate caps. These gate the catalog\ntable's CRUD only; publishing skill artifacts to the registry stays\nCAP_SKILLS_PUBLISH and entitlements stay CAP_SKILLS_ENTITLEMENTS_*.\n\nskills.list is customer-facing (read the catalog for orgs you can access).\nThe writes are internal_only: the catalog is populated by the Chainguard\npublish pipeline, not by customer orgs, so a customer role can never be\ngranted them (a role carrying them must also grant CAP_INTERNAL).\nskills.write is a single create-or-update cap: UpdateSkill is one\nAIP-134 create-or-update RPC, so there is no separate create vs update.\n - CAP_SKILLS_HARDEN_READ: Skills harden — access to the Skills harden API, split per RPC so read,\nsubmit, and cancel can be granted independently. Customer-facing: an org\nmember holds these on the target group named by `chainctl skills harden\n--group`.\n  read   -\u003e GetHardenOperation, ListHardenOperations\n  write  -\u003e HardenSkill (submit)\n  cancel -\u003e CancelHardenOperation\nThese let a customer kick off and track a harden; they do NOT let the caller\nwrite the hardened output. Publishing the hardened artifact and recording the\njob result into the skills registry/catalog is done by internal identities\nvia the internal_only skills.write cap, and the pipeline's record-result RPC\nis gated on CAP_INTERNAL — so a customer can never push into the hardened\narea directly.\n - CAP_ARGOS_DOCUMENTS_CREATE: Argos — client-side encrypted document records.\n - CAP_ARGOS_DOCUMENTATION_READ: Argos — documentation visibility. Grants read access to Argos API\ndocumentation.\n - CAP_ARGOS_OSV_READ: Argos — Private OSV API (customer-facing OSV query surface).\n - CAP_ARGOS_COALITION_MEMBER: Argos — identity types. Mutually exclusive: an identity holding both is\ntreated as a mitigation partner (the more restrictive of the two) for any\nAPI call which varies the return value based on identity type.\n - CAP_ARGOS_PARTNER_CAPABILITY_REQUEST: Argos — mitigation partner capabilities. request lets a partner submit\nits capabilities and interests; approve lets staff review them.\n - CAP_ARGOS_MITIGATION_REPORT: report lets a partner submit, edit and withdraw its mitigation reports.\n - CAP_LIBRARIES_POLICY_CREATE: Libraries Policy Gates — customer-facing policies and bindings that\nconfigure the cooldown and malware gates applied to upstream package pulls,\nplus the block events recorded when a pull is withheld.\n - CAP_BUILDAPI_BUILD_CREATE: Build API\n - CAP_BUILDAPI_BUILD_LOGS_READ: Reading a build's logs and the failure analyses written from them.\n - CAP_CASSIE_CAS_READ: Cassie REAPI cache surface. CAS (blobs + ByteStream) and the ActionCache\nare separately gated: a caller may read or write action results without\nany authority over the underlying content blobs, and vice versa.\n - CAP_LOGGIE_LOGS_READ: Loggie: the live-log service. Readers tailing a stream hold logs.read;\na producer appending to its streams holds logs.write; the orchestrator\nissuing streams holds logs.create. Appending also requires the stream's\nsigned write name, so a logs.write holder can only append to streams it\nwas handed. An archiver that has copied a finished stream out of loggie\nholds logs.retire to shorten the stream's hot-tier retention. Retire is\nkeyed by the read name, which carries no token, so it is not folded into\nlogs.write: every write holder could otherwise expire any finished\nstream it can name.\n - CAP_REX_EXECUTIONS_CREATE: Rex: the remote-execution service. The edge authorizes submitting an\nexecution; the scheduler authorizes a worker joining the pool; the\nexecutions query surface authorizes cross-run reads at the instance.\n - CAP_REX_CLASS_USE: Gated platform classes. USE authorizes submitting an execution that\ndemands a gated class; SERVE authorizes a worker pool advertising one.\nBoth are evaluated at the class's own UIDP node, never at the instance.\n - CAP_ACTIONS_LIST: Actions catalog — the read-only catalog of Chainguard-published GitHub\nActions and the upstreams they mirror. Writes are internal (importer only).\n - CAP_ACTIONS_DEPENDENCIES_UPDATE: Recording the dependency edges of a composite action's revision, i.e. the\n`uses:` steps of its action.yml. Internal only: the edges are derived by\nthe hardening pipeline that reads the action.yml, and are not something a\ncustomer asserts about the shared graph.\n - CAP_ACTIONS_DEPENDENCIES_LIST: Reading the dependency graph. Internal only: reads are fenced to groups the\ncaller holds a capability in, which no customer does for these actions.\n - CAP_SANDBOX_LIMITS_GET: Cross-organization sandbox limit snapshots, held by the public API's\ninternal reader at the configured authorization root.\n - CAP_SANDBOX_RUN_CREATE: Sandbox: the ACID sandbox Runs control plane (the WorkflowRuns API,\nai-cicd/sandbox). Customer-grantable — an org's members run, watch, and\ncancel workflow runs in the org's own instance — via the sandbox.user\nrole, and held by Owners. The SANDBOX service principal's internal\nsandbox.service_agent role carries the same capabilities.\n - CAP_SANDBOX_INSTALLATIONS_RESOLVE: Resolving a guardener GitHub App installation to the root group it is\nlinked to. Internal only: the answer names another customer's\norganization, so it is held by the sandbox GitHub reconciler alone and\nchecked at the acid-sandbox group, never at a customer group.\n - CAP_ENTITLEMENTS_FEATURES_LIST: Central Entitlements Service FEATURE entitlements (product features such\nas sandbox_checks). Reading an organization's FEATURE rows. Internal only:\nit is held by the SANDBOX service principal's sandbox.service_agent role,\nwhich reads the org's rows to admit work. It is separate from\nregistry.entitlements.list so the SANDBOX principal cannot read image\nentitlements.\n - CAP_ENTITLEMENTS_FEATURES_MANAGE: Writing and deleting an organization's FEATURE rows as Chainguard\n(the INTERNAL and CONSOLE_ADMIN sources). Internal only: it is the support\nsurface for backfill, trial extension and the kill switch, held through the\nsupport role.\n - CAP_SANDBOX_SESSION_CREATE: Sandbox develop sessions (the Sessions API, ai-cicd/sandbox): resident\ndevelopment sessions opened with `chainctl develop`. session.create opens\nsessions and lets the caller see and manage its own; it is\ncustomer-grantable via the sandbox.user role. session.list sees and\nmanages (renames, deletes) every user's sessions in the instance — an\nadministrative power held by Owners, not by sandbox.user.\n - CAP_SANDBOX_IDENTITY_CREATE: Sandbox develop session identities: the GCP (and later other cloud)\nidentities a session may act as. identity.create defines, updates, and\ndeletes the caller's own personal identities, via the sandbox.user role.\nidentity.use consents a shared identity into one's session; it is checked\nat the shared identity's groups, so it has its own role\n(sandbox.identity.user) that an owner binds at the groups they choose.\nidentity.admin defines shared identities and sees every identity in the\ninstance; Owners hold it.\n - CAP_TELEMETRY_CONTAINERS_LIST: Telemetry: read access to the container images a group's linked\nrepositories declare, as observed by the telemetry reconciler.\nprotolint:disable:next ENUM_FIELD_NAMES_PREFIX MAX_LINE_LENGTH\n - CAP_BILLING_MANAGE: Billing: buying and paying for a self-serve plan for an org. Starting a\ncheckout leads to a charge and, once the first invoice is paid, to the\npurchaser becoming the org's owner, so it is held by owner and\nlimited_owner only.\n - CAP_HARNESS_HUNTS_CREATE: Baddie Hunter harness hunts (the Hunts intake API,\nchainguard.platform.harness.v1alpha1 and v1alpha2): submitting source\nbundles to be hunted (v1alpha1) or requesting a hunt over uploads\n(v1alpha2), reading the hunts' metadata and, in v1alpha2 only, cancelling\na hunt an operator hasn't started. Customer-facing — an org's members hunt\ntheir own source in their own organization — and held by Owners. In\nv1alpha1, hunts.create also authorizes Hunts.GetOrgPublicKey, the\nharness-keyring key a submitter seals the bundle under.\n\nNone of them reaches the submitted source or the hunt's findings: the\nbundle is sealed to a key this API cannot use, and these grant hunt\nmetadata only.\n - CAP_HARNESS_UPLOADS_CREATE: Baddie Hunter harness uploads (the Uploads intake API,\nchainguard.platform.harness.v1alpha1 and v1alpha2): submitting one\nrepository's sealed source bundle, reading the org's uploads and deleting\none. Customer-facing and held by Owners. uploads.create also authorizes\nUploads.GetOrgPublicKey (the key a submitter seals the bundle under) and\nv1alpha2's Uploads.UpdateUpload (renaming an upload). Uploading starts no\nhunt.\n\nNone of them reaches the submitted source: the bundle is sealed to a key\nthis API cannot use, and these grant upload metadata only.\n - CAP_HARNESS_REPORTS_READ: Baddie Hunter harness reports (the Reports API,\nchainguard.platform.harness.v1alpha2): fetching a hunt's released report\nset. Customer-facing and held by Owners. It is separate from the hunt caps\nbecause a hunt's findings are more sensitive than its status.\n\nIt returns ciphertext only: the report key comes back wrapped to the\ncustomer's report public key, and Chainguard does not hold the matching\nprivate key.\n - CAP_ENTITLEMENTS_GET: Reading an organization's plan and effective product limits.",
         "enum": [
           "UNKNOWN",
           "CAP_INTERNAL",
@@ -167,6 +167,7 @@
           "CAP_REGISTRY_LIST",
           "CAP_REGISTRY_MANAGE",
           "CAP_REGISTRY_WRITE",
+          "CAP_REGISTRY_GUARDED_COMPONENTS_EDIT",
           "CAP_SIGSTORE_CREATE",
           "CAP_SIGSTORE_UPDATE",
           "CAP_SIGSTORE_LIST",
@@ -2064,11 +2065,11 @@
       "chainguard.platform.argos.ArgosVulns.ListForOrgBody": {
         "properties": {
           "cgpIdPrefix": {
-            "description": "Deprecated: use filter.cgp_id_prefix. It is still honored when filter is\nunset.",
+            "description": "Deprecated: use filter.cgp_id_prefix. It is still honored when filter sets\nno field.",
             "type": "string"
           },
           "disclosed": {
-            "description": "Deprecated: use filter.disclosed. It is still honored when filter is\nunset.",
+            "description": "Deprecated: use filter.disclosed. It is still honored when filter sets no\nfield.",
             "type": "boolean"
           },
           "documentUidp": {
@@ -2076,23 +2077,23 @@
             "type": "string"
           },
           "ecosystem": {
-            "description": "Deprecated: use filter.ecosystems. It is still honored when filter is\nunset, as one more element of ecosystems, under the same limits: a bad\nvalue is InvalidArgument on ecosystems.",
+            "description": "Deprecated: use filter.ecosystems. It is still honored when filter sets no\nfield, as one more element of ecosystems, under the same limits: a bad\nvalue is InvalidArgument on ecosystems.",
             "type": "string"
           },
           "ecosystems": {
-            "description": "Deprecated: use filter.ecosystems. It is still honored when filter is\nunset.",
+            "description": "Deprecated: use filter.ecosystems. It is still honored when filter sets no\nfield.",
             "items": {
               "type": "string"
             },
             "type": "array"
           },
           "embargoEndsAfter": {
-            "description": "Deprecated: use filter.embargo_ends_after. It is still honored when\nfilter is unset.",
+            "description": "Deprecated: use filter.embargo_ends_after. It is still honored when filter\nsets no field.",
             "format": "date-time",
             "type": "string"
           },
           "embargoEndsBefore": {
-            "description": "Deprecated: use filter.embargo_ends_before. It is still honored when\nfilter is unset.",
+            "description": "Deprecated: use filter.embargo_ends_before. It is still honored when filter\nsets no field.",
             "format": "date-time",
             "type": "string"
           },
@@ -2102,10 +2103,10 @@
                 "$ref": "#/components/schemas/chainguard.platform.argos.VulnFilter"
               }
             ],
-            "description": "filter keeps the records that pass every field it sets. It replaces the\ndeprecated has_fix, ecosystem, ecosystems, package_name, version,\nembargo_ends_after, embargo_ends_before, cgp_id_prefix, disclosed and\nseverity_levels; a request that sets filter and any of them is\nInvalidArgument. updated_since and document_uidp are not filter fields:\nthey narrow the org's own documents."
+            "description": "filter keeps the records that pass every field it sets. It replaces the\ndeprecated has_fix, ecosystem, ecosystems, package_name, version,\nembargo_ends_after, embargo_ends_before, cgp_id_prefix, disclosed and\nseverity_levels; a request that sets a field of filter and any of them is\nInvalidArgument. A filter with no field set counts as unset. updated_since\nand document_uidp are not filter fields: they narrow the org's own\ndocuments."
           },
           "hasFix": {
-            "description": "Deprecated: use filter.has_fix. It is still honored when filter is unset.\nField 7 was has_chainguard_fix, a narrower rule.",
+            "description": "Deprecated: use filter.has_fix. It is still honored when filter sets no\nfield.\nField 7 was has_chainguard_fix, a narrower rule.",
             "type": "boolean"
           },
           "orderBy": {
@@ -2117,11 +2118,11 @@
             "description": "order_by orders the list; unspecified is CGP ID order. Under an order,\ntotal_count counts matching records as a filtered list does, and\npage_token must come from a page under the same order."
           },
           "package": {
-            "description": "package is replaced by ecosystem and package_name; the server never\napplied it.",
+            "description": "Deprecated: use filter.ecosystems and filter.package_name; the server\nnever applied it.",
             "type": "string"
           },
           "packageName": {
-            "description": "Deprecated: use filter.package_name. It is still honored when filter is\nunset.",
+            "description": "Deprecated: use filter.package_name. It is still honored when filter sets\nno field.",
             "type": "string"
           },
           "pageSize": {
@@ -2133,7 +2134,7 @@
             "type": "string"
           },
           "severityLevels": {
-            "description": "Deprecated: use filter.severity_levels. It is still honored when filter\nis unset.",
+            "description": "Deprecated: use filter.severity_levels. It is still honored when filter\nsets no field.",
             "items": {
               "$ref": "#/components/schemas/chainguard.platform.argos.VulnSeverityLevel"
             },
@@ -2145,7 +2146,7 @@
             "type": "string"
           },
           "version": {
-            "description": "Deprecated: use filter.version. It is still honored when filter is unset.",
+            "description": "Deprecated: use filter.version. It is still honored when filter sets no\nfield.",
             "type": "string"
           }
         },
@@ -3159,7 +3160,7 @@
             "type": "string"
           },
           "events": {
-            "description": "events keeps records with a lifecycle event matching every condition;\ntheir order doesn't matter. At most four. Events count from the day\nevent recording was turned on: an earlier change to a record has no\nevent, so a record that changed only before then never matches.",
+            "description": "events keeps records with a lifecycle event matching every condition;\ntheir order doesn't matter. At most four. Events count from the day\nevent recording was turned on: an earlier change to a record has no\nevent, so a record that changed only before then never matches. An\nembargo or public-disclosure event type can be refused while the server\ndoes not serve that data.",
             "items": {
               "$ref": "#/components/schemas/chainguard.platform.argos.EventCondition"
             },
@@ -3167,6 +3168,10 @@
           },
           "hasFix": {
             "description": "has_fix keeps records with (true) or without (false) any fixed version,\nupstream or a Chainguard rebuild, as chainctl counts it.",
+            "type": "boolean"
+          },
+          "includeFalsePositives": {
+            "description": "include_false_positives also returns the org's records rejected as false\npositives, served as GetVuln serves one: withdrawn, the summary prefixed\n\"Withdrawn, false positive determined. \", no affected entry, and\ndatabase_specific.assessment. Other withdrawn records are returned\neither way. A false positive has no embargo or disclosure, so it\nmatches only the filters that hold for that. Severity filters and\nordering ignore any score it shows: no severity_levels value matches\nit, VULN_SEVERITY_LEVEL_UNSCORED included, and it is last when ordered\nby severity. Default false.",
             "type": "boolean"
           },
           "modifiedAfter": {
@@ -8881,8 +8886,28 @@
           "activityStatus": {
             "$ref": "#/components/schemas/chainguard.platform.libraries.OrgBlockActivityStatus"
           },
+          "blockedAt": {
+            "description": "Earliest stored date among matching global evidence rows, if available.\nDatastore upserts may retain an earlier date from a registry-specific row;\nthis is not proof of the first global enforcement time.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "classification": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/chainguard.platform.libraries.MalwarePackageStatus"
+              }
+            ],
+            "description": "Current evidence classification; unknown evidence remains unclassified."
+          },
           "ecosystem": {
             "type": "string"
+          },
+          "evidence": {
+            "items": {
+              "$ref": "#/components/schemas/chainguard.platform.libraries.MalwareBlockListEntry"
+            },
+            "title": "protolint:disable:next REPEATED_FIELD_NAMES_PLURALIZED",
+            "type": "array"
           },
           "firstObservedAt": {
             "description": "Org observations within the reporting window, not original discovery dates.",
@@ -8919,6 +8944,11 @@
             "format": "date-time",
             "type": "string"
           },
+          "before": {
+            "description": "Effective exclusive activity bound; at most as_of.",
+            "format": "date-time",
+            "type": "string"
+          },
           "items": {
             "items": {
               "$ref": "#/components/schemas/chainguard.platform.libraries.OrgBlockedVersion"
@@ -8929,6 +8959,11 @@
             "type": "string"
           },
           "since": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "syncedAt": {
+            "description": "Current evidence read start less the blocklist write margin. This watermark\nis not an advisory publication date or a guarantee of complete ingestion.",
             "format": "date-time",
             "type": "string"
           },
@@ -9050,6 +9085,11 @@
             },
             "readOnly": true,
             "type": "array"
+          },
+          "readOnly": {
+            "description": "read_only reports a list that cannot be changed: the default\nrepository's, whose entries follow entitled_to_upstream.",
+            "readOnly": true,
+            "type": "boolean"
           }
         },
         "type": "object"
@@ -10277,7 +10317,7 @@
       "chainguard.platform.policies.v1.ListResourceTypesResponse": {
         "properties": {
           "resourceTypes": {
-            "description": "The resource types, in the form Policy.supported_resource_type takes\n(e.g. \"registry.chainguard.dev/Repo@v1\"), sorted. A library type is\nlisted once its organization manages that type's policies through this\nAPI rather than the Libraries policy API.",
+            "description": "The resource types, in the form Policy.supported_resource_type takes\n(e.g. \"registry.chainguard.dev/Repo@v1\"), sorted. Image types\n(\"registry.chainguard.dev/Repo@v1\") are always listed. A library type is\nlisted once its organization manages that type's policies through this\nAPI rather than the Libraries policy API.",
             "items": {
               "type": "string"
             },
@@ -10304,6 +10344,22 @@
             "readOnly": true,
             "type": "string"
           },
+          "deleteReason": {
+            "description": "Why the override was revoked: the DeleteOverrideRequest's reason. Empty\nwhen the revoke gave none.",
+            "readOnly": true,
+            "type": "string"
+          },
+          "deletedAt": {
+            "description": "When the override was revoked. Set only on a revoked override, which\nListOverrides returns only when include_revoked is set.",
+            "format": "date-time",
+            "readOnly": true,
+            "type": "string"
+          },
+          "deletedBy": {
+            "description": "The identity of the actor that revoked the override, stamped from the\nauthenticated caller. Empty on an override that isn't revoked, and on one\nrevoked before this field existed.",
+            "readOnly": true,
+            "type": "string"
+          },
           "digest": {
             "description": "Deprecated: use artifact_id. Populated with the artifact_id value so\nexisting clients keep working.",
             "type": "string"
@@ -10323,6 +10379,16 @@
           },
           "reason": {
             "description": "The required justification for the waiver.",
+            "type": "string"
+          },
+          "ticketRef": {
+            "description": "The ticket reference given when the waiver in waiver_id was approved.\nEmpty for an override created directly.",
+            "readOnly": true,
+            "type": "string"
+          },
+          "waiverId": {
+            "description": "The id of the waiver whose approval created this override. Empty for an\noverride created directly. An approval that extends an existing override\nleaves it unchanged.",
+            "readOnly": true,
             "type": "string"
           }
         },
@@ -10708,6 +10774,270 @@
           "valid": {
             "description": "True when the expression is valid — parses, declares the expected\npackage + `allow` rule, and compiles against the safe capability\nallowlist. Equivalent to `len(errors) == 0`.",
             "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "chainguard.platform.policies.v1.Waiver": {
+        "description": "Waiver asks for one artifact to be let through one or more policies that\ndeny it. A waiver overrides nothing while it is Pending: approving it\ncreates a Policy Override for each policy. A closed waiver never reopens.",
+        "properties": {
+          "artifactId": {
+            "description": "The artifact to let through, naming one version: a manifest digest\n(\"sha256:abc123...\") or a version-pinned PURL (\"pkg:npm/left-pad@1.3.0\").\nFor an image it is the digest the registry denied, which may be an\nindex's. A PURL without a version and a tag without a digest are refused.\nOn create, \"\u003crepo\u003e@\u003cdigest\u003e\" and \"\u003crepo\u003e:\u003ctag\u003e@\u003cdigest\u003e\" are accepted\nand only the digest is stored, as for an Override.",
+            "type": "string"
+          },
+          "closedAt": {
+            "description": "When the waiver left Pending. Unset while it is Pending or Timed out.",
+            "format": "date-time",
+            "readOnly": true,
+            "type": "string"
+          },
+          "createdAt": {
+            "description": "When the waiver was filed.",
+            "format": "date-time",
+            "readOnly": true,
+            "type": "string"
+          },
+          "createdBy": {
+            "description": "The identity of the requester, stamped from the authenticated caller.",
+            "readOnly": true,
+            "type": "string"
+          },
+          "duration": {
+            "description": "How long the requester wants the Policy Overrides to last, counted from\napproval: whole seconds, from 1 second to 90 days (7,776,000 seconds).\nDefaults to 7 days. A waiver can't ask for a Policy Override that never\nexpires.",
+            "type": "string"
+          },
+          "id": {
+            "description": "The id of the waiver, a UIDP under the organization it is filed in.",
+            "type": "string"
+          },
+          "policies": {
+            "description": "The policies the artifact should be let through, and the decision on\neach. Create reads only each policy_id. A library waiver must name its\npolicies. An image waiver may leave them out, and the server fills in\nthe policies that recently denied the image in ENFORCED mode. Each policy\nmust apply to the organization for the artifact's resource type. The\nsystem malware policy can't be on a waiver.",
+            "items": {
+              "$ref": "#/components/schemas/chainguard.platform.policies.v1.WaiverPolicy"
+            },
+            "type": "array"
+          },
+          "reason": {
+            "description": "The requester's justification. Required.",
+            "type": "string"
+          },
+          "reasonCategory": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/chainguard.platform.policies.v1.WaiverReasonCategory"
+              }
+            ],
+            "description": "Why the requester wants the waiver. Required."
+          },
+          "resourceType": {
+            "description": "The versioned resource type of the artifact, which every policy on the\nwaiver supports (e.g. \"registry.chainguard.dev/Repo@v1\").",
+            "readOnly": true,
+            "type": "string"
+          },
+          "source": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/chainguard.platform.policies.v1.WaiverSource"
+              }
+            ],
+            "description": "Where the waiver was started. Required: UNSPECIFIED returns\nINVALID_ARGUMENT, and a client with no other value sends OTHER."
+          },
+          "state": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/chainguard.platform.policies.v1.WaiverState"
+              }
+            ],
+            "description": "The waiver's state. A Pending waiver whose timeout_at has passed reads\nas Timed out.",
+            "readOnly": true
+          },
+          "ticketRef": {
+            "description": "An optional reference to the requester's ticket, such as \"CHG-1234\".",
+            "type": "string"
+          },
+          "timeoutAt": {
+            "description": "When the waiver times out if it is still Pending: 7 days after it was\nfiled.",
+            "format": "date-time",
+            "readOnly": true,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "chainguard.platform.policies.v1.WaiverDecision": {
+        "default": "WAIVER_DECISION_UNSPECIFIED",
+        "description": "The decision on one policy of a waiver.",
+        "enum": [
+          "WAIVER_DECISION_UNSPECIFIED",
+          "WAIVER_DECISION_PENDING",
+          "WAIVER_DECISION_APPROVED",
+          "WAIVER_DECISION_DENIED"
+        ],
+        "type": "string"
+      },
+      "chainguard.platform.policies.v1.WaiverList": {
+        "properties": {
+          "items": {
+            "description": "The requested waivers.",
+            "items": {
+              "$ref": "#/components/schemas/chainguard.platform.policies.v1.Waiver"
+            },
+            "type": "array"
+          },
+          "nextPageToken": {
+            "description": "Token for retrieving the next page of results.\nEmpty if there are no more results.",
+            "type": "string"
+          },
+          "skipped": {
+            "description": "Number of results that were skipped.\nAccumulates across paginated requests.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "totalCount": {
+            "description": "Total number of results matching the filter.\nOptional, provided for UI pagination.",
+            "format": "int64",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "chainguard.platform.policies.v1.WaiverOverrideAction": {
+        "default": "WAIVER_OVERRIDE_ACTION_UNSPECIFIED",
+        "description": "What approving a policy did to its Policy Override.\n\n - WAIVER_OVERRIDE_ACTION_CREATED: The approval created the Policy Override.\n - WAIVER_OVERRIDE_ACTION_EXTENDED: A Policy Override already waived the policy for the artifact. The\napproval kept it instead of creating another, and moved its expires_at\nout to the granted end if it would have ended sooner.",
+        "enum": [
+          "WAIVER_OVERRIDE_ACTION_UNSPECIFIED",
+          "WAIVER_OVERRIDE_ACTION_CREATED",
+          "WAIVER_OVERRIDE_ACTION_EXTENDED"
+        ],
+        "type": "string"
+      },
+      "chainguard.platform.policies.v1.WaiverPolicy": {
+        "description": "One policy on a waiver, and the decision on it.",
+        "properties": {
+          "decidedAt": {
+            "description": "When it was decided.",
+            "format": "date-time",
+            "readOnly": true,
+            "type": "string"
+          },
+          "decidedBy": {
+            "description": "The identity of the approver who decided it.",
+            "readOnly": true,
+            "type": "string"
+          },
+          "decision": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/chainguard.platform.policies.v1.WaiverDecision"
+              }
+            ],
+            "description": "The decision on this policy. Every policy on a waiver is decided\ntogether.",
+            "readOnly": true
+          },
+          "grantedDuration": {
+            "description": "How long the approver granted. Set only when approved.",
+            "readOnly": true,
+            "type": "string"
+          },
+          "overrideAction": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/chainguard.platform.policies.v1.WaiverOverrideAction"
+              }
+            ],
+            "description": "Whether the approval created that Policy Override or extended one that\nalready existed.",
+            "readOnly": true
+          },
+          "overrideId": {
+            "description": "The id of the Policy Override the approval created or extended. Set only\nwhen approved.",
+            "readOnly": true,
+            "type": "string"
+          },
+          "policyId": {
+            "description": "The id of the policy.",
+            "type": "string"
+          },
+          "policyName": {
+            "description": "The policy's name when the waiver was filed, so the waiver still reads\nafter the policy is renamed or deleted.",
+            "readOnly": true,
+            "type": "string"
+          },
+          "reason": {
+            "description": "The approver's reason.",
+            "readOnly": true,
+            "type": "string"
+          },
+          "ticketRef": {
+            "description": "The approver's ticket reference.",
+            "readOnly": true,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "chainguard.platform.policies.v1.WaiverReasonCategory": {
+        "default": "WAIVER_REASON_CATEGORY_UNSPECIFIED",
+        "description": "Why the requester wants the waiver.\n\n - WAIVER_REASON_CATEGORY_FALSE_POSITIVE: The policy denied the artifact in error.\n - WAIVER_REASON_CATEGORY_COMPENSATING_CONTROL: Another control covers the risk the policy guards against.\n - WAIVER_REASON_CATEGORY_EMERGENCY_FIX: The artifact is needed for an urgent fix.\n - WAIVER_REASON_CATEGORY_ACCEPTED_RISK: The risk is known and accepted.",
+        "enum": [
+          "WAIVER_REASON_CATEGORY_UNSPECIFIED",
+          "WAIVER_REASON_CATEGORY_FALSE_POSITIVE",
+          "WAIVER_REASON_CATEGORY_COMPENSATING_CONTROL",
+          "WAIVER_REASON_CATEGORY_EMERGENCY_FIX",
+          "WAIVER_REASON_CATEGORY_ACCEPTED_RISK",
+          "WAIVER_REASON_CATEGORY_OTHER"
+        ],
+        "type": "string"
+      },
+      "chainguard.platform.policies.v1.WaiverSource": {
+        "default": "WAIVER_SOURCE_UNSPECIFIED",
+        "description": "Where a waiver was started.\n\n - WAIVER_SOURCE_BLOCK_MESSAGE: The command in a registry's block message.\n - WAIVER_SOURCE_DECISION_LIST: A denied row of a decision list.\n - WAIVER_SOURCE_CONSOLE: The Chainguard Console.",
+        "enum": [
+          "WAIVER_SOURCE_UNSPECIFIED",
+          "WAIVER_SOURCE_BLOCK_MESSAGE",
+          "WAIVER_SOURCE_DECISION_LIST",
+          "WAIVER_SOURCE_CONSOLE",
+          "WAIVER_SOURCE_OTHER"
+        ],
+        "type": "string"
+      },
+      "chainguard.platform.policies.v1.WaiverState": {
+        "default": "WAIVER_STATE_UNSPECIFIED",
+        "description": "The state of a waiver.\n\n - WAIVER_STATE_PENDING: Waiting for an approver.\n - WAIVER_STATE_APPROVED: Approved: every policy on the waiver has a Policy Override.\n - WAIVER_STATE_DENIED: Denied by an approver.\n - WAIVER_STATE_CANCELLED: Cancelled by the requester.\n - WAIVER_STATE_TIMED_OUT: Still Pending 7 days after it was filed. A timed-out waiver can't be\ndecided or cancelled: the requester files a new one.",
+        "enum": [
+          "WAIVER_STATE_UNSPECIFIED",
+          "WAIVER_STATE_PENDING",
+          "WAIVER_STATE_APPROVED",
+          "WAIVER_STATE_DENIED",
+          "WAIVER_STATE_CANCELLED",
+          "WAIVER_STATE_TIMED_OUT"
+        ],
+        "type": "string"
+      },
+      "chainguard.platform.policies.v1.Waivers.ApproveWaiverBody": {
+        "properties": {
+          "duration": {
+            "description": "How long to grant: whole seconds, from 1 second to 90 days (7,776,000\nseconds). Unset grants the duration the requester asked for.",
+            "type": "string"
+          },
+          "reason": {
+            "description": "The approver's reason. Required. It is also the reason on each Policy\nOverride the approval creates.",
+            "type": "string"
+          },
+          "ticketRef": {
+            "description": "An optional ticket reference for the approval.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "chainguard.platform.policies.v1.Waivers.CancelWaiverBody": {
+        "type": "object"
+      },
+      "chainguard.platform.policies.v1.Waivers.DenyWaiverBody": {
+        "properties": {
+          "reason": {
+            "description": "The approver's reason. Required.",
+            "type": "string"
           }
         },
         "type": "object"
@@ -14023,7 +14353,7 @@
             "readOnly": true
           },
           "approver": {
-            "description": "Person who approved publishing this Shield version.",
+            "description": "Person who approved publishing this Shield version.\nThe API does not return it: ListShields and GetShield take no\ncredentials.",
             "readOnly": true,
             "type": "string"
           },
@@ -14089,7 +14419,7 @@
                 "$ref": "#/components/schemas/chainguard.platform.registry.v2.ShieldSource"
               }
             ],
-            "description": "Source repository and commit revision this Shield was built from.",
+            "description": "Source repository and commit revision this Shield was built from.\nThe API does not return it: ListShields and GetShield take no\ncredentials, and the repository is private.",
             "readOnly": true
           },
           "status": {
@@ -14115,7 +14445,7 @@
         "type": "object"
       },
       "chainguard.platform.registry.v2.ShieldApplies": {
-        "description": "ShieldApplies says which runtimes a Shield is built for. It is not the\nwhole rule for whether a runtime needs it: the signed catalog also holds\nthe first affected release of each Java line and, for a library, the\nlines a fix reached. Decide from the catalog, not from this alone.",
+        "description": "ShieldApplies says which runtimes a Shield is built for and which of them\nneed it. It carries the first affected and the first fixed release of each\nJava line and, for a library, the lines a fix reached, so a reader can\ndecide from this message as it would from the signed catalog.",
         "properties": {
           "arch": {
             "items": {
@@ -14124,6 +14454,14 @@
             "readOnly": true,
             "title": "Target architectures (os.arch values). Empty means every architecture.\nprotolint:disable:next REPEATED_FIELD_NAMES_PLURALIZED",
             "type": "array"
+          },
+          "first": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Maps a Java major line to its first release with the vulnerability,\nwhere that is not the line's first release. A JVM before it does not\nneed the Shield.",
+            "readOnly": true,
+            "type": "object"
           },
           "fixed": {
             "additionalProperties": {
@@ -14185,6 +14523,11 @@
       "chainguard.platform.registry.v2.ShieldLibrary": {
         "description": "ShieldLibrary describes the application library a library Shield guards.",
         "properties": {
+          "coordinate": {
+            "description": "Maven groupId:artifactId of the library, which an SBOM names it by.",
+            "readOnly": true,
+            "type": "string"
+          },
           "first": {
             "description": "First affected library version, if known.",
             "readOnly": true,
@@ -14194,6 +14537,14 @@
             "description": "First fixed library version, if known.",
             "readOnly": true,
             "type": "string"
+          },
+          "fixedLines": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "readOnly": true,
+            "title": "Maps a release line of the library (e.g. \"2.12\") to the first release\nof that line with the fix, where a line got the fix before fixed.\nprotolint:disable:next MAX_LINE_LENGTH",
+            "type": "object"
           },
           "name": {
             "description": "Library name.",
@@ -17966,7 +18317,7 @@
             }
           },
           {
-            "description": "package is replaced by ecosystem and package_name; the server never\napplied it.",
+            "description": "Deprecated: use filter.ecosystems and filter.package_name; the server\nnever applied it.",
             "in": "query",
             "name": "package",
             "schema": {
@@ -17974,7 +18325,7 @@
             }
           },
           {
-            "description": "Deprecated: use filter.version. It is still honored when filter is unset.",
+            "description": "Deprecated: use filter.version. It is still honored when filter sets no\nfield.",
             "in": "query",
             "name": "version",
             "schema": {
@@ -18007,7 +18358,7 @@
             }
           },
           {
-            "description": "Deprecated: use filter.has_fix. It is still honored when filter is unset.\nField 7 was has_chainguard_fix, a narrower rule.",
+            "description": "Deprecated: use filter.has_fix. It is still honored when filter sets no\nfield.\nField 7 was has_chainguard_fix, a narrower rule.",
             "in": "query",
             "name": "hasFix",
             "schema": {
@@ -18015,7 +18366,7 @@
             }
           },
           {
-            "description": "Deprecated: use filter.ecosystems. It is still honored when filter is\nunset, as one more element of ecosystems, under the same limits: a bad\nvalue is InvalidArgument on ecosystems.",
+            "description": "Deprecated: use filter.ecosystems. It is still honored when filter sets no\nfield, as one more element of ecosystems, under the same limits: a bad\nvalue is InvalidArgument on ecosystems.",
             "in": "query",
             "name": "ecosystem",
             "schema": {
@@ -18023,7 +18374,7 @@
             }
           },
           {
-            "description": "Deprecated: use filter.package_name. It is still honored when filter is\nunset.",
+            "description": "Deprecated: use filter.package_name. It is still honored when filter sets\nno field.",
             "in": "query",
             "name": "packageName",
             "schema": {
@@ -18031,7 +18382,7 @@
             }
           },
           {
-            "description": "Deprecated: use filter.embargo_ends_after. It is still honored when\nfilter is unset.",
+            "description": "Deprecated: use filter.embargo_ends_after. It is still honored when filter\nsets no field.",
             "in": "query",
             "name": "embargoEndsAfter",
             "schema": {
@@ -18040,7 +18391,7 @@
             }
           },
           {
-            "description": "Deprecated: use filter.embargo_ends_before. It is still honored when\nfilter is unset.",
+            "description": "Deprecated: use filter.embargo_ends_before. It is still honored when filter\nsets no field.",
             "in": "query",
             "name": "embargoEndsBefore",
             "schema": {
@@ -18069,7 +18420,7 @@
             }
           },
           {
-            "description": "Deprecated: use filter.cgp_id_prefix. It is still honored when filter is\nunset.",
+            "description": "Deprecated: use filter.cgp_id_prefix. It is still honored when filter sets\nno field.",
             "in": "query",
             "name": "cgpIdPrefix",
             "schema": {
@@ -18077,7 +18428,7 @@
             }
           },
           {
-            "description": "Deprecated: use filter.ecosystems. It is still honored when filter is\nunset.",
+            "description": "Deprecated: use filter.ecosystems. It is still honored when filter sets no\nfield.",
             "explode": true,
             "in": "query",
             "name": "ecosystems",
@@ -18090,7 +18441,7 @@
             "style": "form"
           },
           {
-            "description": "Deprecated: use filter.disclosed. It is still honored when filter is\nunset.",
+            "description": "Deprecated: use filter.disclosed. It is still honored when filter sets no\nfield.",
             "in": "query",
             "name": "disclosed",
             "schema": {
@@ -18098,7 +18449,7 @@
             }
           },
           {
-            "description": "Deprecated: use filter.severity_levels. It is still honored when filter\nis unset.\n\n - VULN_SEVERITY_LEVEL_UNSPECIFIED: Never a valid filter value.\n - VULN_SEVERITY_LEVEL_UNSCORED: A record with no parseable CVSS score.\n - VULN_SEVERITY_LEVEL_NONE: A score of 0.0.\n - VULN_SEVERITY_LEVEL_LOW: A score from 0.1 to 3.9.\n - VULN_SEVERITY_LEVEL_MEDIUM: A score from 4.0 to 6.9.\n - VULN_SEVERITY_LEVEL_HIGH: A score from 7.0 to 8.9.\n - VULN_SEVERITY_LEVEL_CRITICAL: A score from 9.0 to 10.0.",
+            "description": "Deprecated: use filter.severity_levels. It is still honored when filter\nsets no field.\n\n - VULN_SEVERITY_LEVEL_UNSPECIFIED: Never a valid filter value.\n - VULN_SEVERITY_LEVEL_UNSCORED: A record with no parseable CVSS score.\n - VULN_SEVERITY_LEVEL_NONE: A score of 0.0.\n - VULN_SEVERITY_LEVEL_LOW: A score from 0.1 to 3.9.\n - VULN_SEVERITY_LEVEL_MEDIUM: A score from 4.0 to 6.9.\n - VULN_SEVERITY_LEVEL_HIGH: A score from 7.0 to 8.9.\n - VULN_SEVERITY_LEVEL_CRITICAL: A score from 9.0 to 10.0.",
             "explode": true,
             "in": "query",
             "name": "severityLevels",
@@ -18237,6 +18588,14 @@
               "type": "array"
             },
             "style": "form"
+          },
+          {
+            "description": "include_false_positives also returns the org's records rejected as false\npositives, served as GetVuln serves one: withdrawn, the summary prefixed\n\"Withdrawn, false positive determined. \", no affected entry, and\ndatabase_specific.assessment. Other withdrawn records are returned\neither way. A false positive has no embargo or disclosure, so it\nmatches only the filters that hold for that. Severity filters and\nordering ignore any score it shows: no severity_levels value matches\nit, VULN_SEVERITY_LEVEL_UNSCORED included, and it is last when ordered\nby severity. Default false.",
+            "in": "query",
+            "name": "filter.includeFalsePositives",
+            "schema": {
+              "type": "boolean"
+            }
           }
         ],
         "responses": {
@@ -27612,6 +27971,57 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "description": "Optional exclusive UTC-midnight activity bound. Capped at read start.",
+            "in": "query",
+            "name": "before",
+            "schema": {
+              "format": "date-time",
+              "type": "string"
+            }
+          },
+          {
+            "description": "OR selection of current classifications; empty includes unknown evidence.",
+            "explode": true,
+            "in": "query",
+            "name": "classifications",
+            "schema": {
+              "items": {
+                "enum": [
+                  "MALWARE_PACKAGE_STATUS_UNSPECIFIED",
+                  "MALWARE_PACKAGE_STATUS_MALWARE",
+                  "MALWARE_PACKAGE_STATUS_GREYWARE",
+                  "MALWARE_PACKAGE_STATUS_UNCLASSIFIED"
+                ],
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "style": "form"
+          },
+          {
+            "description": "Offset after filtering and ordering; cannot accompany a cursor.",
+            "in": "query",
+            "name": "skip",
+            "schema": {
+              "format": "int32",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Unspecified retains canonical package/version ordering.",
+            "in": "query",
+            "name": "orderBy",
+            "schema": {
+              "default": "ORG_BLOCKED_VERSION_ORDER_UNSPECIFIED",
+              "enum": [
+                "ORG_BLOCKED_VERSION_ORDER_UNSPECIFIED",
+                "ORG_BLOCKED_VERSION_ORDER_BLOCKED_AT_DESC",
+                "ORG_BLOCKED_VERSION_ORDER_PACKAGE_NAME_ASC"
+              ],
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -28509,7 +28919,7 @@
             }
           },
           {
-            "description": "repository is the name of a named repository of the organization.",
+            "description": "repository is the name of a repository of the organization. \"default\"\nnames the default repository, whose list is read-only. A gRPC caller may\nalso leave it empty for the default; an HTTP caller passes \"default\",\nbecause the {repository} path segment cannot be empty.",
             "in": "path",
             "name": "repository",
             "required": true,
@@ -30322,6 +30732,14 @@
               "type": "array"
             },
             "style": "form"
+          },
+          {
+            "description": "Also return overrides that have been revoked, with deleted_at, deleted_by\nand delete_reason set. By default they are left out. A revoked override\nwhose expires_at has passed also needs include_expired.\nNote: Changing include_revoked between pages invalidates the page token.",
+            "in": "query",
+            "name": "includeRevoked",
+            "schema": {
+              "type": "boolean"
+            }
           }
         ],
         "responses": {
@@ -30362,6 +30780,14 @@
             "required": true,
             "schema": {
               "pattern": ".+",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Why the override is revoked, at most 1024 bytes. Optional. The\nrevoked override keeps it as delete_reason, with the caller as deleted_by\nand the time as deleted_at. Over REST it is the query parameter reason.",
+            "in": "query",
+            "name": "reason",
+            "schema": {
               "type": "string"
             }
           }
@@ -30900,6 +31326,433 @@
         "summary": "List Resource Types",
         "tags": [
           "Policies"
+        ]
+      }
+    },
+    "/policies/v1/waivers": {
+      "get": {
+        "description": "ListWaivers returns the caller's own waivers, and every waiver in the\norganizations where the caller also holds policies.waiver.list. As for\nGetWaiver, policies.waiver.list without policies.waiver.create isn't\nenough.",
+        "operationId": "Waivers_ListWaivers",
+        "parameters": [
+          {
+            "description": "ancestors_of are groups reachable by repeated proceeding from child to parent.",
+            "in": "query",
+            "name": "uidp.ancestorsOf",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "descendants_of are groups reachable by repeated proceeding from parent to child.",
+            "in": "query",
+            "name": "uidp.descendantsOf",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "children_of are groups reachable by directly proceeding from parent to children.",
+            "in": "query",
+            "name": "uidp.childrenOf",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "in_root restricts responses to root level resources.",
+            "in": "query",
+            "name": "uidp.inRoot",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "description": "ids are a list of exact UIDPs of records.",
+            "explode": true,
+            "in": "query",
+            "name": "uidp.ids",
+            "schema": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "style": "form"
+          },
+          {
+            "description": "Maximum number of results to return per page.",
+            "in": "query",
+            "name": "pageSize",
+            "schema": {
+              "format": "int32",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Page token from a previous List response for pagination.",
+            "in": "query",
+            "name": "pageToken",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Order results by field. Format: \"field [asc|desc]\"\nDefault: \"id asc\"\nNote: Changing order_by between pages invalidates the page token.",
+            "in": "query",
+            "name": "orderBy",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Number of results to skip before returning.\nUsed for random-access pagination (jumping to arbitrary pages).\nCan be combined with page_token to skip from cursor position.\nMust be non-negative.",
+            "in": "query",
+            "name": "skip",
+            "schema": {
+              "format": "int32",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Only return waivers in one of these states, as they read: PENDING leaves\nout, and TIMED_OUT selects, the Pending waivers past timeout_at.\nEmpty returns every state.\nNote: Changing states between pages invalidates the page token.\n\n - WAIVER_STATE_PENDING: Waiting for an approver.\n - WAIVER_STATE_APPROVED: Approved: every policy on the waiver has a Policy Override.\n - WAIVER_STATE_DENIED: Denied by an approver.\n - WAIVER_STATE_CANCELLED: Cancelled by the requester.\n - WAIVER_STATE_TIMED_OUT: Still Pending 7 days after it was filed. A timed-out waiver can't be\ndecided or cancelled: the requester files a new one.",
+            "explode": true,
+            "in": "query",
+            "name": "states",
+            "schema": {
+              "items": {
+                "enum": [
+                  "WAIVER_STATE_UNSPECIFIED",
+                  "WAIVER_STATE_PENDING",
+                  "WAIVER_STATE_APPROVED",
+                  "WAIVER_STATE_DENIED",
+                  "WAIVER_STATE_CANCELLED",
+                  "WAIVER_STATE_TIMED_OUT"
+                ],
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "style": "form"
+          },
+          {
+            "description": "Only return waivers filed by this identity. Empty returns every\nrequester's waivers that the caller can see.\nNote: Changing created_by between pages invalidates the page token.",
+            "in": "query",
+            "name": "createdBy",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Only return waivers for this artifact, given as on create.\nNote: Changing artifact_id between pages invalidates the page token.",
+            "in": "query",
+            "name": "artifactId",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Only return waivers filed at or after this time.\nNote: Changing created_after between pages invalidates the page token.",
+            "in": "query",
+            "name": "createdAfter",
+            "schema": {
+              "format": "date-time",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Only return waivers filed before this time.\nNote: Changing created_before between pages invalidates the page token.",
+            "in": "query",
+            "name": "createdBefore",
+            "schema": {
+              "format": "date-time",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/chainguard.platform.policies.v1.WaiverList"
+                }
+              }
+            },
+            "description": "A successful response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/google.rpc.Status"
+                }
+              }
+            },
+            "description": "An unexpected error response."
+          }
+        },
+        "summary": "List Waivers",
+        "tags": [
+          "Waivers"
+        ]
+      }
+    },
+    "/policies/v1/waivers/{id}": {
+      "get": {
+        "description": "GetWaiver returns one waiver. Reading takes policies.waiver.create: with\nit, the requester can read their own waivers, and a caller who also holds\npolicies.waiver.list in the organization can read any. A waiver the\ncaller can't read returns NOT_FOUND.",
+        "operationId": "Waivers_GetWaiver",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "pattern": ".+",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/chainguard.platform.policies.v1.Waiver"
+                }
+              }
+            },
+            "description": "A successful response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/google.rpc.Status"
+                }
+              }
+            },
+            "description": "An unexpected error response."
+          }
+        },
+        "summary": "Get Waiver",
+        "tags": [
+          "Waivers"
+        ]
+      },
+      "post": {
+        "description": "Errors:\n  - INVALID_ARGUMENT for a parent_id that isn't an organization, or for a\n    field the Waiver message refuses.\n  - ALREADY_EXISTS when the organization already has an open waiver for\n    the artifact, whoever filed it. A google.rpc.ResourceInfo detail's\n    resource_name is that waiver's id, which the caller may not be able\n    to read.\n  - RESOURCE_EXHAUSTED when the caller already has 20 Pending waivers in\n    the organization.\n  - FAILED_PRECONDITION when waivers, or library waivers, aren't on for\n    the organization, when its plan doesn't include policy exceptions, or\n    when an image waiver names no policies and none denied the image in\n    the last 7 days.",
+        "operationId": "Waivers_CreateWaiver",
+        "parameters": [
+          {
+            "description": "The organization the waiver is filed in. A folder or repository is\nrefused with INVALID_ARGUMENT: approval writes the Policy Overrides under\nthe organization, so the waiver, and the policies.override.create check\non deciding it, must be scoped there too.",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "pattern": ".+",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "*/*": {
+              "schema": {
+                "$ref": "#/components/schemas/chainguard.platform.policies.v1.Waiver"
+              }
+            }
+          },
+          "description": "The waiver to file.",
+          "required": true,
+          "x-originalParamName": "waiver"
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/chainguard.platform.policies.v1.Waiver"
+                }
+              }
+            },
+            "description": "A successful response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/google.rpc.Status"
+                }
+              }
+            },
+            "description": "An unexpected error response."
+          }
+        },
+        "summary": "Create Waiver",
+        "tags": [
+          "Waivers"
+        ]
+      }
+    },
+    "/policies/v1/waivers/{id}:approve": {
+      "post": {
+        "description": "Deciding takes policies.override.create, not policies.waiver.list, and\nreturns the whole waiver, including its requester, reasons and ticket.\n\nErrors:\n  - PERMISSION_DENIED when the caller is the requester.\n  - FAILED_PRECONDITION when the waiver isn't Pending: it timed out, or\n    another caller closed it first.\n  - FAILED_PRECONDITION when a policy on the waiver was deleted while it\n    was Pending. Nothing is written and the waiver stays Pending, so it\n    can still be denied or cancelled. The waiver's state tells this case\n    from the one above.\n  - FAILED_PRECONDITION when the organization's plan doesn't include\n    policy exceptions.",
+        "operationId": "Waivers_ApproveWaiver",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "pattern": ".+",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "*/*": {
+              "schema": {
+                "$ref": "#/components/schemas/chainguard.platform.policies.v1.Waivers.ApproveWaiverBody"
+              }
+            }
+          },
+          "required": true,
+          "x-originalParamName": "body"
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/chainguard.platform.policies.v1.Waiver"
+                }
+              }
+            },
+            "description": "A successful response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/google.rpc.Status"
+                }
+              }
+            },
+            "description": "An unexpected error response."
+          }
+        },
+        "summary": "Approve Waiver",
+        "tags": [
+          "Waivers"
+        ]
+      }
+    },
+    "/policies/v1/waivers/{id}:cancel": {
+      "post": {
+        "description": "Errors:\n  - NOT_FOUND for a waiver the caller can't read.\n  - PERMISSION_DENIED when the caller isn't the requester.\n  - FAILED_PRECONDITION when the waiver isn't Pending: it timed out, or\n    was already closed.",
+        "operationId": "Waivers_CancelWaiver",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "pattern": ".+",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "*/*": {
+              "schema": {
+                "$ref": "#/components/schemas/chainguard.platform.policies.v1.Waivers.CancelWaiverBody"
+              }
+            }
+          },
+          "required": true,
+          "x-originalParamName": "body"
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/chainguard.platform.policies.v1.Waiver"
+                }
+              }
+            },
+            "description": "A successful response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/google.rpc.Status"
+                }
+              }
+            },
+            "description": "An unexpected error response."
+          }
+        },
+        "summary": "Cancel Waiver",
+        "tags": [
+          "Waivers"
+        ]
+      }
+    },
+    "/policies/v1/waivers/{id}:deny": {
+      "post": {
+        "description": "Errors:\n  - PERMISSION_DENIED when the caller is the requester.\n  - FAILED_PRECONDITION when the waiver isn't Pending: it timed out, or\n    another caller closed it first.",
+        "operationId": "Waivers_DenyWaiver",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "pattern": ".+",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "*/*": {
+              "schema": {
+                "$ref": "#/components/schemas/chainguard.platform.policies.v1.Waivers.DenyWaiverBody"
+              }
+            }
+          },
+          "required": true,
+          "x-originalParamName": "body"
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/chainguard.platform.policies.v1.Waiver"
+                }
+              }
+            },
+            "description": "A successful response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/google.rpc.Status"
+                }
+              }
+            },
+            "description": "An unexpected error response."
+          }
+        },
+        "summary": "Deny Waiver",
+        "tags": [
+          "Waivers"
         ]
       }
     },
@@ -35027,7 +35880,7 @@
     },
     "/registry/v2/shields/{id}": {
       "get": {
-        "description": "GetShield returns one published Shield record by ID (case-insensitive).\nWhen version is omitted, returns the newest published version of that\nShield.",
+        "description": "GetShield returns one published Shield record by ID (case-insensitive).\nWhen version is omitted, returns the newest published version of that\nShield that is not superseded, or the newest superseded one when every\nversion is superseded.",
         "operationId": "ShieldsService_GetShield",
         "parameters": [
           {
@@ -35040,7 +35893,7 @@
             }
           },
           {
-            "description": "Optional MAJOR.MINOR.PATCH version. Empty returns the newest version.",
+            "description": "Optional MAJOR.MINOR.PATCH version. Empty returns the newest version\nthat is not superseded, or the newest superseded one when every version\nis superseded.",
             "in": "query",
             "name": "version",
             "schema": {
@@ -37488,6 +38341,10 @@
     },
     {
       "name": "Overrides"
+    },
+    {
+      "description": "Waivers is where a developer asks for one artifact to be let through\nthe policies that deny it, and where an approver decides. Approving a\nwaiver creates its Policy Overrides in the same step, so an approval never\nhalf-applies.",
+      "name": "Waivers"
     },
     {
       "name": "Apko"

@@ -1,5 +1,5 @@
 ---
-date: 2026-12-16T11:16:07Z
+date: 2026-12-17T23:35:15Z
 title: "chainctl events subscriptions list"
 slug: chainctl_events_subscriptions_list
 url: /platform/chainctl/chainctl-docs/chainctl_events_subscriptions_list/

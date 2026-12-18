@@ -1,5 +1,5 @@
 ---
-date: 2026-12-16T11:16:07Z
+date: 2026-12-17T23:35:15Z
 title: "chainctl images overlays update"
 slug: chainctl_images_overlays_update
 url: /platform/chainctl/chainctl-docs/chainctl_images_overlays_update/

@@ -1,5 +1,5 @@
 ---
-date: 2026-12-16T11:16:07Z
+date: 2026-12-17T23:35:15Z
 title: "chainctl policy override delete"
 slug: chainctl_policy_override_delete
 url: /platform/chainctl/chainctl-docs/chainctl_policy_override_delete/
@@ -18,16 +18,23 @@ Delete a policy override.
 Delete a policy override to revoke a waiver.
 
 Deletion happens immediately and is not confirmed: there is no prompt
-and no --force flag, so the override is removed as soon as you run the
-command. Once removed, the targeted artifact is again subject to the
+and no --force flag, so the override stops applying as soon as you run
+the command. Once revoked, the targeted artifact is again subject to the
 policy's result.
 
 Pass the override's full ID (a UIDP) as the positional argument; it is
 globally unique, so no --parent is needed. Use
 "chainctl policy override list" to find it.
 
+A --reason is optional, and records why the waiver was revoked. It can
+be at most 1024 bytes; the API refuses a longer one. The revoked
+override keeps the reason, along with who revoked it and when:
+"chainctl policy override list --include-revoked" shows them. An older
+API that does not record revoke reasons still revokes the override, but
+drops the reason without an error.
+
 ```
-chainctl policy override delete OVERRIDE_ID [flags]
+chainctl policy override delete OVERRIDE_ID [--reason REASON] [flags]
 ```
 
 ### Examples
@@ -35,6 +42,16 @@ chainctl policy override delete OVERRIDE_ID [flags]
 ```
   # Delete an override by ID
   chainctl policy override delete <override-id>
+  
+  # Delete an override and record why it was revoked
+  chainctl policy override delete <override-id> \
+  --reason="fixed release shipped, ticket OPS-42"
+```
+
+### Options
+
+```
+      --reason string   Why the override is revoked, at most 1024 bytes. Optional. The revoked override keeps it, along with who revoked it and when. An older API that does not record revoke reasons still revokes the override, but drops the reason without an error.
 ```
 
 ### Options inherited from parent commands

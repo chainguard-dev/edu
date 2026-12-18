@@ -1,5 +1,5 @@
 ---
-date: 2026-12-16T11:16:07Z
+date: 2026-12-17T23:35:15Z
 title: "chainctl plans"
 slug: chainctl_plans
 url: /platform/chainctl/chainctl-docs/chainctl_plans/
@@ -33,5 +33,6 @@ Show your organization's plan, limits, and usage.
 * [chainctl](/platform/chainctl/chainctl-docs/chainctl/)	 - Chainguard Control
 * [chainctl plans describe](/platform/chainctl/chainctl-docs/chainctl_plans_describe/)	 - Show the plan, product access, and quotas near their limits.
 * [chainctl plans quotas](/platform/chainctl/chainctl-docs/chainctl_plans_quotas/)	 - Show plan limits and current usage.
+* [chainctl plans top-up](/platform/chainctl/chainctl-docs/chainctl_plans_top-up/)	 - Buy prepaid Workspaces and Checks compute.
 * [chainctl plans update](/platform/chainctl/chainctl-docs/chainctl_plans_update/)	 - Move your organization to another plan.
 

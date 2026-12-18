@@ -1,5 +1,5 @@
 ---
-date: 2026-12-16T11:16:07Z
+date: 2026-12-17T23:35:15Z
 title: "chainctl libraries repos upstreams list"
 slug: chainctl_libraries_repos_upstreams_list
 url: /platform/chainctl/chainctl-docs/chainctl_libraries_repos_upstreams_list/
@@ -15,7 +15,7 @@ List the upstream registries of a Libraries repository.
 
 ### Synopsis
 
-List a repository's upstream registries for an ecosystem in the order they are tried, and whether upstream fallback is on.
+List a repository's upstream registries for an ecosystem in the order they are tried, and whether upstream fallback is on. The default repository's list is read-only.
 
 ```
 chainctl libraries repos upstreams list --parent ORG/REPO --ecosystem ECOSYSTEM [--output=json|table] [flags]
@@ -24,6 +24,9 @@ chainctl libraries repos upstreams list --parent ORG/REPO --ecosystem ECOSYSTEM 
 ### Examples
 
 ```
+  # List the Java upstream registries of the default repository of example.com
+  chainctl libraries repos upstreams list --parent=example.com --ecosystem=java
+  
   # List the npm upstream registries of the repository prod in example.com
   chainctl libraries repos upstreams list --parent=example.com/prod --ecosystem=javascript
   
