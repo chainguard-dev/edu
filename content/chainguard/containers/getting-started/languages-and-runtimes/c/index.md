@@ -11,7 +11,7 @@ aliases:
 - /chainguard/containers/getting-started/c/
 description: "Learn how to compile and run C/C++ applications using Chainguard's security-hardened containers with minimal CVEs and optimized runtime environments"
 date: 2024-07-30T15:54:33+00:00
-lastmod: 2026-11-03T14:07:28+00:00
+lastmod: 2026-12-18T00:00:00+00:00
 tags: ["Chainguard Containers"]
 draft: false
 images: []
@@ -50,7 +50,7 @@ The content in this article is also available as a video.
 
 ## Prerequisites
 
-To follow along with this guide, you will need to have [Docker Engine](https://docs.docker.com/engine/install/) and `gcc`, the [GNU Compiler Collection](https://gcc.gnu.org/), installed on your machine. You can find the code and Dockerfiles used in our [Containers demos GitHub repository](https://github.com/chainguard-dev/edu-images-demos/tree/main/c).
+To follow along with this guide, you will need to have [Docker Engine](https://docs.docker.com/engine/install/) and the `gcc` and `g++` compilers from the [GNU Compiler Collection](https://gcc.gnu.org/) installed on your machine. You can find the code and Dockerfiles used in our [Containers demos GitHub repository](https://github.com/chainguard-dev/edu-images-demos/tree/main/c).
 
 ## Example 1 --- Minimal C Chainguard Container
 
@@ -62,15 +62,10 @@ To start, let's create a demo C application to run in your container. First you 
 mkdir -p ~/cguide && cd ~/cguide
 ```
 
-Within this directory, you will create a file to hold the code for your first program. Use the text editor of your choice to begin editing a new file named `hello.c`. We will use `nano` as an example:
+Within this directory, create a file named `hello.c` to hold the code for your first program. The following command writes a "Hello, world!" application to the file:
 
 ```sh
-nano hello.c
-```
-
-Inside of your `hello.c` file, add in the following C code which will execute a "Hello, world!" application.
-
-```C
+cat > hello.c <<'EOF'
 /* Chainguard Docs (www.chainguard.dev/docs)
 *  Getting Started with the C/C++ Chainguard Containers
 *  Examples 1 & 2 - C
@@ -86,9 +81,8 @@ int main(){
 
  return 0;
 }
+EOF
 ```
-
-When you are done editing the file, save and close it. If you used `nano`, you can do so by pressing `CTRL + X`, `Y`, and then `ENTER`.
 
 Now, let's compile this file with `gcc`. This command uses the `-Wall` flag to display compiler errors and warnings, if any occur, and includes the `-o` flag to rename your executable to `hello`.
 
@@ -116,13 +110,7 @@ Now that you have successfully tested your example program locally, next, you wi
 
 An advantage of choosing to run your code inside of containerized environments is portability. In the previous step, `gcc` compiled the binary to run on your machine. However, if you were to run this binary on a different operating system, it likely will fail to execute properly. Using a container ensures that your program will run on any machine as the containerized environment will be consistent across platforms.
 
-Let us begin by creating a Dockerfile called `Dockerfile1` for your container image.
-
-```sh
-nano Dockerfile1
-```
-
-This Dockerfile will do the following:
+Let us begin by creating a Dockerfile called `Dockerfile1` for your container image. This Dockerfile will do the following:
 
 1. Use the `gcc-glibc:latest` Chainguard Container as the base image;
 2. Create and set the current working directory to `/home/build`;
@@ -132,7 +120,10 @@ This Dockerfile will do the following:
 6. Set the image to run as a non-root user; and,
 7. Execute the compiled binary when the container is started.
 
-```Dockerfile
+Run the following command to create the Dockerfile:
+
+```sh
+cat > Dockerfile1 <<'EOF'
 # Example 1 - Single Stage Build for C
 
 FROM cgr.dev/chainguard/gcc-glibc:latest
@@ -148,9 +139,8 @@ RUN ["cp", "hello", "/usr/bin/hello"]
 USER 65532
 
 ENTRYPOINT ["/usr/bin/hello"]
+EOF
 ```
-
-Add this text to your Dockerfile, save, and close it.
 
 Next, use the Dockerfile you just created to build a container image named `example1` by running the following command. The `-f` flag specifies the Dockerfile which you are using to build from, and the `-t` flag will tag your image with a meaningful name.
 
@@ -182,13 +172,7 @@ A multi-stage build gives you more control over your final image, as you can tra
 
 ### Creating the Dockerfile
 
-Create a new Dockerfile called `Dockerfile2`.
-
-```sh
-nano Dockerfile2
-```
-
-This time, the Dockerfile will do the following:
+Next, create a new Dockerfile called `Dockerfile2`. This time, the Dockerfile will do the following:
 
 1. Use the `gcc-glibc` Chainguard Container as the builder stage;
 2. Create and set the current working directory to `/home/build`;
@@ -199,7 +183,10 @@ This time, the Dockerfile will do the following:
 7. Set the image to run as a non-root user; and,
 8. Execute your binary from the `glibc-dynamic` image when the container is started.
 
-```Dockerfile
+Run the following command to create the Dockerfile:
+
+```sh
+cat > Dockerfile2 <<'EOF'
 # Example 2 - Multi-Stage Build for C
 
 FROM cgr.dev/chainguard/gcc-glibc:latest AS builder
@@ -218,9 +205,8 @@ COPY --from=builder /home/build/hello /usr/bin/
 USER 65532
 
 ENTRYPOINT ["/usr/bin/hello"]
+EOF
 ```
-
-When you are finished editing your Dockerfile, save and close it.
 
 With the new Dockerfile created, you can build the image. Execute the following command in your terminal to build your multi-stage image.
 
@@ -250,15 +236,10 @@ So far, our demonstrations have featured a program coded in C. A similar image b
 
 ### Step 1: Setting up a demo application
 
-In your terminal, create a new file called `hello.cpp`.
+In your terminal, create a new file called `hello.cpp` that holds the following C++ code. This code will display a greeting specifying that it was written in C++.
 
 ```sh
-nano hello.cpp
-```
-
-Add the following C++ code to the file you just created. This code will display a greeting specifying that it was written in C++.
-
-```C++
+cat > hello.cpp <<'EOF'
 /* Chainguard Docs (www.chainguard.dev/docs)
 *  Getting Started with the C/C++ Chainguard Containers
 *  Example 3 - C++
@@ -275,9 +256,8 @@ int main(){
 
     return 0;
 }
+EOF
 ```
-
-When you are done editing your file, save and close it.
 
 You can now compile your C++ program using `g++`. Execute the following command in your terminal to compile the program. The command will display any compiler warnings or errors and will name the resultant binary `hello`.
 
@@ -303,13 +283,7 @@ Now that you have confirmed that your C++ program executes, you are ready to bui
 
 ### Step 2: Creating the Dockerfile
 
-With a working C++ example, you can compile and run our program using a multi-stage build. With the text editor of your choice, create a new file named `Dockerfile3`.
-
-```sh
-nano Dockerfile3
-```
-
-This Dockerfile will do the following:
+With a working C++ example, you can compile and run your program using a multi-stage build. Create a new file named `Dockerfile3`. This Dockerfile will do the following:
 
 1. Use the `gcc-glibc` Chainguard Container as the builder stage;
 2. Create and set the current working directory to `/home/build`;
@@ -320,7 +294,10 @@ This Dockerfile will do the following:
 7. Set the image to run as a non-root user; and,
 8. Execute your binary from the `glibc-dynamic` image when the container is started.
 
-```Dockerfile
+Run the following command to create the Dockerfile:
+
+```sh
+cat > Dockerfile3 <<'EOF'
 # Example 3 - Multi-Stage Build for C++
 
 FROM cgr.dev/chainguard/gcc-glibc:latest AS builder
@@ -339,9 +316,8 @@ COPY --from=builder /home/build/hello /usr/bin/
 USER 65532
 
 ENTRYPOINT ["/usr/bin/hello"]
+EOF
 ```
-
-When you are finished editing your Dockerfile, save and close it.
 
 With your new Dockerfile created, you can build the container image. Execute the following command in your terminal to build your multi-stage C++ image.
 
@@ -351,7 +327,7 @@ docker build -f Dockerfile3 -t example3:latest .
 
 With your image built, you can now run it with the following command.
 
-```
+```sh
 docker run --name example3 example3:latest
 ```
 
@@ -383,7 +359,7 @@ docker image rm example1:latest example2:latest example3:latest
 
 To remove the directory containing your Dockerfiles, binaries, and program code, run the following command:
 
-```
+```sh
 rm -r ~/cguide
 ```
 
