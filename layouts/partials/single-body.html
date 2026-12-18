@@ -1,10 +1,11 @@
+{{ $hasToc := and (ne .Params.toc false) (ne .TableOfContents "<nav id=\"TableOfContents\"></nav>") -}}
 {{ partial "top-body-additions.html" . }}
 <div class="row flex-md-nowrap">
   {{ partial "sidebar/primary-nav.html" . }}
 
   <div class="content-and-terminal">
-  <div class="center-content single-html">
-    <main class="docs-content {{ if ne .Params.toc false -}} has-toc {{ end }}">
+  <div class="center-content single-html{{ if $hasToc }} has-toc{{ end }}">
+    <main class="docs-content{{ if $hasToc }} has-toc{{ end }}">
        <div class="back-button">
         {{ $parentTitle := .Parent.Title }}
         {{ $parentLink := .Parent.RelPermalink }}
@@ -78,11 +79,6 @@
         </div>
       {{ end }}
 
-      <!-- {{ if ne .Params.toc false -}}
-      <nav class="d-xl-none" aria-label="Quaternary navigation">
-        {{ partial "sidebar/docs-toc.html" . }}
-      </nav>
-      {{ end -}} -->
       {{ partial "notice.html" . }}
       <div class="mb-5"></div>
       {{ partial "placeholders/render.html" .Content }}
@@ -124,7 +120,7 @@
       {{ partial "footer/main/docs-navigation.html" . }}
 
     </main>
-    {{ if ne .Params.toc false -}}
+    {{ if $hasToc -}}
     <nav class="docs-toc{{ if ne .Site.Params.options.navbarSticky true }} docs-toc-top{{ end }}" aria-label="Secondary navigation">
       {{ partial "sidebar/docs-toc.html" . }}
     </nav>
