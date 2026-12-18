@@ -12,6 +12,4 @@
       {{- end }}
     </div>
   </div>
-  {{- $righthand := resources.Get "js/righthand.js" | minify }}
-  <script type="module" src="{{ $righthand.RelPermalink }}" integrity="{{ $righthand.Data.Integrity }}"></script>
 {{ end -}}

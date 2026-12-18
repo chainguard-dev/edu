@@ -20,5 +20,7 @@ const update = () => {
   );
 };
 
-update();
-addEventListener("scroll", update, { passive: true });
+if (sections.length) {
+  update();
+  addEventListener("scroll", update, { passive: true });
+}
