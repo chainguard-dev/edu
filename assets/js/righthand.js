@@ -1,7 +1,15 @@
+const decodeFragment = (fragment) => {
+  try {
+    return decodeURIComponent(fragment);
+  } catch {
+    return fragment;
+  }
+};
+
 const sections = [...document.querySelectorAll(".tocLinks a")]
   .map((link) => ({
     link,
-    heading: document.getElementById(decodeURIComponent(link.hash.slice(1))),
+    heading: document.getElementById(decodeFragment(link.hash.slice(1))),
   }))
   .filter(({ heading }) => heading);
 
