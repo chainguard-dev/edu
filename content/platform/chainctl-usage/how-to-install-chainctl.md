@@ -8,7 +8,7 @@ aliases:
 type: "article"
 description: "Learn how to install chainctl, Chainguard's command-line interface for managing container images, IAM resources, and security configurations across platforms"
 date: 2022-09-22T15:56:52-07:00
-lastmod: 2026-12-07T00:00:00+00:00
+lastmod: 2026-12-16T00:00:00+00:00
 draft: false
 tags: ["chainctl"]
 images: []
@@ -141,6 +141,55 @@ Following that you can use `chainctl`. Be aware that Windows PowerShell does not
 
 Also, please note that while [`chainctl` commands](/platform/chainctl/) will generally work, some are not as thoroughly tested on Windows and may not behave as expected.
 
+### Find released versions
+
+`dl.enforce.dev` publishes two files for finding a release without listing the bucket:
+
+- `https://dl.enforce.dev/chainctl/latest/metadata.json` describes the latest release. Its `version` field holds the version number, as in the commands above.
+- `https://dl.enforce.dev/chainctl/versions.json` lists every released version, oldest first, in a `versions` array. A shortened example:
+
+```json
+{
+  "versions": [
+    "0.1.32",
+    "0.1.33",
+    "0.2.430"
+  ]
+}
+```
+
+To print the newest version with [jq](https://jqlang.org/download/), failing if the download fails, the response is empty or holds more than one JSON value, or the index holds no version:
+
+```sh
+versions_json=$(curl -fsS "https://dl.enforce.dev/chainctl/versions.json") &&
+  printf '%s\n' "$versions_json" |
+    jq -ser 'select(length == 1) | .[0].versions[-1] | strings | select(length > 0)'
+```
+
+`dl.enforce.dev` doesn't serve a bucket listing. A request for one, such as `https://dl.enforce.dev/?prefix=chainctl/`, returns the contents of `latest/metadata.json` with HTTP 200, not a list of files. Read `versions.json` or `latest/metadata.json` instead, and download each release from its explicit path, such as `https://dl.enforce.dev/chainctl/${VERSION}/chainctl_${PLATFORM}`.
+
+### Install with mise
+
+[mise](https://mise.jdx.dev/) has no registry entry for `chainctl`, but its [HTTP backend](https://mise.jdx.dev/dev-tools/backends/http.html) can install it from `dl.enforce.dev` on macOS and Linux, using `versions.json` to find versions. Add the following to your `mise.toml`. The `os` line limits the entry to Linux and macOS on x86-64 and Arm64, so mise skips it on Windows, where the binary name ends in `.exe`:
+
+```toml
+[tools."http:chainctl"]
+version = "latest"
+version_list_url = "https://dl.enforce.dev/chainctl/versions.json"
+version_order = "semver"
+url = "https://dl.enforce.dev/chainctl/{{ version }}/chainctl_{{ os(macos='darwin') }}_{{ arch(x64='x86_64') }}"
+bin = "chainctl"
+os = ["linux/x64", "linux/arm64", "macos/x64", "macos/arm64"]
+```
+
+On a supported Linux or macOS host, install it. Naming the tool installs only `chainctl`, rather than every tool in the project's configuration, and runs no other tool's hooks. On other hosts, a project-wide `mise install` skips the entry, but naming the tool fails with an unsupported-platform error:
+
+```sh
+mise install http:chainctl
+```
+
+To pin a release, replace `latest` with a version number from `versions.json`, such as `0.2.430`. mise downloads the binary over HTTPS without checking its signature. To verify it, run the commands in [Verifying the `chainctl` binary with Cosign](#verifying-the-chainctl-binary-with-cosign) with two changes. Replace the block's `VERSION=$(curl ...)` line with your pinned version, such as `VERSION=0.2.430`: left as it is, it sets `VERSION` to the latest release, and Cosign checks the pinned binary against the wrong bundle. Then replace `$(which chainctl)` with `"$(mise which chainctl)"`.
+
 ### Install with Scoop in Windows
 
 Scoop is a command-line installer for Windows that has a community-contributed and -maintained way of [installing `chainctl`](https://scoop.sh/#/apps?q=chainctl).
@@ -239,14 +288,14 @@ chainctl auth token
 
 Following the [XDG standard](https://specifications.freedesktop.org/basedir/latest/), chainctl stores tokens in the local OS's cache directory:
 
-* **On Linux systems**, this is typically `~/.cache/`
-* **On MacOS**, this is `~/Library/Caches/`
-* **On Windows**, this is `%LocalAppData%` (typically `C:\Users\[[USERNAME]]\AppData\Local`)
+- **On Linux systems**, this is typically `~/.cache/`
+- **On MacOS**, this is `~/Library/Caches/`
+- **On Windows**, this is `%LocalAppData%` (typically `C:\Users\[[USERNAME]]\AppData\Local`)
 
 chainctl stores two kinds of token in the `chainguard` directory there:
 
-* **Access tokens** are short-lived tokens that chainctl uses to authenticate. chainctl stores each one at `chainguard/[[AUDIENCE]]/oidc-token` in the cache directory. When you log in, chainctl saves an access token only for the audience it requested. It gets an access token for any other audience the first time a command needs one.
-* **Refresh tokens** are longer-lived credentials that let chainctl get new access tokens without requiring you to log in again. chainctl stores one refresh token for each login in the `chainguard/.refresh-families/` directory, and uses it for every audience that login covers. Earlier releases of chainctl stored a copy of the refresh token in each audience directory, in a file named `refresh-token`.
+- **Access tokens** are short-lived tokens that chainctl uses to authenticate. chainctl stores each one at `chainguard/[[AUDIENCE]]/oidc-token` in the cache directory. When you log in, chainctl saves an access token only for the audience it requested. It gets an access token for any other audience the first time a command needs one.
+- **Refresh tokens** are longer-lived credentials that let chainctl get new access tokens without requiring you to log in again. chainctl stores one refresh token for each login in the `chainguard/.refresh-families/` directory, and uses it for every audience that login covers. Earlier releases of chainctl stored a copy of the refresh token in each audience directory, in a file named `refresh-token`.
 
 The layout of these files can change between chainctl releases, so use `chainctl auth token` to retrieve a token rather than reading the files directly.
 
@@ -276,8 +325,8 @@ chainctl auth configure-docker
 
 This will:
 
-* Create a link for `docker-credential-cgr` in the same directory as the `chainctl` on your `PATH`. If a file named `docker-credential-cgr` already exists there, as it does after a Homebrew install, the command leaves it in place.
-* Update your Docker config file to call `docker-credential-cgr` when an auth token is needed. A browser window will open when the token needs to be refreshed.
+- Create a link for `docker-credential-cgr` in the same directory as the `chainctl` on your `PATH`. If a file named `docker-credential-cgr` already exists there, as it does after a Homebrew install, the command leaves it in place.
+- Update your Docker config file to call `docker-credential-cgr` when an auth token is needed. A browser window will open when the token needs to be refreshed.
 
 {{< note >}}
 If you installed `chainctl` to a directory that needs root permissions and run as root (eg with `sudo`) when creating the `docker-credential-cgr` symlink, and then complete login in that same session, the Docker credentials will be written to `root`'s `.docker/config.json` instead of your user's Docker config. In that case, run `configure-docker` again as the correct user.
