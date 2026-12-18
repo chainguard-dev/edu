@@ -1,5 +1,5 @@
 ---
-date: 2026-12-16T11:16:07Z
+date: 2026-12-17T23:35:15Z
 title: "chainctl policy override list"
 slug: chainctl_policy_override_list
 url: /platform/chainctl/chainctl-docs/chainctl_policy_override_list/
@@ -29,6 +29,13 @@ Expired overrides are left out unless you pass --include-expired. Pass
 --expiring-within to list only the overrides that expire within that
 long, such as the ones to renew this week.
 
+Revoked overrides are left out unless you pass --include-revoked, which
+also shows who revoked each one, when, and the --reason given to
+"chainctl policy override delete". A revoked override that has also
+expired needs --include-expired as well. An older API that does not list
+revoked overrides ignores --include-revoked and lists only the overrides
+that have not been revoked.
+
 ```
 chainctl policy override list [--parent ORGANIZATION_NAME | ORGANIZATION_ID] [--output=json|table] [flags]
 ```
@@ -47,6 +54,9 @@ chainctl policy override list [--parent ORGANIZATION_NAME | ORGANIZATION_ID] [--
   
   # List every override, including expired ones
   chainctl policy override list --include-expired
+  
+  # List overrides, including revoked ones and why they were revoked
+  chainctl policy override list --include-revoked
 ```
 
 ### Options
@@ -54,6 +64,7 @@ chainctl policy override list [--parent ORGANIZATION_NAME | ORGANIZATION_ID] [--
 ```
       --expiring-within string         Only list overrides that expire within this long, in whole days (7d) or as a duration (36h). Overrides that never expire are left out.
       --include-expired[=true|false]   Also list overrides that have already expired.
+      --include-revoked[=true|false]   Also list overrides that have been revoked, with who revoked each one, when, and why. A revoked override that has also expired needs --include-expired too. An older API that does not list revoked overrides ignores this flag.
       --parent string                  The name or id of the organization to list overrides for.
 ```
 

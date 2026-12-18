@@ -94,6 +94,11 @@
             "description": "model is a model name, e.g. \"mythos\", or an exact version. A name\nresolves to its exact version when the hunt is created, and\nHuntMetadata.model records it. A model the server doesn't offer fails\nwith INVALID_ARGUMENT.",
             "type": "string"
           },
+          "reportPublicKey": {
+            "description": "report_public_key is the DER SubjectPublicKeyInfo of the organization's\nRSA-OAEP-3072 report key, the key the hunt's report is sealed to for\ndelivery. The customer holds the private half. Uploads without a key take\nthis one, and uploads with a key must carry this one. Unset, the hunt\ntakes its uploads' key, as UploadSet.upload_ids describes.\n\nThe organization has one report key, as\nCreateUploadRequest.report_public_key describes, and a different one\nfails with FAILED_PRECONDITION naming the active key's SHA-256. A key\nthat harness.ParseReportPublicKey refuses (not DER, not RSA-3072, or\nunusable with RSA-OAEP-SHA256) fails with INVALID_ARGUMENT. Until the\nharness serves it, a non-empty report_public_key fails with\nUNIMPLEMENTED and creates nothing.",
+            "format": "byte",
+            "type": "string"
+          },
           "uploads": {
             "allOf": [
               {
@@ -221,6 +226,25 @@
         },
         "type": "object"
       },
+      "chainguard.platform.harness.v1alpha2.ReportPublicKey": {
+        "description": "ReportPublicKey is the public half of an organization's report key, the\ncustomer key its hunts' reports are sealed to for delivery. The customer\nholds the private half.",
+        "properties": {
+          "algorithm": {
+            "description": "algorithm names the key's algorithm, \"RSA_DECRYPT_OAEP_3072_SHA256\",\nspelled as the Cloud KMS CryptoKeyVersionAlgorithm enum spells it, like\nOrgPublicKey.algorithm. Show an unknown value as is.",
+            "type": "string"
+          },
+          "customerKeySha256": {
+            "description": "customer_key_sha256 is the lowercase hex SHA-256 of report_public_key,\nthe fingerprint HuntResult.customer_key_sha256 and Report show.",
+            "type": "string"
+          },
+          "reportPublicKey": {
+            "description": "report_public_key is the key's DER SubjectPublicKeyInfo, in the form\nCreateUploadRequest.report_public_key takes it.",
+            "format": "byte",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "chainguard.platform.harness.v1alpha2.Upload": {
         "description": "Upload is one repository's sealed source bundle and whether it arrived\nintact. It is metadata only: the bundle's contents, and the storage\nidentifier the pipeline knows the upload by, are reached elsewhere. That\nidentifier stays off this message because, placed beside an organization, it\nwould create a second record of which customer an upload belongs to.",
         "properties": {
@@ -236,7 +260,7 @@
             "type": "string"
           },
           "contentBytes": {
-            "description": "content_bytes is the total content size of those files. Zero until a hunt\nhas opened the bundle.",
+            "description": "content_bytes is the total content size of those files, known when\nfile_count is.",
             "format": "int64",
             "readOnly": true,
             "type": "string"
@@ -270,7 +294,7 @@
             "type": "string"
           },
           "fileCount": {
-            "description": "file_count is the number of regular files the bundle's manifest declares.\nZero until a hunt has opened the bundle.",
+            "description": "file_count is the number of regular files in the bundle. Until a hunt\nopens the bundle, it's the count the client declared at CreateUpload, and\nafter, the count in the bundle's manifest. Unset while neither is known.\nA declared count of 0 also reads as unset until a hunt opens the bundle.",
             "format": "int64",
             "readOnly": true,
             "type": "string"
@@ -336,7 +360,7 @@
         "description": "UploadSet is the uploads a hunt reads.",
         "properties": {
           "uploadIds": {
-            "description": "upload_ids are the UIDPs of 1 to 64 of the organization's uploads, in any\norder. It fails with INVALID_ARGUMENT for a count outside 1 to 64 or an id\nnamed twice, NOT_FOUND for an id not in the organization, and\nFAILED_PRECONDITION for an upload that isn't UPLOAD_STATUS_READY or for\nuploads that don't all share one report key\n(CreateUploadRequest.report_public_key) or all have none.",
+            "description": "upload_ids are the UIDPs of 1 to 64 of the organization's uploads, in any\norder. It fails with INVALID_ARGUMENT for a count outside 1 to 64 or an id\nnamed twice, NOT_FOUND for an id not in the organization, and\nFAILED_PRECONDITION for an upload that isn't UPLOAD_STATUS_READY.\n\nWith CreateHuntRequest.report_public_key set, an upload carrying a\ndifferent key (CreateUploadRequest.report_public_key) fails with\nFAILED_PRECONDITION. Until the harness serves report_public_key, setting\nit fails with UNIMPLEMENTED instead. Unset, the uploads must all share\none key, which the hunt takes, or all have none, or it fails with\nFAILED_PRECONDITION.",
             "items": {
               "type": "string"
             },
@@ -390,6 +414,11 @@
             "title": "bundle_size is the size in bytes of the plaintext bundle, the\nharness-source-v1alpha1 bundle specified in\nhttps://github.com/chainguard-dev/sdk/blob/main/harness/upload-format.md",
             "type": "string"
           },
+          "contentBytes": {
+            "description": "content_bytes is the total content size of those files, as the manifest\ndeclares it. A size below 0 or above 5 GiB, or a content_bytes sent\nwithout file_count, fails with INVALID_ARGUMENT. A file_count sent\nwithout it means 0 bytes.",
+            "format": "int64",
+            "type": "string"
+          },
           "displayName": {
             "description": "display_name is the upload's label, Upload.display_name. Outside that\nfield's limits it fails with INVALID_ARGUMENT. Until the harness stores\nnames, a non-empty display_name fails with UNIMPLEMENTED and creates\nnothing.",
             "type": "string"
@@ -399,8 +428,13 @@
             "title": "envelope_size is the exact size in bytes of the sealed object the client\nwill upload. The envelope's framing is fixed, so the client knows it before\nit starts sealing. WriteUpload refuses bytes past it. The formula is in\nhttps://github.com/chainguard-dev/sdk/blob/main/harness/upload-format.md",
             "type": "string"
           },
+          "fileCount": {
+            "description": "file_count is the number of regular files the bundle's manifest declares.\nUpload.file_count reports it until a hunt opens the bundle and counts the\nfiles itself. A count below 0 or above 250,000 fails with\nINVALID_ARGUMENT. Omit it to leave Upload.file_count unset until then.",
+            "format": "int64",
+            "type": "string"
+          },
           "reportPublicKey": {
-            "description": "report_public_key is the DER SubjectPublicKeyInfo of the organization's\nRSA-OAEP-3072 report key. Each hunt's report key is wrapped to it for\ndelivery, and the customer holds the private half. Chainguard keeps its\nown wrapped copy of the report key for audited review, as the Reports\nservice describes.\n\nAn organization has one report key, sent on every keyed upload: the first\nkeyed upload sets it, and a later one carrying a different key fails with\nFAILED_PRECONDITION naming the active key's SHA-256. A key that\nharness.ParseReportPublicKey refuses (not DER, not RSA-3072, or unusable\nwith RSA-OAEP-SHA256) fails with INVALID_ARGUMENT. Omit it for an upload\nwhose report is delivered by hand.",
+            "description": "report_public_key is the DER SubjectPublicKeyInfo of the organization's\nRSA-OAEP-3072 report key. A hunt over the upload takes it, unless\nCreateHuntRequest.report_public_key gives one, and the hunt's report key\nis wrapped to it for delivery. The customer holds the private half.\nChainguard keeps its own wrapped copy of the report key for audited\nreview, as the Reports service describes.\n\nAn organization has one report key at a time: the first keyed upload or\nhunt sets it, and an upload or hunt carrying a different key fails with\nFAILED_PRECONDITION naming the active key's SHA-256. The key stays\nactive while the organization has a keyed upload that retention hasn't\npurged, or a keyed hunt that can still deliver a report. Until the\nharness serves CreateHuntRequest.report_public_key, only keyed uploads\nkeep it active. A key that harness.ParseReportPublicKey refuses (not DER,\nnot RSA-3072, or unusable with RSA-OAEP-SHA256) fails with\nINVALID_ARGUMENT. Omit it to leave the key to the hunt, or for an upload\nwhose report is delivered by hand.\nUntil the harness serves CreateHuntRequest.report_public_key, a hunt\ncan't supply the key, so a keyless upload's report is delivered by hand.",
             "format": "byte",
             "type": "string"
           }
@@ -609,7 +643,7 @@
     },
     "/harness/v1alpha2/hunts/{parentId}": {
       "post": {
-        "description": "A hunt holds its uploads until it reaches HUNT_PHASE_IN_REVIEW or ends.\nWhile it does, the same request (the same uploads in any order, and the\nsame model) returns that hunt rather than starting another, and\nUploads.DeleteUpload refuses those uploads.\n\nIt fails with PERMISSION_DENIED for an organization not enabled for the\nharness. Each field's comment lists the errors for that field.",
+        "description": "A hunt holds its uploads until it reaches HUNT_PHASE_IN_REVIEW or ends.\nWhile it does, the same request (the same uploads in any order, the same\nmodel, and no report_public_key or the hunt's own) returns that hunt\nrather than starting another, and Uploads.DeleteUpload refuses those\nuploads. The same request with a different report_public_key, including\na key for a hunt that has none, fails with FAILED_PRECONDITION. Until the\nharness serves report_public_key, a request carrying one fails with\nUNIMPLEMENTED instead, whatever key the hunt holds.\n\nIt fails with PERMISSION_DENIED for an organization not enabled for the\nharness. Each field's comment lists the errors for that field.",
         "operationId": "Hunts_CreateHunt",
         "parameters": [
           {
@@ -703,6 +737,50 @@
         "summary": "Get Org Public Key",
         "tags": [
           "Uploads"
+        ]
+      }
+    },
+    "/harness/v1alpha2/orgs/{parentId}/reportPublicKey": {
+      "get": {
+        "description": "GetReportPublicKey returns the organization's active report key, the one\na keyed CreateHunt must carry. An upload that carries a key must match it\ntoo. It fails with NOT_FOUND when the organization has none yet, and with\nPERMISSION_DENIED for an organization not enabled for the harness. Until\nthe harness serves it, it fails with UNIMPLEMENTED.",
+        "operationId": "Hunts_GetReportPublicKey",
+        "parameters": [
+          {
+            "description": "parent_id is the UIDP of the organization, and the IAM scope.",
+            "in": "path",
+            "name": "parentId",
+            "required": true,
+            "schema": {
+              "pattern": ".+",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/chainguard.platform.harness.v1alpha2.ReportPublicKey"
+                }
+              }
+            },
+            "description": "A successful response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/google.rpc.Status"
+                }
+              }
+            },
+            "description": "An unexpected error response."
+          }
+        },
+        "summary": "Get Report Public Key",
+        "tags": [
+          "Hunts"
         ]
       }
     },
@@ -1002,7 +1080,7 @@
                     "type": "string"
                   },
                   "contentBytes": {
-                    "description": "content_bytes is the total content size of those files. Zero until a hunt\nhas opened the bundle.",
+                    "description": "content_bytes is the total content size of those files, known when\nfile_count is.",
                     "format": "int64",
                     "readOnly": true,
                     "type": "string"
@@ -1036,7 +1114,7 @@
                     "type": "string"
                   },
                   "fileCount": {
-                    "description": "file_count is the number of regular files the bundle's manifest declares.\nZero until a hunt has opened the bundle.",
+                    "description": "file_count is the number of regular files in the bundle. Until a hunt\nopens the bundle, it's the count the client declared at CreateUpload, and\nafter, the count in the bundle's manifest. Unset while neither is known.\nA declared count of 0 also reads as unset until a hunt opens the bundle.",
                     "format": "int64",
                     "readOnly": true,
                     "type": "string"

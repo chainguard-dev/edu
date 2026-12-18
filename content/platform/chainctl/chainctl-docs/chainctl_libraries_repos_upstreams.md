@@ -1,5 +1,5 @@
 ---
-date: 2026-12-16T11:16:07Z
+date: 2026-12-17T23:35:15Z
 title: "chainctl libraries repos upstreams"
 slug: chainctl_libraries_repos_upstreams
 url: /platform/chainctl/chainctl-docs/chainctl_libraries_repos_upstreams/
@@ -26,8 +26,11 @@ provides; you cannot add your own. On the Starter plan you can disable an
 upstream registry but not enable or reorder one.
 
 Name the repository with --parent ORG/REPO, for example
---parent=example.com/prod. The default repository has no upstream list: its
-upstream fallback follows the organization's entitlement.
+--parent=example.com/prod. Name the organization alone, or ORG/default, for
+the default repository. Its upstream list is read-only: it holds the upstream
+registries Chainguard provides, in the order they are tried, enabled when the
+organization's entitlement includes upstream packages. To change the list,
+create a named repository.
 
 ### Options inherited from parent commands
 
