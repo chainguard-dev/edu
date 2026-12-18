@@ -4,7 +4,7 @@ linktitle: "Repositories overview"
 description: "Create named repositories in Chainguard Libraries, each with its own URL and upstream fallback setting"
 type: "article"
 date: 2026-11-12T09:00:00+00:00
-lastmod: 2026-12-17T10:44:53+00:00
+lastmod: 2026-12-18T09:00:00+00:00
 draft: false
 tags: ["Chainguard Libraries", "Overview"]
 weight: 10
@@ -50,7 +50,9 @@ organization name and `prod` is the repository name:
 | Python remediated builds | `https://libraries.cgr.dev/python-remediated/~/example.com/prod/simple/` |
 
 To manage repositories, update `chainctl` to the latest release. Java
-repositories need `chainctl` v0.2.408 or later. For instructions, refer to
+repositories need `chainctl` v0.2.408 or later. To see the default
+repository's upstream list marked as read-only, use v0.2.431 or later; earlier
+versions show the list without the read-only note. For instructions, refer to
 [How to install `chainctl`](/platform/chainctl-usage/how-to-install-chainctl/).
 
 ## Plan limits
