@@ -7,7 +7,7 @@ aliases:
 type: "article"
 description: "A walkthrough of the Chainguard Console."
 date: 2024-02-23T11:07:52+02:00
-lastmod: 2026-11-19T00:00:00+00:00
+lastmod: 2026-12-18T00:00:00+00:00
 draft: false
 tags: ["Chainguard Containers"]
 images: []
@@ -169,7 +169,7 @@ For more about the **Builds** tab and working with Custom Assembly in the Consol
 
 For organizations that deploy Chainguard container images with Helm, Chainguard provides upstream-produced Helm charts and a set of Chainguard-created iamguarded charts, designed for organizations migrating off Bitnami.
 
-To find these charts in the Console, click **Helm charts** in the sidebar menu. The iamguarded charts have an **iamguarded** label. Click a chart name to open its details.
+To find these charts in the Console, click **Helm charts** in the sidebar menu. The iamguarded charts have an **iamguarded** label. To list only the iamguarded charts, select **iamguarded** from the **Type** filter. Click a chart name to open its details.
 
 ### Find packages in the Chainguard Console
 
