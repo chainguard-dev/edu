@@ -1223,6 +1223,22 @@ header .search-container {
     }
 }
 
+@media (width > $HideTocWidth) {
+    .center-content.has-toc {
+        display: grid;
+        grid-template-columns: 1fr $TocColumnWidth;
+
+        > .docs-content {
+            width: 100%;
+        }
+
+        > .docs-toc {
+            align-self: start;
+            height: auto;
+        }
+    }
+}
+
 // Cap content to a constant on big screen size
 @media (min-width: $MaxContentLayoutWidth) {
     .docs-content,

@@ -363,14 +363,3 @@ document.addEventListener("DOMContentLoaded", function() {
     new FeedbackWidget(widget);
   });
 });
-
-// Handle page navigation for single-page apps (if applicable)
-window.addEventListener("popstate", function() {
-  // Reinitialize if needed
-  const feedbackWidgets = document.querySelectorAll(".feedback-widget");
-  feedbackWidgets.forEach(widget => {
-    if (!widget.feedbackWidget) {
-      widget.feedbackWidget = new FeedbackWidget(widget);
-    }
-  });
-});

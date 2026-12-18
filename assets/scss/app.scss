@@ -52,5 +52,7 @@ $bootstrap-icons-font-dir: "#{hugo.$basePath}fonts";
 @import "components/header-logo";
 @import "components/changelog";
 @import "components/quick-start";
+@import "components/snippets";
+@import "components/righthand";
 
 /*! purgecss end ignore */
