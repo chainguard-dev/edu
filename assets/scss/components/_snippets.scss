@@ -1,5 +1,4 @@
-@use "common/fontfamilies" as *;
-@use "common/breakpoints" as *;
+@use "../common/breakpoints" as *;
 
 .pre-container {
   background-color: var(--pre-container-background);

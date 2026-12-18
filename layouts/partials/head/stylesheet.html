@@ -15,10 +15,4 @@
   {{ $css = $css | postCSS (dict "config" "config/postcss.config.js") | resources.Fingerprint "sha512" -}}
   <link rel="stylesheet" href="{{ $css.RelPermalink }}" integrity="{{ $css.Data.Integrity }}" crossorigin="anonymous">
 {{ end -}}
-{{ if or (and (eq .Kind "page") (eq .Type "article")) .Params.landingpage -}}
-  {{ $snippetsStyle := resources.Get "scss/snippets.scss" | css.Sass (dict "transpiler" "dartsass") | minify -}}
-  <link rel="stylesheet" href="{{ $snippetsStyle.RelPermalink }}">
-  {{ $righthandStyle := resources.Get "scss/righthand.scss" | css.Sass (dict "transpiler" "dartsass") | minify -}}
-  <link rel="stylesheet" href="{{ $righthandStyle.RelPermalink }}">
-{{ end -}}
 <noscript><style>img.lazyload { display: none; }</style></noscript>
