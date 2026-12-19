@@ -1,5 +1,5 @@
 ---
-date: 2026-12-17T23:35:15Z
+date: 2026-12-18T12:03:24Z
 title: "chainctl libraries repos upstreams"
 slug: chainctl_libraries_repos_upstreams
 url: /platform/chainctl/chainctl-docs/chainctl_libraries_repos_upstreams/
