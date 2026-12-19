@@ -1,6 +1,6 @@
 # Chainguard Documentation Bundle
 
-_Compiled on: 2026-12-18 02:12:27_
+_Compiled on: 2026-12-19 02:11:32_
 
 This document contains Chainguard documentation compiled from multiple sources.
 
@@ -10850,7 +10850,9 @@ organization name and `prod` is the repository name:
 | Python remediated builds | `https://libraries.cgr.dev/python-remediated/~/example.com/prod/simple/` |
 
 To manage repositories, update `chainctl` to the latest release. Java
-repositories need `chainctl` v0.2.408 or later. For instructions, refer to
+repositories need `chainctl` v0.2.408 or later. To see the default
+repository's upstream list marked as read-only, use v0.2.431 or later; earlier
+versions show the list without the read-only note. For instructions, refer to
 [How to install `chainctl`](/platform/chainctl-usage/how-to-install-chainctl/).
 
 ## Plan limits
@@ -10978,13 +10980,41 @@ provides. You can't add your own registries. If your organization downgrades
 to Starter and keeps a named repository, you can disable an upstream registry
 but not enable or reorder one.
 
-The default repository has no upstream list of its own. Its upstream fallback
-follows your organization's Libraries entitlement. If you run `upstreams list`
-against the organization, `chainctl` returns the following error:
+The default repository's upstream list is read-only. It holds the upstream
+registries that Chainguard provides, in the order they're tried. They're
+enabled if your organization's Libraries entitlement includes upstream
+fallback for the ecosystem, and disabled if it doesn't. To view it, pass the
+organization alone, or `example.com/default`, as `--parent`:
+
+```shell
+chainctl libraries repos upstreams list --parent example.com --ecosystem java
+```
+
+For an organization whose entitlement includes upstream fallback for Java, the
+output looks like the following:
 
 ```text
-the default repository has no upstream list; its upstream fallback follows the organization's Libraries entitlement
+      NAME      |                          URL                           | ENABLED
+----------------|--------------------------------------------------------|---------
+ maven-central  | https://repo1.maven.org/maven2                         | yes
+ google-maven   | https://dl.google.com/dl/android/maven2                | yes
+ gradle-plugins | https://plugins.gradle.org/m2                          | yes
+ confluent      | https://packages.confluent.io/maven                    | yes
+ jboss-releases | https://repository.jboss.org/nexus/repository/releases | yes
+
+Upstream fallback: on
+
+The default repository's upstream list is read-only: it follows the organization's Libraries entitlement.
+To enable, disable or reorder upstream registries, create a named repository with "chainctl libraries repos create".
 ```
+
+You can't enable, disable, or reorder the default repository's upstream
+registries. `chainctl` refuses with an error that points you to a named
+repository. To change the order or turn an upstream registry off, [create a
+named repository](#create-a-repository) and change its list instead.
+
+With `-o json`, the output includes `"readOnly":true` for the default
+repository.
 
 ### Java upstream registries
 
@@ -42109,11 +42139,11 @@ You should now be able to reload your browser and obtain a new octopus fact.
 ### Getting started with the Go Chainguard Container
 _Path: chainguard/containers/getting-started/languages-and-runtimes/go.md_
 
-Chainguard's [Go container image](https://images.chainguard.dev/directory/image/go/overview) provides a secure foundation for building Go applications. The distroless `latest` variant contains only the Go compiler and runtime, while the `latest-dev` variant includes additional build tools and package management capabilities for development workflows.
+Chainguard's [Go container image](https://images.chainguard.dev/directory/image/go/overview) provides a secure foundation for building Go applications. The `latest` variant is a minimal image with the Go toolchain, while the `latest-dev` variant adds a package manager and Bash for development workflows.
 
-In this guide, we'll demonstrate how to build and execute Go applications using Chainguard Containers, using three examples from our [demos repository](https://github.com/chainguard-dev/edu-images-demos). In the first example, we'll build a CLI application using a Docker multi-stage build. In the second example, we'll build an application that's accessible by HTTP server, also using a Docker multi-stage build to obtain an optimized runtime. The third example shows how to build an image using [ko](https://ko.build/), a tool that enables you to build container images from Go programs and push them to container registries without requiring a Dockerfile.
+In this guide, we'll demonstrate how to build and execute Go applications using Chainguard Containers, using three examples from our [demos repository](https://github.com/chainguard-dev/edu-images-demos). In the first example, we'll build a CLI application using a Docker multi-stage build. In the second example, we'll build a web application, also using a Docker multi-stage build to obtain an optimized runtime. The third example shows how to build an image using [ko](https://ko.build/), a tool that enables you to build container images from Go programs and push them to container registries without requiring a Dockerfile.
 
-The examples in this guide recommend executing Go binaries from one of our runtime Chainguard Containers, such as the [`glibc-dynamic`](https://images.chainguard.dev/directory/image/glibc-dynamic/overview) or [`static`](https://images.chainguard.dev/directory/image/static/overview) Chainguard Containers. That is possible because Go applications are compiled and the toolchain is not typically required in a runtime container image.
+The examples in this guide recommend executing Go binaries from one of our runtime Chainguard Containers, such as the [`glibc-dynamic`](https://images.chainguard.dev/directory/image/glibc-dynamic/overview) or [`static`](https://images.chainguard.dev/directory/image/static/overview) Chainguard Containers. This works because Go compiles applications to binaries, so a runtime container image doesn't need the Go toolchain.
 
 {{< details "What is distroless?" >}}
 {{< blurb/distroless >}}
@@ -42133,14 +42163,14 @@ The examples in this guide recommend executing Go binaries from one of our runti
 
 ## Preparation
 
-This tutorial requires Docker to be installed on your local machine. If you don't have Docker installed, you can download and install it from the [official Docker website](https://docs.docker.com/get-docker/). The third and optional example requires the installation of [ko](https://ko.build/), which you can install by following the instructions on the official site.
+To follow this tutorial, you need Docker, Git, curl, and jq installed on your local machine. If you don't have Docker installed, you can download and install it from the [official Docker website](https://docs.docker.com/get-docker/). The third example is optional and needs [Go](https://go.dev/doc/install) and [ko](https://ko.build/install/). Follow each tool's installation instructions to install them.
 
 ### Cloning the demos repository
 
 Start by cloning the demos repository to your local machine:
 
 ```shell
-git clone git@github.com:chainguard-dev/edu-images-demos.git
+git clone https://github.com/chainguard-dev/edu-images-demos.git
 ```
 
 Access the `go` folder in the repository:
@@ -42149,11 +42179,11 @@ Access the `go` folder in the repository:
 cd edu-images-demos/go
 ```
 
-Here you will find three folders, each with a different demo that we'll cover in this guide.
+The `go` folder contains three folders, one for each demo in this guide.
 
 ## Example 1: CLI application in multi-stage build
 
-The following example demonstrates a command line application with support for flags and positional arguments. The application prints a modifiable greeting message and provides usage information if the wrong number of arguments are passed by a user or the user passes an unrecognized flag.
+The following example demonstrates a command line application with support for flags and positional arguments. The application prints a modifiable greeting message and provides usage information if a user passes the wrong number of arguments or an unrecognized flag.
 
 Start by accessing the `go-greeter` folder in the demos repository:
 
@@ -42173,13 +42203,13 @@ COPY --from=builder /app/go-greeter /usr/bin/
 ENTRYPOINT ["/usr/bin/go-greeter"]
 ```
 
-This Dockerfile will:
+This Dockerfile does the following:
 
-1. Start a build stage based on the `go:latest` container image and name it `builder`;
-2. Copy the application files to the `/app` directory in the image;
-3. Build the application in the `/app` directory;
-4. Start a new build stage based on the `static:latest` image;
-5. Copy the built application from the `builder` stage to the `/usr/bin` directory in the new image;
+1. Start a build stage based on the `go:latest` container image and name it `builder`.
+2. Copy the application files to the `/app` directory in the image.
+3. Build the application in the `/app` directory.
+4. Start a new build stage based on the `static:latest` image.
+5. Copy the built application from the `builder` stage to the `/usr/bin` directory in the new image.
 6. Set the entrypoint to the built application.
 
 Run the following command to build the container image, tagging it `go-greeter`:
@@ -42188,31 +42218,31 @@ Run the following command to build the container image, tagging it `go-greeter`:
 docker build . --pull -t go-greeter
 ```
 
-You can now run the container image with:
+You can now run the container image with the following command. The `--rm` option removes the container when it exits:
 
 ```shell
-docker run go-greeter
+docker run --rm go-greeter
 ```
 
 You should get output similar to the following:
 
-```
+```output
 Hello, Linky 🐙!
 ```
 
-You can also pass in arguments that will be parsed by the Go CLI application:
+You can also pass arguments to the application:
 
 ```shell
-docker run go-greeter -g Greetings "Chainguard user"
+docker run --rm go-greeter -g Greetings "Chainguard user"
 ```
 
-This will produce the following output:
+This produces the following output:
 
-```
+```output
 Greetings, Chainguard user!
 ```
 
-The application will also share usage instructions when prompted with the `--help` flag or when invalid flags are passed.
+The application also prints usage instructions when you pass the `--help` flag or an invalid flag.
 
 Because we used the `static` Chainguard Container as our runtime, the final container image only requires a few megabytes on disk:
 
@@ -42220,20 +42250,20 @@ Because we used the `static` Chainguard Container as our runtime, the final cont
 docker inspect go-greeter | jq -c 'first' | jq .Size | numfmt --to iec --format "%8.4f"
 ```
 
-```
- 3.3009M
+```output
+ 4.5155M
 ```
 
-The final size, `3.309M`, is orders of magnitude smaller than it would be running the application using a Go image. However, if your application is dynamically linked to shared objects, consider using the `glibc-dynamic` Chainguard Container for your runtime or take extra steps to build your Go binary statically. In the next example, we'll build a web application and use the `glibc-dynamic` Chainguard Container as runtime.
+The build stage uses the `go` Chainguard Container, which includes the full Go toolchain and takes about 1 GB on disk. The final image keeps only the compiled binary on top of the `static` Chainguard Container, so it takes about 4.5 MB. However, if your application is dynamically linked to shared objects, consider using the `glibc-dynamic` Chainguard Container for your runtime or take extra steps to build your Go binary statically. In the next example, we'll build a web application and use the `glibc-dynamic` Chainguard Container as the runtime.
 
 ## Example 2: Web application
 
-The second example demonstrates an application that's accessible by HTTP server. The application renders a simple message that changes based on the URI.
+The second example demonstrates a web application that serves HTTP requests. The application renders a simple message that changes based on the URI.
 
 Start by accessing the `greet-server` folder in the Go demos repository:
 
 ```shell
-cd greet-server
+cd ../greet-server
 ```
 
 For reference, here is the content of the `Dockerfile` for this demo:
@@ -42257,49 +42287,69 @@ Use the following command to build the container image, tagging it `greet-server
 docker build . --pull -t greet-server
 ```
 
-Now you can run the container image with the following command:
+Now you can run the container image in the background with the following command:
 
 ```shell
-docker run -p 8080:8080 greet-server
+docker run --rm -d --name greet-server -p 8080:8080 greet-server
 ```
 
-Visit `http://0.0.0.0:8080/` using a web browser on your host machine. You should get a greeting message:
+Send a request to the application with `curl`. You can also visit `http://localhost:8080/` in a web browser:
 
+```shell
+curl http://localhost:8080/
 ```
+
+The application responds with a greeting message:
+
+```output
+<!DOCTYPE html>
 Hello, Linky 🐙!
 ```
 
-Changes to the URI will be routed to the application. Try visiting [http://0.0.0.0:8080/Chainguard%20Customer](http://0.0.0.0:8080/Chainguard%20Customer). You should see the following output:
+The application uses the URI path as the name in the greeting. Try requesting `/Chainguard%20Customer`:
 
+```shell
+curl http://localhost:8080/Chainguard%20Customer
 ```
+
+This time, the greeting includes the name from the URI:
+
+```output
+<!DOCTYPE html>
 Hello, Chainguard Customer!
 ```
 
-The application will also share version information at [http://0.0.0.0:8080/version](http://0.0.0.0:8080/version).
+The application also shares version information at `http://localhost:8080/version`.
+
+When you're finished, stop the container. Because you started it with the `--rm` option, Docker also removes it:
+
+```shell
+docker stop greet-server
+```
 
 ## Example 3: Minimal Go Chainguard Container built with ko
 
-In this example, we'll build a distroless Go Chainguard Container with [ko](https://ko.build/). ko offers fast container image builds for Go applications without requiring a Dockerfile. Additionally, ko produces [SBOMs](https://www.chainguard.dev/supply-chain-security-101/what-is-an-sbom) by default, supporting a holistic approach to software security.
+In this example, we'll build a distroless Go Chainguard Container with [ko](https://ko.build/). ko offers fast container image builds for Go applications without requiring a Dockerfile. Additionally, ko produces [SBOMs](https://www.chainguard.dev/supply-chain-security-101/what-is-an-sbom) by default, so you can check what's in each image you build.
 
 Start by accessing the `go-digester` folder in the Go demos repository:
 
 ```shell
-cd go-digester
+cd ../go-digester
 ```
 
-The `go-digester` demo uses the `go-containerregistry` library to print out the digest of the latest build of a Chainguard Container, using `go` as the default image to pull the digest from, and with an optional parameter to specify a different container image name. If you have Go installed locally, you can run the application with:
+The `go-digester` demo uses the `go-containerregistry` library to print the digest of the latest build of a Chainguard Container, using `go` as the default image to pull the digest from, and with an optional parameter to specify a different container image name. If you have Go installed locally, you can run the application with:
 
 ```shell
 go run main.go
 ```
 
-You should obtain output similar to this:
+You should get output similar to the following:
 
-```
-The latest digest of the go Chainguard Container is sha256:86178b42db2e32763304e37f4cf3c6ec25b7bb83660dcb985ab603e3726a65a6
+```output
+The latest digest of the go Chainguard Image is sha256:b1a98d21d651e3dd0befbb97d467ead2854309e6abba271d6d71af303cc6fea1
 ```
 
-We'll now use ko to build an image that is suitable to run the application defined in `main.go`. By default, ko uses the `cgr.dev/chainguard/static` image as the base image for the build. You can override this by setting the `KO_DEFAULTBASEIMAGE` environment variable to a different base image.
+Next, use ko to build an image that runs the application in `main.go`. By default, ko uses the `cgr.dev/chainguard/static` image as the base image for the build. You can override this by setting the `KO_DEFAULTBASEIMAGE` environment variable to a different base image.
 
 Before building the container image, you'll need to set up the environment variable `KO_DOCKER_REPO`. This environment variable identifies where ko should push images that it builds. This is usually a remote registry like the GitHub Container registry or Docker Hub, but you can publish to your local machine for testing and demonstration purposes.
 
@@ -42309,49 +42359,47 @@ Run the following command to set the `KO_DOCKER_REPO` environment variable to yo
 export KO_DOCKER_REPO=ko.local
 ```
 
-Next, ensuring that you are in the same directory as your `main.go` file, run the following command to build the container with ko:
+From the folder that contains `main.go`, run the following command to build the container image with ko. The `--base-import-paths` option names the image after the folder, `go-digester`, instead of adding a hash of the import path to the name:
 
 ```shell
-ko build .
+ko build --base-import-paths .
 ```
 
-Once you run this command, you'll receive output similar to the following.
+Once you run this command, you'll receive output similar to the following:
 
+```output
+2026/12/17 22:54:18 Using base cgr.dev/chainguard/static:latest-tzdata@sha256:218b3cb8fca3cd3a092905bf31228eaa4f1f9e5c3034ebfb3939e2661b2fec44 for go-digester
+2026/12/17 22:54:19 git doesn't contain any tags. Tag info will not be available
+2026/12/17 22:54:19 Building go-digester for linux/amd64
+2026/12/17 22:54:25 Loading ko.local/go-digester:e19343094aa8f615d3ee50e80ebb018d484015606c9cf3288b4d31edb8971116
+2026/12/17 22:54:25 Loaded ko.local/go-digester:e19343094aa8f615d3ee50e80ebb018d484015606c9cf3288b4d31edb8971116
+2026/12/17 22:54:25 Adding tag latest
+2026/12/17 22:54:25 Added tag latest
+ko.local/go-digester:e19343094aa8f615d3ee50e80ebb018d484015606c9cf3288b4d31edb8971116
 ```
-2024/12/06 13:03:14 Using base cgr.dev/chainguard/static:latest@sha256:5ff428f8a48241b93a4174dbbc135a4ffb2381a9e10bdbbc5b9db145645886d5 for go-digester
-2024/12/06 13:03:15 git doesn't contain any tags. Tag info will not be available
-2024/12/06 13:03:15 Building go-digester for linux/amd64
-2024/12/06 13:03:20 Loading ko.local/go-digester-edc0ed689c7fb820a565f76425bed013:0914a85d803988ab10964323c0cd7b4bf89aed2603f6e8e276f798491c731336
-2024/12/06 13:03:20 Loaded ko.local/go-digester-edc0ed689c7fb820a565f76425bed013:0914a85d803988ab10964323c0cd7b4bf89aed2603f6e8e276f798491c731336
-2024/12/06 13:03:20 Adding tag latest
-2024/12/06 13:03:20 Added tag latest
-ko.local/go-digester-edc0ed689c7fb820a565f76425bed013:0914a85d803988ab10964323c0cd7b4bf89aed2603f6e8e276f798491c731336
-```
 
-At this point, your container is built. Because the output of `ko build` is an image reference, you can pass it to other tools like Docker. You can learn more about [deployment with ko](https://ko.build/deployment/) and [Kubernetes integration](https://ko.build/features/k8s/) by reading the respective documentation on the official site.
+At this point, ko has built your container image. Because the output of `ko build` is an image reference, you can pass it to other tools like Docker. You can learn more about [deployment with ko](https://ko.build/deployment/) and [Kubernetes integration](https://ko.build/features/k8s/) in the ko documentation.
 
-We'll demonstrate running the above built container with Docker.
-
-> **Note**: To follow along, be sure that you copy and paste the last line of output from your last command that begins `ko.local/go-digester-...`
+We'll demonstrate running the container with Docker. Because ko tagged the image `latest`, you can refer to it as `ko.local/go-digester`:
 
 ```shell
-docker run --rm ko.local/go-digester-edc0ed689c7fb820a565f76425bed013:0914a85d803988ab10964323c0cd7b4bf89aed2603f6e8e276f798491c731336
+docker run --rm ko.local/go-digester
 ```
 
-Here, you'll expect to receive the same output as before that shows the digest of the Go container.
+You'll receive the same output as before, showing the digest of the Go container image:
 
-```
-The latest digest of the go Chainguard Container is sha256:86178b42db2e32763304e37f4cf3c6ec25b7bb83660dcb985ab603e3726a65a6
+```output
+The latest digest of the go Chainguard Image is sha256:b1a98d21d651e3dd0befbb97d467ead2854309e6abba271d6d71af303cc6fea1
 ```
 
 You can also pass in an optional argument to specify which Chainguard Container to pull the latest digest from:
 
 ```shell
-docker run --rm ko.local/go-digester-edc0ed689c7fb820a565f76425bed013:0914a85d803988ab10964323c0cd7b4bf89aed2603f6e8e276f798491c731336 mariadb
+docker run --rm ko.local/go-digester mariadb
 ```
 
-```
-The latest digest of the mariadb Chainguard Container is sha256:6ba5d792d463b69f93e8d99541384d11b0f9b274e93efdeb91497f8f0aae03d1
+```output
+The latest digest of the mariadb Chainguard Image is sha256:96bb08b19fdc65fe80204cd63567f6ae3403c744be2a88b86b3b788a5e8b9187
 ```
 
 ## Advanced usage
@@ -43111,7 +43159,7 @@ _Path: chainguard/containers/getting-started/languages-and-runtimes/c/index.md_
 
 Chainguard provides security-hardened container images for C and C++ development, offering minimal runtime environments with significantly reduced vulnerabilities compared to traditional base images. Built on Chainguard's own OS, these containers enable more secure deployment of compiled programs through purpose-built images for different linking scenarios. This guide demonstrates three approaches to compiling and running C/C++ applications using Chainguard's specialized containers.
 
-The container image with which you choose to run your compiled program depends on the nature of your binaries. Static binaries can be executed in the minimal `static` Chainguard Container, while dynamically linked binaries can be run in the `glibc-dynamic` Container. For this demonstration, you will first compile a C binary using the `gcc-glibc` Chainguard Container, and then learn how to use a multi-stage build to run the resulting binary in the `glibc-dynamic` image. You'll also cover an example showing the multi-stage build process for the C++ programming language. To learn more about the differences between these container images, read our article on [Choosing a container for your compiled programs](/chainguard/containers/concepts/choosing-a-base-container/).
+The container image with which you choose to run your compiled program depends on the nature of your binaries. Static binaries can be executed in the minimal `static` Chainguard Container, while dynamically linked binaries can be run in the `glibc-dynamic` Chainguard Container. For this demonstration, you'll first compile a C binary using the `gcc-glibc` Chainguard Container, and then learn how to use a multi-stage build to run the resulting binary in the `glibc-dynamic` image. You'll also cover an example showing the multi-stage build process for the C++ programming language. To learn more about the differences between these container images, read our article on [Choosing a container for your compiled programs](/chainguard/containers/concepts/choosing-a-base-container/).
 
 {{< details "What is distroless?" >}}
 {{< blurb/distroless >}}
@@ -43137,27 +43185,22 @@ The content in this article is also available as a video.
 
 ## Prerequisites
 
-To follow along with this guide, you will need to have [Docker Engine](https://docs.docker.com/engine/install/) and `gcc`, the [GNU Compiler Collection](https://gcc.gnu.org/), installed on your machine. You can find the code and Dockerfiles used in our [Containers demos GitHub repository](https://github.com/chainguard-dev/edu-images-demos/tree/main/c).
+To follow along with this guide, you need [Docker Engine](https://docs.docker.com/engine/install/) and the `gcc` and `g++` compilers from the [GNU Compiler Collection](https://gcc.gnu.org/) installed on your machine. You can find the code and Dockerfiles used in our [Containers demos GitHub repository](https://github.com/chainguard-dev/edu-images-demos/tree/main/c).
 
 ## Example 1 --- Minimal C Chainguard Container
 
-### Step 1: Setting up a demo application
+### Step 1: Set up a demo application
 
-To start, let's create a demo C application to run in your container. First you will create a folder to contain your demo files. The following command will create a new directory `cguide` and navigate to it.
+To start, create a demo C application to run in your container. First, create a folder for your demo files. The following command creates a new directory, `cguide`, and moves into it:
 
 ```sh
 mkdir -p ~/cguide && cd ~/cguide
 ```
 
-Within this directory, you will create a file to hold the code for your first program. Use the text editor of your choice to begin editing a new file named `hello.c`. We will use `nano` as an example:
+Within this directory, create a file named `hello.c` to hold the code for your first program. The following command writes a "Hello, world!" application to the file:
 
 ```sh
-nano hello.c
-```
-
-Inside of your `hello.c` file, add in the following C code which will execute a "Hello, world!" application.
-
-```C
+cat > hello.c <<'EOF'
 /* Chainguard Docs (www.chainguard.dev/docs)
 *  Getting Started with the C/C++ Chainguard Containers
 *  Examples 1 & 2 - C
@@ -43173,11 +43216,10 @@ int main(){
 
  return 0;
 }
+EOF
 ```
 
-When you are done editing the file, save and close it. If you used `nano`, you can do so by pressing `CTRL + X`, `Y`, and then `ENTER`.
-
-Now, let's compile this file with `gcc`. This command uses the `-Wall` flag to display compiler errors and warnings, if any occur, and includes the `-o` flag to rename your executable to `hello`.
+Next, compile this file with `gcc`. The `-Wall` flag enables common compiler warnings, and the `-o` flag names your executable `hello`:
 
 ```sh
 gcc -Wall -o hello hello.c
@@ -43189,7 +43231,7 @@ Once your program has compiled, you can run it with the following command:
 ./hello
 ```
 
-This will return the "Hello, world!" program output in your terminal if the program executed successfully.
+If the program runs successfully, it prints the "Hello, world!" output in your terminal:
 
 ```Output
 Hello, world!
@@ -43197,29 +43239,26 @@ I am a demo from Chainguard Docs.
 My code was written in C.
 ```
 
-Now that you have successfully tested your example program locally, next, you will compile and run it from inside of a container image.
+Now that you've tested your example program locally, compile and run it inside a container image.
 
-### Step 2: Creating the Dockerfile
+### Step 2: Create the Dockerfile
 
-An advantage of choosing to run your code inside of containerized environments is portability. In the previous step, `gcc` compiled the binary to run on your machine. However, if you were to run this binary on a different operating system, it likely will fail to execute properly. Using a container ensures that your program will run on any machine as the containerized environment will be consistent across platforms.
+An advantage of choosing to run your code inside of containerized environments is portability. In the previous step, `gcc` compiled the binary to run on your machine. However, if you ran this binary on a different operating system, it might not run properly. A container runs your program the same way on every machine, because the containerized environment is consistent across platforms.
 
-Let us begin by creating a Dockerfile called `Dockerfile1` for your container image.
+Begin by creating a Dockerfile called `Dockerfile1` for your container image. This Dockerfile does the following:
+
+1. Use the `gcc-glibc:latest` Chainguard Container as the base image.
+2. Create and set the current working directory to `/home/build`.
+3. Copy the `hello.c` program code to the current directory.
+4. Compile the program and name it `hello`.
+5. Copy the compiled binary to `/usr/bin`.
+6. Set the image to run as a non-root user.
+7. Execute the compiled binary when the container starts.
+
+Run the following command to create the Dockerfile:
 
 ```sh
-nano Dockerfile1
-```
-
-This Dockerfile will do the following:
-
-1. Use the `gcc-glibc:latest` Chainguard Container as the base image;
-2. Create and set the current working directory to `/home/build`;
-3. Copy the `hello.c` program code to the current directory;
-4. Compile the program and name it `hello`;
-5. Copy the compiled binary to `/usr/bin`;
-6. Set the image to run as a non-root user; and,
-7. Execute the compiled binary when the container is started.
-
-```Dockerfile
+cat > Dockerfile1 <<'EOF'
 # Example 1 - Single Stage Build for C
 
 FROM cgr.dev/chainguard/gcc-glibc:latest
@@ -43235,23 +43274,22 @@ RUN ["cp", "hello", "/usr/bin/hello"]
 USER 65532
 
 ENTRYPOINT ["/usr/bin/hello"]
+EOF
 ```
 
-Add this text to your Dockerfile, save, and close it.
-
-Next, use the Dockerfile you just created to build a container image named `example1` by running the following command. The `-f` flag specifies the Dockerfile which you are using to build from, and the `-t` flag will tag your image with a meaningful name.
+Next, use the Dockerfile you just created to build a container image named `example1` by running the following command. The `-f` flag specifies the Dockerfile to build from, and the `-t` flag tags your image with a meaningful name:
 
 ```sh
 docker build -f Dockerfile1 -t example1:latest .
 ```
 
-With your container image built, you can now run it with the following command.
+With your container image built, run it with the following command:
 
 ```sh
 docker run --name example1 example1:latest
 ```
 
-You will see output in your terminal identical to that of the binary you compiled locally.
+The output in your terminal is identical to that of the binary you compiled locally:
 
 ```Output
 Hello, world!
@@ -43259,34 +43297,31 @@ I am a demo from Chainguard Docs.
 My code was written in C.
 ```
 
-In the next example, we will look at an alternative way to run your binary using a multi-stage build.
+The next example shows an alternative way to run your binary using a multi-stage build.
 
 ## Example 2 --- Multi-stage build for C applications
 
-In our first example, you successfully compiled and executed your C binary in the `gcc-glibc` image. To go a step further, you can use a multi-stage build, allowing you to compile your program in one image and execute it in another image.
+In our first example, you successfully compiled and executed your C binary in the `gcc-glibc` image. To go a step further, you can use a multi-stage build, which lets you compile your program in one image and run it in another.
 
-A multi-stage build gives you more control over your final image, as you can transfer your program to an image with a smaller footprint after build time to reduce your program's attack surface. The `glibc-dynamic` image, which you will use as your second stage in the build, does not contain `gcc`. Because of this, a malicious binary could not be compiled by an attacker tampering with the image.
+A multi-stage build gives you more control over your final image, as you can transfer your program to an image with a smaller footprint after build time to reduce your program's attack surface. The `glibc-dynamic` image, which you'll use as the second stage in the build, doesn't contain `gcc`. Because of this, an attacker who tampers with the image can't use it to compile a malicious binary.
 
-### Creating the Dockerfile
+### Create the Dockerfile
 
-Create a new Dockerfile called `Dockerfile2`.
+Next, create a new Dockerfile called `Dockerfile2`. This time, the Dockerfile does the following:
+
+1. Use the `gcc-glibc` Chainguard Container as the builder stage.
+2. Create and set the current working directory to `/home/build`.
+3. Copy your example `hello.c` program code to the current directory.
+4. Compile the program using `gcc` and name it `hello`.
+5. Begin a new stage using the `glibc-dynamic` Chainguard Container.
+6. Copy the compiled binary to `/usr/bin` from the builder stage.
+7. Set the image to run as a non-root user.
+8. Execute your binary from the `glibc-dynamic` image when the container starts.
+
+Run the following command to create the Dockerfile:
 
 ```sh
-nano Dockerfile2
-```
-
-This time, the Dockerfile will do the following:
-
-1. Use the `gcc-glibc` Chainguard Container as the builder stage;
-2. Create and set the current working directory to `/home/build`;
-3. Copy your example `hello.c` program code to the current directory;
-4. Compile the program using `gcc` and name it `hello`;
-5. Begin a new stage using the `glibc-dynamic` Chainguard Container;
-6. Copy the compiled binary to `/usr/bin` from the builder stage;
-7. Set the image to run as a non-root user; and,
-8. Execute your binary from the `glibc-dynamic` image when the container is started.
-
-```Dockerfile
+cat > Dockerfile2 <<'EOF'
 # Example 2 - Multi-Stage Build for C
 
 FROM cgr.dev/chainguard/gcc-glibc:latest AS builder
@@ -43305,23 +43340,22 @@ COPY --from=builder /home/build/hello /usr/bin/
 USER 65532
 
 ENTRYPOINT ["/usr/bin/hello"]
+EOF
 ```
 
-When you are finished editing your Dockerfile, save and close it.
-
-With the new Dockerfile created, you can build the image. Execute the following command in your terminal to build your multi-stage image.
+With the new Dockerfile created, you can build the image. Run the following command in your terminal to build your multi-stage image:
 
 ```sh
 docker build -f Dockerfile2 -t example2:latest .
 ```
 
-With your image built, you can now run it with the following command.
+With your image built, run it with the following command:
 
 ```sh
 docker run --name example2 example2:latest
 ```
 
-You will see output in your terminal identical to that of the previous example.
+The output in your terminal is identical to that of the previous example:
 
 ```Output
 Hello, world!
@@ -43329,23 +43363,18 @@ I am a demo from Chainguard Docs.
 My code was written in C.
 ```
 
-Having your program execute from a smaller container image with less packages reduces your potential attack surface, making it a more secure approach for production-facing builds.
+Having your program execute from a smaller container image with fewer packages reduces your potential attack surface, making it a more secure approach for production-facing builds.
 
 ## Example 3 --- Multi-stage build for C++ applications
 
 So far, our demonstrations have featured a program coded in C. A similar image building process applies to binaries compiled for the C++ programming language.
 
-### Step 1: Setting up a demo application
+### Step 1: Set up a demo application
 
-In your terminal, create a new file called `hello.cpp`.
+In your terminal, create a new file called `hello.cpp` that holds the following C++ code. This code displays a greeting saying that it was written in C++.
 
 ```sh
-nano hello.cpp
-```
-
-Add the following C++ code to the file you just created. This code will display a greeting specifying that it was written in C++.
-
-```C++
+cat > hello.cpp <<'EOF'
 /* Chainguard Docs (www.chainguard.dev/docs)
 *  Getting Started with the C/C++ Chainguard Containers
 *  Example 3 - C++
@@ -43362,23 +43391,22 @@ int main(){
 
     return 0;
 }
+EOF
 ```
 
-When you are done editing your file, save and close it.
-
-You can now compile your C++ program using `g++`. Execute the following command in your terminal to compile the program. The command will display any compiler warnings or errors and will name the resultant binary `hello`.
+You can now compile your C++ program using `g++`. Run the following command in your terminal to compile the program. As before, `-Wall` enables common compiler warnings, and `-o` names the resulting binary `hello`:
 
 ```sh
 g++ -Wall -o hello hello.cpp
 ```
 
-Now you can test your compiled binary.
+Now you can test your compiled binary:
 
 ```sh
 ./hello
 ```
 
-You will see the following output in your terminal.
+The program prints the following output in your terminal:
 
 ```Output
 Hello, world!
@@ -43388,26 +43416,23 @@ My code was written in C++.
 
 Now that you have confirmed that your C++ program executes, you are ready to build it inside of a container image.
 
-### Step 2: Creating the Dockerfile
+### Step 2: Create the Dockerfile
 
-With a working C++ example, you can compile and run our program using a multi-stage build. With the text editor of your choice, create a new file named `Dockerfile3`.
+With a working C++ example, you can compile and run your program using a multi-stage build. Create a new file named `Dockerfile3`. This Dockerfile does the following:
+
+1. Use the `gcc-glibc` Chainguard Container as the builder stage.
+2. Create and set the current working directory to `/home/build`.
+3. Copy your example `hello.cpp` program code to the current directory.
+4. Compile the program using `g++` and name it `hello`.
+5. Begin a new stage using the `glibc-dynamic` Chainguard Container.
+6. Copy the compiled binary to `/usr/bin` from the builder stage.
+7. Set the image to run as a non-root user.
+8. Execute your binary from the `glibc-dynamic` image when the container starts.
+
+Run the following command to create the Dockerfile:
 
 ```sh
-nano Dockerfile3
-```
-
-This Dockerfile will do the following:
-
-1. Use the `gcc-glibc` Chainguard Container as the builder stage;
-2. Create and set the current working directory to `/home/build`;
-3. Copy your example `hello.cpp` program code to the current directory;
-4. Compile the program using `g++` and name it `hello`;
-5. Begin a new stage using the `glibc-dynamic` Chainguard Container;
-6. Copy the compiled binary to `/usr/bin` from the builder stage;
-7. Set the image to run as a non-root user; and,
-8. Execute your binary from the `glibc-dynamic` image when the container is started.
-
-```Dockerfile
+cat > Dockerfile3 <<'EOF'
 # Example 3 - Multi-Stage Build for C++
 
 FROM cgr.dev/chainguard/gcc-glibc:latest AS builder
@@ -43426,23 +43451,22 @@ COPY --from=builder /home/build/hello /usr/bin/
 USER 65532
 
 ENTRYPOINT ["/usr/bin/hello"]
+EOF
 ```
 
-When you are finished editing your Dockerfile, save and close it.
-
-With your new Dockerfile created, you can build the container image. Execute the following command in your terminal to build your multi-stage C++ image.
+With your new Dockerfile created, you can build the container image. Run the following command in your terminal to build your multi-stage C++ image:
 
 ```sh
 docker build -f Dockerfile3 -t example3:latest .
 ```
 
-With your image built, you can now run it with the following command.
+With your image built, run it with the following command:
 
-```
+```sh
 docker run --name example3 example3:latest
 ```
 
-You will see output in your terminal identical to that of the C++ binary you compiled locally.
+The output in your terminal is identical to that of the C++ binary you compiled locally:
 
 ```Output
 Hello, world!
@@ -43454,15 +43478,15 @@ With that, you have successfully performed a multi-stage image build for both C 
 
 ## Clean up
 
-After completing the previous examples, you will have containers, images, and files remaining on your local machine. This section will show you how to remove these artifacts.
+After you complete the previous examples, containers, images, and files remain on your local machine. This section shows you how to remove them.
 
-You can remove the containers you built by executing the following command.
+Remove the containers you built with the following command:
 
 ```sh
 docker container rm example1 example2 example3
 ```
 
-Then, you can remove their associated container image builds as well:
+Then remove their container images:
 
 ```sh
 docker image rm example1:latest example2:latest example3:latest
@@ -43470,11 +43494,11 @@ docker image rm example1:latest example2:latest example3:latest
 
 To remove the directory containing your Dockerfiles, binaries, and program code, run the following command:
 
-```
+```sh
 rm -r ~/cguide
 ```
 
-Following these commands, all artifacts introduced in this guide will now be removed from your machine.
+These commands remove everything this guide created on your machine.
 
 ## Advanced usage
 
@@ -49630,7 +49654,7 @@ Be aware that binaries are not compatible between Alpine and Wolfi. You **should
 
 musl is significantly smaller than glibc. A primary reason for this is due to the differing approaches adhering to the Portable Operating System Interface ([POSIX](https://en.wikipedia.org/wiki/POSIX)). POSIX is a family of standards specified by the IEEE Computer Society to ensure consistent application behavior across different systems. musl adheres strictly to POSIX standards without incorporating additional extensions.
 
-glibc, while adhering to the POSIX standards, includes additional GNU-specific extensions and features. These extensions provide enhanced functionality and convenience, offering developers comprehensive tools. As an example, glibc provides support for Intel Control Enforcement Technology (CET) when running on compatible hardware, providing control flow security guarantees at runtime — a feature that doesn't exist on musl. However, this extensive functionality results in larger library sizes for glibc, with glibc's [function index](https://www.gnu.org/software/libc/manual/html_node/Function-Index.html) listing over 1700 functions.
+glibc, while adhering to the POSIX standards, includes additional GNU-specific extensions and features. These extensions provide enhanced functionality and convenience, offering developers comprehensive tools. As an example, glibc provides support for Intel Control Enforcement Technology (CET) when running on compatible hardware, providing control flow security guarantees at runtime — a feature that doesn't exist on musl. However, this extensive functionality results in larger library sizes for glibc, with glibc's [function index](https://sourceware.org/glibc/manual/latest/html_node/Function-Index.html) listing over 1700 functions.
 
 You might notice the decreased binary size for musl in a simple `hello world` program, whether linked statically or dynamically. As we can observe, since musl is much smaller than glibc, the statically linked binary is much smaller on Alpine. In the case of dynamic linking, the binary size is smaller for musl compared to glibc because of its simplified implementation of the dynamic linker as outlined in [musl project's design philosophy](https://wiki.musl-libc.org/design-concepts).
 
@@ -50559,7 +50583,7 @@ The table provides some example scenarios to help illustrate our approach.
 | --------------- | ------------- | ---------------------------------- | ------------------------ | ---------------------------------- |
 | **Multiple Release Tracks** | [Go](https://images.chainguard.dev/directory/image/go/versions) | 1.23, 1.22 | `:latest`, 1, 1.23, 1.22 | 1.23.old, 1.22.old, 1.21 and below |
 | | [Python](https://images.chainguard.dev/directory/image/python/versions) | 3.13, 3.12, 3.11, 3.10, 3.9 | `:latest`, 3, 3.9 and above | 3.8 and below, 3.8.old, 3.9.old, 3.10.old, 3.11.old, 3.12.old |
-| | [Postgres](https://images.chainguard.dev/directory/image/postgres/version) | 17, 16, 15, 14, 13 | `:latest`, 17, 16, 15, 14, 13 | 12 (EOL November 21, 2024) and below |
+| | [Postgres](https://images.chainguard.dev/directory/image/postgres/versions) | 17, 16, 15, 14, 13 | `:latest`, 17, 16, 15, 14, 13 | 12 (EOL November 21, 2024) and below |
 | **Single Release Track** | [Cosign](https://images.chainguard.dev/directory/image/cosign/versions) | 2 | `:latest`, 2, 2.4 | 2.3, 2.2, 2.1, 2.0, 1.x, 0.x |
 | | [Bank-Vaults](https://images.chainguard.dev/directory/image/bank-vaults/versions) | 1 | `:latest`, 1 | Any previous version tag
 | **No Release Track** | [envoyproxy/ratelimit](https://images.chainguard.dev/directory/image/envoy-ratelimit/versions) | No versioned releases | `:latest` | Any previous version tag |
@@ -58566,8 +58590,8 @@ _Path: chainguard/containers/registry/pull-through-guides/harbor/index.md_
 
 This tutorial outlines how to sync images from Chainguard's registry to a Harbor instance. It describes two approaches:
 
-1. A [proxy cache](https://goharbor.io/docs/2.1.0/administration/configure-proxy-cache/), which configures a Harbor project as a pull through cache.
-2. A [replication rule](https://goharbor.io/docs/2.1.0/administration/configuring-replication/create-replication-rules/), which copies images to a Harbor project.
+1. A [proxy cache](https://goharbor.io/docs/2.14.0/administration/configure-proxy-cache/), which configures a Harbor project as a pull through cache.
+2. A [replication rule](https://goharbor.io/docs/2.14.0/administration/configuring-replication/create-replication-rules/), which copies images to a Harbor project.
 
 {{< note >}}
 Chainguard Starter and Chainguard Team organizations can't mirror their Chainguard images or packages into a repository manager. Mirroring requires an Enterprise plan.
@@ -58618,7 +58642,7 @@ After creating the endpoint, you can move on to creating a proxy cache.
 
 ## Create a proxy cache
 
-A [*proxy* cache](https://goharbor.io/docs/2.1.0/administration/configure-proxy-cache/) allows Harbor to proxy and cache images from the Chainguard registry.
+A [*proxy* cache](https://goharbor.io/docs/2.14.0/administration/configure-proxy-cache/) allows Harbor to proxy and cache images from the Chainguard registry.
 
 To configure a cache, perform the following steps in the Harbor UI:
 
@@ -58627,13 +58651,18 @@ To configure a cache, perform the following steps in the Harbor UI:
 3. Create the project with these details:
     * **Project Name** — This can be whatever you like. This guide uses the name `cgr-proxy`.
     * **Access Level** — Set this as required for your organization. Checking the **Public** box means `docker login` is not required.
-    * **Project quota limits** — leave at `-1` for unlimited or set as required.
-    * **Proxy Cache** — Toggle this on.
-    * **Endpoint** — Choose the endpoint you created in the previous step.
-    * **Bandwidth** — leave at `-1` for unlimited or set as required.
+    * **Project quota limits** — Leave at `-1` for unlimited or set as required.
+    * **Proxy Cache** — Toggle this on. In the drop-down menu next to the toggle, choose the endpoint you created in the previous step.
+    * **Bandwidth** — Leave at `-1` for unlimited or set as required.
 4. Click **OK**
 
-Following that, you can pull images from the Harbor project like so:
+If you left the project private, log in to Harbor before you pull. Use a Harbor account with access to the project, such as your administrator account, and replace `[[HARBOR_URL]]` with your Harbor instance's hostname, including the port if it isn't 80 or 443:
+
+```shell
+docker login [[HARBOR_URL]]
+```
+
+Then pull images from the Harbor project:
 
 ```shell
 docker pull [[HARBOR_URL]]/cgr-proxy/[[ORGANIZATION]]/[[IMAGE]]:[[TAG]]
@@ -58641,9 +58670,25 @@ docker pull [[HARBOR_URL]]/cgr-proxy/[[ORGANIZATION]]/[[IMAGE]]:[[TAG]]
 
 Be sure to replace the placeholder values (`[[HARBOR_URL]]`, `[[ORGANIZATION]]`, `[[IMAGE]]`, and `[[TAG]]`) to reflect your own setup.
 
+### How the proxy cache handles a changed tag
+
+Container image tags are mutable, so a tag in Chainguard's registry can move to a new digest. When you pull an image by tag that Harbor has already cached, Harbor sends a `HEAD` request to Chainguard's registry and compares the tag's current digest with the digest of its cached copy. Harbor's [proxy cache documentation](https://goharbor.io/docs/2.14.0/administration/configure-proxy-cache/) describes the outcomes:
+
+* If the digests match, Harbor serves the cached image.
+* If the digests differ, Harbor pulls the new image from Chainguard's registry, caches it, and serves it.
+* If Harbor can't reach Chainguard's registry, it serves the cached image, even if the tag has moved.
+
+If you need the same image on every pull, pull it by digest instead. Harbor serves a cached digest without checking Chainguard's registry:
+
+```shell
+docker pull [[HARBOR_URL]]/cgr-proxy/[[ORGANIZATION]]/[[IMAGE]]@[[DIGEST]]
+```
+
+Replace `[[DIGEST]]` with the image's full digest, including the `sha256:` prefix. For more about digests, refer to [Pulling by digest](/chainguard/containers/using-and-deploying/using-containers/#pulling-by-digest).
+
 ## Create a replication rule
 
-A [*replication rule*](https://goharbor.io/docs/2.1.0/administration/configuring-replication/create-replication-rules/) is an alternative approach to a proxy cache. This section outlines how to configure a replication rule that copies images from the Chainguard registry to a Harbor project.
+A [*replication rule*](https://goharbor.io/docs/2.14.0/administration/configuring-replication/create-replication-rules/) is an alternative approach to a proxy cache. This section outlines how to configure a replication rule that copies images from the Chainguard registry to a Harbor project.
 
 First, create a project:
 
@@ -58652,7 +58697,7 @@ First, create a project:
 3. Create the project with these details:
     * **Project Name** — This can be whatever you like. This guide uses the name `cgr-mirror`.
     * **Access Level** — Set this as required for your organization. Checking the **Public** box means `docker login` is not required.
-    * **Project quota limits** — leave at `-1` for unlimited or set as required.
+    * **Project quota limits** — Leave at `-1` for unlimited or set as required.
     * **Proxy Cache** — Leave this toggled off.
 4. Click **OK**
 
@@ -58661,20 +58706,21 @@ Then, perform the following steps to create a new replication rule:
 1. Navigate to **Administration > Replications**.
 2. Click the **+ NEW REPLICATION RULE** button.
 3. Create a new rule with these details:
-    * **Name** — This can be whatever you like. This guide uses the name  `cgr-mirror`.
+    * **Name** — This can be whatever you like. This guide uses the name `cgr-mirror`.
     * **Replication mode** — Must be `Pull-based`.
     * **Source registry** — Specify the `cgr.dev` endpoint.
-    * **Source resource filter > Name** — (Optional) You can ensure you only select images in your organization by setting this to `[[ORGANIZATION]]/*`.
+    * **Source resource filter > Name** — Set this to `[[ORGANIZATION]]/*` to copy every image in your organization, or to `[[ORGANIZATION]]/[[IMAGE]]` to copy one image. Without a name filter, Harbor tries to list every repository your pull token can access, and the replication fails if it can't list any one of them.
+    * **Source resource filter > Tag** — (Optional) Set this to copy only matching tags, such as `latest`. An image can have thousands of tags, and without a tag filter, Harbor copies all of them.
     * **Destination > Namespace** — This should be the project you created before.
     * **Destination > Flattening** — Set to `Flatten All Levels`. This removes the organization name from the path.
     * **Trigger Mode** — Set to `Scheduled` to run the replication regularly or `Manual` to trigger on an ad hoc basis.
-    * **Bandwidth** — leave at `-1` for unlimited or set as required.
+    * **Bandwidth** — Leave at `-1` for unlimited or set as required.
     * **Override** — Ensure this is enabled so that tags in the destination project are replaced when they change.
 4. Click the **Save** button.
 
 To trigger the replication manually, select the `cgr-mirror` rule in the table and click the **REPLICATE** button. Then, navigate to **Projects > cgr-mirror** and observe images populating.
 
-You should be able to pull images from the project like this:
+If the `cgr-mirror` project is private, log in with `docker login` as described in the proxy cache section. Then pull images from the project:
 
 ```shell
 docker pull [[HARBOR_URL]]/cgr-mirror/[[IMAGE]]:[[TAG]]
@@ -60966,7 +61012,7 @@ For more about the **Builds** tab and working with Custom Assembly in the Consol
 
 For organizations that deploy Chainguard container images with Helm, Chainguard provides upstream-produced Helm charts and a set of Chainguard-created iamguarded charts, designed for organizations migrating off Bitnami.
 
-To find these charts in the Console, click **Helm charts** in the sidebar menu. The iamguarded charts have an **iamguarded** label. Click a chart name to open its details.
+To find these charts in the Console, click **Helm charts** in the sidebar menu. The iamguarded charts have an **iamguarded** label. To list only the iamguarded charts, select **iamguarded** from the **Type** filter. Click a chart name to open its details.
 
 ### Find packages in the Chainguard Console
 
@@ -66284,7 +66330,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://issuer.enforce.dev
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the organization signed in to
-Ce-Time: 2026-12-16T11:16:20.81138792Z
+Ce-Time: 2026-12-17T23:35:29.341031599Z
 Ce-Type: dev.chainguard.oidc.sso_only.break_glass.signed_in.v1
 Content-Length: 101
 Content-Type: application/json
@@ -66298,7 +66344,7 @@ User-Agent: Chainguard Enforce
 {
   "body": {
     "organization": "UIDP of the organization signed in to",
-    "when": "2026-12-16T11:16:20.808817"
+    "when": "2026-12-17T23:35:29.339703"
   }
 }
 
@@ -66321,7 +66367,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the organization whose sign-in is changing
-Ce-Time: 2026-12-16T11:16:20.811721591Z
+Ce-Time: 2026-12-17T23:35:29.341159616Z
 Ce-Type: dev.chainguard.api.iam.break_glass.used.v1
 Content-Length: 297
 Content-Type: application/json
@@ -66336,7 +66382,7 @@ User-Agent: Chainguard Enforce
   "body": {
     "action": "The change: update_auth_policy, set_break_glass_admins, start_validation, update_identity_provider, delete_identity_provider, reset_correlation_rule or delete_organization",
     "organization": "UIDP of the organization whose sign-in is changing",
-    "when": "2026-12-16T11:16:20.808839"
+    "when": "2026-12-17T23:35:29.339725"
   }
 }
 
@@ -66359,7 +66405,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: cgr.dev
 Ce-Specversion: 1.0
 Ce-Subject: The identifier of the repository being pulled from
-Ce-Time: 2026-12-16T11:16:20.810999518Z
+Ce-Time: 2026-12-17T23:35:29.340781555Z
 Ce-Type: dev.chainguard.registry.pull.v1
 Content-Length: 1518
 Content-Type: application/json
@@ -66396,7 +66442,7 @@ User-Agent: Chainguard Enforce
     "tag": "The tag of the image being pulled",
     "type": "Type determines whether the object being pulled is a manifest or blob",
     "user_agent": "The user-agent of the client who pulled",
-    "when": "2026-12-16T11:16:20.808844"
+    "when": "2026-12-17T23:35:29.339726"
   }
 }
 
@@ -66419,7 +66465,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: cgr.dev
 Ce-Specversion: 1.0
 Ce-Subject: The identifier of the repository being pushed to
-Ce-Time: 2026-12-16T11:16:20.809101926Z
+Ce-Time: 2026-12-17T23:35:29.339996323Z
 Ce-Type: dev.chainguard.registry.push.v1
 Content-Length: 707
 Content-Type: application/json
@@ -66448,7 +66494,7 @@ User-Agent: Chainguard Enforce
     "tag": "The tag of the image being pushed",
     "type": "Type determines whether the object being pushed is a manifest or blob",
     "user_agent": "The user-agent of the client who pushed",
-    "when": "2026-12-16T11:16:20.808840"
+    "when": "2026-12-17T23:35:29.339726"
   }
 }
 
@@ -66471,7 +66517,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/auth/v1/register
 Ce-Specversion: 1.0
 Ce-Subject: Chainguard UIDP
-Ce-Time: 2026-12-16T11:16:20.846962133Z
+Ce-Time: 2026-12-17T23:35:29.34789557Z
 Ce-Type: dev.chainguard.api.auth.registered.v1
 Content-Length: 154
 Content-Type: application/json
@@ -66511,7 +66557,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/events/v1/subscriptions
 Ce-Specversion: 1.0
 Ce-Subject: UIDP identifier of the subscription
-Ce-Time: 2026-12-16T11:16:20.830937848Z
+Ce-Time: 2026-12-17T23:35:29.360537183Z
 Ce-Type: dev.chainguard.api.events.subscription.created.v1
 Content-Length: 152
 Content-Type: application/json
@@ -66549,7 +66595,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/events/v1/subscriptions
 Ce-Specversion: 1.0
 Ce-Subject: UIDP identifier of the subscription to delete
-Ce-Time: 2026-12-16T11:16:20.831091852Z
+Ce-Time: 2026-12-17T23:35:29.3607589Z
 Ce-Type: dev.chainguard.api.events.subscription.deleted.v1
 Content-Length: 119
 Content-Type: application/json
@@ -66588,7 +66634,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v1/externalGroupRoleMappings
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the mapping
-Ce-Time: 2026-12-16T11:16:20.835940547Z
+Ce-Time: 2026-12-17T23:35:29.351394928Z
 Ce-Type: dev.chainguard.api.iam.external_group_role_mappings.created.v1
 Content-Length: 290
 Content-Type: application/json
@@ -66629,7 +66675,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v1/externalGroupRoleMappings
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the mapping
-Ce-Time: 2026-12-16T11:16:20.836184969Z
+Ce-Time: 2026-12-17T23:35:29.351566351Z
 Ce-Type: dev.chainguard.api.iam.external_group_role_mappings.deleted.v1
 Content-Length: 93
 Content-Type: application/json
@@ -66666,7 +66712,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v1/externalGroupRoleMappings:batchDelete
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the identity provider
-Ce-Time: 2026-12-16T11:16:20.836353004Z
+Ce-Time: 2026-12-17T23:35:29.351680361Z
 Ce-Type: dev.chainguard.api.iam.external_group_role_mappings.deleted.batch.v1
 Content-Length: 346
 Content-Type: application/json
@@ -66714,7 +66760,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v1/account_associations
 Ce-Specversion: 1.0
 Ce-Subject: UIDP with which this account information is associated
-Ce-Time: 2026-12-16T11:16:20.840964253Z
+Ce-Time: 2026-12-17T23:35:29.371940867Z
 Ce-Type: dev.chainguard.api.iam.account_associations.created.v1
 Content-Length: 385
 Content-Type: application/json
@@ -66760,7 +66806,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v1/account_associations
 Ce-Specversion: 1.0
 Ce-Subject: UIDP with which this account information is associated
-Ce-Time: 2026-12-16T11:16:20.841124217Z
+Ce-Time: 2026-12-17T23:35:29.372086091Z
 Ce-Type: dev.chainguard.api.iam.account_associations.updated.v1
 Content-Length: 336
 Content-Type: application/json
@@ -66806,7 +66852,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v1/account_associations
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the group whose associations will be deleted
-Ce-Time: 2026-12-16T11:16:20.84124624Z
+Ce-Time: 2026-12-17T23:35:29.372200806Z
 Ce-Type: dev.chainguard.api.iam.account_associations.deleted.v1
 Content-Length: 129
 Content-Type: application/json
@@ -66845,7 +66891,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v1/group_invites
 Ce-Specversion: 1.0
 Ce-Subject: group UIDP under which this invite resides
-Ce-Time: 2026-12-16T11:16:20.831272719Z
+Ce-Time: 2026-12-17T23:35:29.34386883Z
 Ce-Type: dev.chainguard.api.iam.group_invite.created.v1
 Content-Length: 145
 Content-Type: application/json
@@ -66885,7 +66931,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v1/group_invites
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the record
-Ce-Time: 2026-12-16T11:16:20.831396413Z
+Ce-Time: 2026-12-17T23:35:29.344031134Z
 Ce-Type: dev.chainguard.api.iam.group_invite.deleted.v1
 Content-Length: 92
 Content-Type: application/json
@@ -66924,7 +66970,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v1/groups
 Ce-Specversion: 1.0
 Ce-Subject: group UIDP under which this group resides
-Ce-Time: 2026-12-16T11:16:20.842087088Z
+Ce-Time: 2026-12-17T23:35:29.362369722Z
 Ce-Type: dev.chainguard.api.iam.group.created.v1
 Content-Length: 169
 Content-Type: application/json
@@ -66963,7 +67009,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v1/groups
 Ce-Specversion: 1.0
 Ce-Subject: group UIDP under which this group resides
-Ce-Time: 2026-12-16T11:16:20.842306623Z
+Ce-Time: 2026-12-17T23:35:29.362566736Z
 Ce-Type: dev.chainguard.api.iam.group.updated.v1
 Content-Length: 169
 Content-Type: application/json
@@ -67002,7 +67048,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v1/groups
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the record
-Ce-Time: 2026-12-16T11:16:20.842500208Z
+Ce-Time: 2026-12-17T23:35:29.362731663Z
 Ce-Type: dev.chainguard.api.iam.group.deleted.v1
 Content-Length: 92
 Content-Type: application/json
@@ -67041,7 +67087,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v1/identities
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of identity
-Ce-Time: 2026-12-16T11:16:20.831619364Z
+Ce-Time: 2026-12-17T23:35:29.362963276Z
 Ce-Type: dev.chainguard.api.iam.identity.created.v1
 Content-Length: 329
 Content-Type: application/json
@@ -67084,7 +67130,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v1/identities
 Ce-Specversion: 1.0
 Ce-Subject: The unique identifier of this specific identity
-Ce-Time: 2026-12-16T11:16:20.831822925Z
+Ce-Time: 2026-12-17T23:35:29.363151154Z
 Ce-Type: dev.chainguard.api.iam.identity.updated.v1
 Content-Length: 245
 Content-Type: application/json
@@ -67124,7 +67170,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v1/identities
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the record
-Ce-Time: 2026-12-16T11:16:20.832003231Z
+Ce-Time: 2026-12-17T23:35:29.363346904Z
 Ce-Type: dev.chainguard.api.iam.identity.deleted.v1
 Content-Length: 92
 Content-Type: application/json
@@ -67163,7 +67209,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v1/identityProviders
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of identity provider
-Ce-Time: 2026-12-16T11:16:20.822312161Z
+Ce-Time: 2026-12-17T23:35:29.356729721Z
 Ce-Type: dev.chainguard.api.iam.identity_providers.created.v1
 Content-Length: 378
 Content-Type: application/json
@@ -67206,7 +67252,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v1/identityProviders
 Ce-Specversion: 1.0
 Ce-Subject: The UIDP of the IAM group to nest this identity provider under
-Ce-Time: 2026-12-16T11:16:20.822969775Z
+Ce-Time: 2026-12-17T23:35:29.356928814Z
 Ce-Type: dev.chainguard.api.iam.identity_providers.updated.v1
 Content-Length: 279
 Content-Type: application/json
@@ -67246,7 +67292,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v1/identityProviders
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the IdP
-Ce-Time: 2026-12-16T11:16:20.823173895Z
+Ce-Time: 2026-12-17T23:35:29.35710375Z
 Ce-Type: dev.chainguard.api.iam.identity_providers.deleted.v1
 Content-Length: 89
 Content-Type: application/json
@@ -67283,7 +67329,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v1/identityProviders
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the identity provider
-Ce-Time: 2026-12-16T11:16:20.823361809Z
+Ce-Time: 2026-12-17T23:35:29.357298124Z
 Ce-Type: dev.chainguard.api.iam.identity_providers.scim_token.generated.v1
 Content-Length: 250
 Content-Type: application/json
@@ -67323,7 +67369,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v1/identityProviders
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the identity provider
-Ce-Time: 2026-12-16T11:16:20.82358652Z
+Ce-Time: 2026-12-17T23:35:29.357500497Z
 Ce-Type: dev.chainguard.api.iam.identity_providers.scim_token.regenerated.v1
 Content-Length: 319
 Content-Type: application/json
@@ -67367,7 +67413,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v1/identityProviders
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the identity provider
-Ce-Time: 2026-12-16T11:16:20.82381423Z
+Ce-Time: 2026-12-17T23:35:29.357686024Z
 Ce-Type: dev.chainguard.api.iam.identity_providers.scim_token.revoked.v1
 Content-Length: 189
 Content-Type: application/json
@@ -67406,7 +67452,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v1/identityProviders
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the identity provider
-Ce-Time: 2026-12-16T11:16:20.82397621Z
+Ce-Time: 2026-12-17T23:35:29.35788131Z
 Ce-Type: dev.chainguard.api.iam.identity_providers.scim_enabled.updated.v1
 Content-Length: 187
 Content-Type: application/json
@@ -67447,7 +67493,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v1/rolebindings
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the Role to bind
-Ce-Time: 2026-12-16T11:16:20.843334921Z
+Ce-Time: 2026-12-17T23:35:29.353383539Z
 Ce-Type: dev.chainguard.api.iam.rolebindings.created.v1
 Content-Length: 261
 Content-Type: application/json
@@ -67489,7 +67535,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v1/rolebindings/batch
 Ce-Specversion: 1.0
 Ce-Subject: UID of this role binding, under a parent group UIDP
-Ce-Time: 2026-12-16T11:16:20.845155254Z
+Ce-Time: 2026-12-17T23:35:29.353569761Z
 Ce-Type: dev.chainguard.api.iam.rolebindings.created.batch.v1
 Content-Length: 220
 Content-Type: application/json
@@ -67532,7 +67578,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v1/rolebindings
 Ce-Specversion: 1.0
 Ce-Subject: UID of this role binding
-Ce-Time: 2026-12-16T11:16:20.845377005Z
+Ce-Time: 2026-12-17T23:35:29.35373904Z
 Ce-Type: dev.chainguard.api.iam.rolebindings.updated.v1
 Content-Length: 173
 Content-Type: application/json
@@ -67571,7 +67617,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v1/rolebindings
 Ce-Specversion: 1.0
 Ce-Subject: UID of the record
-Ce-Time: 2026-12-16T11:16:20.84578267Z
+Ce-Time: 2026-12-17T23:35:29.353838603Z
 Ce-Type: dev.chainguard.api.iam.rolebindings.deleted.v1
 Content-Length: 91
 Content-Type: application/json
@@ -67610,7 +67656,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v1/roles
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the role under the group
-Ce-Time: 2026-12-16T11:16:20.834542558Z
+Ce-Time: 2026-12-17T23:35:29.344661958Z
 Ce-Type: dev.chainguard.api.iam.roles.created.v1
 Content-Length: 159
 Content-Type: application/json
@@ -67649,7 +67695,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v1/roles
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the role under the group
-Ce-Time: 2026-12-16T11:16:20.834742567Z
+Ce-Time: 2026-12-17T23:35:29.344770761Z
 Ce-Type: dev.chainguard.api.iam.roles.updated.v1
 Content-Length: 159
 Content-Type: application/json
@@ -67688,7 +67734,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v1/roles
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the role to delete
-Ce-Time: 2026-12-16T11:16:20.834936424Z
+Ce-Time: 2026-12-17T23:35:29.344872427Z
 Ce-Type: dev.chainguard.api.iam.roles.deleted.v1
 Content-Length: 101
 Content-Type: application/json
@@ -67727,7 +67773,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v1/terms
 Ce-Specversion: 1.0
 Ce-Subject: Chainguard UIDP of the organization
-Ce-Time: 2026-12-16T11:16:20.82704632Z
+Ce-Time: 2026-12-17T23:35:29.355058333Z
 Ce-Type: dev.chainguard.api.iam.terms.accepted.v1
 Content-Length: 159
 Content-Type: application/json
@@ -67770,7 +67816,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/libraries/v1/aws-marketplace-subscriptions
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the subscription
-Ce-Time: 2026-12-16T11:16:20.835171046Z
+Ce-Time: 2026-12-17T23:35:29.37077123Z
 Ce-Type: dev.chainguard.api.libraries.aws_marketplace.subscription.created.v1
 Content-Length: 180
 Content-Type: application/json
@@ -67815,7 +67861,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/libraries/v1/aws-marketplace-subscriptions
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the subscription
-Ce-Time: 2026-12-16T11:16:20.835415139Z
+Ce-Time: 2026-12-17T23:35:29.370956349Z
 Ce-Type: dev.chainguard.api.libraries.aws_marketplace.subscription.updated.v1
 Content-Length: 180
 Content-Type: application/json
@@ -67860,7 +67906,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/libraries/v1/aws-marketplace-subscriptions
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the subscription
-Ce-Time: 2026-12-16T11:16:20.835652625Z
+Ce-Time: 2026-12-17T23:35:29.371076575Z
 Ce-Type: dev.chainguard.api.libraries.aws_marketplace.subscription.unsubscribed.v1
 Content-Length: 180
 Content-Type: application/json
@@ -67907,7 +67953,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/libraries/v1/resolutioncache
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the organization whose resolution cache was zapped
-Ce-Time: 2026-12-16T11:16:20.830285322Z
+Ce-Time: 2026-12-17T23:35:29.366136498Z
 Ce-Type: dev.chainguard.api.libraries.resolutioncache.zapped.v1
 Content-Length: 132
 Content-Type: application/json
@@ -67944,7 +67990,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/libraries/v1/resolutioncache
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the organization
-Ce-Time: 2026-12-16T11:16:20.830514208Z
+Ce-Time: 2026-12-17T23:35:29.366378806Z
 Ce-Type: dev.chainguard.api.libraries.resolutioncache.optout.updated.v1
 Content-Length: 181
 Content-Type: application/json
@@ -67991,7 +68037,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/registry/v1/repos
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the destination organization
-Ce-Time: 2026-12-16T11:16:20.824199809Z
+Ce-Time: 2026-12-17T23:35:29.35399018Z
 Ce-Type: dev.chainguard.api.platform.registry.chart.added.v1
 Content-Length: 208
 Content-Type: application/json
@@ -68036,7 +68082,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/registry/v1/repos
 Ce-Specversion: 1.0
 Ce-Subject: The identifier of this specific repository
-Ce-Time: 2026-12-16T11:16:20.817882242Z
+Ce-Time: 2026-12-17T23:35:29.358307656Z
 Ce-Type: dev.chainguard.api.platform.registry.repo.created.v1
 Content-Length: 243
 Content-Type: application/json
@@ -68078,7 +68124,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/registry/v1/repos
 Ce-Specversion: 1.0
 Ce-Subject: The identifier of this specific repository
-Ce-Time: 2026-12-16T11:16:20.818189139Z
+Ce-Time: 2026-12-17T23:35:29.358597226Z
 Ce-Type: dev.chainguard.api.platform.registry.repo.updated.v1
 Content-Length: 243
 Content-Type: application/json
@@ -68120,7 +68166,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/registry/v1/repos
 Ce-Specversion: 1.0
 Ce-Subject: The identifier of this specific repository
-Ce-Time: 2026-12-16T11:16:20.818419345Z
+Ce-Time: 2026-12-17T23:35:29.358804527Z
 Ce-Type: dev.chainguard.api.platform.registry.repo.deleted.v1
 Content-Length: 116
 Content-Type: application/json
@@ -68157,7 +68203,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/registry/v1/tags
 Ce-Specversion: 1.0
 Ce-Subject: The identifier of this specific tag
-Ce-Time: 2026-12-16T11:16:20.818586036Z
+Ce-Time: 2026-12-17T23:35:29.359011044Z
 Ce-Type: dev.chainguard.api.platform.registry.tag.created.v1
 Content-Length: 197
 Content-Type: application/json
@@ -68196,7 +68242,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/registry/v1/tags
 Ce-Specversion: 1.0
 Ce-Subject: The identifier of this specific tag
-Ce-Time: 2026-12-16T11:16:20.818799756Z
+Ce-Time: 2026-12-17T23:35:29.359227217Z
 Ce-Type: dev.chainguard.api.platform.registry.tag.updated.v1
 Content-Length: 197
 Content-Type: application/json
@@ -68235,7 +68281,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/registry/v1/tags
 Ce-Specversion: 1.0
 Ce-Subject: The identifier of this specific tag
-Ce-Time: 2026-12-16T11:16:20.81898487Z
+Ce-Time: 2026-12-17T23:35:29.359395993Z
 Ce-Type: dev.chainguard.api.platform.registry.tag.deleted.v1
 Content-Length: 109
 Content-Type: application/json
@@ -68274,7 +68320,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/policies/v1/bindings
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the binding
-Ce-Time: 2026-12-16T11:16:20.837418451Z
+Ce-Time: 2026-12-17T23:35:29.367531299Z
 Ce-Type: dev.chainguard.api.policies.bindings.created.v1
 Content-Length: 245
 Content-Type: application/json
@@ -68318,7 +68364,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/policies/v1/bindings
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the binding
-Ce-Time: 2026-12-16T11:16:20.837708637Z
+Ce-Time: 2026-12-17T23:35:29.367739481Z
 Ce-Type: dev.chainguard.api.policies.bindings.updated.v1
 Content-Length: 245
 Content-Type: application/json
@@ -68362,7 +68408,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/policies/v1/bindings
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the binding
-Ce-Time: 2026-12-16T11:16:20.837920853Z
+Ce-Time: 2026-12-17T23:35:29.367905992Z
 Ce-Type: dev.chainguard.api.policies.bindings.deleted.v1
 Content-Length: 93
 Content-Type: application/json
@@ -68401,7 +68447,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/policies/v1/overrides
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the override
-Ce-Time: 2026-12-16T11:16:20.838133221Z
+Ce-Time: 2026-12-17T23:35:29.368085999Z
 Ce-Type: dev.chainguard.api.policies.overrides.created.v1
 Content-Length: 303
 Content-Type: application/json
@@ -68443,7 +68489,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/policies/v1/overrides
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the override
-Ce-Time: 2026-12-16T11:16:20.83834774Z
+Ce-Time: 2026-12-17T23:35:29.368334378Z
 Ce-Type: dev.chainguard.api.policies.overrides.updated.v1
 Content-Length: 827
 Content-Type: application/json
@@ -68500,9 +68546,9 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/policies/v1/overrides
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the override
-Ce-Time: 2026-12-16T11:16:20.838657021Z
+Ce-Time: 2026-12-17T23:35:29.36865389Z
 Ce-Type: dev.chainguard.api.policies.overrides.deleted.v1
-Content-Length: 94
+Content-Length: 133
 Content-Type: application/json
 User-Agent: Chainguard Enforce
 
@@ -68516,7 +68562,8 @@ User-Agent: Chainguard Enforce
     "subject": "identity that triggered the event"
   },
   "body": {
-    "id": "UIDP of the override"
+    "id": "UIDP of the override",
+    "reason": "Why the override is revoked"
   }
 }
 
@@ -68539,7 +68586,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/policies/v1/policies
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the policy
-Ce-Time: 2026-12-16T11:16:20.836682443Z
+Ce-Time: 2026-12-17T23:35:29.366812568Z
 Ce-Type: dev.chainguard.api.policies.policies.created.v1
 Content-Length: 337
 Content-Type: application/json
@@ -68583,7 +68630,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/policies/v1/policies
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the policy
-Ce-Time: 2026-12-16T11:16:20.836963966Z
+Ce-Time: 2026-12-17T23:35:29.367066251Z
 Ce-Type: dev.chainguard.api.policies.policies.updated.v1
 Content-Length: 337
 Content-Type: application/json
@@ -68627,7 +68674,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/policies/v1/policies
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the policy
-Ce-Time: 2026-12-16T11:16:20.837193604Z
+Ce-Time: 2026-12-17T23:35:29.367323758Z
 Ce-Type: dev.chainguard.api.policies.policies.deleted.v1
 Content-Length: 92
 Content-Type: application/json
@@ -68644,6 +68691,167 @@ User-Agent: Chainguard Enforce
   },
   "body": {
     "id": "UIDP of the policy"
+  }
+}
+
+```
+
+## Service: v1 - Waivers
+
+### Method: CreateWaiver
+
+#### Example HTTP Headers
+
+```
+POST / HTTP/1.1
+Host: console-api.enforce.dev
+Accept-Encoding: gzip
+Authorization: Bearer oidctoken
+Ce-Audience: customer
+Ce-Group: UID of parent group
+Ce-Id: cloudevent generated UUID
+Ce-Source: https://console-api.enforce.dev/policies/v1/waivers
+Ce-Specversion: 1.0
+Ce-Subject: UIDP of the waiver
+Ce-Time: 2026-12-17T23:35:29.368830689Z
+Ce-Type: dev.chainguard.api.policies.waivers.created.v1
+Content-Length: 213
+Content-Type: application/json
+User-Agent: Chainguard Enforce
+
+```
+
+#### Example HTTP Body
+
+```json
+{
+  "body": {
+    "artifact_id": "Digest or version-pinned PURL of the artifact to let through",
+    "created_at": {},
+    "id": "UIDP of the waiver",
+    "resource_type": "Versioned resource type of the artifact",
+    "state": 1,
+    "timeout_at": {}
+  }
+}
+
+```
+
+### Method: CancelWaiver
+
+#### Example HTTP Headers
+
+```
+POST / HTTP/1.1
+Host: console-api.enforce.dev
+Accept-Encoding: gzip
+Authorization: Bearer oidctoken
+Ce-Audience: customer
+Ce-Group: UID of parent group
+Ce-Id: cloudevent generated UUID
+Ce-Source: https://console-api.enforce.dev/policies/v1/waivers
+Ce-Specversion: 1.0
+Ce-Subject: UIDP of the waiver
+Ce-Time: 2026-12-17T23:35:29.369064901Z
+Ce-Type: dev.chainguard.api.policies.waivers.cancelled.v1
+Content-Length: 228
+Content-Type: application/json
+User-Agent: Chainguard Enforce
+
+```
+
+#### Example HTTP Body
+
+```json
+{
+  "body": {
+    "artifact_id": "Digest or version-pinned PURL of the artifact to let through",
+    "closed_at": {},
+    "created_at": {},
+    "id": "UIDP of the waiver",
+    "resource_type": "Versioned resource type of the artifact",
+    "state": 4,
+    "timeout_at": {}
+  }
+}
+
+```
+
+### Method: ApproveWaiver
+
+#### Example HTTP Headers
+
+```
+POST / HTTP/1.1
+Host: console-api.enforce.dev
+Accept-Encoding: gzip
+Authorization: Bearer oidctoken
+Ce-Audience: customer
+Ce-Group: UID of parent group
+Ce-Id: cloudevent generated UUID
+Ce-Source: https://console-api.enforce.dev/policies/v1/waivers
+Ce-Specversion: 1.0
+Ce-Subject: UIDP of the waiver
+Ce-Time: 2026-12-17T23:35:29.369208238Z
+Ce-Type: dev.chainguard.api.policies.waivers.approved.v1
+Content-Length: 228
+Content-Type: application/json
+User-Agent: Chainguard Enforce
+
+```
+
+#### Example HTTP Body
+
+```json
+{
+  "body": {
+    "artifact_id": "Digest or version-pinned PURL of the artifact to let through",
+    "closed_at": {},
+    "created_at": {},
+    "id": "UIDP of the waiver",
+    "resource_type": "Versioned resource type of the artifact",
+    "state": 2,
+    "timeout_at": {}
+  }
+}
+
+```
+
+### Method: DenyWaiver
+
+#### Example HTTP Headers
+
+```
+POST / HTTP/1.1
+Host: console-api.enforce.dev
+Accept-Encoding: gzip
+Authorization: Bearer oidctoken
+Ce-Audience: customer
+Ce-Group: UID of parent group
+Ce-Id: cloudevent generated UUID
+Ce-Source: https://console-api.enforce.dev/policies/v1/waivers
+Ce-Specversion: 1.0
+Ce-Subject: UIDP of the waiver
+Ce-Time: 2026-12-17T23:35:29.369492591Z
+Ce-Type: dev.chainguard.api.policies.waivers.denied.v1
+Content-Length: 228
+Content-Type: application/json
+User-Agent: Chainguard Enforce
+
+```
+
+#### Example HTTP Body
+
+```json
+{
+  "body": {
+    "artifact_id": "Digest or version-pinned PURL of the artifact to let through",
+    "closed_at": {},
+    "created_at": {},
+    "id": "UIDP of the waiver",
+    "resource_type": "Versioned resource type of the artifact",
+    "state": 3,
+    "timeout_at": {}
   }
 }
 
@@ -68666,7 +68874,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/accountAssociations
 Ce-Specversion: 1.0
 Ce-Subject: UIDP with which this account information is associated
-Ce-Time: 2026-12-16T11:16:20.813781274Z
+Ce-Time: 2026-12-17T23:35:29.354341722Z
 Ce-Type: dev.chainguard.api.iam.account_associations.created.v1
 Content-Length: 385
 Content-Type: application/json
@@ -68712,7 +68920,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/accountAssociations
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the group whose associations will be deleted
-Ce-Time: 2026-12-16T11:16:20.814124152Z
+Ce-Time: 2026-12-17T23:35:29.354598277Z
 Ce-Type: dev.chainguard.api.iam.account_associations.deleted.v1
 Content-Length: 129
 Content-Type: application/json
@@ -68749,7 +68957,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/accountAssociations
 Ce-Specversion: 1.0
 Ce-Subject: UIDP with which this account information is associated
-Ce-Time: 2026-12-16T11:16:20.814370341Z
+Ce-Time: 2026-12-17T23:35:29.354794347Z
 Ce-Type: dev.chainguard.api.iam.account_associations.updated.v1
 Content-Length: 336
 Content-Type: application/json
@@ -68797,7 +69005,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/authPolicies
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the root organization the policy governs
-Ce-Time: 2026-12-16T11:16:20.839488877Z
+Ce-Time: 2026-12-17T23:35:29.352666663Z
 Ce-Type: dev.chainguard.api.iam.auth_policies.updated.v1
 Content-Length: 347
 Content-Type: application/json
@@ -68847,7 +69055,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/authPolicies
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the root organization the validation is for
-Ce-Time: 2026-12-16T11:16:20.839692686Z
+Ce-Time: 2026-12-17T23:35:29.352906843Z
 Ce-Type: dev.chainguard.api.iam.auth_policies.validation.started.v1
 Content-Length: 145
 Content-Type: application/json
@@ -68886,7 +69094,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/authPolicies
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the root organization the policy governs
-Ce-Time: 2026-12-16T11:16:20.839862769Z
+Ce-Time: 2026-12-17T23:35:29.353124968Z
 Ce-Type: dev.chainguard.api.iam.auth_policies.break_glass.updated.v1
 Content-Length: 176
 Content-Type: application/json
@@ -68929,7 +69137,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/externalGroupRoleMappings
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the mapping
-Ce-Time: 2026-12-16T11:16:20.841438953Z
+Ce-Time: 2026-12-17T23:35:29.355311489Z
 Ce-Type: dev.chainguard.api.iam.external_group_role_mappings.created.v1
 Content-Length: 290
 Content-Type: application/json
@@ -68970,7 +69178,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/externalGroupRoleMappings
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the mapping
-Ce-Time: 2026-12-16T11:16:20.841649825Z
+Ce-Time: 2026-12-17T23:35:29.355526838Z
 Ce-Type: dev.chainguard.api.iam.external_group_role_mappings.deleted.v1
 Content-Length: 93
 Content-Type: application/json
@@ -69007,7 +69215,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/externalGroupRoleMappings:batchDelete
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the identity provider
-Ce-Time: 2026-12-16T11:16:20.841792694Z
+Ce-Time: 2026-12-17T23:35:29.355692213Z
 Ce-Type: dev.chainguard.api.iam.external_group_role_mappings.deleted.batch.v1
 Content-Length: 346
 Content-Type: application/json
@@ -69055,7 +69263,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/groupInvites
 Ce-Specversion: 1.0
 Ce-Subject: group UIDP under which this invite resides
-Ce-Time: 2026-12-16T11:16:20.840020213Z
+Ce-Time: 2026-12-17T23:35:29.365553768Z
 Ce-Type: dev.chainguard.api.iam.group_invite.created.v1
 Content-Length: 145
 Content-Type: application/json
@@ -69095,7 +69303,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/groupInvites
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the record
-Ce-Time: 2026-12-16T11:16:20.840148963Z
+Ce-Time: 2026-12-17T23:35:29.365810683Z
 Ce-Type: dev.chainguard.api.iam.group_invite.deleted.v1
 Content-Length: 92
 Content-Type: application/json
@@ -69134,7 +69342,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/groups
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the record
-Ce-Time: 2026-12-16T11:16:20.819886193Z
+Ce-Time: 2026-12-17T23:35:29.34424046Z
 Ce-Type: dev.chainguard.api.iam.group.deleted.v1
 Content-Length: 92
 Content-Type: application/json
@@ -69171,7 +69379,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/groups
 Ce-Specversion: 1.0
 Ce-Subject: group UIDP under which this group resides
-Ce-Time: 2026-12-16T11:16:20.820860895Z
+Ce-Time: 2026-12-17T23:35:29.344393404Z
 Ce-Type: dev.chainguard.api.iam.group.created.v1
 Content-Length: 169
 Content-Type: application/json
@@ -69210,7 +69418,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/groups
 Ce-Specversion: 1.0
 Ce-Subject: group UIDP under which this group resides
-Ce-Time: 2026-12-16T11:16:20.821049737Z
+Ce-Time: 2026-12-17T23:35:29.344520221Z
 Ce-Type: dev.chainguard.api.iam.group.updated.v1
 Content-Length: 169
 Content-Type: application/json
@@ -69251,7 +69459,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/identities
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of identity
-Ce-Time: 2026-12-16T11:16:20.821326364Z
+Ce-Time: 2026-12-17T23:35:29.342840187Z
 Ce-Type: dev.chainguard.api.iam.identity.created.v1
 Content-Length: 329
 Content-Type: application/json
@@ -69294,7 +69502,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/identities
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the record
-Ce-Time: 2026-12-16T11:16:20.821599767Z
+Ce-Time: 2026-12-17T23:35:29.343112013Z
 Ce-Type: dev.chainguard.api.iam.identity.deleted.v1
 Content-Length: 92
 Content-Type: application/json
@@ -69331,7 +69539,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/identities
 Ce-Specversion: 1.0
 Ce-Subject: The unique identifier of this specific identity
-Ce-Time: 2026-12-16T11:16:20.821785617Z
+Ce-Time: 2026-12-17T23:35:29.343320346Z
 Ce-Type: dev.chainguard.api.iam.identity.updated.v1
 Content-Length: 245
 Content-Type: application/json
@@ -69371,7 +69579,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/identities:updateIdentityMetadata
 Ce-Specversion: 1.0
 Ce-Subject: The caller's identity UID
-Ce-Time: 2026-12-16T11:16:20.821941317Z
+Ce-Time: 2026-12-17T23:35:29.343443028Z
 Ce-Type: dev.chainguard.api.iam.identity.metadata.updated.v1
 Content-Length: 225
 Content-Type: application/json
@@ -69412,7 +69620,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/identityProviders
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of identity provider
-Ce-Time: 2026-12-16T11:16:20.827323227Z
+Ce-Time: 2026-12-17T23:35:29.345164197Z
 Ce-Type: dev.chainguard.api.iam.identity_providers.created.v1
 Content-Length: 378
 Content-Type: application/json
@@ -69455,7 +69663,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/identityProviders
 Ce-Specversion: 1.0
 Ce-Subject: The UIDP of the IAM group to nest this identity provider under
-Ce-Time: 2026-12-16T11:16:20.827475632Z
+Ce-Time: 2026-12-17T23:35:29.345476565Z
 Ce-Type: dev.chainguard.api.iam.identity_providers.updated.v1
 Content-Length: 279
 Content-Type: application/json
@@ -69495,7 +69703,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/identityProviders
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the IdP
-Ce-Time: 2026-12-16T11:16:20.827707518Z
+Ce-Time: 2026-12-17T23:35:29.345637645Z
 Ce-Type: dev.chainguard.api.iam.identity_providers.deleted.v1
 Content-Length: 89
 Content-Type: application/json
@@ -69532,7 +69740,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/identityProviders
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the identity provider
-Ce-Time: 2026-12-16T11:16:20.827814686Z
+Ce-Time: 2026-12-17T23:35:29.345755495Z
 Ce-Type: dev.chainguard.api.iam.identity_providers.scim_token.generated.v1
 Content-Length: 250
 Content-Type: application/json
@@ -69572,7 +69780,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/identityProviders
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the identity provider
-Ce-Time: 2026-12-16T11:16:20.827929637Z
+Ce-Time: 2026-12-17T23:35:29.34589456Z
 Ce-Type: dev.chainguard.api.iam.identity_providers.scim_token.regenerated.v1
 Content-Length: 319
 Content-Type: application/json
@@ -69616,7 +69824,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/identityProviders
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the identity provider
-Ce-Time: 2026-12-16T11:16:20.828059899Z
+Ce-Time: 2026-12-17T23:35:29.3460412Z
 Ce-Type: dev.chainguard.api.iam.identity_providers.scim_token.revoked.v1
 Content-Length: 189
 Content-Type: application/json
@@ -69655,7 +69863,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/identityProviders
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the identity provider
-Ce-Time: 2026-12-16T11:16:20.828172219Z
+Ce-Time: 2026-12-17T23:35:29.346164474Z
 Ce-Type: dev.chainguard.api.iam.identity_providers.scim_enabled.updated.v1
 Content-Length: 187
 Content-Type: application/json
@@ -69694,7 +69902,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/identityProviders
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the identity provider
-Ce-Time: 2026-12-16T11:16:20.828281674Z
+Ce-Time: 2026-12-17T23:35:29.346308458Z
 Ce-Type: dev.chainguard.api.iam.identity_providers.correlation_rule.reset.v1
 Content-Length: 419
 Content-Type: application/json
@@ -69746,7 +69954,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/identityProviders
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the identity provider
-Ce-Time: 2026-12-16T11:16:20.828514593Z
+Ce-Time: 2026-12-17T23:35:29.346535351Z
 Ce-Type: dev.chainguard.api.iam.identity_providers.manual_bindings.removed.v1
 Content-Length: 355
 Content-Type: application/json
@@ -69797,7 +70005,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/roleBindings
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the Role to bind
-Ce-Time: 2026-12-16T11:16:20.840302647Z
+Ce-Time: 2026-12-17T23:35:29.355932385Z
 Ce-Type: dev.chainguard.api.iam.rolebindings.created.v1
 Content-Length: 261
 Content-Type: application/json
@@ -69839,7 +70047,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/roleBindings
 Ce-Specversion: 1.0
 Ce-Subject: UID of the record
-Ce-Time: 2026-12-16T11:16:20.84042635Z
+Ce-Time: 2026-12-17T23:35:29.356133639Z
 Ce-Type: dev.chainguard.api.iam.rolebindings.deleted.v1
 Content-Length: 91
 Content-Type: application/json
@@ -69876,7 +70084,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/roleBindings:batchCreate
 Ce-Specversion: 1.0
 Ce-Subject: UID of this role binding, under a parent group UIDP
-Ce-Time: 2026-12-16T11:16:20.84058285Z
+Ce-Time: 2026-12-17T23:35:29.356318613Z
 Ce-Type: dev.chainguard.api.iam.rolebindings.created.batch.v1
 Content-Length: 220
 Content-Type: application/json
@@ -69919,7 +70127,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/roleBindings
 Ce-Specversion: 1.0
 Ce-Subject: UID of this role binding
-Ce-Time: 2026-12-16T11:16:20.840713712Z
+Ce-Time: 2026-12-17T23:35:29.356497852Z
 Ce-Type: dev.chainguard.api.iam.rolebindings.updated.v1
 Content-Length: 173
 Content-Type: application/json
@@ -69960,7 +70168,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/roles
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the role under the group
-Ce-Time: 2026-12-16T11:16:20.838969885Z
+Ce-Time: 2026-12-17T23:35:29.341583035Z
 Ce-Type: dev.chainguard.api.iam.roles.created.v1
 Content-Length: 159
 Content-Type: application/json
@@ -69999,7 +70207,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/roles
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the role under the group
-Ce-Time: 2026-12-16T11:16:20.839156007Z
+Ce-Time: 2026-12-17T23:35:29.341762186Z
 Ce-Type: dev.chainguard.api.iam.roles.updated.v1
 Content-Length: 159
 Content-Type: application/json
@@ -70038,7 +70246,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/roles
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the role to delete
-Ce-Time: 2026-12-16T11:16:20.839305363Z
+Ce-Time: 2026-12-17T23:35:29.341897243Z
 Ce-Type: dev.chainguard.api.iam.roles.deleted.v1
 Content-Length: 101
 Content-Type: application/json
@@ -70077,7 +70285,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/terms
 Ce-Specversion: 1.0
 Ce-Subject: Chainguard UIDP of the organization
-Ce-Time: 2026-12-16T11:16:20.826182962Z
+Ce-Time: 2026-12-17T23:35:29.360263861Z
 Ce-Type: dev.chainguard.api.iam.terms.accepted.v1
 Content-Length: 159
 Content-Type: application/json
@@ -70120,7 +70328,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2beta1/accountAssociations
 Ce-Specversion: 1.0
 Ce-Subject: UIDP with which this account information is associated
-Ce-Time: 2026-12-16T11:16:20.832272731Z
+Ce-Time: 2026-12-17T23:35:29.372405819Z
 Ce-Type: dev.chainguard.api.iam.account_associations.created.v1
 Content-Length: 385
 Content-Type: application/json
@@ -70166,7 +70374,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2beta1/accountAssociations
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the group whose associations will be deleted
-Ce-Time: 2026-12-16T11:16:20.832530607Z
+Ce-Time: 2026-12-17T23:35:29.372538404Z
 Ce-Type: dev.chainguard.api.iam.account_associations.deleted.v1
 Content-Length: 129
 Content-Type: application/json
@@ -70203,7 +70411,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2beta1/accountAssociations
 Ce-Specversion: 1.0
 Ce-Subject: UIDP with which this account information is associated
-Ce-Time: 2026-12-16T11:16:20.832728752Z
+Ce-Time: 2026-12-17T23:35:29.372650255Z
 Ce-Type: dev.chainguard.api.iam.account_associations.updated.v1
 Content-Length: 336
 Content-Type: application/json
@@ -70251,7 +70459,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2beta1/externalGroupRoleMappings
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the mapping
-Ce-Time: 2026-12-16T11:16:20.826390138Z
+Ce-Time: 2026-12-17T23:35:29.352011328Z
 Ce-Type: dev.chainguard.api.iam.external_group_role_mappings.created.v1
 Content-Length: 290
 Content-Type: application/json
@@ -70292,7 +70500,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2beta1/externalGroupRoleMappings
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the mapping
-Ce-Time: 2026-12-16T11:16:20.826587251Z
+Ce-Time: 2026-12-17T23:35:29.352155977Z
 Ce-Type: dev.chainguard.api.iam.external_group_role_mappings.deleted.v1
 Content-Length: 93
 Content-Type: application/json
@@ -70329,7 +70537,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2beta1/externalGroupRoleMappings:batchDelete
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the identity provider
-Ce-Time: 2026-12-16T11:16:20.826773317Z
+Ce-Time: 2026-12-17T23:35:29.35233072Z
 Ce-Type: dev.chainguard.api.iam.external_group_role_mappings.deleted.batch.v1
 Content-Length: 346
 Content-Type: application/json
@@ -70377,7 +70585,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2beta1/groupInvites
 Ce-Specversion: 1.0
 Ce-Subject: group UIDP under which this invite resides
-Ce-Time: 2026-12-16T11:16:20.814752256Z
+Ce-Time: 2026-12-17T23:35:29.348712536Z
 Ce-Type: dev.chainguard.api.iam.group_invite.created.v1
 Content-Length: 145
 Content-Type: application/json
@@ -70417,7 +70625,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2beta1/groupInvites
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the record
-Ce-Time: 2026-12-16T11:16:20.815066152Z
+Ce-Time: 2026-12-17T23:35:29.349864246Z
 Ce-Type: dev.chainguard.api.iam.group_invite.deleted.v1
 Content-Length: 92
 Content-Type: application/json
@@ -70456,7 +70664,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2beta1/groups
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the record
-Ce-Time: 2026-12-16T11:16:20.812382988Z
+Ce-Time: 2026-12-17T23:35:29.342071562Z
 Ce-Type: dev.chainguard.api.iam.group.deleted.v1
 Content-Length: 92
 Content-Type: application/json
@@ -70493,7 +70701,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2beta1/groups
 Ce-Specversion: 1.0
 Ce-Subject: group UIDP under which this group resides
-Ce-Time: 2026-12-16T11:16:20.812661679Z
+Ce-Time: 2026-12-17T23:35:29.342262928Z
 Ce-Type: dev.chainguard.api.iam.group.created.v1
 Content-Length: 169
 Content-Type: application/json
@@ -70532,7 +70740,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2beta1/groups
 Ce-Specversion: 1.0
 Ce-Subject: group UIDP under which this group resides
-Ce-Time: 2026-12-16T11:16:20.813008325Z
+Ce-Time: 2026-12-17T23:35:29.342524059Z
 Ce-Type: dev.chainguard.api.iam.group.updated.v1
 Content-Length: 169
 Content-Type: application/json
@@ -70573,7 +70781,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2beta1/identities
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of identity
-Ce-Time: 2026-12-16T11:16:20.846027356Z
+Ce-Time: 2026-12-17T23:35:29.359636797Z
 Ce-Type: dev.chainguard.api.iam.identity.created.v1
 Content-Length: 329
 Content-Type: application/json
@@ -70616,7 +70824,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2beta1/identities
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the record
-Ce-Time: 2026-12-16T11:16:20.846300183Z
+Ce-Time: 2026-12-17T23:35:29.359775262Z
 Ce-Type: dev.chainguard.api.iam.identity.deleted.v1
 Content-Length: 92
 Content-Type: application/json
@@ -70653,7 +70861,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2beta1/identities
 Ce-Specversion: 1.0
 Ce-Subject: The unique identifier of this specific identity
-Ce-Time: 2026-12-16T11:16:20.846528574Z
+Ce-Time: 2026-12-17T23:35:29.359945149Z
 Ce-Type: dev.chainguard.api.iam.identity.updated.v1
 Content-Length: 245
 Content-Type: application/json
@@ -70693,7 +70901,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2beta1/identities:updateIdentityMetadata
 Ce-Specversion: 1.0
 Ce-Subject: The caller's identity UID
-Ce-Time: 2026-12-16T11:16:20.846726478Z
+Ce-Time: 2026-12-17T23:35:29.360068095Z
 Ce-Type: dev.chainguard.api.iam.identity.metadata.updated.v1
 Content-Length: 225
 Content-Type: application/json
@@ -70734,7 +70942,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2beta1/identityProviders
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of identity provider
-Ce-Time: 2026-12-16T11:16:20.824607458Z
+Ce-Time: 2026-12-17T23:35:29.369739147Z
 Ce-Type: dev.chainguard.api.iam.identity_providers.created.v1
 Content-Length: 378
 Content-Type: application/json
@@ -70777,7 +70985,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2beta1/identityProviders
 Ce-Specversion: 1.0
 Ce-Subject: The UIDP of the IAM group to nest this identity provider under
-Ce-Time: 2026-12-16T11:16:20.824809715Z
+Ce-Time: 2026-12-17T23:35:29.369890963Z
 Ce-Type: dev.chainguard.api.iam.identity_providers.updated.v1
 Content-Length: 279
 Content-Type: application/json
@@ -70817,7 +71025,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2beta1/identityProviders
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the IdP
-Ce-Time: 2026-12-16T11:16:20.82497299Z
+Ce-Time: 2026-12-17T23:35:29.370020429Z
 Ce-Type: dev.chainguard.api.iam.identity_providers.deleted.v1
 Content-Length: 89
 Content-Type: application/json
@@ -70854,7 +71062,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2beta1/identityProviders
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the identity provider
-Ce-Time: 2026-12-16T11:16:20.82513565Z
+Ce-Time: 2026-12-17T23:35:29.370128551Z
 Ce-Type: dev.chainguard.api.iam.identity_providers.scim_token.generated.v1
 Content-Length: 250
 Content-Type: application/json
@@ -70894,7 +71102,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2beta1/identityProviders
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the identity provider
-Ce-Time: 2026-12-16T11:16:20.825277831Z
+Ce-Time: 2026-12-17T23:35:29.370257841Z
 Ce-Type: dev.chainguard.api.iam.identity_providers.scim_token.regenerated.v1
 Content-Length: 319
 Content-Type: application/json
@@ -70938,7 +71146,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2beta1/identityProviders
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the identity provider
-Ce-Time: 2026-12-16T11:16:20.82542598Z
+Ce-Time: 2026-12-17T23:35:29.370376634Z
 Ce-Type: dev.chainguard.api.iam.identity_providers.scim_token.revoked.v1
 Content-Length: 189
 Content-Type: application/json
@@ -70977,7 +71185,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2beta1/identityProviders
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the identity provider
-Ce-Time: 2026-12-16T11:16:20.825597583Z
+Ce-Time: 2026-12-17T23:35:29.370474773Z
 Ce-Type: dev.chainguard.api.iam.identity_providers.scim_enabled.updated.v1
 Content-Length: 187
 Content-Type: application/json
@@ -71018,7 +71226,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/registry/v2beta1/repos
 Ce-Specversion: 1.0
 Ce-Subject: The identifier of the repository the image was deleted from
-Ce-Time: 2026-12-16T11:16:20.828773773Z
+Ce-Time: 2026-12-17T23:35:29.343664529Z
 Ce-Type: dev.chainguard.api.platform.registry.image.deleted.v1
 Content-Length: 258
 Content-Type: application/json
@@ -71063,7 +71271,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/registry/v2beta1/overlayBindings
 Ce-Specversion: 1.0
 Ce-Subject: The identifier of this overlay binding
-Ce-Time: 2026-12-16T11:16:20.829001236Z
+Ce-Time: 2026-12-17T23:35:29.371371648Z
 Ce-Type: dev.chainguard.api.platform.registry.overlay_binding.created.v1
 Content-Length: 449
 Content-Type: application/json
@@ -71118,7 +71326,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/registry/v2beta1/overlayBindings
 Ce-Specversion: 1.0
 Ce-Subject: The identifier of this overlay binding
-Ce-Time: 2026-12-16T11:16:20.829203188Z
+Ce-Time: 2026-12-17T23:35:29.371582037Z
 Ce-Type: dev.chainguard.api.platform.registry.overlay_binding.updated.v1
 Content-Length: 449
 Content-Type: application/json
@@ -71173,7 +71381,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/registry/v2beta1/overlayBindings
 Ce-Specversion: 1.0
 Ce-Subject: The identifier of the deleted overlay binding
-Ce-Time: 2026-12-16T11:16:20.829348665Z
+Ce-Time: 2026-12-17T23:35:29.371717046Z
 Ce-Type: dev.chainguard.api.platform.registry.overlay_binding.deleted.v1
 Content-Length: 120
 Content-Type: application/json
@@ -71212,7 +71420,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/registry/v2beta1/overlays
 Ce-Specversion: 1.0
 Ce-Subject: The identifier of this overlay
-Ce-Time: 2026-12-16T11:16:20.815425165Z
+Ce-Time: 2026-12-17T23:35:29.347180734Z
 Ce-Type: dev.chainguard.api.platform.registry.overlay.created.v1
 Content-Length: 224
 Content-Type: application/json
@@ -71257,7 +71465,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/registry/v2beta1/overlays
 Ce-Specversion: 1.0
 Ce-Subject: The identifier of this overlay
-Ce-Time: 2026-12-16T11:16:20.815790249Z
+Ce-Time: 2026-12-17T23:35:29.347412482Z
 Ce-Type: dev.chainguard.api.platform.registry.overlay.updated.v1
 Content-Length: 521
 Content-Type: application/json
@@ -71319,7 +71527,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/registry/v2beta1/overlays
 Ce-Specversion: 1.0
 Ce-Subject: The identifier of the deleted overlay
-Ce-Time: 2026-12-16T11:16:20.816053237Z
+Ce-Time: 2026-12-17T23:35:29.347587873Z
 Ce-Type: dev.chainguard.api.platform.registry.overlay.deleted.v1
 Content-Length: 112
 Content-Type: application/json
@@ -71356,7 +71564,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/registry/v2beta1/overlays
 Ce-Specversion: 1.0
 Ce-Subject: The identifier of this overlay
-Ce-Time: 2026-12-16T11:16:20.816290739Z
+Ce-Time: 2026-12-17T23:35:29.347723258Z
 Ce-Type: dev.chainguard.api.platform.registry.overlay.updated.v1
 Content-Length: 521
 Content-Type: application/json
@@ -71420,7 +71628,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/registry/v2beta1/repos
 Ce-Specversion: 1.0
 Ce-Subject: The identifier of this specific repository
-Ce-Time: 2026-12-16T11:16:20.833715165Z
+Ce-Time: 2026-12-17T23:35:29.361056076Z
 Ce-Type: dev.chainguard.api.platform.registry.repo.created.v1
 Content-Length: 243
 Content-Type: application/json
@@ -71462,7 +71670,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/registry/v2beta1/repos
 Ce-Specversion: 1.0
 Ce-Subject: The identifier of this specific repository
-Ce-Time: 2026-12-16T11:16:20.833917645Z
+Ce-Time: 2026-12-17T23:35:29.361280825Z
 Ce-Type: dev.chainguard.api.platform.registry.repo.updated.v1
 Content-Length: 243
 Content-Type: application/json
@@ -71504,7 +71712,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/registry/v2beta1/repos
 Ce-Specversion: 1.0
 Ce-Subject: The identifier of this specific repository
-Ce-Time: 2026-12-16T11:16:20.834131805Z
+Ce-Time: 2026-12-17T23:35:29.361467664Z
 Ce-Type: dev.chainguard.api.platform.registry.repo.deleted.v1
 Content-Length: 116
 Content-Type: application/json
@@ -71541,7 +71749,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/registry/v2beta1/repos
 Ce-Specversion: 1.0
 Ce-Subject: The identifier of this specific repository
-Ce-Time: 2026-12-16T11:16:20.834337373Z
+Ce-Time: 2026-12-17T23:35:29.361641831Z
 Ce-Type: dev.chainguard.api.platform.registry.repo.updated.v1
 Content-Length: 243
 Content-Type: application/json
@@ -71585,7 +71793,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2beta1/roleBindings
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the Role to bind
-Ce-Time: 2026-12-16T11:16:20.816594708Z
+Ce-Time: 2026-12-17T23:35:29.350448664Z
 Ce-Type: dev.chainguard.api.iam.rolebindings.created.v1
 Content-Length: 261
 Content-Type: application/json
@@ -71627,7 +71835,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2beta1/roleBindings
 Ce-Specversion: 1.0
 Ce-Subject: UID of the record
-Ce-Time: 2026-12-16T11:16:20.816819411Z
+Ce-Time: 2026-12-17T23:35:29.350913024Z
 Ce-Type: dev.chainguard.api.iam.rolebindings.deleted.v1
 Content-Length: 91
 Content-Type: application/json
@@ -71664,7 +71872,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2beta1/roleBindings:batchCreate
 Ce-Specversion: 1.0
 Ce-Subject: UID of this role binding, under a parent group UIDP
-Ce-Time: 2026-12-16T11:16:20.817088342Z
+Ce-Time: 2026-12-17T23:35:29.351050353Z
 Ce-Type: dev.chainguard.api.iam.rolebindings.created.batch.v1
 Content-Length: 220
 Content-Type: application/json
@@ -71707,7 +71915,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2beta1/roleBindings
 Ce-Specversion: 1.0
 Ce-Subject: UID of this role binding
-Ce-Time: 2026-12-16T11:16:20.817355378Z
+Ce-Time: 2026-12-17T23:35:29.351182651Z
 Ce-Type: dev.chainguard.api.iam.rolebindings.updated.v1
 Content-Length: 173
 Content-Type: application/json
@@ -71748,7 +71956,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2beta1/roles
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the role under the group
-Ce-Time: 2026-12-16T11:16:20.83298498Z
+Ce-Time: 2026-12-17T23:35:29.346772075Z
 Ce-Type: dev.chainguard.api.iam.roles.created.v1
 Content-Length: 159
 Content-Type: application/json
@@ -71787,7 +71995,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2beta1/roles
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the role under the group
-Ce-Time: 2026-12-16T11:16:20.833222362Z
+Ce-Time: 2026-12-17T23:35:29.346890261Z
 Ce-Type: dev.chainguard.api.iam.roles.updated.v1
 Content-Length: 159
 Content-Type: application/json
@@ -71826,7 +72034,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2beta1/roles
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the role to delete
-Ce-Time: 2026-12-16T11:16:20.833424859Z
+Ce-Time: 2026-12-17T23:35:29.346990488Z
 Ce-Type: dev.chainguard.api.iam.roles.deleted.v1
 Content-Length: 101
 Content-Type: application/json
@@ -71865,7 +72073,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/registry/v2beta1/tags
 Ce-Specversion: 1.0
 Ce-Subject: The identifier of this specific tag
-Ce-Time: 2026-12-16T11:16:20.829771897Z
+Ce-Time: 2026-12-17T23:35:29.36193204Z
 Ce-Type: dev.chainguard.api.platform.registry.tag.created.v1
 Content-Length: 197
 Content-Type: application/json
@@ -71904,7 +72112,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/registry/v2beta1/tags
 Ce-Specversion: 1.0
 Ce-Subject: The identifier of this specific tag
-Ce-Time: 2026-12-16T11:16:20.830006039Z
+Ce-Time: 2026-12-17T23:35:29.362141781Z
 Ce-Type: dev.chainguard.api.platform.registry.tag.deleted.v1
 Content-Length: 109
 Content-Type: application/json
@@ -71943,7 +72151,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2beta1/terms
 Ce-Specversion: 1.0
 Ce-Subject: Chainguard UIDP of the organization
-Ce-Time: 2026-12-16T11:16:20.830784516Z
+Ce-Time: 2026-12-17T23:35:29.370605791Z
 Ce-Type: dev.chainguard.api.iam.terms.accepted.v1
 Content-Length: 159
 Content-Type: application/json
@@ -79157,6 +79365,55 @@ Following that you can use `chainctl`. Be aware that Windows PowerShell does not
 
 Also, please note that while [`chainctl` commands](/platform/chainctl/) will generally work, some are not as thoroughly tested on Windows and may not behave as expected.
 
+### Find released versions
+
+`dl.enforce.dev` publishes two files for finding a release without listing the bucket:
+
+- `https://dl.enforce.dev/chainctl/latest/metadata.json` describes the latest release. Its `version` field holds the version number, as in the commands above.
+- `https://dl.enforce.dev/chainctl/versions.json` lists every released version, oldest first, in a `versions` array. A shortened example:
+
+```json
+{
+  "versions": [
+    "0.1.32",
+    "0.1.33",
+    "0.2.430"
+  ]
+}
+```
+
+To print the newest version with [jq](https://jqlang.org/download/), failing if the download fails, the response is empty or holds more than one JSON value, or the index holds no version:
+
+```sh
+versions_json=$(curl -fsS "https://dl.enforce.dev/chainctl/versions.json") &&
+  printf '%s\n' "$versions_json" |
+    jq -ser 'select(length == 1) | .[0].versions[-1] | strings | select(length > 0)'
+```
+
+`dl.enforce.dev` doesn't serve a bucket listing. A request for one, such as `https://dl.enforce.dev/?prefix=chainctl/`, returns the contents of `latest/metadata.json` with HTTP 200, not a list of files. Read `versions.json` or `latest/metadata.json` instead, and download each release from its explicit path, such as `https://dl.enforce.dev/chainctl/${VERSION}/chainctl_${PLATFORM}`.
+
+### Install with mise
+
+[mise](https://mise.jdx.dev/) has no registry entry for `chainctl`, but its [HTTP backend](https://mise.jdx.dev/dev-tools/backends/http.html) can install it from `dl.enforce.dev` on macOS and Linux, using `versions.json` to find versions. Add the following to your `mise.toml`. The `os` line limits the entry to Linux and macOS on x86-64 and Arm64, so mise skips it on Windows, where the binary name ends in `.exe`:
+
+```toml
+[tools."http:chainctl"]
+version = "latest"
+version_list_url = "https://dl.enforce.dev/chainctl/versions.json"
+version_order = "semver"
+url = "https://dl.enforce.dev/chainctl/{{ version }}/chainctl_{{ os(macos='darwin') }}_{{ arch(x64='x86_64') }}"
+bin = "chainctl"
+os = ["linux/x64", "linux/arm64", "macos/x64", "macos/arm64"]
+```
+
+On a supported Linux or macOS host, install it. Naming the tool installs only `chainctl`, rather than every tool in the project's configuration, and runs no other tool's hooks. On other hosts, a project-wide `mise install` skips the entry, but naming the tool fails with an unsupported-platform error:
+
+```sh
+mise install http:chainctl
+```
+
+To pin a release, replace `latest` with a version number from `versions.json`, such as `0.2.430`. mise downloads the binary over HTTPS without checking its signature. To verify it, run the commands in [Verifying the `chainctl` binary with Cosign](#verifying-the-chainctl-binary-with-cosign) with two changes. Replace the block's `VERSION=$(curl ...)` line with your pinned version, such as `VERSION=0.2.430`: left as it is, it sets `VERSION` to the latest release, and Cosign checks the pinned binary against the wrong bundle. Then replace `$(which chainctl)` with `"$(mise which chainctl)"`.
+
 ### Install with Scoop in Windows
 
 Scoop is a command-line installer for Windows that has a community-contributed and -maintained way of [installing `chainctl`](https://scoop.sh/#/apps?q=chainctl).
@@ -79255,14 +79512,14 @@ chainctl auth token
 
 Following the [XDG standard](https://specifications.freedesktop.org/basedir/latest/), chainctl stores tokens in the local OS's cache directory:
 
-* **On Linux systems**, this is typically `~/.cache/`
-* **On MacOS**, this is `~/Library/Caches/`
-* **On Windows**, this is `%LocalAppData%` (typically `C:\Users\[[USERNAME]]\AppData\Local`)
+- **On Linux systems**, this is typically `~/.cache/`
+- **On MacOS**, this is `~/Library/Caches/`
+- **On Windows**, this is `%LocalAppData%` (typically `C:\Users\[[USERNAME]]\AppData\Local`)
 
 chainctl stores two kinds of token in the `chainguard` directory there:
 
-* **Access tokens** are short-lived tokens that chainctl uses to authenticate. chainctl stores each one at `chainguard/[[AUDIENCE]]/oidc-token` in the cache directory. When you log in, chainctl saves an access token only for the audience it requested. It gets an access token for any other audience the first time a command needs one.
-* **Refresh tokens** are longer-lived credentials that let chainctl get new access tokens without requiring you to log in again. chainctl stores one refresh token for each login in the `chainguard/.refresh-families/` directory, and uses it for every audience that login covers. Earlier releases of chainctl stored a copy of the refresh token in each audience directory, in a file named `refresh-token`.
+- **Access tokens** are short-lived tokens that chainctl uses to authenticate. chainctl stores each one at `chainguard/[[AUDIENCE]]/oidc-token` in the cache directory. When you log in, chainctl saves an access token only for the audience it requested. It gets an access token for any other audience the first time a command needs one.
+- **Refresh tokens** are longer-lived credentials that let chainctl get new access tokens without requiring you to log in again. chainctl stores one refresh token for each login in the `chainguard/.refresh-families/` directory, and uses it for every audience that login covers. Earlier releases of chainctl stored a copy of the refresh token in each audience directory, in a file named `refresh-token`.
 
 The layout of these files can change between chainctl releases, so use `chainctl auth token` to retrieve a token rather than reading the files directly.
 
@@ -79292,8 +79549,8 @@ chainctl auth configure-docker
 
 This will:
 
-* Create a link for `docker-credential-cgr` in the same directory as the `chainctl` on your `PATH`. If a file named `docker-credential-cgr` already exists there, as it does after a Homebrew install, the command leaves it in place.
-* Update your Docker config file to call `docker-credential-cgr` when an auth token is needed. A browser window will open when the token needs to be refreshed.
+- Create a link for `docker-credential-cgr` in the same directory as the `chainctl` on your `PATH`. If a file named `docker-credential-cgr` already exists there, as it does after a Homebrew install, the command leaves it in place.
+- Update your Docker config file to call `docker-credential-cgr` when an auth token is needed. A browser window will open when the token needs to be refreshed.
 
 {{< note >}}
 If you installed `chainctl` to a directory that needs root permissions and run as root (eg with `sudo`) when creating the `docker-credential-cgr` symlink, and then complete login in that same session, the Docker credentials will be written to `root`'s `.docker/config.json` instead of your user's Docker config. In that case, run `configure-docker` again as the correct user.
@@ -81705,6 +81962,7 @@ chainctl policy disable --policy=cooldown --resource-type=Repo --parent=example.
 * [chainctl policy enable](/platform/chainctl/chainctl-docs/chainctl_policy_enable/)	 - Enable a policy for an organization.
 * [chainctl policy list](/platform/chainctl/chainctl-docs/chainctl_policy_list/)	 - List policies.
 * [chainctl policy override](/platform/chainctl/chainctl-docs/chainctl_policy_override/)	 - Manage policy overrides.
+* [chainctl policy waiver](/platform/chainctl/chainctl-docs/chainctl_policy_waiver/)	 - Request policy waivers and follow them.
 
 ---
 
@@ -82187,8 +82445,11 @@ provides; you cannot add your own. On the Starter plan you can disable an
 upstream registry but not enable or reorder one.
 
 Name the repository with --parent ORG/REPO, for example
---parent=example.com/prod. The default repository has no upstream list: its
-upstream fallback follows the organization's entitlement.
+--parent=example.com/prod. Name the organization alone, or ORG/default, for
+the default repository. Its upstream list is read-only: it holds the upstream
+registries Chainguard provides, in the order they are tried, enabled when the
+organization's entitlement includes upstream packages. To change the list,
+create a named repository.
 
 ### Options inherited from parent commands
 
@@ -82264,6 +82525,52 @@ example "chainctl libraries repos create prod --parent=example.com".
 * [chainctl libraries repos describe](/platform/chainctl/chainctl-docs/chainctl_libraries_repos_describe/)	 - Describe a Libraries repository.
 * [chainctl libraries repos list](/platform/chainctl/chainctl-docs/chainctl_libraries_repos_list/)	 - List Libraries repositories.
 * [chainctl libraries repos upstreams](/platform/chainctl/chainctl-docs/chainctl_libraries_repos_upstreams/)	 - Manage the upstream registries of a Libraries repository.
+
+---
+
+### chainctl policy waiver
+_Path: platform/chainctl/chainctl-docs/chainctl_policy_waiver.md_
+
+## chainctl policy waiver
+
+Request policy waivers and follow them.
+
+### Synopsis
+
+A policy waiver asks an approver to let one artifact through the
+policies that deny it. Filing a waiver changes nothing on its own: while it
+is pending, the artifact stays blocked. Approving it creates, or extends, a
+policy override for each policy on the waiver, and the artifact is let
+through until those overrides expire. A waiver nobody decides times out
+after 7 days.
+
+Requesting a waiver requires the policies.waiver.create capability, which
+viewers and above hold. It also lets you list, describe and cancel the
+waivers you filed. With policies.waiver.list, which owners hold, you can
+read every waiver in the organization.
+
+### Options inherited from parent commands
+
+```
+      --api string                 The url of the Chainguard platform API. (default "https://console-api.enforce.dev")
+      --audience string            The Chainguard token audience to request. (default "https://console-api.enforce.dev")
+      --config string              A specific chainctl config file. Uses CHAINCTL_CONFIG environment variable if a file is not passed explicitly.
+      --console string             The url of the Chainguard platform Console. (default "https://console.chainguard.dev")
+      --force-color[=true|false]   Force color output even when stdout is not a TTY.
+  -h, --help[=true|false]          Help for chainctl
+      --issuer string              The url of the Chainguard STS endpoint. (default "https://issuer.enforce.dev")
+      --log-level string           Set the log level (debug, info) (default "ERROR")
+  -o, --output string              Output format. One of: [csv, env, go-template, id, json, markdown, none, table, terse, tree, wide]
+  -v, --v int                      Set the log verbosity level.
+```
+
+### SEE ALSO
+
+* [chainctl policy](/platform/chainctl/chainctl-docs/chainctl_policy/)	 - Manage policies.
+* [chainctl policy waiver cancel](/platform/chainctl/chainctl-docs/chainctl_policy_waiver_cancel/)	 - Cancel a pending policy waiver you filed.
+* [chainctl policy waiver create](/platform/chainctl/chainctl-docs/chainctl_policy_waiver_create/)	 - Request a policy waiver.
+* [chainctl policy waiver describe](/platform/chainctl/chainctl-docs/chainctl_policy_waiver_describe/)	 - Describe a policy waiver.
+* [chainctl policy waiver list](/platform/chainctl/chainctl-docs/chainctl_policy_waiver_list/)	 - List policy waivers.
 
 ---
 
@@ -82903,7 +83210,7 @@ chainctl auth pull-token [flags]
       --description string   Optional description for the pull token.
       --name string          Optional name for the pull token. (default "pull-token")
       --parent string        Name or UIDP of the organization or folder the pull token belongs to. Pass ORG/REPO, such as example.com/prod, for a token that pulls only from one Libraries repository.
-      --repository string    Comma-separated repository types to create one pull token for, each one of: oci, apk, java, python, python_athena, go_athena, php, php_athena, javascript, go, ruby, rust, swift, swift_athena, javascript_athena, dotnet, rust_athena, java_athena, dotnet_athena, ruby_athena. "all" selects oci and apk. The token gets one role binding per repository type. This names the kind of registry, not a Libraries repository: pass that in --parent as ORG/REPO. (default "oci")
+      --repository string    Comma-separated repository types to create one pull token for, each one of: oci, apk, swift_athena, ruby, php_athena, java, java_athena, javascript_athena, go_athena, rust, rust_athena, swift, javascript, dotnet, python, python_athena, dotnet_athena, go, ruby_athena, php. "all" selects oci and apk. The token gets one role binding per repository type. This names the kind of registry, not a Libraries repository: pass that in --parent as ORG/REPO. (default "oci")
       --save[=true|false]    Save the OCI registry pull token to the Docker configuration.
       --ttl ns               Time To Live for the validity of the pull token. Valid unit strings range from nanoseconds to hours and are ns, `us`, `ms`, `s`, `m`, and `h`. The maximum depends on the organization's plan: 720h (30 days) for Starter and Team, and 8760h (one year) for other plans. (default 720h0m0s)
 ```
@@ -84216,7 +84523,7 @@ _Path: platform/chainctl/chainctl-docs/chainctl_auth_pull-token_list.md_
 List all pull-tokens
 
 ```
-chainctl auth pull-token list [--parent=PARENT] [--expired=true|false] [--repository={oci|apk|java|python|python_athena|go_athena|php|php_athena|javascript|go|ruby|rust|swift|swift_athena|javascript_athena|dotnet|rust_athena|java_athena|dotnet_athena|ruby_athena}] [flags]
+chainctl auth pull-token list [--parent=PARENT] [--expired=true|false] [--repository={oci|apk|swift_athena|ruby|php_athena|java|java_athena|javascript_athena|go_athena|rust|rust_athena|swift|javascript|dotnet|python|python_athena|dotnet_athena|go|ruby_athena|php}] [flags]
 ```
 
 ### Examples
@@ -84243,7 +84550,7 @@ chainctl auth pull-token list [--parent=PARENT] [--expired=true|false] [--reposi
 ```
       --expired[=true|false]   If true return only expired pull tokens.
       --parent string          The IAM organization or folder with which the pull-token identity is associated.
-      --repository string      The repository type to list pull tokens for. Must be one of: oci, apk, java, python, python_athena, go_athena, php, php_athena, javascript, go, ruby, rust, swift, swift_athena, javascript_athena, dotnet, rust_athena, java_athena, dotnet_athena, ruby_athena
+      --repository string      The repository type to list pull tokens for. Must be one of: oci, apk, swift_athena, ruby, php_athena, java, java_athena, javascript_athena, go_athena, rust, rust_athena, swift, javascript, dotnet, python, python_athena, dotnet_athena, go, ruby_athena, php
 ```
 
 ### Options inherited from parent commands
@@ -85400,7 +85707,70 @@ Show your organization's plan, limits, and usage.
 * [chainctl](/platform/chainctl/chainctl-docs/chainctl/)	 - Chainguard Control
 * [chainctl plans describe](/platform/chainctl/chainctl-docs/chainctl_plans_describe/)	 - Show the plan, product access, and quotas near their limits.
 * [chainctl plans quotas](/platform/chainctl/chainctl-docs/chainctl_plans_quotas/)	 - Show plan limits and current usage.
+* [chainctl plans top-up](/platform/chainctl/chainctl-docs/chainctl_plans_top-up/)	 - Buy prepaid Workspaces and Checks compute.
 * [chainctl plans update](/platform/chainctl/chainctl-docs/chainctl_plans_update/)	 - Move your organization to another plan.
+
+---
+
+### chainctl images shields disable
+_Path: platform/chainctl/chainctl-docs/chainctl_images_shields_disable.md_
+
+## chainctl images shields disable
+
+Stop new Java exploit shields for an organization.
+
+### Synopsis
+
+Stop new Java exploit shields for an organization: the opposite of init.
+
+It deletes \<org>/shields/java/catalog, the organization's copy of the shield
+catalog, and marks \<org>/shields/java so that Chainguard does not make a new
+copy, even when the organization holds shield-fetch. No new shield is created
+for the organization after that.
+
+The shields the organization already has stay, and are kept current. Pass
+--purge to delete them too, with their contents: every repo under
+\<org>/shields/java that syncs a published shield. Repos you put there that
+sync anything else are never deleted.
+
+A catalog copy the organization made in another folder keeps shields on
+beside it. disable names any such copy and leaves it; delete it to stop them.
+
+It asks before deleting anything. Pass --yes to skip the question.
+
+Run init again to turn shields back on. An owner who cannot delete repos, as
+in a Starter organization, cannot turn shields off yet; ask Chainguard.
+
+```
+chainctl images shields disable [--parent=ORG] [--purge] [--yes]
+```
+
+### Options
+
+```
+      --parent string        The name or ID of the organization. Defaults to the default.group config value (env: CHAINGUARD_DEFAULT_GROUP).
+      --purge[=true|false]   Also delete the shields the organization has, with their contents.
+  -y, --yes[=true|false]     Do not ask before deleting.
+```
+
+### Options inherited from parent commands
+
+```
+      --api string                 The url of the Chainguard platform API. (default "https://console-api.enforce.dev")
+      --audience string            The Chainguard token audience to request. (default "https://console-api.enforce.dev")
+      --config string              A specific chainctl config file. Uses CHAINCTL_CONFIG environment variable if a file is not passed explicitly.
+      --console string             The url of the Chainguard platform Console. (default "https://console.chainguard.dev")
+      --force-color[=true|false]   Force color output even when stdout is not a TTY.
+  -h, --help[=true|false]          Help for chainctl
+      --issuer string              The url of the Chainguard STS endpoint. (default "https://issuer.enforce.dev")
+      --log-level string           Set the log level (debug, info) (default "ERROR")
+  -o, --output string              Output format. One of: [csv, env, go-template, id, json, markdown, none, table, terse, tree, wide]
+  -v, --v int                      Set the log verbosity level.
+```
+
+### SEE ALSO
+
+* [chainctl images shields](/platform/chainctl/chainctl-docs/chainctl_images_shields/)	 - Java exploit shields: small Java agents that block one known vulnerability until the patched image is deployed.
 
 ---
 
@@ -86229,6 +86599,97 @@ chainctl uploads osv query --ecosystem ECOSYSTEM --package NAME [--version VERSI
 ### SEE ALSO
 
 * [chainctl uploads osv](/platform/chainctl/chainctl-docs/chainctl_uploads_osv/)	 - Query the Private OSV corpus (Argos members).
+
+---
+
+### chainctl policy waiver create
+_Path: platform/chainctl/chainctl-docs/chainctl_policy_waiver_create.md_
+
+## chainctl policy waiver create
+
+Request a policy waiver.
+
+### Synopsis
+
+Ask an approver to let one artifact through the policies that deny it.
+
+--artifact-id names one version. For an image, it is the digest the
+registry denied: sha256: followed by 64 lowercase hex characters,
+\<repo>@\<digest>, or \<repo>:\<tag>@\<digest>, of which only the digest is
+kept. For a library package, it is a PURL with a version, such as
+pkg:npm/left-pad@1.3.0. A tag without a digest, or a PURL without a
+version, is refused.
+
+--policy names a policy that denies the artifact, and can be repeated. An
+image can leave it out: the server fills in the policies that denied the
+image in enforced mode in the last 7 days. A library package must name its
+policies.
+
+Once approved, the overrides apply across the whole organization, not
+only in the repository where the image was denied.
+
+--category and --reason are required. In an interactive terminal, create
+asks for whichever is missing; elsewhere, such as in CI, it fails and names
+them. --duration says how long the overrides should last once approved, in
+whole days (7d) or as a duration in whole seconds (36h), at most 90 days,
+and defaults to 7 days.
+
+An organization has at most one open waiver for an artifact, and you can
+have at most 20 pending waivers in an organization.
+
+```
+chainctl policy waiver create --artifact-id ARTIFACT [--policy POLICY]... [--category CATEGORY] [--reason REASON] [--parent ORG] [--output=json|table] [flags]
+```
+
+### Examples
+
+```
+  # Request a waiver for the image digest a pull was denied for
+  chainctl policy waiver create --parent=engineering \
+  --artifact-id=sha256:<64-hex-digest> \
+  --category=false-positive --reason="scanner misreads the base layer" --ticket=CHG-1234
+  
+  # Name the policy, and ask for 30 days
+  chainctl policy waiver create --parent=engineering \
+  --artifact-id=sha256:<64-hex-digest> --policy=no-eol --duration=30d \
+  --category=accepted-risk --reason="EOL base, migration planned for Q1"
+  
+  # Request a waiver for one npm package version
+  chainctl policy waiver create --parent=engineering \
+  --artifact-id=pkg:npm/left-pad@1.3.0 --policy=cooldown \
+  --category=emergency-fix --reason="the hotfix needs this release"
+```
+
+### Options
+
+```
+      --artifact-id string   The artifact to let through, naming one version: the image digest the registry denied (sha256:<64 hex>, <repo>@<digest> or <repo>:<tag>@<digest>), or a version-pinned PURL such as pkg:npm/left-pad@1.3.0.
+      --category string      Why you need the waiver: false-positive, compensating-control, emergency-fix, accepted-risk or other. Prompted for when omitted in an interactive terminal.
+      --duration string      How long the overrides should last once approved, in whole days (7d) or as a duration in whole seconds (36h), at most 90d. Defaults to 7 days.
+      --parent string        The name or id of the organization to file the waiver in. Defaults to the default.group config value (env: CHAINGUARD_DEFAULT_GROUP).
+      --policy strings       The name or UIDP of a policy that denies the artifact. Repeatable. Optional for an image, whose policies the server fills in from its recent denials; required for a library package.
+      --reason string        Your justification for the waiver. Prompted for when omitted in an interactive terminal.
+      --ticket string        An optional reference to your ticket, such as CHG-1234.
+```
+
+### Options inherited from parent commands
+
+```
+      --api string                 The url of the Chainguard platform API. (default "https://console-api.enforce.dev")
+      --audience string            The Chainguard token audience to request. (default "https://console-api.enforce.dev")
+      --config string              A specific chainctl config file. Uses CHAINCTL_CONFIG environment variable if a file is not passed explicitly.
+      --console string             The url of the Chainguard platform Console. (default "https://console.chainguard.dev")
+      --force-color[=true|false]   Force color output even when stdout is not a TTY.
+  -h, --help[=true|false]          Help for chainctl
+      --issuer string              The url of the Chainguard STS endpoint. (default "https://issuer.enforce.dev")
+      --log-level string           Set the log level (debug, info) (default "ERROR")
+  -o, --output string              Output format. One of: [csv, env, go-template, id, json, markdown, none, table, terse, tree, wide]
+  -v, --v int                      Set the log verbosity level.
+```
+
+### SEE ALSO
+
+* [chainctl policy waiver](/platform/chainctl/chainctl-docs/chainctl_policy_waiver/)	 - Request policy waivers and follow them.
 
 ---
 
@@ -87087,6 +87548,7 @@ Images related commands for the Chainguard platform.
 * [chainctl images list](/platform/chainctl/chainctl-docs/chainctl_images_list/)	 - List tagged images from Chainguard registries.
 * [chainctl images overlays](/platform/chainctl/chainctl-docs/chainctl_images_overlays/)	 - Manage Custom Assembly overlays and the repos they are attached to.
 * [chainctl images repos](/platform/chainctl/chainctl-docs/chainctl_images_repos/)	 - Image repo related commands for the Chainguard platform.
+* [chainctl images shields](/platform/chainctl/chainctl-docs/chainctl_images_shields/)	 - Java exploit shields: small Java agents that block one known vulnerability until the patched image is deployed.
 * [chainctl images tags](/platform/chainctl/chainctl-docs/chainctl_images_tags/)	 - Tags related commands for images.
 
 ---
@@ -88862,7 +89324,7 @@ repository's URL, never from the default repository or another repository,
 and grants no right to change the repository.
 
 ```
-chainctl auth pull-token create [--save=true|false] [--name=NAME] [--description=DESC] [--ttl=NUM_HOURS_ACTIVE] [--parent=PARENT] [--repository={oci|apk|java|python|python_athena|go_athena|php|php_athena|javascript|go|ruby|rust|swift|swift_athena|javascript_athena|dotnet|rust_athena|java_athena|dotnet_athena|ruby_athena}[,...] | --repository=all] [flags]
+chainctl auth pull-token create [--save=true|false] [--name=NAME] [--description=DESC] [--ttl=NUM_HOURS_ACTIVE] [--parent=PARENT] [--repository={oci|apk|swift_athena|ruby|php_athena|java|java_athena|javascript_athena|go_athena|rust|rust_athena|swift|javascript|dotnet|python|python_athena|dotnet_athena|go|ruby_athena|php}[,...] | --repository=all] [flags]
 ```
 
 ### Examples
@@ -88908,7 +89370,7 @@ chainctl auth pull-token create [--save=true|false] [--name=NAME] [--description
       --description string   Optional description for the pull token.
       --name string          Optional name for the pull token. (default "pull-token")
       --parent string        Name or UIDP of the organization or folder the pull token belongs to. Pass ORG/REPO, such as example.com/prod, for a token that pulls only from one Libraries repository.
-      --repository string    Comma-separated repository types to create one pull token for, each one of: oci, apk, java, python, python_athena, go_athena, php, php_athena, javascript, go, ruby, rust, swift, swift_athena, javascript_athena, dotnet, rust_athena, java_athena, dotnet_athena, ruby_athena. "all" selects oci and apk. The token gets one role binding per repository type. This names the kind of registry, not a Libraries repository: pass that in --parent as ORG/REPO. (default "oci")
+      --repository string    Comma-separated repository types to create one pull token for, each one of: oci, apk, swift_athena, ruby, php_athena, java, java_athena, javascript_athena, go_athena, rust, rust_athena, swift, javascript, dotnet, python, python_athena, dotnet_athena, go, ruby_athena, php. "all" selects oci and apk. The token gets one role binding per repository type. This names the kind of registry, not a Libraries repository: pass that in --parent as ORG/REPO. (default "oci")
       --save[=true|false]    Save the OCI registry pull token to the Docker configuration.
       --ttl ns               Time To Live for the validity of the pull token. Valid unit strings range from nanoseconds to hours and are ns, `us`, `ms`, `s`, `m`, and `h`. The maximum depends on the organization's plan: 720h (30 days) for Starter and Team, and 8760h (one year) for other plans. (default 720h0m0s)
 ```
@@ -89612,7 +90074,7 @@ List the upstream registries of a Libraries repository.
 
 ### Synopsis
 
-List a repository's upstream registries for an ecosystem in the order they are tried, and whether upstream fallback is on.
+List a repository's upstream registries for an ecosystem in the order they are tried, and whether upstream fallback is on. The default repository's list is read-only.
 
 ```
 chainctl libraries repos upstreams list --parent ORG/REPO --ecosystem ECOSYSTEM [--output=json|table] [flags]
@@ -89621,6 +90083,9 @@ chainctl libraries repos upstreams list --parent ORG/REPO --ecosystem ECOSYSTEM 
 ### Examples
 
 ```
+  # List the Java upstream registries of the default repository of example.com
+  chainctl libraries repos upstreams list --parent=example.com --ecosystem=java
+  
   # List the npm upstream registries of the repository prod in example.com
   chainctl libraries repos upstreams list --parent=example.com/prod --ecosystem=javascript
   
@@ -91573,6 +92038,74 @@ chainctl iam role-bindings update BINDING_ID [--role=ROLE] [--identity=IDENTITY]
 
 ---
 
+### chainctl policy waiver list
+_Path: platform/chainctl/chainctl-docs/chainctl_policy_waiver_list.md_
+
+## chainctl policy waiver list
+
+List policy waivers.
+
+### Synopsis
+
+List the waivers you can read: the ones you filed, and every waiver in the
+organizations where you hold policies.waiver.list.
+
+Each waiver shows its ID, state, artifact, policies, reason category, who
+requested it and when, and, once approved, when its overrides expire: the
+soonest, when they differ. Pass --status to list only waivers in some
+states, and --mine to list only the ones you filed.
+
+--output json prints each waiver as the API returns it, for export. The
+requester is createdBy, and each policy carries its approver as decidedBy
+and its override's expiry as overrideExpiresAt, null when the override never
+expires. The expiry is left out when the override no longer exists or can't
+be read.
+
+```
+chainctl policy waiver list [--status STATUS]... [--mine] [--output=json|table] [flags]
+```
+
+### Examples
+
+```
+  # List the waivers you can read
+  chainctl policy waiver list
+  
+  # List your pending waivers
+  chainctl policy waiver list --mine --status=pending
+  
+  # Export approved waivers as JSON
+  chainctl policy waiver list --status=approved -o json
+```
+
+### Options
+
+```
+      --mine[=true|false]   Only list the waivers you filed.
+      --status strings      Only list waivers in these states: pending, approved, denied, cancelled or timed-out. Repeatable.
+```
+
+### Options inherited from parent commands
+
+```
+      --api string                 The url of the Chainguard platform API. (default "https://console-api.enforce.dev")
+      --audience string            The Chainguard token audience to request. (default "https://console-api.enforce.dev")
+      --config string              A specific chainctl config file. Uses CHAINCTL_CONFIG environment variable if a file is not passed explicitly.
+      --console string             The url of the Chainguard platform Console. (default "https://console.chainguard.dev")
+      --force-color[=true|false]   Force color output even when stdout is not a TTY.
+  -h, --help[=true|false]          Help for chainctl
+      --issuer string              The url of the Chainguard STS endpoint. (default "https://issuer.enforce.dev")
+      --log-level string           Set the log level (debug, info) (default "ERROR")
+  -o, --output string              Output format. One of: [csv, env, go-template, id, json, markdown, none, table, terse, tree, wide]
+  -v, --v int                      Set the log verbosity level.
+```
+
+### SEE ALSO
+
+* [chainctl policy waiver](/platform/chainctl/chainctl-docs/chainctl_policy_waiver/)	 - Request policy waivers and follow them.
+
+---
+
 ### chainctl config edit
 _Path: platform/chainctl/chainctl-docs/chainctl_config_edit.md_
 
@@ -92082,6 +92615,13 @@ Expired overrides are left out unless you pass --include-expired. Pass
 --expiring-within to list only the overrides that expire within that
 long, such as the ones to renew this week.
 
+Revoked overrides are left out unless you pass --include-revoked, which
+also shows who revoked each one, when, and the --reason given to
+"chainctl policy override delete". A revoked override that has also
+expired needs --include-expired as well. An older API that does not list
+revoked overrides ignores --include-revoked and lists only the overrides
+that have not been revoked.
+
 ```
 chainctl policy override list [--parent ORGANIZATION_NAME | ORGANIZATION_ID] [--output=json|table] [flags]
 ```
@@ -92100,6 +92640,9 @@ chainctl policy override list [--parent ORGANIZATION_NAME | ORGANIZATION_ID] [--
   
   # List every override, including expired ones
   chainctl policy override list --include-expired
+  
+  # List overrides, including revoked ones and why they were revoked
+  chainctl policy override list --include-revoked
 ```
 
 ### Options
@@ -92107,6 +92650,7 @@ chainctl policy override list [--parent ORGANIZATION_NAME | ORGANIZATION_ID] [--
 ```
       --expiring-within string         Only list overrides that expire within this long, in whole days (7d) or as a duration (36h). Overrides that never expire are left out.
       --include-expired[=true|false]   Also list overrides that have already expired.
+      --include-revoked[=true|false]   Also list overrides that have been revoked, with who revoked each one, when, and why. A revoked override that has also expired needs --include-expired too. An older API that does not list revoked overrides ignores this flag.
       --parent string                  The name or id of the organization to list overrides for.
 ```
 
@@ -92297,16 +92841,23 @@ Delete a policy override.
 Delete a policy override to revoke a waiver.
 
 Deletion happens immediately and is not confirmed: there is no prompt
-and no --force flag, so the override is removed as soon as you run the
-command. Once removed, the targeted artifact is again subject to the
+and no --force flag, so the override stops applying as soon as you run
+the command. Once revoked, the targeted artifact is again subject to the
 policy's result.
 
 Pass the override's full ID (a UIDP) as the positional argument; it is
 globally unique, so no --parent is needed. Use
 "chainctl policy override list" to find it.
 
+A --reason is optional, and records why the waiver was revoked. It can
+be at most 1024 bytes; the API refuses a longer one. The revoked
+override keeps the reason, along with who revoked it and when:
+"chainctl policy override list --include-revoked" shows them. An older
+API that does not record revoke reasons still revokes the override, but
+drops the reason without an error.
+
 ```
-chainctl policy override delete OVERRIDE_ID [flags]
+chainctl policy override delete OVERRIDE_ID [--reason REASON] [flags]
 ```
 
 ### Examples
@@ -92314,6 +92865,16 @@ chainctl policy override delete OVERRIDE_ID [flags]
 ```
   # Delete an override by ID
   chainctl policy override delete <override-id>
+  
+  # Delete an override and record why it was revoked
+  chainctl policy override delete <override-id> \
+  --reason="fixed release shipped, ticket OPS-42"
+```
+
+### Options
+
+```
+      --reason string   Why the override is revoked, at most 1024 bytes. Optional. The revoked override keeps it, along with who revoked it and when. An older API that does not record revoke reasons still revokes the override, but drops the reason without an error.
 ```
 
 ### Options inherited from parent commands
@@ -94175,6 +94736,37 @@ chainctl libraries storage usage [--ecosystem ECOSYSTEM] [--parent ORG] [--outpu
 
 ---
 
+### chainctl images shields
+_Path: platform/chainctl/chainctl-docs/chainctl_images_shields.md_
+
+## chainctl images shields
+
+Java exploit shields: small Java agents that block one known vulnerability until the patched image is deployed.
+
+### Options inherited from parent commands
+
+```
+      --api string                 The url of the Chainguard platform API. (default "https://console-api.enforce.dev")
+      --audience string            The Chainguard token audience to request. (default "https://console-api.enforce.dev")
+      --config string              A specific chainctl config file. Uses CHAINCTL_CONFIG environment variable if a file is not passed explicitly.
+      --console string             The url of the Chainguard platform Console. (default "https://console.chainguard.dev")
+      --force-color[=true|false]   Force color output even when stdout is not a TTY.
+  -h, --help[=true|false]          Help for chainctl
+      --issuer string              The url of the Chainguard STS endpoint. (default "https://issuer.enforce.dev")
+      --log-level string           Set the log level (debug, info) (default "ERROR")
+  -o, --output string              Output format. One of: [csv, env, go-template, id, json, markdown, none, table, terse, tree, wide]
+  -v, --v int                      Set the log verbosity level.
+```
+
+### SEE ALSO
+
+* [chainctl images](/platform/chainctl/chainctl-docs/chainctl_images/)	 - Images related commands for the Chainguard platform.
+* [chainctl images shields disable](/platform/chainctl/chainctl-docs/chainctl_images_shields_disable/)	 - Stop new Java exploit shields for an organization.
+* [chainctl images shields init](/platform/chainctl/chainctl-docs/chainctl_images_shields_init/)	 - Turn Java exploit shields on for an organization, once.
+* [chainctl images shields list](/platform/chainctl/chainctl-docs/chainctl_images_shields_list/)	 - List the shields that apply to an image.
+
+---
+
 ### chainctl libraries entitlements delete
 _Path: platform/chainctl/chainctl-docs/chainctl_libraries_entitlements_delete.md_
 
@@ -94950,6 +95542,53 @@ Configure and manage cloud provider account associations.
 * [chainctl iam account-associations describe](/platform/chainctl/chainctl-docs/chainctl_iam_account-associations_describe/)	 - Describe cloud provider account associations for a location.
 * [chainctl iam account-associations set](/platform/chainctl/chainctl-docs/chainctl_iam_account-associations_set/)	 - Set cloud provider account associations for a location.
 * [chainctl iam account-associations unset](/platform/chainctl/chainctl-docs/chainctl_iam_account-associations_unset/)	 - Remove cloud provider account associations from a location.
+
+---
+
+### chainctl policy waiver cancel
+_Path: platform/chainctl/chainctl-docs/chainctl_policy_waiver_cancel.md_
+
+## chainctl policy waiver cancel
+
+Cancel a pending policy waiver you filed.
+
+### Synopsis
+
+Cancel a waiver you filed while it is still pending. It closes as
+cancelled and never reopens: file a new waiver if you need one later.
+
+Only the requester can cancel a waiver, and only while it is pending. A
+waiver that timed out can't be cancelled.
+
+```
+chainctl policy waiver cancel WAIVER_ID [--output=json|table] [flags]
+```
+
+### Examples
+
+```
+  # Cancel a waiver
+  chainctl policy waiver cancel <waiver-id>
+```
+
+### Options inherited from parent commands
+
+```
+      --api string                 The url of the Chainguard platform API. (default "https://console-api.enforce.dev")
+      --audience string            The Chainguard token audience to request. (default "https://console-api.enforce.dev")
+      --config string              A specific chainctl config file. Uses CHAINCTL_CONFIG environment variable if a file is not passed explicitly.
+      --console string             The url of the Chainguard platform Console. (default "https://console.chainguard.dev")
+      --force-color[=true|false]   Force color output even when stdout is not a TTY.
+  -h, --help[=true|false]          Help for chainctl
+      --issuer string              The url of the Chainguard STS endpoint. (default "https://issuer.enforce.dev")
+      --log-level string           Set the log level (debug, info) (default "ERROR")
+  -o, --output string              Output format. One of: [csv, env, go-template, id, json, markdown, none, table, terse, tree, wide]
+  -v, --v int                      Set the log verbosity level.
+```
+
+### SEE ALSO
+
+* [chainctl policy waiver](/platform/chainctl/chainctl-docs/chainctl_policy_waiver/)	 - Request policy waivers and follow them.
 
 ---
 
@@ -95804,6 +96443,70 @@ chainctl skills install <ref> [flags]
 ### SEE ALSO
 
 * [chainctl skills](/platform/chainctl/chainctl-docs/chainctl_skills/)	 - Skills registry related commands.
+
+---
+
+### chainctl plans top-up
+_Path: platform/chainctl/chainctl-docs/chainctl_plans_top-up.md_
+
+## chainctl plans top-up
+
+Buy prepaid Workspaces and Checks compute.
+
+### Synopsis
+
+Buy prepaid Workspaces and Checks compute for your organization.
+
+The first purchase opens a hosted checkout page where an owner enters a
+card. It buys a balance of --amount dollars, $100 by default.
+
+The card is charged once for that balance, and not again to refill it.
+
+After the first purchase, each top-up states what the card on file will
+be charged for --amount, and charges it once you confirm. The balance
+grows once the payment succeeds. Usage that ran past a spent balance is
+paid from it first.
+
+If a charge's outcome is unclear, such as when the connection drops, the
+command prints a --request-id. Rerun it with that --request-id so you are
+charged at most once.
+
+An organization whose compute usage is charged monthly has nothing to
+top up.
+
+```
+chainctl plans top-up [--amount DOLLARS] [--stop-at-zero] [--request-id UUID] [--parent ORG] [--no-browser] [--yes] [--output=json|table] [flags]
+```
+
+### Options
+
+```
+      --amount int                  How much prepaid compute to buy, in whole US dollars: $25 to $5,000, and $100 by default. (default 100)
+      --no-browser[=true|false]     Print the checkout URL instead of opening it in a browser.
+      --parent string               The name or id of the organization to buy compute for.
+      --request-id string           A UUID naming this purchase, so rerunning with the same value charges once. Defaults to a new purchase.
+      --stop-at-zero[=true|false]   Accepted only with the first purchase, and changes nothing: every balance is bought without refilling it from the card.
+  -y, --yes[=true|false]            Charge the card on file without asking.
+```
+
+### Options inherited from parent commands
+
+```
+      --api string                 The url of the Chainguard platform API. (default "https://console-api.enforce.dev")
+      --audience string            The Chainguard token audience to request. (default "https://console-api.enforce.dev")
+      --config string              A specific chainctl config file. Uses CHAINCTL_CONFIG environment variable if a file is not passed explicitly.
+      --console string             The url of the Chainguard platform Console. (default "https://console.chainguard.dev")
+      --force-color[=true|false]   Force color output even when stdout is not a TTY.
+  -h, --help[=true|false]          Help for chainctl
+      --issuer string              The url of the Chainguard STS endpoint. (default "https://issuer.enforce.dev")
+      --log-level string           Set the log level (debug, info) (default "ERROR")
+  -o, --output string              Output format. One of: [csv, env, go-template, id, json, markdown, none, table, terse, tree, wide]
+  -v, --v int                      Set the log verbosity level.
+```
+
+### SEE ALSO
+
+* [chainctl plans](/platform/chainctl/chainctl-docs/chainctl_plans/)	 - Show your organization's plan, limits, and usage.
 
 ---
 
@@ -100909,6 +101612,56 @@ chainctl plans quotas list [--parent ORG] [--product PRODUCT,...] [--near] [--ou
 
 ---
 
+### chainctl policy waiver describe
+_Path: platform/chainctl/chainctl-docs/chainctl_policy_waiver_describe.md_
+
+## chainctl policy waiver describe
+
+Describe a policy waiver.
+
+### Synopsis
+
+Show a waiver, the decision on each of its policies, and the policy
+override an approval created or extended for each.
+
+You can describe the waivers you filed, and every waiver in the
+organizations where you hold policies.waiver.list. A waiver you can't read
+is reported as not found.
+
+--output json prints the waiver as "chainctl policy waiver list" does.
+
+```
+chainctl policy waiver describe WAIVER_ID [--output=json|table] [flags]
+```
+
+### Examples
+
+```
+  # Describe a waiver
+  chainctl policy waiver describe <waiver-id>
+```
+
+### Options inherited from parent commands
+
+```
+      --api string                 The url of the Chainguard platform API. (default "https://console-api.enforce.dev")
+      --audience string            The Chainguard token audience to request. (default "https://console-api.enforce.dev")
+      --config string              A specific chainctl config file. Uses CHAINCTL_CONFIG environment variable if a file is not passed explicitly.
+      --console string             The url of the Chainguard platform Console. (default "https://console.chainguard.dev")
+      --force-color[=true|false]   Force color output even when stdout is not a TTY.
+  -h, --help[=true|false]          Help for chainctl
+      --issuer string              The url of the Chainguard STS endpoint. (default "https://issuer.enforce.dev")
+      --log-level string           Set the log level (debug, info) (default "ERROR")
+  -o, --output string              Output format. One of: [csv, env, go-template, id, json, markdown, none, table, terse, tree, wide]
+  -v, --v int                      Set the log verbosity level.
+```
+
+### SEE ALSO
+
+* [chainctl policy waiver](/platform/chainctl/chainctl-docs/chainctl_policy_waiver/)	 - Request policy waivers and follow them.
+
+---
+
 ### chainctl policy custom validate
 _Path: platform/chainctl/chainctl-docs/chainctl_policy_custom_validate.md_
 
@@ -101073,6 +101826,105 @@ chainctl libraries packages versions PACKAGE_ID [--output=json|table] [flags]
 ### SEE ALSO
 
 * [chainctl libraries packages](/platform/chainctl/chainctl-docs/chainctl_libraries_packages/)	 - Inspect Libraries packages.
+
+---
+
+### chainctl images shields list
+_Path: platform/chainctl/chainctl-docs/chainctl_images_shields_list.md_
+
+## chainctl images shields list
+
+List the shields that apply to an image.
+
+### Synopsis
+
+List the shields that apply to a Java image: for each, the CVE it blocks,
+the Java versions it covers, what it refuses, the advisory with the fixed
+version, and how to load it, log-only form first.
+
+The image's Java version and architecture come from the release file of the
+JDK the image's entrypoint or command starts, or the one JAVA_HOME names when
+that says nothing, read from the image's layers. What the image does
+not say keeps a shield on the list: the shield checks the JVM again when it
+loads, and stays out of one that does not need it. A shield for a library is
+listed as one to check, since an image cannot say whether the application
+packs the library.
+
+A shield whose fix is in the image's Java version is named after the list as
+not needed, with the release that fixed it. Remove one only after verifying
+that the deployment runs the Java version found in the image. Shields are
+named this way only when the image's entrypoint or command itself starts
+Java, as a program and not a script: otherwise, for the Java version found in
+the image, they are counted and not named, since a script can start another
+JDK.
+
+The shield catalog is read from the Chainguard API. --catalog names another
+one, a file or an https URL, as "shield-catalog list" writes it.
+
+--sbom names an SBOM of the image or the application, in SPDX 2 or CycloneDX
+JSON. Each library shield then says which copies of its library the SBOM
+lists, and which of them need the shield. No shield is taken off the list
+for it: an SBOM can list some jars and not others, so a library it does not
+show may still be there.
+
+--image-sbom reads the SPDX SBOM attested to the image, as Chainguard images
+carry one, in place of a file. The attestation must name the image's digest.
+One attached as a sigstore bundle is verified as signed by Chainguard, and
+is the one read when the image has it. One in the older format, under the
+image's .att tag, is read only when there is no verified bundle, and without
+a signature check: the SBOM only adds a line to each library shield, and
+"cosign verify-attestation" checks who signed it.
+
+```
+chainctl images shields list {IMAGE_REF} [--catalog=FILE|URL] [--platform=PLATFORM] [--sbom=FILE | --image-sbom]
+```
+
+### Examples
+
+```
+  # List the shields that apply to an image
+  chainctl images shields list cgr.dev/chainguard/jre:latest
+
+  # Say what an SBOM shows of each library a shield guards
+  chainctl images shields list cgr.dev/chainguard/jre:latest --sbom app.cdx.json
+
+  # The same, from the SBOM attached to the image
+  chainctl images shields list cgr.dev/chainguard/jre:latest --image-sbom
+
+  # As JSON
+  chainctl images shields list cgr.dev/chainguard/jre:latest -o json
+
+  # From a catalog file, with no call to the API
+  chainctl images shields list cgr.dev/chainguard/jre:latest --catalog catalog.json
+```
+
+### Options
+
+```
+      --catalog string            File or https URL holding a shield catalog, as shield-catalog list writes it, to read in place of the Chainguard API's
+      --image-sbom[=true|false]   Read the SPDX SBOM attached to the image, in place of --sbom
+      --platform string           Platform of the image whose Java is read (e.g., linux/amd64, linux/arm64) (default "linux/amd64")
+      --sbom string               SBOM file of the image or the application (SPDX 2 or CycloneDX JSON); each library shield then says what the SBOM shows of its library
+```
+
+### Options inherited from parent commands
+
+```
+      --api string                 The url of the Chainguard platform API. (default "https://console-api.enforce.dev")
+      --audience string            The Chainguard token audience to request. (default "https://console-api.enforce.dev")
+      --config string              A specific chainctl config file. Uses CHAINCTL_CONFIG environment variable if a file is not passed explicitly.
+      --console string             The url of the Chainguard platform Console. (default "https://console.chainguard.dev")
+      --force-color[=true|false]   Force color output even when stdout is not a TTY.
+  -h, --help[=true|false]          Help for chainctl
+      --issuer string              The url of the Chainguard STS endpoint. (default "https://issuer.enforce.dev")
+      --log-level string           Set the log level (debug, info) (default "ERROR")
+  -o, --output string              Output format. One of: [csv, env, go-template, id, json, markdown, none, table, terse, tree, wide]
+  -v, --v int                      Set the log verbosity level.
+```
+
+### SEE ALSO
+
+* [chainctl images shields](/platform/chainctl/chainctl-docs/chainctl_images_shields/)	 - Java exploit shields: small Java agents that block one known vulnerability until the patched image is deployed.
 
 ---
 
@@ -101866,6 +102718,67 @@ chainctl images overlays list [flags]
 ### SEE ALSO
 
 * [chainctl images overlays](/platform/chainctl/chainctl-docs/chainctl_images_overlays/)	 - Manage Custom Assembly overlays and the repos they are attached to.
+
+---
+
+### chainctl images shields init
+_Path: platform/chainctl/chainctl-docs/chainctl_images_shields_init.md_
+
+## chainctl images shields init
+
+Turn Java exploit shields on for an organization, once.
+
+### Synopsis
+
+Turn Java exploit shields on for an organization. Run it once: the
+organization then holds every published Java exploit shield, and every new
+one. The shields take no image slot.
+
+It creates \<org>/shields/java/catalog, a copy of the shield catalog that
+stays in sync. Chainguard creates each shield beside it within about 15
+minutes, and keeps them current.
+
+It also adds the shield-fetch image, which checks a shield's signature and
+writes the JVM option to load it. Today shield-fetch takes one image slot,
+like any other image. Pass --no-shield-fetch to leave it out.
+
+Turn shields off with chainctl images shields disable. Running init again
+changes nothing once shields are on.
+
+An owner who can create folders and repos turns shields on at once. One who
+cannot, as in a Starter organization, asks for them by this command adding
+shield-fetch: the catalog and the shields then appear within about 30
+minutes.
+
+```
+chainctl images shields init [--parent=ORG] [--no-shield-fetch]
+```
+
+### Options
+
+```
+      --no-shield-fetch[=true|false]   Do not add the shield-fetch image.
+      --parent string                  The name or ID of the organization. Defaults to the default.group config value (env: CHAINGUARD_DEFAULT_GROUP).
+```
+
+### Options inherited from parent commands
+
+```
+      --api string                 The url of the Chainguard platform API. (default "https://console-api.enforce.dev")
+      --audience string            The Chainguard token audience to request. (default "https://console-api.enforce.dev")
+      --config string              A specific chainctl config file. Uses CHAINCTL_CONFIG environment variable if a file is not passed explicitly.
+      --console string             The url of the Chainguard platform Console. (default "https://console.chainguard.dev")
+      --force-color[=true|false]   Force color output even when stdout is not a TTY.
+  -h, --help[=true|false]          Help for chainctl
+      --issuer string              The url of the Chainguard STS endpoint. (default "https://issuer.enforce.dev")
+      --log-level string           Set the log level (debug, info) (default "ERROR")
+  -o, --output string              Output format. One of: [csv, env, go-template, id, json, markdown, none, table, terse, tree, wide]
+  -v, --v int                      Set the log verbosity level.
+```
+
+### SEE ALSO
+
+* [chainctl images shields](/platform/chainctl/chainctl-docs/chainctl_images_shields/)	 - Java exploit shields: small Java agents that block one known vulnerability until the patched image is deployed.
 
 ---
 
