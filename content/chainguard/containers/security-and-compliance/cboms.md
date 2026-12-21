@@ -42,7 +42,7 @@ Keep the following limits in mind when you use the CBOM:
 * **The CBOM lists what OpenSSL supports, not what your application uses.** An algorithm in the CBOM is available to software that calls OpenSSL. Whether your application uses it depends on your code and configuration.
 * **The CBOM covers OpenSSL only.** Cryptography that doesn't go through OpenSSL, such as Go's standard library, Java's built-in providers, BoringSSL, or rustls, doesn't appear in it. A container image without OpenSSL, such as `static`, still has a CycloneDX attestation, but it contains no cryptographic assets.
 * **The CBOM is available to customers only.** CycloneDX attestations, and the CBOM data inside them, are available for container images in your organization's registry at `cgr.dev/[[ORGANIZATION]]`. Container images in the public `cgr.dev/chainguard` registry don't have them.
-* **Older builds don't have a CBOM.** Chainguard added CBOM data to new builds in stages, finishing on December 18, 2026, and doesn't add it to existing builds. A build from before that date might have a CycloneDX attestation without CBOM data. To get a CBOM, pull a build of the image from after that date. A tag that Chainguard no longer rebuilds, such as an older patch release, doesn't get one.
+* **Older builds don't have a CBOM.** Chainguard includes CBOM data in every build since mid-December 2026 and doesn't add it to earlier builds. Every tag that Chainguard still rebuilds has a current build with a CBOM. A tag that Chainguard stopped rebuilding before then, such as an older patch release, doesn't have one.
 
 ## Retrieve the CBOM
 
