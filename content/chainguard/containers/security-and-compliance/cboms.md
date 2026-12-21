@@ -18,6 +18,14 @@ Regulators and auditors increasingly ask for that inventory, especially as organ
 
 Chainguard includes CBOM data in the signed CycloneDX SBOM attestation of each Chainguard container image. This guide explains what that CBOM covers, how to retrieve it, and how to query it.
 
+## Prerequisites
+
+To follow the examples in this guide, you need:
+
+* Access to your organization's registry. To configure Docker credentials, which Cosign also uses, run `chainctl auth configure-docker`.
+* [Cosign](/open-source/sigstore/cosign/how-to-install-cosign/), version 2.2.1 or later, to download the CBOM from the command line
+* [jq](https://jqlang.github.io/jq/download/), to query the CBOM
+
 ## What the CBOM covers
 
 The CBOM in a Chainguard container image describes the OpenSSL libraries in the image:
@@ -34,21 +42,13 @@ Keep the following limits in mind when you use the CBOM:
 * **The CBOM lists what OpenSSL supports, not what your application uses.** An algorithm in the CBOM is available to software that calls OpenSSL. Whether your application uses it depends on your code and configuration.
 * **The CBOM covers OpenSSL only.** Cryptography that doesn't go through OpenSSL, such as Go's standard library, Java's built-in providers, BoringSSL, or rustls, doesn't appear in it. A container image without OpenSSL, such as `static`, still has a CycloneDX attestation, but it contains no cryptographic assets.
 * **The CBOM is available to customers only.** CycloneDX attestations, and the CBOM data inside them, are available for container images in your organization's registry at `cgr.dev/[[ORGANIZATION]]`. Container images in the public `cgr.dev/chainguard` registry don't have them.
-* **Older builds don't have a CBOM.** Container images built before CBOMs rolled out in December 2026 have CycloneDX attestations without CBOM data. To get a CBOM, pull a newer build of the image.
+* **Older builds don't have a CBOM.** Chainguard added CBOM data to new builds in stages, finishing on December 18, 2026, and doesn't add it to existing builds. A build from before that date might have a CycloneDX attestation without CBOM data. To get a CBOM, pull a build of the image from after that date. A tag that Chainguard no longer rebuilds, such as an older patch release, doesn't get one.
 
 ## Retrieve the CBOM
 
-The CBOM is part of the CycloneDX SBOM attestation, so you retrieve it the same way you retrieve that SBOM. For more on attestations, refer to [How to retrieve SBOMs and attestations for Chainguard Containers](/chainguard/containers/security-and-compliance/retrieve-image-sboms/).
+The CBOM is part of the CycloneDX SBOM attestation, so you retrieve it the same way you retrieve that SBOM: with Cosign, or from the Chainguard Console. For more on attestations, refer to [How to retrieve SBOMs and attestations for Chainguard Containers](/chainguard/containers/security-and-compliance/retrieve-image-sboms/).
 
-### Prerequisites
-
-To follow the examples in this guide, you need:
-
-* [Cosign](/open-source/sigstore/cosign/how-to-install-cosign/), version 2.2.1 or later
-* [jq](https://jqlang.github.io/jq/download/)
-* Access to your organization's registry. To configure Docker credentials, which Cosign also uses, run `chainctl auth configure-docker`.
-
-### Download the CBOM
+### Download the CBOM with Cosign
 
 The following command downloads the CycloneDX attestation for the `python` container image, extracts the CycloneDX document, and saves it to `python-cbom.json`. Replace `[[ORGANIZATION]]` with the name of your Chainguard organization:
 
@@ -60,6 +60,18 @@ cosign download attestation \
 ```
 
 The file is a CycloneDX 1.7 document. It contains the image's SBOM, with each installed package as a `library` component, and the CBOM, with each algorithm and protocol as a `cryptographic-asset` component. Because the CBOM is part of a signed attestation, you can verify it with Cosign like any other Chainguard attestation. For details, refer to [Verifying Chainguard Containers and metadata signatures with Cosign](/chainguard/containers/security-and-compliance/verifying-chainguard-images-and-metadata-signatures-with-cosign/).
+
+### Download the CBOM from the Chainguard Console
+
+To download the same CycloneDX document from the [Chainguard Console](https://console.chainguard.dev):
+
+1. In the navigation menu, under **Containers**, click **Images**.
+1. Click the container image you want, such as `python`.
+1. Click the **SBOM** tab.
+1. If the image has more than one version or architecture, select the one you want from the drop-down menus above the package table.
+1. Click **Download**, and then click **CycloneDX**.
+
+The Console saves the CycloneDX document as a JSON file. To use it with the examples in this guide, replace `python-cbom.json` in each command with the name of the file you downloaded.
 
 ## How the CBOM is structured
 
@@ -171,6 +183,8 @@ library/openssl/legacy@4.1.1: 6
 library/openssl/libssl: 3
 ```
 
+The `legacy` provider is the Chainguard Legacy Allowed provider. It offers a few older algorithms, such as MD4 and MD5, for uses that don't depend on their security, for example checksums that existing file formats and services require. Chainguard container images load it by default. To turn it off, set the `CHAINGUARD_LEGACY_ALLOWED` environment variable to `0`. For more on the legacy provider, refer to [FIPS and non-approved algorithms](/platform/fips/non-approved-algorithms/).
+
 ### Check the FIPS certificates in a FIPS container image
 
 In a FIPS container image, the FIPS provider component links to its NIST certificates. Download the CBOM for a FIPS container image, such as `python-fips`, the same way as earlier, and save it to `python-fips-cbom.json`. Then run the following command:
@@ -196,7 +210,36 @@ Each algorithm in a FIPS container image's CBOM also has a `certificationLevel` 
 
 ## Detect post-quantum support from the package list
 
-Container images whose OpenSSL supports the NIST post-quantum algorithms also include a set of packages that mark that support, such as `PQC-MLKEM`, `PQC-MLDSA`, `PQC-SLHDSA`, and `PQC-RFC-10024`. FIPS container images include `PQC-FIPS-203`, `PQC-FIPS-204`, and `PQC-FIPS-205` as well. These packages appear in both the SPDX and CycloneDX SBOMs, including the SBOMs of public container images, so any tool that reads an SBOM's package list can detect post-quantum support without parsing the CBOM.
+Chainguard packages that implement a post-quantum standard depend on an empty *SBOM indicator* package named for that standard. For example, OpenSSL's `libcrypto` package depends on `PQC-MLKEM`, and its `libssl` package depends on `PQC-RFC-10024`. Indicator packages appear in the package list of both the SPDX and CycloneDX SBOMs, including the SBOMs of public container images, so any tool that reads an SBOM can detect post-quantum support without parsing the CBOM.
+
+Indicator packages also cover cryptography that the CBOM doesn't, such as libsodium, Nettle, and OpenJDK.
+
+The following table lists the indicator packages and the standard each one indicates:
+
+| Indicator package | Standard |
+|---|---|
+| `PQC-MLKEM` | ML-KEM key encapsulation ([FIPS 203](https://csrc.nist.gov/pubs/fips/203/final)) |
+| `PQC-MLDSA` | ML-DSA signatures ([FIPS 204](https://csrc.nist.gov/pubs/fips/204/final)) |
+| `PQC-SLHDSA` | SLH-DSA signatures ([FIPS 205](https://csrc.nist.gov/pubs/fips/205/final)) |
+| `PQC-RFC-10024` | Hybrid post-quantum key exchange in TLS 1.3 ([RFC 10024](https://www.rfc-editor.org/info/rfc10024/)) |
+| `PQC-FIPS-203`, `PQC-FIPS-204`, `PQC-FIPS-205` | ML-KEM, ML-DSA, and SLH-DSA inside a FIPS 140-3 validated module |
+
+In FIPS container images, the `PQC-FIPS-*` packages are dependencies of the validated module's own indicator package, such as `NIST-CMVP-5523`. They indicate that the validated module implements the standard. For more on `NIST-CMVP-*` packages, refer to [SBOM indicators](/platform/fips/verify-fips/#sbom-indicators).
+
+To list the post-quantum indicator packages in the CycloneDX document you downloaded earlier, run the following command:
+
+```shell
+jq -r '.components[] | select(.name | startswith("PQC-")) | .name' python-cbom.json | sort -u
+```
+
+The output lists each indicator package in the image:
+
+```output
+PQC-MLDSA
+PQC-MLKEM
+PQC-RFC-10024
+PQC-SLHDSA
+```
 
 ## Learn more
 
