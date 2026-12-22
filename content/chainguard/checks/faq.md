@@ -62,7 +62,7 @@ Chainguard Checks gives you the following controls:
 
 - Each check runs in a fresh microVM, built on Chainguard OS, with only the packages that your configuration lists.
 - A check can install FIPS packages from your organization's Private APK Repository, if your organization is entitled to them. Refer to [Environment](/chainguard/checks/configuration/#environment).
-- A check gets no long-lived credentials. A check that must authenticate to Google Cloud, AWS, Azure, or Chainguard requests a short-lived [workload identity](/chainguard/checks/identity-and-trust/). A `trust` section on your default branch can limit which pull requests get one.
+- A check gets no long-lived credentials. A check that must authenticate to Google Cloud, AWS, Azure, Chainguard, or GitHub requests a short-lived [workload identity](/chainguard/checks/identity-and-trust/). A `trust` section on your default branch can limit which pull requests get one.
 - A check can reach only the hosts it lists, and Chainguard Checks records which hosts each check connects to.
 
 For requirements that these don't cover, contact your Chainguard account team. If your organization doesn't have one, ask in the channel listed in [Get help](#get-help).

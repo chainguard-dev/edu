@@ -159,7 +159,7 @@ For Java 8, replace `-cacerts` with `-keystore` followed by the path to the runt
 
 ## A check can't find submodules, Git LFS files, or private repositories {#a-check-cant-find-submodules-git-lfs-files-or-private-repositories}
 
-A check's `/work` directory holds your repository's tracked files and history, but not submodules or Git LFS content. Submodule directories are empty, and files that Git LFS tracks hold their pointer files. During the beta, a check also has no GitHub credential, so commands that fetch from a private GitHub repository, such as a download of a private Go module, fail to authenticate. Refer to [Credentials](/chainguard/checks/configuration/#credentials).
+A check's `/work` directory holds your repository's tracked files and history, but not submodules or Git LFS content. Submodule directories are empty, and files that Git LFS tracks hold their pointer files. A check also has no GitHub credential by default, so commands that fetch from a private GitHub repository, such as a download of a private Go module, fail to authenticate. To use Git with a private repository on a pull request, give the check a [GitHub identity](/chainguard/checks/identity-and-trust/#use-github).
 
 To add files from another public repository, use a [`git` input](/chainguard/checks/variations-services-caches/#check-out-another-repository).
 
