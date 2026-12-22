@@ -125,6 +125,13 @@ blocks = [
 ]
 
 [[group]]
+reason = "The gallery's report upload: identities.yaml declares report-upload for the test check in the ci.yaml after it."
+blocks = [
+    { page = "chainguard/checks/examples.md", title = ".chainguard/ci/identities.yaml" },
+    { page = "chainguard/checks/examples.md", title = ".chainguard/ci.yaml", contains = "identity: report-upload" },
+]
+
+[[group]]
 reason = "The gallery's integration.yaml uses its redis service and the postgres service from Services."
 blocks = [
     { page = "chainguard/checks/variations-services-caches.md", title = ".chainguard/ci/services/postgres/postgres.yaml" },

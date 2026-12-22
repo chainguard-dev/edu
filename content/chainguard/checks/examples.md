@@ -1,9 +1,9 @@
 ---
 title: "Chainguard Checks examples"
 date: 2026-11-12T14:46:46+00:00
-lastmod: 2026-12-22T18:03:12+00:00
+lastmod: 2026-12-22T22:20:00+00:00
 linktitle: "Examples"
-description: "Complete Chainguard Checks configurations for Java with Maven, Rust, container image builds with Docker, browser tests with Playwright, a monorepo, and checks that use Postgres and Redis."
+description: "Complete Chainguard Checks configurations for Java with Maven, Rust, container image builds with Docker, browser tests with Playwright, test report uploads, a monorepo, and checks that use Postgres and Redis."
 type: "article"
 draft: false
 tags: ["Chainguard Checks", "Configuration", "Examples"]
@@ -142,6 +142,62 @@ The example works as follows:
 - Playwright tests each of its releases against its own build of Chromium, so a packaged Chromium of another version can behave differently. If tests fail only in the check, compare the two versions.
 - The `node` cache keeps the packages that npm downloads. Refer to [Cache types](/chainguard/checks/variations-services-caches/#cache-types).
 - The tests can reach a server that they start in the same VM, at `127.0.0.1`, without an `egress` entry. If your pages load anything from the internet, add those hosts.
+
+## Upload a test report to your own bucket {#upload-a-test-report-to-your-own-bucket}
+
+This example uploads an HTML test report to a Cloud Storage bucket, whether the tests pass or fail. The files go to a bucket that you own and manage. Chainguard Checks doesn't store them or link to them from the pull request.
+
+The check signs in with a [workload identity](/chainguard/checks/identity-and-trust/), so you don't store a key. Set up access first:
+
+1. Add an OIDC provider to a Google Cloud workload identity pool, as described in [Set up the provider](/chainguard/checks/identity-and-trust/#set-up-the-provider).
+1. On the bucket, grant the identity's principal the `roles/storage.objectCreator` and `roles/storage.objectViewer` roles. The `gcloud storage cp` command reads the destination before it writes, so it fails with only `roles/storage.objectCreator`. Neither role can overwrite or delete a file. A new grant can take a few minutes to work.
+1. Merge the following identity into your default branch, with your own project number, pool, and provider:
+
+```yaml {title=".chainguard/ci/identities.yaml"}
+version: 1
+identities:
+  report-upload:
+    description: Upload test reports to Cloud Storage.
+    checks:
+      - ci.checks.test
+    audiences:
+      - https://iam.googleapis.com/projects/123456789012/locations/global/workloadIdentityPools/checks/providers/checks
+    gcp:
+      provider: projects/123456789012/locations/global/workloadIdentityPools/checks/providers/checks
+      audience: https://iam.googleapis.com/projects/123456789012/locations/global/workloadIdentityPools/checks/providers/checks
+    allow:
+      - run: presubmit
+        target_ref: refs/heads/main
+```
+
+Then add the upload to the check. In this file, `./run-tests.sh` stands for your test command, which writes its report to the `report` directory. Replace `acme-test-reports` with your bucket's name, and add the packages and hosts that your tests need:
+
+```yaml {title=".chainguard/ci.yaml"}
+version: 1
+environment:
+  packages: [git, google-cloud-sdk]
+checks:
+  test:
+    identity: report-upload
+    network:
+      egress: [sts.googleapis.com, storage.googleapis.com]
+    vars:
+      CLOUDSDK_CORE_CHECK_GCE_METADATA: "false"
+    script: |
+      status=0
+      ./run-tests.sh || status=$?
+      export CLOUDSDK_AUTH_ACCESS_TOKEN="$(gcloud auth application-default print-access-token)"
+      gcloud storage cp --recursive report "gs://acme-test-reports/$(date -u +%Y%m%dT%H%M%SZ)-$(git rev-parse --short HEAD)/"
+      exit "$status"
+```
+
+The example works as follows:
+
+- The script saves the tests' exit code in `status`, uploads the report, and then exits with that code, so failed tests still fail the check. If the upload fails, the check fails too.
+- `gcloud` commands don't use `GOOGLE_APPLICATION_CREDENTIALS` by themselves, so the script gets a token from it and passes the token in `CLOUDSDK_AUTH_ACCESS_TOKEN`.
+- `CLOUDSDK_CORE_CHECK_GCE_METADATA` stops `gcloud` from looking for a Compute Engine metadata server, which the check can't reach.
+- Each run uploads to a new path, made from the time and the commit that the check tested, so a rerun doesn't need to overwrite an earlier report.
+- The check's result can say that network policy refused `dl.google.com` and `metadata.google.internal`. The upload doesn't need either host.
 
 ## A monorepo {#a-monorepo}
 
