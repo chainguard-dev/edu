@@ -1189,13 +1189,9 @@ header .search-container {
     background: var(--step-background);
 }
 
-// Cap content at 100% - leftnav - rightnav (if has-toc)
+// Cap content at 100% - leftnav
 .docs-content {
     max-width: calc(100dvw - 352px);
-}
-
-.docs-content.has-toc {
-    max-width: calc(100dvw - 616px);
 }
 
 .sl-bg-canvas .sl-w-full {
@@ -1217,24 +1213,33 @@ header .search-container {
     }
 
     // Cap content at 100% - leftnav
-    .docs-content,
-    .docs-content.has-toc {
+    .docs-content {
         max-width: calc(100dvw - 330px);
+    }
+}
+
+// Reserve the TOC column, so the article doesn't move when the TOC loads
+@media not all and (max-width: $HideTocWidth) {
+    .center-content.has-toc {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) $TocColumnWidth;
+
+        > .docs-content {
+            width: calc(100% - 76px); // 38px on each side
+        }
     }
 }
 
 // Cap content to a constant on big screen size
 @media (min-width: $MaxContentLayoutWidth) {
-    .docs-content,
-    .docs-content.has-toc {
+    .docs-content {
         max-width: $MaxContentWidth;
     }
 }
 
 // Cap content at 100% in mobile layout
 @media (max-width: $MobileLayoutWidth) {
-    .docs-content,
-    .docs-content.has-toc {
+    .docs-content {
         max-width: 100%;
     }
 }
