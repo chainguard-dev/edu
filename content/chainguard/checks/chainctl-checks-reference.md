@@ -478,7 +478,7 @@ chainctl checks rerun [[REF]] [--workflow [[WORKFLOW]] | --failed] [--watch]
 
 `[[REF]]` is a pull request, a directory, a commit SHA, or a run ID, as described in [Name a run](#name-a-run). When you name a pull request's run by a directory, a commit SHA, or a run ID, the run must be for the same commit as the pull request's newest run.
 
-If `[[REF]]` names a run after merging, it must be the newest one, and the command starts a new run of the same commit. If your repository also has scheduled runs, the newest run after merging and the newest scheduled run must be for the same commit, or you can't rerun either one. Otherwise, the command fails with an error that starts with `cannot rerun:`. Refer to [Rerun checks after merging](/chainguard/checks/github/#rerun-checks-after-merging). The command can't rerun runs you started with `chainctl checks run`. To repeat one of those, run that command again.
+If `[[REF]]` names a run after merging, it must be the newest one, and the command starts a new run of the same commit. If your repository also has scheduled runs, the newest run after merging and the newest scheduled run must be for the same commit. If the run doesn't meet these limits, the command fails with an error that starts with `cannot rerun:`. Refer to [Rerun checks after merging](/chainguard/checks/github/#rerun-checks-after-merging). The command can't rerun runs you started with `chainctl checks run`. To repeat one of those, run that command again.
 
 | Flag | Description |
 | ---- | ----------- |
