@@ -30,7 +30,7 @@ To follow this guide, you need the following on your local machine:
 
 - [Docker](https://docs.docker.com/get-docker/), including Docker Compose for the PHP-FPM example.
 - [Git](https://git-scm.com/downloads), to clone the demos repository.
-- curl, to send requests to the PHP-FPM example.
+- `curl`, to send requests to the PHP-FPM example.
 
 {{< details "What is distroless?" >}}
 {{< blurb/distroless >}}
