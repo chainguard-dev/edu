@@ -123,4 +123,5 @@ If your organization arranged access with its Chainguard account team, its allow
 - [Use Chainguard Checks on GitHub](/chainguard/checks/github/) to require checks before merging.
 - [Workload identities and trust](/chainguard/checks/identity-and-trust/) to give a check short-lived Google Cloud, AWS, Azure, Chainguard, or GitHub credentials.
 - [chainctl checks command reference](/chainguard/checks/chainctl-checks-reference/) for every `chainctl checks` command and flag.
+- [Use stored secrets](/chainguard/checks/stored-secrets/) to call a service with a token that stays in your own secret store.
 - [Chainguard Checks FAQ](/chainguard/checks/faq/) for answers to common questions.

@@ -46,6 +46,7 @@ You declare workload identities in `.chainguard/ci/identities.yaml`, which works
 | --- | --- | --- |
 | `version` | Yes | The format version. Must be `1`. |
 | `identities` | Yes | A map from each identity's name to its definition. Refer to [Identity keys](#identity-keys). |
+| `secrets` | No | Bearer tokens that Chainguard Checks reads from your own secret store and adds to a check's requests. Refer to [Use stored secrets](/chainguard/checks/stored-secrets/). |
 | `trust` | No | Which pull requests get identities, decided by who opened them. Refer to [Limit which pull requests get an identity](#limit-which-pull-requests-get-an-identity). |
 
 Chainguard Checks refuses keys it doesn't recognize. To check the file before you merge it, run `chainctl checks validate .`, as described in [Validate your configuration offline](/chainguard/checks/run-checks/#validate-your-configuration-offline).
@@ -106,6 +107,8 @@ Each identity has the following keys:
 | `azure` | No | Azure settings, all required: `tenant_id` and `client_id`, the Microsoft Entra tenant ID and application (client) ID, each a lowercase GUID, and `audience`, the audience of the application's federated identity credential. Refer to [Use Azure](#use-azure). |
 | `chainguard` | No | A map from each Chainguard host to its settings. Refer to [Chainguard hosts](#chainguard-hosts). |
 | `github` | No | GitHub settings, under `sts`: `url`, which is `https://octo-sts.dev`, `policy`, the name of an Octo STS trust policy, and optionally `repository`, another repository to reach, in the form `[[OWNER]]/[[NAME]]`. Refer to [Use GitHub](#use-github). |
+| `secrets` | No | A list of the names of the [stored secrets](/chainguard/checks/stored-secrets/) that the identity can use. |
+| `approval` | No | Set it to `required` so that a pull request gets the identity only after someone approves its latest commit. The default is `untrusted`. Refer to [Limit who can use a secret](/chainguard/checks/stored-secrets/#limit-who-can-use-a-secret), which describes who can approve. |
 | `ring` | With a `trust` section | Which pull requests get the identity. Refer to [Limit which pull requests get an identity](#limit-which-pull-requests-get-an-identity). |
 
 An identity needs at least one of `gcp`, `aws`, `azure`, `chainguard`, and `github` to give a check any credentials. An identity with several of `gcp`, `aws`, `azure`, and `chainguard` gives the check each set of credentials, and each needs its own audience. Identity names are 1 to 48 lowercase letters, digits, and `-`, and start with a letter.

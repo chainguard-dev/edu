@@ -48,6 +48,30 @@ The full end-to-end suite.
 # Blocks that are validated together, in one scratch repository.
 
 [[group]]
+reason = "identities.yaml declares reporting-api, with a token in Google Secret Manager, for the verify check in reports.yaml."
+stubs = ["env-default"]
+blocks = [
+    { page = "chainguard/checks/stored-secrets.md", title = ".chainguard/ci/identities.yaml", contains = "gsm:" },
+    { page = "chainguard/checks/stored-secrets.md", title = ".chainguard/ci/reports.yaml" },
+]
+
+[[group]]
+reason = "identities.yaml declares reporting-api, with a token in AWS Secrets Manager, for the verify check in reports.yaml."
+stubs = ["env-default"]
+blocks = [
+    { page = "chainguard/checks/stored-secrets.md", title = ".chainguard/ci/identities.yaml", contains = "asm:" },
+    { page = "chainguard/checks/stored-secrets.md", title = ".chainguard/ci/reports.yaml" },
+]
+
+[[group]]
+reason = "identities.yaml declares reporting-api, with a token in Azure Key Vault, for the verify check in reports.yaml."
+stubs = ["env-default"]
+blocks = [
+    { page = "chainguard/checks/stored-secrets.md", title = ".chainguard/ci/identities.yaml", contains = "akv:" },
+    { page = "chainguard/checks/stored-secrets.md", title = ".chainguard/ci/reports.yaml" },
+]
+
+[[group]]
 reason = "e2e.yaml is a directory-layout check file, and its `docs` key names e2e-full.md."
 stubs = ["env-default", "e2e-full-docs"]
 blocks = [
@@ -122,6 +146,13 @@ blocks = [
     { page = "chainguard/checks/examples.md", title = ".chainguard/ci/env/node.yaml" },
     { page = "chainguard/checks/examples.md", title = ".chainguard/ci/api.yaml" },
     { page = "chainguard/checks/examples.md", title = ".chainguard/ci/web.yaml" },
+]
+
+[[group]]
+reason = "The gallery's report upload: identities.yaml declares report-upload for the test check in the ci.yaml after it."
+blocks = [
+    { page = "chainguard/checks/examples.md", title = ".chainguard/ci/identities.yaml" },
+    { page = "chainguard/checks/examples.md", title = ".chainguard/ci.yaml", contains = "identity: report-upload" },
 ]
 
 [[group]]
