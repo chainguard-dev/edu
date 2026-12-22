@@ -723,6 +723,8 @@ A check runs without credentials by default. Its `/work` directory holds your re
 
 A check that must authenticate to Google Cloud, AWS, Azure, or Chainguard, such as to pull private images from `cgr.dev`, can use a *workload identity*. You declare workload identities in `.chainguard/ci/identities.yaml`, and a check requests one by name with `identity`. Workload identities need setup on the provider's side as well, as described in [Set up the provider](/chainguard/checks/identity-and-trust/#set-up-the-provider).
 
+A check that needs a long-lived bearer token for another service can use a [stored secret](/chainguard/checks/stored-secrets/), which stays in your own secret store and never enters the check's VM.
+
 Unless `identities.yaml` on your default branch has a `trust` section, any open pull request can get an identity, including one from a fork. Refer to [Workload identities and trust](/chainguard/checks/identity-and-trust/) for the file's format, which pull requests get an identity, and how to limit them.
 
 ## Validate your configuration
