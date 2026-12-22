@@ -1,24 +1,22 @@
-{{ if and (ne .Params.toc false) (ne .TableOfContents "<nav id=\"TableOfContents\"></nav>") -}}
-  <div class="page-links">
-    <h3 class="righthand-title">On this page</h3>
-    <div class="tocLinks">
-      {{ if .Params.tocEndLevel -}}
-        {{/* Per-page cap on "On this page" depth (e.g. the changelog, which uses h3
-             subsections for manual entries that shouldn't clutter the nav).
-             Falls back to the site default below when unset. */}}
-        {{ .Fragments.ToHTML 2 (int .Params.tocEndLevel) false }}
-      {{- else -}}
-        {{ .TableOfContents }}
-      {{- end }}
-    </div>
+<div class="page-links">
+  <h3 class="righthand-title">On this page</h3>
+  <div class="tocLinks">
+    {{ if .Params.tocEndLevel -}}
+      {{/* Per-page cap on "On this page" depth (e.g. the changelog, which uses h3
+           subsections for manual entries that shouldn't clutter the nav).
+           Falls back to the site default below when unset. */}}
+      {{ .Fragments.ToHTML 2 (int .Params.tocEndLevel) false }}
+    {{- else -}}
+      {{ .TableOfContents }}
+    {{- end }}
   </div>
-  {{- $righthand := resources.Get "js/righthand.js" | minify }}
-  <script type="module" src="{{ $righthand.RelPermalink }}" integrity="{{ $righthand.Data.Integrity }}"></script>
-{{ end -}}
+</div>
+{{- $righthand := resources.Get "js/righthand.js" | minify }}
+<script type="module" src="{{ $righthand.RelPermalink }}" integrity="{{ $righthand.Data.Integrity }}"></script>
 
 {{ $scss := resources.Get "scss/righthand.scss" }}
 {{ $righthand_style := $scss | css.Sass (dict "transpiler" "dartsass") }}
 {{ $righthand_style := $righthand_style | minify }}
 
 {{/* Add righthand.css styling */}}
-  <link rel="stylesheet" href="{{ $righthand_style.RelPermalink }}" />
+<link rel="stylesheet" href="{{ $righthand_style.RelPermalink }}" />

@@ -1,5 +1,4 @@
 @use "common/fontfamilies" as *;
-@use "common/breakpoints" as *;
 
 .righthand-title {
   font-family: $titleFont;
@@ -13,15 +12,12 @@
 }
 
 .page-links {
-  position: sticky;
-  top: 0;
   margin-left: 12px;
   margin-right: 12px;
   margin-top: 32px;
   max-height: calc(100dvh - 150px);
   overflow-y: auto;
   padding-left: 1px;
-  width: $RightNavWidth;
 
   .step-container {
     display: flex;
@@ -72,7 +68,6 @@
 }
 
 .docs-toc {
-  height: 100%;
+  align-self: start;
   margin-top: -32px;
-  overflow: visible;
 }
