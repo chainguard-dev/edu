@@ -4,7 +4,7 @@ linktitle: "Overview"
 description: "Learn how Chainguard Checks runs your repository's CI checks in isolated microVMs on every GitHub pull request, with no network access unless a check asks for it."
 type: "article"
 date: 2026-10-08T00:00:00+00:00
-lastmod: 2026-12-16T19:32:42+00:00
+lastmod: 2026-12-22T18:03:12+00:00
 draft: false
 tags: ["Chainguard Checks", "Overview", "GitHub"]
 images: []
@@ -37,7 +37,7 @@ When someone opens or updates a pull request, the following happens:
 
 GitHub calls each result in that list a check too. Chainguard Checks reports one summary check, named **Chainguard Checks (presubmit)**, that covers all of your checks, plus one GitHub check, such as **presubmit / ci / test**, for each of your checks that doesn't pass or that reports something. A check that passes and reports nothing appears only in the summary check.
 
-Each new push to the pull request cancels the run for the previous push and starts a new one. A check that you set to run after a change merges runs on each new commit on your default branch. Those runs report on the commit, as **Chainguard Checks (postsubmit)**, instead of on a pull request. Refer to [Use Chainguard Checks on GitHub](/chainguard/checks/github/) for details.
+Each new push to the pull request cancels the run for the previous push and starts a new one. A check that you set to run after a change merges runs on each new commit on your default branch. Those runs report on the commit, as **Chainguard Checks (postsubmit)**, instead of on a pull request. You can also run checks on your default branch [on a schedule](/chainguard/checks/configuration/#run-on-a-schedule). Refer to [Use Chainguard Checks on GitHub](/chainguard/checks/github/) for details.
 
 Here's a minimal `.chainguard/ci.yaml` file for a Go repository:
 
@@ -66,14 +66,14 @@ On a pull request where both checks pass, the **Checks** tab shows one entry fro
 
 ## Isolation by default
 
-Every check starts from the same minimal base and gets only what you declare:
+Every check starts from the same minimal base, or from a [container image that you choose](/chainguard/checks/configuration/#use-a-container-image), and gets only what you declare:
 
 | Resource | What a check gets |
 | -------- | ----------------- |
-| Packages | BusyBox, GNU tar, and the packages your configuration file lists. A check has no `git`, package manager, or language toolchain unless you list it. |
+| Packages | BusyBox, GNU tar, and the packages your configuration file lists, or only what's in your container image. A check has no `git`, package manager, or language toolchain unless you list it. |
 | Network | No network access unless the check lists hosts under `network.egress`. Chainguard Checks always blocks cloud metadata endpoints, loopback addresses, and private IP ranges. |
 | Credentials | No long-lived credentials. Your repository's code is already in the VM, so most checks need none. A check that must authenticate to Google Cloud, AWS, Azure, or Chainguard can request a [workload identity](/chainguard/checks/identity-and-trust/) for short-lived access. |
-| Caches | None unless the check declares one. During the beta, a check can reuse Go build output, downloaded Go modules, and the packages that Python, Maven, and Gradle download in earlier runs, through cache pools that your default branch defines. Refer to [Caches](/chainguard/checks/variations-services-caches/#caches). |
+| Caches | None unless the check declares one. During the beta, a check can reuse files from earlier runs, such as Go and Cargo build output, Docker image layers, and the packages that Go, Python, npm, Maven, Gradle, and Cargo download, through cache pools that your default branch defines. Refer to [Caches](/chainguard/checks/variations-services-caches/#caches). |
 
 By default, Chainguard Checks refuses a connection to a host the check doesn't list, and the check keeps running. With `policy: destroy`, Chainguard Checks stops the check's VM instead, and the check fails.
 
@@ -98,11 +98,13 @@ During the beta, Chainguard Checks has the following limits:
 - It doesn't run checks on a pull request, or on a commit to your default branch, that changes 3,000 or more files. The summary check fails with **Run creation failed** instead, so split a change that large into smaller pull requests. Refer to [Troubleshoot Chainguard Checks](/chainguard/checks/troubleshooting/#the-summary-check-says-the-run-couldnt-be-created-or-failed).
 - A run can take up to two hours from when it starts. Checks still running or waiting to start at that point fail.
 
-`chainctl develop init` turns on the *Starter allowance*: 30,000 vCPU minutes (500 vCPU-hours) of Checks each month, separate from the Workspaces allowance. The allowance resets on the first day of each month (UTC) and comes with the following limits:
+`chainctl develop init` turns on the *Starter allowance*: 30,000 vCPU minutes (500 vCPU-hours) of Checks each month, separate from the Workspaces allowance. The allowance resets on the first day of each month (UTC).
 
-- Your organization can have 10 runs queued or running at a time, including runs after merging.
+On both the Chainguard Starter and Chainguard Team plans, Checks has the following limits. Upgrading to Team doesn't raise them:
+
+- Your organization can have 10 runs queued or running at a time, including runs after merging and scheduled runs.
 - Each run can use up to 4 VMs and 16 vCPUs at once, so up to four of its checks run at the same time.
-- Each check's VM can have up to 4 vCPUs and 16 GB of memory.
+- Each check's VM can have up to 4 vCPUs and 16 GB of memory, so `medium` is the largest built-in [resource class](/chainguard/checks/configuration/#resources) that a check can use.
 
 Chainguard counts each check's vCPUs for as long as its VM runs. A check with the [default resources](/chainguard/checks/configuration/#resources) uses 2 vCPU minutes for each minute it runs, and a `medium` check uses 4. Chainguard doesn't show your usage during the beta. When the allowance is used up, Chainguard Checks doesn't start new runs until it resets, and runs already in progress finish. Refer to [Troubleshoot Chainguard Checks](/chainguard/checks/troubleshooting/#the-summary-check-says-the-run-couldnt-be-created-or-failed) for what a pull request shows then.
 

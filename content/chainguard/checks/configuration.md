@@ -4,7 +4,7 @@ linktitle: "Configuration reference"
 description: "Reference for the .chainguard/ci.yaml file that defines Chainguard Checks: file layouts, packages, commands, network access, conditions, triggers, resources, and environment variables."
 type: "article"
 date: 2026-10-08T00:00:00+00:00
-lastmod: 2026-12-15T13:31:07+00:00
+lastmod: 2026-12-22T18:12:30+00:00
 draft: false
 tags: ["Chainguard Checks", "Configuration", "Reference"]
 images: []
@@ -129,17 +129,42 @@ The `environment` key sets up the VM each check runs in:
 | Key | Description |
 | --- | ----------- |
 | `packages` | A list of packages to install, such as `go` or `nodejs-22`. |
+| `image` | A public container image to start each check's VM from, instead of `packages`. Refer to [Use a container image](#use-a-container-image). |
 | `vars` | A map of environment variables to set for every check. |
 | `services` | Services, such as a database, to start in each check's VM before the check's commands run. Refer to [Services](/chainguard/checks/variations-services-caches/#services). |
 | `caches` | Caches that carry build output and downloaded packages from earlier runs into each check's VM. Refer to [Caches](/chainguard/checks/variations-services-caches/#caches). |
 
-Every check's VM starts from a minimal base with BusyBox, GNU tar, and nothing else. Anything a check needs, including `git`, `bash`, `make`, `curl`, or a language toolchain, must be in `packages`. Chainguard Checks installs them from Chainguard's public Wolfi and Extra Packages repositories, and from your organization's Private APK Repository, which adds the packages your organization is entitled to. FIPS packages are only in the Private APK Repository, so a check can list them only if your organization is entitled to them. Refer to [Overview of Chainguard's package repositories](/chainguard/containers/building-and-modifying/packages/package-model/).
+Unless the environment sets `image`, every check's VM starts from a minimal base with BusyBox, GNU tar, and nothing else. Anything a check needs, including `git`, `bash`, `make`, `curl`, or a language toolchain, must be in `packages`. Chainguard Checks installs them from Chainguard's public Wolfi and Extra Packages repositories, and from your organization's Private APK Repository, which adds the packages your organization is entitled to. FIPS packages are only in the Private APK Repository, so a check can list them only if your organization is entitled to them. Refer to [Overview of Chainguard's package repositories](/chainguard/containers/building-and-modifying/packages/package-model/).
 
 Package names often include a version, such as `go-1.24`, `nodejs-22`, or `python-3.13`. To pin a more specific version, add a version constraint after a tilde, such as `go-1.24~1.24.3`.
 
 To find a package's name, use the [`cg-apk`](/platform/mcp-servers/cg-apk/) MCP server, which looks up APK packages. You can also search Wolfi's packages from a container, as described in [Searching for packages](/chainguard/containers/migration/migrating-to-chainguard-images/#searching-for-packages).
 
 In the directory layout, a check can name a different environment with its own `environment` key, either by name, such as `environment: node` for `env/node.yaml`, or as an inline mapping.
+
+### Use a container image {#use-a-container-image}
+
+To run checks in a container image that already holds your tools, set `image` instead of `packages`:
+
+```yaml
+environment:
+  image: cgr.dev/chainguard/python@sha256:35930f6f77fed6f8510ebfd0634f50843368e65d4ee4695aff3330b29ef01bb9
+checks:
+  test:
+    script: python3 -m unittest
+    user: root
+```
+
+The image is the check's whole file system, apart from your repository's code in `/work`. Chainguard Checks adds no packages to it, not even BusyBox. The image must meet these requirements:
+
+- Its reference names the registry, the repository, and a digest, in the form `[[REGISTRY]]/[[REPOSITORY]]@sha256:[[DIGEST]]`. Chainguard Checks refuses a tag, such as `:latest`.
+- It's in a public repository on `cgr.dev`, Docker Hub (`docker.io`), `ghcr.io`, or `quay.io`. Chainguard Checks pulls it without credentials, so private repositories don't work, and neither do other registries.
+- It has a Linux build for the architecture that the check runs on. If the check's [resource class](#resources) doesn't pin one, the check runs on an architecture that the image has.
+- It includes everything that the check runs, such as `sh` for a `script`.
+- It includes the account that the check runs as, which is the check's `user`, or the image's own `USER` if the check doesn't set one. A check with [outputs](/chainguard/checks/variations-services-caches/#pass-files-between-checks) must run as `root`, so set `user: root` if the image's `USER` is another account.
+- If the check has an `identity`, the image doesn't set environment variables that select cloud credentials, such as `GOOGLE_APPLICATION_CREDENTIALS` or `AWS_PROFILE`.
+
+An environment with `image` can't set `packages` or [`caches`](/chainguard/checks/variations-services-caches/#caches), or use a [service](/chainguard/checks/variations-services-caches/#services) that installs packages. `chainctl checks validate` finds these conflicts and refuses a tag, but it doesn't pull the image. If Chainguard Checks can't use the image, the check fails with a message that names the image and the cause.
 
 ## Check keys
 
@@ -155,7 +180,8 @@ Each entry under `checks` defines one check. The key is the check's name. A chec
 | `timeout` | How long the check can run, as a duration such as `10m` or `1h30m`. Refer to [Timeouts](#timeouts). |
 | `needs` | A list of checks in the same file that must pass before this one runs. Refer to [Advisory checks](#advisory-checks), [Run on request](#run-on-request), and [Triggers](#triggers) for limits. |
 | `when` | Conditions under which the check runs. Refer to [Conditions](#conditions). |
-| `trigger` | `presubmit`, `postsubmit`, or a list of both. Refer to [Triggers](#triggers). Defaults to `presubmit`. |
+| `trigger` | `presubmit`, `postsubmit`, `cron`, or a list of these. Refer to [Triggers](#triggers). Defaults to `presubmit`. |
+| `schedule` | When a check with the `cron` trigger runs, as a cron expression in UTC. Refer to [Run on a schedule](#run-on-a-schedule). |
 | `advisory` | If `true`, the check reports its result but never blocks merging. Defaults to `false`. |
 | `description` | What the check covers and when it's worth running. Refer to [Describe a check](#describe-a-check). |
 | `docs` | The name of a Markdown file beside the check file that explains the check in more detail. Directory layout only. Refer to [Describe a check](#describe-a-check). |
@@ -344,7 +370,7 @@ checks:
 - A pattern is relative to the repository's root, such as `docs/**` or `cmd/*/main.go`. A pattern that starts with `/` or `./` never matches.
 - `*` matches any characters except `/`, and `?` matches any one character except `/`. A set in brackets, such as `[abc]` or `[a-z]`, matches one character from the set.
 - `**` matches any number of directories, including none, but only as a whole segment between slashes. `docs/**` matches every file under `docs/`, and `**/*.go` matches every Go file in the repository. `**.go` works like `*.go`, so it matches only Go files at the root.
-- `!`, braces such as `{a,b}`, and `+` have no special meaning, and there's no `when.unchanged`, so you can't exclude files. List the paths that should run the check instead.
+- `!`, braces such as `{a,b}`, and `+` have no special meaning, so a pattern can't exclude files. List the paths that should run the check instead. To skip a check when certain files change, use [`!changed()` in an expression](#run-when-an-expression-is-true).
 
 `chainctl checks validate` refuses a malformed pattern, such as one with an unclosed `[`, but not a pattern that can never match, such as `/docs/**`.
 
@@ -356,7 +382,7 @@ To run a check based on the pull request, write a [Common Expression Language (C
 
 | Field | Description |
 | ----- | ----------- |
-| `context.trigger` | The run's trigger. Compare it to the unquoted constants `presubmit` and `postsubmit`, such as `context.trigger == postsubmit`. |
+| `context.trigger` | The run's trigger. Compare it to the unquoted constants `presubmit`, `postsubmit`, and `cron`, such as `context.trigger == postsubmit`. |
 | `context.github.pull_request.number` | The pull request's number. |
 | `context.github.pull_request.title` | The pull request's title. |
 | `context.github.pull_request.body` | The pull request's description as it was when the run started, or an empty string if it has none. |
@@ -379,7 +405,7 @@ checks:
       expr: "!context.github.pull_request.draft"
 ```
 
-A run after merging has no pull request, and reading a `context.github.pull_request` field in that run is an error that fails the run. For a check that also runs after merging, guard the field with `has()`, such as `expr: "!has(context.github.pull_request) || !context.github.pull_request.draft"`.
+A run after merging or on a schedule has no pull request, and reading a `context.github.pull_request` field in that run is an error that fails the run. For a check that also runs at those times, guard the field with `has()`, such as `expr: "!has(context.github.pull_request) || !context.github.pull_request.draft"`.
 
 If you set both `changed` and `expr`, the check runs only when both are true. To combine changed files with other conditions in other ways, call `changed()` in the expression with a list of patterns, which match files the same way as `when.changed`. For example, this check runs when a pull request changes a file under `docs/` or has the `docs` label:
 
@@ -390,6 +416,18 @@ checks:
     when:
       expr: 'changed(["docs/**"]) || "docs" in context.github.pull_request.labels'
 ```
+
+To run a check only when none of the changed files match, put `!` before `changed()`. For example, this check runs unless a pull request changes a file under `docs/`:
+
+```yaml
+checks:
+  e2e:
+    cmd: make e2e
+    when:
+      expr: '!changed(["docs/**"])'
+```
+
+This isn't the same as `paths-ignore` in GitHub Actions, which skips a workflow only when every changed file matches. `!changed()` is false as soon as one changed file matches, so a pull request that changes both `docs/` and your code skips the check too. To run the check for every code change, list your code's paths under `when.changed` instead.
 
 An expression can be up to 2,048 characters, and Chainguard Checks refuses one whose estimated cost to evaluate is over its limit.
 
@@ -458,8 +496,9 @@ The `trigger` key sets which events run a check:
 | ------- | ------------------- |
 | `presubmit` (default) | On each pull request, against the pull request merged into its base branch. |
 | `postsubmit` | On each new commit on your default branch, after a change merges. |
+| `cron` | On a schedule, against the latest commit on your default branch. Refer to [Run on a schedule](#run-on-a-schedule). |
 
-To run a check at both times, list both:
+To run a check at more than one of these times, list each trigger:
 
 ```yaml
 checks:
@@ -472,13 +511,37 @@ Postsubmit results appear on the commit on your default branch, in a summary che
 
 A check can need another check, either with `needs` or by taking an [input](/chainguard/checks/variations-services-caches/#pass-files-between-checks) from it, only if the other check runs on every trigger that the first check runs on. The other check can run on more triggers. For example, a check without `trigger` runs on pull requests, so it can need a check with `trigger: [presubmit, postsubmit]`, but not one with only `trigger: postsubmit`. If a check breaks this rule, `chainctl checks validate` reports it, and on GitHub, the summary check for the missing trigger, such as **Chainguard Checks (presubmit)**, fails with **Run creation failed**.
 
+### Run on a schedule {#run-on-a-schedule}
+
+To run a check at set times, such as every night, set `trigger: cron` and a `schedule`. For example, this check runs at 06:00 UTC from Monday to Friday:
+
+```yaml
+checks:
+  audit:
+    cmd: make audit
+    trigger: cron
+    schedule: "0 6 * * 1-5"
+```
+
+A scheduled check follows these rules:
+
+- `schedule` is a cron expression with exactly five fields: minute, hour, day of month, month, and day of week. If you set both day fields, the check runs on days that match either one.
+- Times are always in UTC. You can't set a time zone, add a field for seconds, or use a shorthand such as `@daily`.
+- Chainguard Checks reads the schedule from your default branch and runs the check on the latest commit there. A schedule that you add or change in a pull request takes effect after the pull request merges. Chainguard Checks usually finds it soon after the merge, but can take up to a day.
+- The check can't use `when.changed`, or `changed()` in `when.expr`, because a scheduled run has no changed files. This applies even if the check also has the `presubmit` or `postsubmit` trigger. To run the same command with a `changed` condition on pull requests, define a separate check.
+- A check that a scheduled check needs must also have the `cron` trigger. Without a `schedule` of its own, it runs only when a scheduled check needs it.
+
+A schedule doesn't guarantee a start time. A run can start late, and if Chainguard Checks misses several of a check's scheduled times, it starts one run for the latest of them. Don't use a scheduled check for work that must happen at an exact time.
+
+Checks in a repository that are due at the same minute share a run. Results appear on the commit, in a summary check named **Chainguard Checks (cron)**, and Chainguard Checks doesn't send a notification when a scheduled check fails. To give a scheduled check a workload identity, add a `cron` rule to the identity's [`allow` list](/chainguard/checks/identity-and-trust/#identity-keys).
+
 ## Timeouts {#timeouts}
 
 By default, a check has no time limit of its own. A whole run can take up to two hours, and a check still running at that point fails. To fail a check sooner, set `timeout` to a duration, such as `10m` or `1h`. A check that times out gets no chance to clean up, as described in [How commands run](#how-commands-run).
 
 ## Resources {#resources}
 
-By default, each check's VM has 2 vCPUs, 8 GB of memory, and a 14 GB disk. To give a check more, set `resources` to one of the following classes:
+By default, each check's VM has 2 vCPUs, 8 GB of memory, and a 14 GB disk. To give a check more, set `resources` to one of the following classes. On the Chainguard Starter and Chainguard Team plans, `medium` is the largest class that a check can use:
 
 | Class | vCPUs | Memory | Disk |
 | ----- | ----- | ------ | ---- |
@@ -486,11 +549,11 @@ By default, each check's VM has 2 vCPUs, 8 GB of memory, and a 14 GB disk. To gi
 | `large` | 8 | 32 GB | 40 GB |
 | `xlarge` | 16 | 64 GB | 40 GB |
 
-On pull requests, a class without a suffix can run on either CPU architecture, and usually runs on arm64. Each built-in class also has `-amd64` and `-arm64` variants, such as `large-amd64`, that pin the architecture. With the built-in classes, use an `-amd64` class for a check that needs x86-64, such as one that downloads an x86-64 binary.
+On pull requests, a class without a suffix can run on either CPU architecture, and usually runs on arm64. Each built-in class also has `-amd64` and `-arm64` variants, such as `medium-amd64`, that pin the architecture. With the built-in classes, use an `-amd64` class for a check that needs x86-64, such as one that downloads an x86-64 binary.
 
 Chainguard Checks takes each check's class from the first of these that sets `resources`: the `foreach` entry, the check, the check's file, and `env/default.yaml` in the directory layout. If none of them sets `resources`, the check gets the default class.
 
-Your organization's allowance sets the largest class you can use. With the Starter allowance, the largest is `medium`. If any check in a run asks for `large` or `xlarge`, the whole run fails before any check starts, and the summary check shows **Run failed**.
+Your organization's limits set the largest class you can use. On Starter and Team, a check's VM can have up to 4 vCPUs and 16 GB of memory, so if any check in a run asks for `large` or `xlarge`, the whole run fails before any check starts, and the summary check shows **Run failed**. An organization that arranged access with its Chainguard account team can have different limits. Refer to [Availability and limits](/chainguard/checks/overview/#availability-and-limits).
 
 In each check's VM, `/tmp` is held in memory, and can hold up to a quarter of the VM's memory: about 2 GB with the built-in default, and 4 GB with `medium`. Files in `/tmp` use memory that the check's processes would otherwise have. Put large files, such as a virtual environment or build output, under `/var/tmp` or `/work`, which are on the VM's disk.
 
@@ -502,15 +565,15 @@ In the directory layout, each file in `.chainguard/ci/resources/` defines one re
 
 ```yaml {title=".chainguard/ci/resources/compute.yaml"}
 version: 1
-cpus: 8
-memory: 16Gi
+cpus: 4
+memory: 8Gi
 disk: 40Gi
 platform:
   os: linux
   architecture: arm64
 ```
 
-A check selects the class by name, such as `resources: compute`. Your classes add to the built-in classes, so checks can still name `medium` or `large-amd64`. Each class file follows these rules:
+A check selects the class by name, such as `resources: compute`. Your classes add to the built-in classes, so checks can still name `medium` or `medium-amd64`. Each class file follows these rules:
 
 - The file's name, without `.yaml`, is the class's name. It uses lowercase letters, digits, and `-`, starts with a letter, and can be up to 63 characters. It can't be the name of a built-in class, such as `medium`, or the reserved names `default` and `auto`.
 - Each file needs `version: 1` and `cpus`. `memory` and `disk` are whole numbers of `Mi` or `Gi`, such as `512Mi` or `16Gi`. A class without `memory` gets 4 GiB, and a class without `disk` gets 5 GiB.
@@ -531,7 +594,7 @@ An older form, a single `.chainguard/ci/resources.yaml` file, lists classes unde
 
 A repository can't have both `resources.yaml` and a `resources/` directory. To move to class files, put each class in its own file under `.chainguard/ci/resources/`, delete `resources.yaml`, and set the class that its `default` defined in `env/default.yaml`, as in the earlier example.
 
-Your organization's allowance limits your own classes too. If any check in a run asks for more vCPUs, memory, or disk than the allowance allows, the whole run fails before any check starts.
+Your organization's limits apply to your own classes too. If any check in a run asks for more vCPUs, memory, or disk than they allow, the whole run fails before any check starts.
 
 ## Environment variables {#environment-variables}
 
@@ -668,7 +731,7 @@ To find mistakes in your configuration without running anything, run `chainctl c
 
 ## More examples
 
-For Java with Maven, Rust, container image builds, monorepos, and checks that use Postgres and Redis, refer to [Chainguard Checks examples](/chainguard/checks/examples/).
+For Java with Maven, Rust, container image builds, browser tests, monorepos, and checks that use Postgres and Redis, refer to [Chainguard Checks examples](/chainguard/checks/examples/).
 
 ### Node.js
 

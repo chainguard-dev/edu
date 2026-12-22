@@ -4,7 +4,7 @@ linktitle: "Variations, services, and caches"
 description: "Run a Chainguard Checks check once per variation, pass files between checks, check out another repository, start services such as a database or Docker, run checks as another user, and reuse Go build output with caches."
 type: "article"
 date: 2026-10-12T00:00:00+00:00
-lastmod: 2026-11-12T15:35:48+00:00
+lastmod: 2026-12-22T18:12:30+00:00
 draft: false
 tags: ["Chainguard Checks", "Configuration", "Reference"]
 images: []
@@ -125,9 +125,41 @@ In this example, `build` writes its binaries to `out/`, and `smoke` runs one of 
 - `from` works like `needs`: the producing check must be in the same file and run on every trigger that the consuming check runs on, and the consuming check waits for it and doesn't run if it fails. The same limits as for `needs` apply, as described in [Advisory checks](/chainguard/checks/configuration/#advisory-checks) and [Triggers](/chainguard/checks/configuration/#triggers).
 - If the producing check has `foreach` variations, the input holds one subdirectory for each variation, named after the variation, with `/` written as `%2F`.
 - A check that [runs as another user](#run-as-another-user) can't declare outputs.
-- A check can declare up to 32 outputs and read up to 32 outputs of other checks. Each output can hold up to 10,000 files and directories and 64 MiB. Output names can't contain `.` or `/`, and inputs and outputs can't overlap each other or `.git`.
+- A check can declare up to 32 outputs and read up to 32 outputs of other checks. Each output can hold up to 10,000 files and directories and 64 MiB. To pass more, [split the files across outputs](#split-large-outputs). Output names can't contain `.` or `/`, and inputs and outputs can't overlap each other or `.git`.
 
 Outputs pass files only between checks in a run. You can't download them.
+
+#### Split large outputs {#split-large-outputs}
+
+The limit of 10,000 files and directories and 64 MiB applies to each output, not to the check. To pass more than that, write the files to several directories and declare an output for each:
+
+```yaml
+checks:
+  build:
+    script: |
+      make server web
+      cp -r build/server/. out-server/
+      cp -r build/web/. out-web/
+    outputs:
+      server:
+        path: out-server
+      web:
+        path: out-web
+  package:
+    cmd: make package
+    inputs:
+      - path: server
+        from: {check: build, output: server}
+      - path: web
+        from: {check: build, output: web}
+```
+
+Limits also apply to the check that reads the outputs:
+
+- Each output that it reads can take up to 96 MiB, counting the output's files and the data that describes them, such as names and permissions.
+- All the outputs that it reads can take up to 1 GiB together, counted the same way. If two inputs read the same output, it counts twice.
+
+A check that goes over either limit fails before its VM starts. With `foreach`, each variation writes its own copy of an output, so the 64 MiB limit applies to each variation, and every variation's output counts toward the 1 GiB. If the files don't fit, do the work that needs them in the check that produces them.
 
 ### Check out another repository {#check-out-another-repository}
 
@@ -363,8 +395,10 @@ Each key under `caches` is a cache type. During the beta, the following types st
 | `python` | Packages that pip and uv download | `python` or a `python-[[VERSION]]` package | `PIP_CACHE_DIR`, `UV_CACHE_DIR`, and `UV_LINK_MODE=copy` unless you set `UV_LINK_MODE` |
 | `java` | Files that Maven and Gradle download, in `~/.m2/repository` and `~/.gradle/caches/modules-2/files-2.1` | An `openjdk-[[VERSION]]` package | None |
 | `cargo` | Crates and Git dependencies that Cargo downloads, and the build output in `target/` in the check's `workdir` | `rust` or a `rust-[[VERSION]]` package | `CARGO_HOME`, set to `/home/build/.cargo` |
+| `node` | Packages that npm downloads, in `~/.npm`, but not `node_modules/` | `nodejs` or a `nodejs-[[VERSION]]` package | `npm_config_cache` |
+| `docker` | Image layers that `docker buildx build` exports. Refer to [Cache Docker layers](#cache-docker-layers). | `docker-cli-buildx` | `DOCKER_BUILD_CACHE`, `DOCKER_BUILD_CACHE_FROM`, and `DOCKER_BUILD_CACHE_TO` |
 
-The `node` and `directory` types pass validation, but they store nothing during the beta.
+The `directory` type passes validation, but it stores nothing during the beta.
 
 For example, the following file caches both Go build output and downloaded modules:
 
@@ -392,8 +426,46 @@ A cache does nothing until your default branch defines cache pools, as described
 - With `gomod`, Go reuses downloaded modules but downloads any that the cache doesn't have, and with `python`, pip and uv do the same, so keep the hosts that your tools download from in `egress`.
 - With `java`, Maven can build from the cache alone once it holds every file the build needs. Gradle still asks its repositories for each file's checksum, so keep them in `egress` for Gradle builds. The cache doesn't store the Gradle wrapper's distributions.
 - With `cargo`, Chainguard Checks restores `target/` as one saved copy, rather than merging files from several runs, because Cargo can't rebuild correctly from a mix of builds. Only the `target/` directory in the check's `workdir` is cached, not one in a nested workspace. A check can't set `CARGO_HOME` or `CARGO_TARGET_DIR`, because the cache depends on Cargo keeping its files where Chainguard Checks expects them.
+- With `node`, npm still unpacks and installs every package, but takes the ones that the cache holds from it instead of downloading them. Keep the registry in `egress`. The cache covers only npm: pnpm and Yarn keep their downloads elsewhere, so they don't use it.
 - A [planner](#compute-variations-during-a-run) can't name a cache. Name the cache on the checks it plans instead.
 - A cache fills only from checks that pass. To fill the cache that pull requests start from, run the check after merging too, with `trigger: [presubmit, postsubmit]`.
+
+### Cache Docker layers {#cache-docker-layers}
+
+The `docker` cache lets a check reuse the image layers that an earlier run built, so `docker buildx build` skips the steps that haven't changed. Setting it up takes more than naming the cache:
+
+1. In the `docker.sh` file from [Run Docker](#run-docker), replace `--storage-driver=overlay2` with `--feature=containerd-snapshotter=true`. Exporting layers needs Docker's containerd image store, and the `overlay2` storage driver turns that store off.
+1. On your default branch, define a cache pool that lists ring `2`, and name it as the `seed` of your pull requests' pool, as in [Set up cache pools](#set-up-cache-pools). Only runs in ring `2` write this cache.
+1. Add the `docker` cache and the `docker-cli-buildx` package to the check's environment, run the check after merging too, and pass the cache's variables to `docker buildx build`:
+
+```yaml {title=".chainguard/ci/image.yaml"}
+version: 1
+environment:
+  packages: [docker-cli-buildx]
+  services: [docker]
+  caches:
+    docker: {}
+checks:
+  build:
+    script: |
+      docker buildx build \
+        --cache-from "$DOCKER_BUILD_CACHE_FROM" \
+        --cache-to "$DOCKER_BUILD_CACHE_TO" \
+        --tag example:ci .
+    trigger: [presubmit, postsubmit]
+    resources: medium-amd64
+    network:
+      egress:
+        - cgr.dev
+        - 9236a389bd48b984df91adc1bc924620.r2.cloudflarestorage.com
+```
+
+The `docker` cache works as follows:
+
+- Only passing runs in ring `2`, on your default branch, write it. In a pull request's run, `DOCKER_BUILD_CACHE_TO` is empty, and Docker ignores an empty `--cache-to`, so the same command reads the cache without writing it. The variable is also empty in a check that uses a workload identity.
+- Each passing write replaces the whole saved copy. If an export is larger than 8 GiB, has more than 500,000 files and directories, or takes too long to verify, Chainguard Checks keeps the earlier copy instead.
+- Each check has its own copy for each `foreach` variation and CPU architecture, so the cache doesn't take a [`key`](#give-a-check-its-own-cache). The example names `medium-amd64` so that pull requests and your default branch use the same architecture, and so the same copy.
+- The contents of `RUN --mount=type=cache` mounts aren't saved. Use the cache only with a `Dockerfile` that builds correctly when those mounts start empty.
 
 ### Give a check its own cache {#give-a-check-its-own-cache}
 
@@ -414,7 +486,7 @@ A keyed cache works as follows:
 
 - It's a separate cache inside the pool that the run already uses. A key never gives a check another pool's cache, and your default branch's cache pools still decide which runs read and write it.
 - Checks that name the same type and key share the cache, so give the same key to checks that use the same files.
-- A `key` uses 1 to 32 lowercase letters, digits, and inner `-` characters.
+- A `key` uses 1 to 32 lowercase letters, digits, and inner `-` characters. The `cargo` and `docker` types don't take one.
 - A `size` needs a `key`, and is a whole number of `Gi` from `1Gi` to `128Gi`. It defaults to `16Gi`. When the cache is full, Chainguard Checks drops the files that runs used least recently. Changing a cache's size starts it empty, and two checks can't give the same type and key different sizes.
 - A run's checks can name up to 8 keyed caches, with sizes that add up to at most `256Gi`.
 - A keyed cache in a pool with a `seed` starts from the seed pool's cache with the same key, or from its unkeyed cache while that one is empty.
@@ -446,7 +518,7 @@ trust:
 identities: {}
 ```
 
-With this file, runs after merging, which are in ring `2`, read and write the `trunk` pool. Pull requests opened by members of the `acme` GitHub organization, which are in ring `1.member`, read and write the `trusted` pool, and also start from a read-only copy of `trunk`, which `seed` names. Other pull requests are in ring `0` and get no cache, because no pool lists ring `0`.
+With this file, runs after merging and scheduled runs, which are in ring `2`, read and write the `trunk` pool. Pull requests opened by members of the `acme` GitHub organization, which are in ring `1.member`, read and write the `trusted` pool, and also start from a read-only copy of `trunk`, which `seed` names. Other pull requests are in ring `0` and get no cache, because no pool lists ring `0`.
 
 Pools follow these rules:
 
@@ -478,7 +550,7 @@ If you suspect a pool holds bad output, raise its `generation` to start it empty
 A pool fills and empties as follows:
 
 - A new pool starts empty. Chainguard Checks adds the build output of passing checks to it about every 15 minutes at most, so a pool warms up over several runs.
-- Each check adds up to 2 GiB and 200,000 files and directories to each cache.
+- Each check adds up to 2 GiB and 200,000 files and directories to each cache, except for the `docker` cache and Cargo's `target/` directory. Chainguard Checks saves each of those whole, up to 8 GiB and 500,000 files and directories, or keeps the earlier copy.
 - A pool holds up to about 128 GiB. Chainguard Checks drops entries that no run uses for about three weeks.
 - When a pull request closes, Chainguard Checks deletes its cache in a pool that lists ring `0`.
 - **Re-run** on GitHub and `chainctl checks rerun` run every check without a cache.

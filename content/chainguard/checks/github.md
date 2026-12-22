@@ -4,7 +4,7 @@ linktitle: "Checks on GitHub"
 description: "Learn when Chainguard Checks runs on GitHub, how to read its results, and how to require checks before merging, rerun them, and run checks on request."
 type: "article"
 date: 2026-10-08T00:00:00+00:00
-lastmod: 2026-12-14T13:24:23+00:00
+lastmod: 2026-12-22T18:12:30+00:00
 draft: false
 tags: ["Chainguard Checks", "GitHub", "Configuration"]
 images: []
@@ -27,6 +27,7 @@ Chainguard Checks runs on a repository when the Chainguard App is installed on t
 | ----- | --------------------------- |
 | A pull request is opened, reopened, or updated | The repository's presubmit checks, which are checks without a `trigger` key or with `trigger: presubmit`. |
 | A new commit arrives on the default branch | The repository's postsubmit checks, which are checks with `trigger: postsubmit`. |
+| A time in a check's `schedule` arrives | The repository's scheduled checks that are due, which are checks with `trigger: cron`, on the latest commit on the default branch. Refer to [Run on a schedule](/chainguard/checks/configuration/#run-on-a-schedule). |
 
 Pushes to other branches, tags, and closed pull requests don't start runs.
 
@@ -162,7 +163,46 @@ chainctl checks status "[[OWNER]]/[[REPO]]#[[NUMBER]]" --parent [[ORGANIZATION]]
 
 For more ways to inspect a pull request's run from your terminal, refer to [Inspect pull request runs](/chainguard/checks/inspect-and-run-checks/#inspect-pull-request-runs). To find the checks that fail most often across runs, refer to [See check history](/chainguard/checks/inspect-and-run-checks/#see-check-history).
 
-During the beta, you can't rerun checks that run after merging. If you select **Re-run** on **Chainguard Checks (postsubmit)**, GitHub shows the check as queued, but Chainguard Checks doesn't start a new run, and the check stays queued. The `chainctl checks rerun` command fails with an error for runs after merging. To run the checks again, push or merge a new commit to your default branch.
+### Rerun only some check files {#rerun-only-some-check-files}
+
+With `chainctl`, you can rerun part of a pull request's run. The smallest part is a *workflow*, which is every check that one check file defines and the run selected. You can't rerun one check from a file that defines several.
+
+To rerun every workflow that finished and didn't pass, use `--failed`:
+
+```shell
+chainctl checks rerun "[[OWNER]]/[[REPO]]#[[NUMBER]]" --failed --parent [[ORGANIZATION]]
+```
+
+To rerun one workflow, name its check file without `.yaml`, such as `go` for `.chainguard/ci/go.yaml`:
+
+```shell
+chainctl checks rerun "[[OWNER]]/[[REPO]]#[[NUMBER]]" --workflow go --parent [[ORGANIZATION]]
+```
+
+These reruns work as follows:
+
+- Each workflow runs again as a new attempt in the same run, and the other workflows keep their results. Checks that passed in a workflow that you rerun run again too. In the single-file layout, `ci` is the only workflow, so either flag reruns every check.
+- The run must be the pull request's newest, and it can't be one that was canceled. Workflows that are still running keep running, so you can rerun a finished workflow before the whole run ends.
+- Like a full rerun, the new attempt starts without caches.
+- The new attempt tests the same merge as the earlier one. If the base branch has changed since then, and you need to test against it, update the pull request's branch instead.
+
+**Re-run** on GitHub always reruns the whole run.
+
+### Rerun checks after merging {#rerun-checks-after-merging}
+
+To rerun checks that ran after merging, use **Re-run** on **Chainguard Checks (postsubmit)**, or pass the run's ID to `chainctl checks rerun`. The ID is the part after `/runs/` in the summary check's **Details** link:
+
+```shell
+chainctl checks rerun [[RUN_ID]] --parent [[ORGANIZATION]]
+```
+
+Chainguard Checks starts a new run of the same commit with the same checks, without caches. The following limits apply:
+
+- You can rerun only the newest run after merging, and only once it finishes.
+- If your repository also has [scheduled runs](/chainguard/checks/configuration/#run-on-a-schedule), the newest run after merging and the newest scheduled run must be for the same commit. If you merge a change after the last scheduled run, you can't rerun either one until they match again, such as when the next scheduled run tests the commit that you merged.
+- The whole run reruns. The `--failed` and `--workflow` flags work only for pull requests.
+
+You can rerun a finished scheduled run the same way, from **Chainguard Checks (cron)** or by its ID. It must be for the same commit as the newest scheduled run and, if your repository has one, the newest run after merging.
 
 ### Reruns when a pull request changes {#reruns-when-a-pull-request-changes}
 
