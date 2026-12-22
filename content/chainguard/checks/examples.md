@@ -1,9 +1,9 @@
 ---
 title: "Chainguard Checks examples"
 date: 2026-11-12T14:46:46+00:00
-lastmod: 2026-11-12T14:46:46+00:00
+lastmod: 2026-12-22T18:03:12+00:00
 linktitle: "Examples"
-description: "Complete Chainguard Checks configurations for Java with Maven, Rust, container image builds with Docker, a monorepo, and checks that use Postgres and Redis."
+description: "Complete Chainguard Checks configurations for Java with Maven, Rust, container image builds with Docker, browser tests with Playwright, a monorepo, and checks that use Postgres and Redis."
 type: "article"
 draft: false
 tags: ["Chainguard Checks", "Configuration", "Examples"]
@@ -95,7 +95,53 @@ checks:
 
 The check builds the image and then runs it once, so a container that can't start fails the check. The check appears on pull requests as `presubmit / image / build`.
 
-The two hosts in `egress` serve images from `cgr.dev`, such as a `FROM cgr.dev/chainguard/wolfi-base` line in your `Dockerfile`. If your `Dockerfile` pulls from another registry or downloads files while it builds, add those hosts too. The Docker daemon needs root, so a check that uses the service must run as `root`, the default.
+The two hosts in `egress` serve images from `cgr.dev`, such as a `FROM cgr.dev/chainguard/wolfi-base` line in your `Dockerfile`. To reuse image layers between runs, refer to [Cache Docker layers](/chainguard/checks/variations-services-caches/#cache-docker-layers). If your `Dockerfile` pulls from another registry or downloads files while it builds, add those hosts too. The Docker daemon needs root, so a check that uses the service must run as `root`, the default.
+
+## Browser tests with Playwright {#browser-tests-with-playwright}
+
+This file installs Chromium from a package and runs a Node.js project's [Playwright](https://playwright.dev/) tests in it:
+
+```yaml {title=".chainguard/ci.yaml"}
+version: 1
+environment:
+  packages: [nodejs-22, npm, chromium]
+  vars:
+    CHROMIUM_PATH: /usr/bin/chromium
+    PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1"
+  caches:
+    node: {}
+checks:
+  browser:
+    steps:
+      - name: install
+        cmd: npm ci
+      - name: test
+        cmd: npx playwright test
+    trigger: [presubmit, postsubmit]
+    network:
+      egress: [registry.npmjs.org]
+```
+
+The browsers that Playwright downloads are built for other Linux distributions, so point Playwright at the packaged Chromium in your project's configuration:
+
+```typescript {title="playwright.config.ts"}
+import { defineConfig } from "@playwright/test";
+
+export default defineConfig({
+  use: {
+    browserName: "chromium",
+    launchOptions: { executablePath: process.env.CHROMIUM_PATH || undefined },
+  },
+});
+```
+
+The example works as follows:
+
+- `chromium` installs the browser at `/usr/bin/chromium`, on both x86-64 and arm64. `CHROMIUM_PATH` is a name that this example chose, which only the configuration file reads. Where it isn't set, such as on your laptop, Playwright uses its own browser.
+- `PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD` keeps Playwright from downloading browsers during the check.
+- Playwright tests each of its releases against its own build of Chromium, so a packaged Chromium of another version can behave differently. If tests fail only in the check, compare the two versions.
+- The `node` cache keeps the packages that npm downloads. Refer to [Cache types](/chainguard/checks/variations-services-caches/#cache-types).
+- The tests can reach a server that they start in the same VM, at `127.0.0.1`, without an `egress` entry. If your pages load anything from the internet, add those hosts.
 
 ## A monorepo {#a-monorepo}
 

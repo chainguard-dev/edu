@@ -4,7 +4,7 @@ linktitle: "Identities and trust"
 description: "Learn how a Chainguard Checks check gets short-lived Google Cloud, AWS, Azure, or Chainguard credentials through a workload identity, how to limit which pull requests get one, and how to revoke access."
 type: "article"
 date: 2026-10-12T00:00:00+00:00
-lastmod: 2026-12-14T13:28:35+00:00
+lastmod: 2026-12-22T18:03:12+00:00
 draft: false
 tags: ["Chainguard Checks", "Configuration", "Security"]
 images: []
@@ -117,6 +117,7 @@ Each `allow` entry names a kind of run and its branch:
 | --- | --- | --- |
 | `presubmit` | `target_ref`, such as `refs/heads/main` | Pull requests whose base branch is that branch. |
 | `postsubmit` | `ref`, such as `refs/heads/main` | Runs after a change merges to that branch. Chainguard Checks runs these only on your default branch. |
+| `cron` | `ref`, such as `refs/heads/main` | [Scheduled runs](/chainguard/checks/configuration/#run-on-a-schedule) on that branch, which must be your default branch. A `postsubmit` entry doesn't allow these runs. |
 
 Each ref must be a full ref that starts with `refs/`.
 
@@ -376,13 +377,13 @@ Chainguard Checks places each run in a *ring*, based on the `trust` section on y
 
 | Ring | Runs in the ring |
 | ---- | ---------------- |
-| `2` | Runs after merging, on your default branch. |
+| `2` | Runs after merging and scheduled runs, on your default branch. |
 | `1.[[SUBRING]]` | Pull requests opened by an account in one of the subring's `authors` groups, such as `1.trusted` for pull requests that `octocat` or Dependabot opens in the earlier example. |
 | `0` | Every other pull request. |
 
 Ring `2` is above every subring, and every subring is above ring `0`. The `trust` section uses rings in the following ways:
 
-- An identity's `ring` is the lowest ring that gets the identity. With `ring: 1.trusted`, pull requests in ring `1.trusted` and runs after merging get it. With `ring: 2`, only runs after merging get it, and with `ring: 0`, every run does, the same as without a `trust` section.
+- An identity's `ring` is the lowest ring that gets the identity. With `ring: 1.trusted`, pull requests in ring `1.trusted`, runs after merging, and scheduled runs get it. With `ring: 2`, only runs after merging and scheduled runs get it, and with `ring: 0`, every run does, the same as without a `trust` section.
 - `github_token` sets the lowest ring that gets a GitHub token, in the same way.
 - A [cache pool](/chainguard/checks/variations-services-caches/#set-up-cache-pools) lists the exact rings whose runs share it. A run whose ring isn't in any pool gets no cache.
 

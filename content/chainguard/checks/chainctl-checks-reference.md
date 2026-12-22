@@ -4,7 +4,7 @@ linktitle: "chainctl checks reference"
 description: "Reference for the chainctl checks commands that inspect pull request runs, start and rerun checks, summarize check history, and validate your Chainguard Checks configuration."
 type: "article"
 date: 2026-10-12T00:00:00+00:00
-lastmod: 2026-11-12T13:41:48+00:00
+lastmod: 2026-12-22T18:03:12+00:00
 draft: false
 tags: ["Chainguard Checks", "chainctl", "Reference"]
 images: []
@@ -34,7 +34,7 @@ The examples on this page use `acme/app#123` for a pull request. Replace `[[ORGA
 | [`chainctl checks describe`](#chainctl-checks-describe) | Shows where a run came from, its status, and each of its checks. |
 | [`chainctl checks list`](#chainctl-checks-list) | Lists your organization's runs, newest first. |
 | [`chainctl checks run`](#chainctl-checks-run) | Runs a pushed commit's checks without a pull request. |
-| [`chainctl checks rerun`](#chainctl-checks-rerun) | Reruns a pull request's latest run. |
+| [`chainctl checks rerun`](#chainctl-checks-rerun) | Reruns a pull request's latest run, part of it, or the latest run after merging. |
 | [`chainctl checks cancel`](#chainctl-checks-cancel) | Cancels a run that hasn't finished. |
 | [`chainctl checks stats`](#chainctl-checks-stats) | Counts the outcomes of your organization's newest runs. |
 | [`chainctl checks top`](#chainctl-checks-top) | Ranks your organization's checks over a window of time. |
@@ -386,7 +386,7 @@ With `-o json`, the command prints one object with the `run`, its `workflow_runs
 
 ### chainctl checks list {#chainctl-checks-list}
 
-Lists your organization's runs, newest first: pull request runs, runs after merging, and runs that anyone started with `chainctl checks run`. It doesn't list pull request runs or runs after merging from October 16, 2026, or earlier.
+Lists your organization's runs, newest first: pull request runs, runs after merging, scheduled runs, and runs that anyone started with `chainctl checks run`. It doesn't list pull request runs or runs after merging from October 16, 2026, or earlier.
 
 ```
 chainctl checks list [--repo [[REPO]]] [--ref [[REF]]] [--trigger presubmit|postsubmit] [--outcome [[OUTCOME]]] [--limit [[N]]]
@@ -395,8 +395,8 @@ chainctl checks list [--repo [[REPO]]] [--ref [[REF]]] [--trigger presubmit|post
 | Flag | Description |
 | ---- | ----------- |
 | `--repo` | Lists only runs of this repository, such as `acme/app`. |
-| `--ref` | Lists only runs of this Git ref, such as `refs/heads/main`. A branch name, such as `main`, means `refs/heads/main`. Only runs after merging have a ref, so the flag leaves out the runs of pull requests that target the branch. |
-| `--trigger` | Lists only pull request runs, with `presubmit`, or only runs after merging, with `postsubmit`. Neither value lists runs started with `chainctl checks run`. |
+| `--ref` | Lists only runs of this Git ref, such as `refs/heads/main`. A branch name, such as `main`, means `refs/heads/main`. Only runs after merging and scheduled runs have a ref, so the flag leaves out the runs of pull requests that target the branch. |
+| `--trigger` | Lists only pull request runs, with `presubmit`, or only runs after merging, with `postsubmit`. Neither value lists scheduled runs or runs started with `chainctl checks run`. To find scheduled runs, leave out the flag and look for `cron` in the `TRIGGER` column. |
 | `--outcome` | Lists only finished runs with this outcome: `passed`, `failed`, `errored`, `dependency_failed`, or `cancelled`. It searches the 500 newest runs that match the other filters. |
 | `--limit` | Lists at most this many runs, 20 by default. |
 
@@ -470,18 +470,20 @@ The command prints the run's name, followed by its checks. The run's ID is the p
 
 ### chainctl checks rerun {#chainctl-checks-rerun}
 
-Reruns a pull request's latest run after it finishes, the same way as **Re-run** on GitHub. Refer to [Rerun checks](/chainguard/checks/github/#rerun-checks) for what reruns and how to follow the new run.
+Reruns a pull request's latest run after it finishes, the same way as **Re-run** on GitHub. It can also rerun some of a pull request run's check files, or the latest run after merging. Refer to [Rerun checks](/chainguard/checks/github/#rerun-checks) for what reruns and how to follow the new run.
 
 ```
-chainctl checks rerun [[REF]] [--watch]
+chainctl checks rerun [[REF]] [--workflow [[WORKFLOW]] | --failed] [--watch]
 ```
 
-`[[REF]]` is a pull request, a directory, a commit SHA, or a run ID, as described in [Name a run](#name-a-run), and it must name a pull request's run. When you name the run by a directory, a commit SHA, or a run ID, the run must be for the same commit as the pull request's newest run.
+`[[REF]]` is a pull request, a directory, a commit SHA, or a run ID, as described in [Name a run](#name-a-run). When you name a pull request's run by a directory, a commit SHA, or a run ID, the run must be for the same commit as the pull request's newest run.
 
-During the beta, the command can't rerun checks that run after merging. If `[[REF]]` names a run after merging, such as a run whose ID starts with `post-`, the command fails with `cannot rerun: ... is neither a postsubmit Run nor a pull request's`. To run the checks again, push or merge a new commit to your default branch. The command also can't rerun runs you started with `chainctl checks run`. To repeat one of those, run that command again.
+If `[[REF]]` names a run after merging, it must be the newest one, and the command starts a new run of the same commit. A run for an earlier commit fails with an error that starts with `cannot rerun:`. Refer to [Rerun checks after merging](/chainguard/checks/github/#rerun-checks-after-merging) for the limits, which also cover scheduled runs. The command can't rerun runs you started with `chainctl checks run`. To repeat one of those, run that command again.
 
 | Flag | Description |
 | ---- | ----------- |
+| `--failed` | Reruns only the pull request run's workflows that finished and didn't pass. A workflow is all of the run's checks from one check file. If no finished workflow failed, the command fails with `nothing to rerun`. You can't combine it with `--workflow`. |
+| `--workflow` | Reruns only this workflow of the pull request's run. Pass the check file's name without `.yaml`, such as `go` for `.chainguard/ci/go.yaml`. |
 | `--watch` | Waits until the new run finishes, and prints its checks again each time they change. If the new run doesn't start, such as when the pull request gets a new commit first or no longer merges cleanly, the command stops and says why. It waits at most five minutes for the new run to start. |
 
 For example:
@@ -490,7 +492,15 @@ For example:
 chainctl checks rerun acme/app#123 --parent [[ORGANIZATION]]
 ```
 
-With `--watch`, the command exits with `1` when a blocking check doesn't pass. With `-o json`, it prints the run whose checks it reruns, as the API returns it. With `--watch` and `-o json`, it prints the new run's final status instead, in the same form as `chainctl checks status -o json`.
+To rerun only the check files that failed, and wait for the result:
+
+```shell
+chainctl checks rerun acme/app#123 --failed --watch --parent [[ORGANIZATION]]
+```
+
+With `--failed` or `--workflow`, the checks run again as a new attempt in the same run, and these flags work only for a pull request's newest run. Refer to [Rerun only some check files](/chainguard/checks/github/#rerun-only-some-check-files).
+
+With `--watch`, the command exits with `1` when a blocking check doesn't pass. With `-o json`, it prints the run whose checks it reruns, as the API returns it. For a run after merging, it prints the new run, and with `--failed` or `--workflow`, it prints a list of the new attempts. With `--watch` and `-o json`, it prints the new run's final status instead, in the same form as `chainctl checks status -o json`.
 
 ### chainctl checks cancel {#chainctl-checks-cancel}
 
@@ -515,7 +525,7 @@ RUN=$(chainctl checks status acme/app#123 -o json --parent [[ORGANIZATION]] | jq
 chainctl checks cancel "$RUN" --force --parent [[ORGANIZATION]]
 ```
 
-When you cancel a run that GitHub started, its summary check on GitHub ends with **Run cancelled** and doesn't pass. To run a pull request's checks again, push a new commit, or rerun them as described in [Rerun checks](/chainguard/checks/github/#rerun-checks). Adding a `ci/run:` label or editing the pull request doesn't start a new run. To run checks after merging again, push or merge a new commit to your default branch.
+When you cancel a run that GitHub started, its summary check on GitHub ends with **Run cancelled** and doesn't pass. To run a pull request's checks again, push a new commit, or rerun them as described in [Rerun checks](/chainguard/checks/github/#rerun-checks). Adding a `ci/run:` label or editing the pull request doesn't start a new run. To run checks after merging again, [rerun them](/chainguard/checks/github/#rerun-checks-after-merging) while the run is the newest, or push or merge a new commit to your default branch.
 
 To find out when Chainguard Checks cancels a pull request's run on its own, refer to [When Checks runs](/chainguard/checks/github/#when-checks-runs).
 

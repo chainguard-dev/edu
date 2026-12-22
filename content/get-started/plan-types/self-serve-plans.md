@@ -3,7 +3,7 @@ aliases:
 - /get-started/self-serve/plans/
 title: "Chainguard self-serve plans"
 date: 2026-11-03T16:30:40+00:00
-lastmod: 2026-12-14T18:21:27+00:00
+lastmod: 2026-12-22T18:03:12+00:00
 linktitle: "Self-serve plans"
 description: "Compare the Chainguard Starter and Chainguard Team self-serve plans, including the limits that apply to each"
 type: "article"
@@ -43,6 +43,9 @@ The following table lists what each self-serve plan includes:
 | Hardened skills catalog | Included, with no limit | Included, with no limit |
 | **Chainguard Checks and Chainguard Workspaces** | | |
 | Checks compute | 30,000 vCPU minutes (500 vCPU-hours) a month | 60,000 vCPU minutes (1,000 vCPU-hours) a month |
+| Checks runs queued or running | 10 at a time | 10 at a time |
+| VMs and vCPUs in one Checks run | 4 VMs and 16 vCPUs at a time | 4 VMs and 16 vCPUs at a time |
+| Largest VM for one check | 4 vCPUs and 16 GB of memory | 4 vCPUs and 16 GB of memory |
 | Workspaces compute | 30,000 vCPU minutes (500 vCPU-hours) a month | 60,000 vCPU minutes (1,000 vCPU-hours) a month |
 | Workspaces sessions | 3 per organization, 1 per member | 3 per organization, 1 per member |
 | **Guardener** | | |
