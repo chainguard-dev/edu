@@ -33,7 +33,7 @@ The following options narrow the list:
 * `--product` shows only the products you name, separated by commas, such as `images`, `libraries`, `checks`, `workspaces`, and `platform`.
 * `--parent` names the organization to check, if you belong to more than one.
 
-Usage figures include anything above an included amount. Until Chainguard enforces Team's storage limit on January 1, 2027, Team storage shows as unlimited. Image egress is shown in bytes. Checks and Workspaces compute is shown in vCPU-hours, rounded up, and a line under the table gives the hours used and left this month and the date the allowance resets; in JSON, the hours left are `max` minus `used`. If Chainguard can't measure a figure yet, the list shows a dash. Both commands accept `--output json`.
+Usage figures include anything above an included amount. Until Chainguard enforces Team's storage limit on January 1, 2027, Team storage shows as unlimited. Image egress is shown in bytes. Checks and Workspaces compute is shown in vCPU-hours, rounded up. For each monthly allowance, such as image egress or compute, **Left** shows what remains this month, or how far you're over, and **Resets** shows the date the allowance starts again. In JSON, what's left is `max` minus `used`. If Chainguard can't measure a figure yet, the list shows a dash. Both commands accept `--output json`.
 
 ### Check usage from a script
 
