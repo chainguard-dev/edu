@@ -96,7 +96,7 @@ For example, to wait for a pull request's checks to finish:
 chainctl checks status acme/app#123 --watch --parent [[ORGANIZATION]]
 ```
 
-The output marks a failed advisory check as `(advisory)`, and shows the label that runs each check that runs only on request. The command exits with one of the following codes:
+The output marks a failed advisory check as `(advisory)` and a failed neutral check as `(neutral)`, and shows the label that runs each check that runs only on request. The command exits with one of the following codes:
 
 | Exit code | Meaning |
 | --------- | ------- |
@@ -104,7 +104,7 @@ The output marks a failed advisory check as `(advisory)`, and shows the label th
 | `1` | The run finished and a blocking check didn't pass, or the command failed. |
 | `2` | Chainguard Checks created no run for the `[[REF]]`. |
 
-With `-o json`, the command prints one object, the final one with `--watch`. It has the run's `run`, `repository`, `repository_id`, `revision`, `pull_request`, `trigger`, `phase`, and `outcome`, and `failed`, which is `true` when the command exits with `1`. Its `checks` list has each check's `workflow`, `check`, `phase`, and `outcome`, plus `exit_code`, `advisory`, and `request_label` when they apply. When there's no run, the object's `status` is `no platform verdict`.
+With `-o json`, the command prints one object, the final one with `--watch`. It has the run's `run`, `repository`, `repository_id`, `revision`, `pull_request`, `trigger`, `phase`, and `outcome`, and `failed`, which is `true` when the command exits with `1`. Its `checks` list has each check's `workflow`, `check`, `phase`, and `outcome`, plus `exit_code`, `policy` (`advisory` or `neutral`), and `request_label` when they apply. When there's no run, the object's `status` is `no platform verdict`.
 
 For example, for a pull request run whose `test` check failed and whose `vet` check passed, the command prints the following and exits with `1`:
 

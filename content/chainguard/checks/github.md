@@ -62,11 +62,12 @@ The summary check's title says how the run ended:
 | Title | What it means |
 | ----- | ------------- |
 | **All N check(s) passed** | Every check passed or didn't need to run for this change. |
-| **All N blocking check(s) passed; M advisory check(s) did not** | Every blocking check passed, and at least one [advisory check](/chainguard/checks/configuration/#advisory-checks) didn't. |
-| **N of M blocking check(s) failed** | At least one blocking check failed. N also counts blocking checks that couldn't be executed. If no check is advisory, the title leaves out "blocking". |
+| **All N blocking check(s) passed; M advisory check(s) did not** | Every blocking check passed, and at least one [advisory check](/chainguard/checks/configuration/#check-policies) didn't. |
+| **All N blocking check(s) passed; M advisory and K neutral check(s) did not** | Every blocking check passed, and at least one [neutral check](/chainguard/checks/configuration/#check-policies) didn't. |
+| **N of M blocking check(s) failed** | At least one blocking check failed. N also counts blocking checks that couldn't be executed. If every check is blocking, the title leaves out "blocking". |
 | **N check(s) could not be executed** | No blocking check failed, but at least one couldn't run to the end. |
 
-The output starts with a **checks dashboard** link to the run page and a **Tested:** line with the commits the run tested. It then says how many checks passed, including how many results came from the cache, and how many checks weren't instantiated, which means their conditions or `foreach` selected nothing for this change. A check that isn't instantiated counts as passing. The output also lists the checks that can run on request, with the label for each, any advisory checks that didn't pass, and any checks that labels requested.
+The output starts with a **checks dashboard** link to the run page and a **Tested:** line with the commits the run tested. It then says how many checks passed, including how many results came from the cache, and how many checks weren't instantiated, which means their conditions or `foreach` selected nothing for this change. A check that isn't instantiated counts as passing. The output also lists the checks that can run on request, with the label for each, any advisory or neutral checks that didn't pass, and any checks that labels requested.
 
 If a blocking check failed or couldn't be executed, a callout names it next. Then tables list the checks, grouped by result. The failed checks' table is open, and each other group, such as the passed checks, is collapsed until you expand it. Each table has **Workflow**, **Job**, and **Result** columns, where **Workflow** is the name of the check's file without `.yaml`, such as `ci`. A check with `foreach` has one row, plus a row for each variation that didn't pass. For a run with 50 or fewer checks that ran, a diagram after any failed checks shows each check, with how long it took.
 
@@ -79,7 +80,7 @@ If a blocking check failed or couldn't be executed, a callout names it next. The
 | `skipped: a dependency failed` | A check that it `needs` didn't pass, so it didn't run. |
 | `skipped: nothing to run` | The check didn't need to run for this change, because of its conditions or because it runs only on request. It counts as passing. |
 
-An advisory check's result ends with `(advisory)`. If it didn't pass, its row is marked with a warning sign instead of a failure, and the callout leaves it out. If the tables don't fit in the summary, it leaves out passed and skipped checks first, and then says how many checks it left out, with a link to the run page.
+An advisory check's result ends with `(advisory)`. If it didn't pass, its row is marked with a warning sign instead of a failure, and the callout leaves it out. A neutral check's result ends with `(neutral)`, and the callout leaves it out too. If the tables don't fit in the summary, it leaves out passed and skipped checks first, and then says how many checks it left out, with a link to the run page.
 
 For each check that couldn't be executed, the reason appears under **Errors:** after the tables, and the check's own GitHub check is titled **Could not be executed**, followed by the reason. For how to fix the common reasons, refer to [Troubleshoot Chainguard Checks](/chainguard/checks/troubleshooting/).
 
@@ -113,12 +114,12 @@ To see which of your checks failed, read their own check runs. A check gets one 
 | `DEPENDENCY_FAILED` | `skipped` |
 | `NOT_INSTANTIATED` | No check run |
 
-An advisory check gets the same conclusion as a blocking check with the same outcome. A check with `foreach` gets one check run, with the conclusion `failure` if any variation failed or couldn't be executed. Each planner, described in [Compute variations during a run](/chainguard/checks/variations-services-caches/#compute-variations-during-a-run), also gets a check run when it finishes. A check run can also end `cancelled` or `neutral`, so treat any conclusion other than `success` as not passing.
+An advisory check gets the same conclusion as a blocking check with the same outcome. A neutral check's conclusion is always `neutral`, so read its title or output for the real result. A check with `foreach` gets one check run, with the conclusion `failure` if any variation failed or couldn't be executed. Each planner, described in [Compute variations during a run](/chainguard/checks/variations-services-caches/#compute-variations-during-a-run), also gets a check run when it finishes. A check run can also end `cancelled` or `neutral`, so treat any conclusion other than `success` as not passing.
 
 Decide whether a pull request passes from the summary check alone, not from the per-check results:
 
 - Some checks have no check run: checks that passed without reporting anything, checks that weren't instantiated, checks that haven't finished, and checks that never will because the run ended early, such as when the summary check fails with **Run failed**. A run that can't start, such as when the summary check fails with **Run creation failed**, reports no per-check results at all.
-- A failed advisory check shows `failure` while the summary check passes.
+- A failed advisory check shows `failure`, and a failed neutral check shows `neutral`, while the summary check passes.
 - A check run from an earlier run on the same commit can remain. The API returns it until the new run reports that check, and keeps returning it if the new run never does, such as when the check isn't instantiated this time or the new run can't start.
 
 Only the summary check always reflects the latest run, but if a run has too many checks to list, the summary leaves some of them out. With a role in your Chainguard organization, `chainctl checks status` shows every check's result, as described in [Inspect pull request runs](/chainguard/checks/inspect-and-run-checks/#inspect-pull-request-runs). For the API's parameters and fields, refer to GitHub's [REST API endpoints for check runs](https://docs.github.com/en/rest/checks/runs).
@@ -133,13 +134,13 @@ Don't require the per-check results, such as **presubmit / ci / test**, or **Cha
 
 During the beta, Chainguard Checks doesn't run on GitHub merge queues. If a branch uses a merge queue and requires **Chainguard Checks (presubmit)**, the queue waits for a result that never arrives, and removes the pull request when its timeout expires. Don't require the summary check on a branch that uses a merge queue.
 
-The summary check doesn't fail because of an [advisory check](/chainguard/checks/configuration/#advisory-checks), so you can add a check as advisory first and make it blocking later.
+The summary check doesn't fail because of an [advisory or neutral check](/chainguard/checks/configuration/#check-policies), so you can add a check as advisory first and make it blocking later.
 
 ## Change checks in a pull request {#change-checks-in-a-pull-request}
 
 A pull request can add checks and change what they run. It can't weaken its own checks:
 
-- If a pull request makes an existing check advisory, or changes it to run only on request, the change takes effect after the pull request merges. Until then, the check keeps the base branch's setting, so a blocking check keeps blocking the pull request, and the summary check's output says so. A change that makes a check stricter, such as making an advisory check blocking, takes effect on the same pull request.
+- If a pull request makes an existing blocking check advisory or neutral, or changes a check to run only on request, the change takes effect after the pull request merges. Until then, the check keeps the base branch's setting, so a blocking check keeps blocking the pull request, and the summary check's output says so. A change that makes a check stricter, such as making an advisory check blocking, takes effect on the same pull request.
 - If a pull request removes a check, or changes its conditions or trigger so that it no longer runs for that pull request, the summary check fails with **Run creation failed**. The base branch's configuration would have run that check, and a change can't remove itself from its own checks. The exception is a check limited by `when.changed` to files that no longer exist.
 - If a pull request leaves no presubmit checks, such as by changing every check to `trigger: postsubmit`, it fails the same way when the base branch's configuration has any presubmit check, even one that wouldn't have run for this pull request. A check limited by `when.changed` to files that no longer exist doesn't count. The pull request also fails this way if the base branch's configuration is invalid. Otherwise, it gets no Chainguard Checks run or summary check at all.
 

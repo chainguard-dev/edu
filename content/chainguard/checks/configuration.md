@@ -81,7 +81,7 @@ checks:
       gofmt -l . > /tmp/unformatted
       cat /tmp/unformatted
       test ! -s /tmp/unformatted
-    advisory: true
+    policy: advisory
   build:
     steps:
       - name: compile
@@ -178,11 +178,12 @@ Each entry under `checks` defines one check. The key is the check's name. A chec
 | `steps` | A list of commands to run in order. Refer to [Commands](#commands). |
 | `network` | The hosts the check can reach. Refer to [Network access](#network-access). Defaults to no network access. |
 | `timeout` | How long the check can run, as a duration such as `10m` or `1h30m`. Refer to [Timeouts](#timeouts). |
-| `needs` | A list of checks in the same file that must pass before this one runs. Refer to [Advisory checks](#advisory-checks), [Run on request](#run-on-request), and [Triggers](#triggers) for limits. |
+| `needs` | A list of checks in the same file that must pass before this one runs. Refer to [Check policies](#check-policies), [Run on request](#run-on-request), and [Triggers](#triggers) for limits. |
 | `when` | Conditions under which the check runs. Refer to [Conditions](#conditions). |
 | `trigger` | `presubmit`, `postsubmit`, `cron`, or a list of these. Refer to [Triggers](#triggers). Defaults to `presubmit`. |
 | `schedule` | When a check with the `cron` trigger runs, as a cron expression in UTC. Refer to [Run on a schedule](#run-on-a-schedule). |
-| `advisory` | If `true`, the check reports its result but never blocks merging. Defaults to `false`. |
+| `policy` | Whether the check can block merging: `blocking`, `advisory`, or `neutral`. Refer to [Check policies](#check-policies). Defaults to `blocking`. |
+| `advisory` | Deprecated. `advisory: true` still works and means `policy: advisory`. A check can't set both keys. |
 | `description` | What the check covers and when it's worth running. Refer to [Describe a check](#describe-a-check). |
 | `docs` | The name of a Markdown file beside the check file that explains the check in more detail. Directory layout only. Refer to [Describe a check](#describe-a-check). |
 | `vars` | A map of environment variables for this check. |
@@ -480,13 +481,35 @@ The file, `.chainguard/ci/e2e-full.md` in this example, must be directly in `.ch
 
 If you turn on `requested_checks_agent`, the agent reads each check's `description` and `docs` to decide which checks to request. Refer to [Let an agent request checks](/chainguard/checks/github/#let-an-agent-request-checks).
 
-## Advisory checks {#advisory-checks}
+<a id="advisory-checks"></a>
 
-A check with `advisory: true` reports its real result on the pull request, with `(advisory)` in its title, but never makes the **Chainguard Checks (presubmit)** summary check fail. Use it for a check you want to see but not enforce yet, such as a new linter.
+## Check policies {#check-policies}
 
-A blocking check can't need an advisory check, either with `needs` or by taking an [input](/chainguard/checks/variations-services-caches/#pass-files-between-checks) from it. If the advisory check failed, the blocking check wouldn't run, and the summary check would fail. Make both checks advisory, or both blocking.
+A check's `policy` sets whether it can make the **Chainguard Checks (presubmit)** summary check fail, and how its own GitHub check reports the result:
 
-A pull request can't make its own checks advisory. The change takes effect after it merges, as described in [Change checks in a pull request](/chainguard/checks/github/#change-checks-in-a-pull-request).
+| `policy` | The check's own GitHub check | Can fail the summary check |
+| -------- | ---------------------------- | -------------------------- |
+| `blocking`, the default | Reports the real result. | Yes |
+| `advisory` | Reports the real result, with `(advisory)` in its title. | No |
+| `neutral` | Always reports `neutral`, with `(neutral)` in its title. The title and output still show the real result. | No |
+
+Use `advisory` for a check you want to see but not enforce yet, such as a new linter. Use `neutral` for a check that shouldn't show as failed on the pull request, such as an experiment. For example:
+
+```yaml
+checks:
+  lint:
+    policy: advisory
+    cmd: make lint
+  experiment:
+    policy: neutral
+    cmd: make experiment
+```
+
+Older configurations use `advisory: true`, which is deprecated but still works and means `policy: advisory`. A check that sets both keys is refused.
+
+A blocking check can't need an advisory or neutral check, either with `needs` or by taking an [input](/chainguard/checks/variations-services-caches/#pass-files-between-checks) from it. If that check failed, the blocking check wouldn't run, and the summary check would fail. Make both checks blocking, or make neither of them blocking.
+
+A pull request can't make an existing blocking check advisory or neutral for its own run. The change takes effect after it merges, as described in [Change checks in a pull request](/chainguard/checks/github/#change-checks-in-a-pull-request).
 
 ## Triggers {#triggers}
 
