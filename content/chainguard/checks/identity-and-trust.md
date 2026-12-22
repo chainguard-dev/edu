@@ -4,7 +4,7 @@ linktitle: "Identities and trust"
 description: "Learn how a Chainguard Checks check gets short-lived Google Cloud, AWS, Azure, or Chainguard credentials through a workload identity, how to limit which pull requests get one, and how to revoke access."
 type: "article"
 date: 2026-10-12T00:00:00+00:00
-lastmod: 2026-12-22T18:03:12+00:00
+lastmod: 2026-12-22T18:12:30+00:00
 draft: false
 tags: ["Chainguard Checks", "Configuration", "Security"]
 images: []
@@ -162,7 +162,7 @@ A definition in `identities.yaml` grants no access by itself. The provider must 
 | `iss` | `https://issuer.enforce.dev` |
 | `sub` | `chainguard:[[REPOSITORY_ID]]:[[IDENTITY]]`, where `[[REPOSITORY_ID]]` is a 32-character hexadecimal ID that Chainguard assigns to your GitHub repository, and `[[IDENTITY]]` is the identity's name. |
 | `aud` | The identity's `gcp.audience`, `aws.audience`, or `azure.audience`, or a Chainguard host's `exchange_audience`. |
-| `ref` | For a run after merging, the ref it runs on, such as `refs/heads/main`. Tokens for pull requests have no `ref` claim. |
+| `ref` | For a run after merging or a scheduled run, the ref it runs on, such as `refs/heads/main`. No claim tells these two kinds of run apart, so to give them different access, use separate identities. Tokens for pull requests have no `ref` claim. |
 
 Every Chainguard Checks customer's tokens come from the same issuer, and any repository can ask for any audience, so the subject is what sets your identities apart from everyone else's. Match the exact subject on the provider:
 

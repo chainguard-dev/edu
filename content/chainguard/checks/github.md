@@ -4,7 +4,7 @@ linktitle: "Checks on GitHub"
 description: "Learn when Chainguard Checks runs on GitHub, how to read its results, and how to require checks before merging, rerun them, and run checks on request."
 type: "article"
 date: 2026-10-08T00:00:00+00:00
-lastmod: 2026-12-22T18:03:12+00:00
+lastmod: 2026-12-22T18:12:30+00:00
 draft: false
 tags: ["Chainguard Checks", "GitHub", "Configuration"]
 images: []
@@ -198,10 +198,11 @@ chainctl checks rerun [[RUN_ID]] --parent [[ORGANIZATION]]
 
 Chainguard Checks starts a new run of the same commit with the same checks, without caches. The following limits apply:
 
-- You can rerun only the newest run after merging, and only once it finishes. If a newer commit on your default branch already has a run after merging or a scheduled run, you can't rerun an earlier commit's run.
+- You can rerun only the newest run after merging, and only once it finishes.
+- If your repository also has [scheduled runs](/chainguard/checks/configuration/#run-on-a-schedule), the newest run after merging and the newest scheduled run must be for the same commit. If you merge a change after the last scheduled run, you can't rerun either one until they match again, such as when the next scheduled run tests the commit that you merged.
 - The whole run reruns. The `--failed` and `--workflow` flags work only for pull requests.
 
-You can rerun a finished [scheduled run](/chainguard/checks/configuration/#run-on-a-schedule) the same way, from **Chainguard Checks (cron)** or by its ID, while no newer commit has a run after merging or a scheduled run.
+You can rerun a finished scheduled run the same way, from **Chainguard Checks (cron)** or by its ID. It must be for the same commit as the newest scheduled run and, if your repository has one, the newest run after merging.
 
 ### Reruns when a pull request changes {#reruns-when-a-pull-request-changes}
 

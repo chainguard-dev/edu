@@ -4,7 +4,7 @@ linktitle: "Configuration reference"
 description: "Reference for the .chainguard/ci.yaml file that defines Chainguard Checks: file layouts, packages, commands, network access, conditions, triggers, resources, and environment variables."
 type: "article"
 date: 2026-10-08T00:00:00+00:00
-lastmod: 2026-12-22T18:03:12+00:00
+lastmod: 2026-12-22T18:12:30+00:00
 draft: false
 tags: ["Chainguard Checks", "Configuration", "Reference"]
 images: []
@@ -158,7 +158,7 @@ checks:
 The image is the check's whole file system, apart from your repository's code in `/work`. Chainguard Checks adds no packages to it, not even BusyBox. The image must meet these requirements:
 
 - Its reference names the registry, the repository, and a digest, in the form `[[REGISTRY]]/[[REPOSITORY]]@sha256:[[DIGEST]]`. Chainguard Checks refuses a tag, such as `:latest`.
-- It's public. Chainguard Checks pulls it without credentials, from a registry on the internet that serves HTTPS with a publicly trusted certificate. It can't pull from a private repository, a private IP address, or `localhost`.
+- It's in a public repository on `cgr.dev`, Docker Hub (`docker.io`), `ghcr.io`, or `quay.io`. Chainguard Checks pulls it without credentials, so private repositories don't work, and neither do other registries.
 - It has a Linux build for the architecture that the check runs on. If the check's [resource class](#resources) doesn't pin one, the check runs on an architecture that the image has.
 - It includes everything that the check runs, such as `sh` for a `script`.
 - It includes the account that the check runs as, which is the check's `user`, or the image's own `USER` if the check doesn't set one. A check with [outputs](/chainguard/checks/variations-services-caches/#pass-files-between-checks) must run as `root`, so set `user: root` if the image's `USER` is another account.

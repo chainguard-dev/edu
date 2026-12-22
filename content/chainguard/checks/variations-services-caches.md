@@ -4,7 +4,7 @@ linktitle: "Variations, services, and caches"
 description: "Run a Chainguard Checks check once per variation, pass files between checks, check out another repository, start services such as a database or Docker, run checks as another user, and reuse Go build output with caches."
 type: "article"
 date: 2026-10-12T00:00:00+00:00
-lastmod: 2026-12-22T18:03:12+00:00
+lastmod: 2026-12-22T18:12:30+00:00
 draft: false
 tags: ["Chainguard Checks", "Configuration", "Reference"]
 images: []
@@ -463,7 +463,7 @@ checks:
 The `docker` cache works as follows:
 
 - Only passing runs in ring `2`, on your default branch, write it. In a pull request's run, `DOCKER_BUILD_CACHE_TO` is empty, and Docker ignores an empty `--cache-to`, so the same command reads the cache without writing it. The variable is also empty in a check that uses a workload identity.
-- Each passing write replaces the whole saved copy. If an export is larger than 8 GiB, Chainguard Checks keeps the earlier copy instead.
+- Each passing write replaces the whole saved copy. If an export is larger than 8 GiB, has more than 500,000 files and directories, or takes too long to verify, Chainguard Checks keeps the earlier copy instead.
 - Each check has its own copy for each `foreach` variation and CPU architecture, so the cache doesn't take a [`key`](#give-a-check-its-own-cache). The example names `medium-amd64` so that pull requests and your default branch use the same architecture, and so the same copy.
 - The contents of `RUN --mount=type=cache` mounts aren't saved. Use the cache only with a `Dockerfile` that builds correctly when those mounts start empty.
 
@@ -550,7 +550,7 @@ If you suspect a pool holds bad output, raise its `generation` to start it empty
 A pool fills and empties as follows:
 
 - A new pool starts empty. Chainguard Checks adds the build output of passing checks to it about every 15 minutes at most, so a pool warms up over several runs.
-- Each check adds up to 2 GiB and 200,000 files and directories to each cache, except for `docker`, as described in [Cache Docker layers](#cache-docker-layers).
+- Each check adds up to 2 GiB and 200,000 files and directories to each cache, except for the `docker` cache and Cargo's `target/` directory. Chainguard Checks saves each of those whole, up to 8 GiB and 500,000 files and directories, or keeps the earlier copy.
 - A pool holds up to about 128 GiB. Chainguard Checks drops entries that no run uses for about three weeks.
 - When a pull request closes, Chainguard Checks deletes its cache in a pool that lists ring `0`.
 - **Re-run** on GitHub and `chainctl checks rerun` run every check without a cache.

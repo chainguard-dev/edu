@@ -4,7 +4,7 @@ linktitle: "chainctl checks reference"
 description: "Reference for the chainctl checks commands that inspect pull request runs, start and rerun checks, summarize check history, and validate your Chainguard Checks configuration."
 type: "article"
 date: 2026-10-12T00:00:00+00:00
-lastmod: 2026-12-22T18:03:12+00:00
+lastmod: 2026-12-22T18:12:30+00:00
 draft: false
 tags: ["Chainguard Checks", "chainctl", "Reference"]
 images: []
@@ -478,7 +478,7 @@ chainctl checks rerun [[REF]] [--workflow [[WORKFLOW]] | --failed] [--watch]
 
 `[[REF]]` is a pull request, a directory, a commit SHA, or a run ID, as described in [Name a run](#name-a-run). When you name a pull request's run by a directory, a commit SHA, or a run ID, the run must be for the same commit as the pull request's newest run.
 
-If `[[REF]]` names a run after merging, it must be the newest one, and the command starts a new run of the same commit. A run for an earlier commit fails with an error that starts with `cannot rerun:`. Refer to [Rerun checks after merging](/chainguard/checks/github/#rerun-checks-after-merging) for the limits, which also cover scheduled runs. The command can't rerun runs you started with `chainctl checks run`. To repeat one of those, run that command again.
+If `[[REF]]` names a run after merging, it must be the newest one, and the command starts a new run of the same commit. If your repository also has scheduled runs, the newest run after merging and the newest scheduled run must be for the same commit, or you can't rerun either one. Otherwise, the command fails with an error that starts with `cannot rerun:`. Refer to [Rerun checks after merging](/chainguard/checks/github/#rerun-checks-after-merging). The command can't rerun runs you started with `chainctl checks run`. To repeat one of those, run that command again.
 
 | Flag | Description |
 | ---- | ----------- |
@@ -525,7 +525,7 @@ RUN=$(chainctl checks status acme/app#123 -o json --parent [[ORGANIZATION]] | jq
 chainctl checks cancel "$RUN" --force --parent [[ORGANIZATION]]
 ```
 
-When you cancel a run that GitHub started, its summary check on GitHub ends with **Run cancelled** and doesn't pass. To run a pull request's checks again, push a new commit, or rerun them as described in [Rerun checks](/chainguard/checks/github/#rerun-checks). Adding a `ci/run:` label or editing the pull request doesn't start a new run. To run checks after merging again, [rerun them](/chainguard/checks/github/#rerun-checks-after-merging) while the run is the newest, or push or merge a new commit to your default branch.
+When you cancel a run that GitHub started, its summary check on GitHub ends with **Run cancelled** and doesn't pass. To run a pull request's checks again, push a new commit, or rerun them as described in [Rerun checks](/chainguard/checks/github/#rerun-checks). Adding a `ci/run:` label or editing the pull request doesn't start a new run. To run checks after merging again, [rerun them](/chainguard/checks/github/#rerun-checks-after-merging) if the run meets the limits described there, or push or merge a new commit to your default branch.
 
 To find out when Chainguard Checks cancels a pull request's run on its own, refer to [When Checks runs](/chainguard/checks/github/#when-checks-runs).
 
