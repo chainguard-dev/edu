@@ -147,7 +147,7 @@ identities:
 1. Choose a vault in the Azure public cloud.
 1. Add a federated identity credential to a separate application for the secret. Use issuer `https://issuer.enforce.dev`, subject `chainguard:[[REPOSITORY_ID]]:[[IDENTITY]]`, and an audience that no other settings in `identities.yaml` use.
 1. Grant the application access to read the secret, for example with the Key Vault Secrets User role. No identity in the file can use this application in its `azure` settings.
-1. If the identity also has `azure` settings, make sure the application in those settings can't read the secret. Otherwise, the check's code could read the secret itself.
+1. If the identity also has `azure` settings, make sure the application in those settings can't manage access to the vault. Otherwise, the check's code could let someone else read the secret.
 1. Define the secret under `akv` with the following keys, and merge the definition. Then configure the check as in the [Google example](#google-secret-manager).
 
 | Key | Required | Description |
