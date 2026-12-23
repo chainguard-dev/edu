@@ -181,6 +181,22 @@ blocks = [
     { page = "chainguard/checks/identity-and-trust.md", title = ".chainguard/ci/azure.yaml" },
 ]
 
+[[group]]
+reason = "identities.yaml declares pr-comment for the comment check in coverage.yaml after it, in the directory layout."
+stubs = ["env-default"]
+blocks = [
+    { page = "chainguard/checks/identity-and-trust.md", title = ".chainguard/ci/identities.yaml", contains = "pr-comment" },
+    { page = "chainguard/checks/identity-and-trust.md", title = ".chainguard/ci/coverage.yaml" },
+]
+
+[[group]]
+reason = "identities.yaml declares fixtures-read for the test check in fixtures.yaml after it, in the directory layout."
+stubs = ["env-default"]
+blocks = [
+    { page = "chainguard/checks/identity-and-trust.md", title = ".chainguard/ci/identities.yaml", contains = "fixtures-read" },
+    { page = "chainguard/checks/identity-and-trust.md", title = ".chainguard/ci/fixtures.yaml" },
+]
+
 [[skip]]
 page = "chainguard/checks/github.md"
 title = ".chainguard/ci.yaml"
