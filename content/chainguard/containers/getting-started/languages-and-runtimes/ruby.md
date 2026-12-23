@@ -7,9 +7,9 @@ aliases:
 - /chainguard/containers/getting-started/getting-started-ruby
 - /chainguard/containers/getting-started/ruby/
 type: "article"
-description: "Learn how to use Chainguard's Ruby container images for secure Ruby applications, including multi-stage builds for Rubygems and minimal runtime images"
+description: "Learn how to use Chainguard's Ruby container images for secure Ruby applications, including multi-stage builds for RubyGems and minimal runtime images"
 date: 2023-05-10T11:07:52+02:00
-lastmod: 2026-11-04T13:34:36+00:00
+lastmod: 2026-12-22T00:00:00+00:00
 tags: ["Chainguard Containers"]
 draft: false
 images: []
@@ -20,11 +20,18 @@ weight: 70
 toc: true
 ---
 
-Chainguard's [Ruby container images](https://images.chainguard.dev/directory/image/ruby/versions) provide secure foundations for Ruby applications with minimal vulnerabilities through both development and production-ready distroless variants. These images significantly reduce attack surface compared to traditional Ruby base images while maintaining full compatibility with Ruby applications and the Rubygems ecosystem.
+Chainguard's [Ruby container images](https://images.chainguard.dev/directory/image/ruby/versions) come in two variants: a `-dev` variant with development tools such as Bundler, and a distroless production variant with a smaller attack surface than traditional Ruby base images. Both variants work with standard Ruby applications and the RubyGems ecosystem.
 
-Because Ruby applications typically require the installation of third-party dependencies via [Rubygems](https://rubygems.org/), using a pure distroless image for building your application would not work. In cases like this, you'll need to implement a [multi-stage Docker build](https://docs.docker.com/build/building/multi-stage/) that uses one of the `-dev` images to set up the application.
+Ruby applications typically install third-party dependencies from [RubyGems](https://rubygems.org/), so a distroless image alone can't install them. Instead, use a [multi-stage Docker build](https://docs.docker.com/build/building/multi-stage/) that sets up the application in one of the `-dev` images.
 
-In this guide, we'll build two example applications that demonstrate how to use Chainguard's Ruby container images. In the first, we’ll use a minimal image containing just Ruby to execute a demo that doesn't have any external dependencies. In the second example, we'll set up a multi-stage Docker build to run a demo that requires the installation of Rubygems via `bundler`.
+In this guide, you'll build two example applications with Chainguard's Ruby container images. The first runs a demo with no external dependencies in a minimal image that contains only Ruby. The second uses a multi-stage Docker build to run a demo that installs gems with Bundler.
+
+## Prerequisites
+
+To follow this guide, you need the following on your local machine:
+
+- [Docker](https://docs.docker.com/get-docker/), to build and run the examples.
+- `curl`, to download each demo's data file.
 
 {{< details "What is distroless?" >}}
 {{< blurb/distroless >}}
@@ -42,27 +49,22 @@ In this guide, we'll build two example applications that demonstrate how to use 
 {{< blurb/images >}}
 {{< /details >}}
 
-## Example 1: Minimal Ruby container in single stage build
+## Example 1: Minimal Ruby container in a single-stage build
 
-We'll start by creating a small command-line Ruby application to serve as a demo. This application has no external dependencies; it will read from a text file containing facts about octopuses, and output a random line from that file. This demo is also available in our [demos repository](https://github.com/chainguard-dev/edu-images-demos/tree/main/ruby), if you want to review the source files before building it.
+Start by creating a small command-line Ruby application to serve as a demo. This application has no external dependencies: it reads a text file of facts about octopuses and prints a random line from it. The demo is also available in the [demos repository](https://github.com/chainguard-dev/edu-images-demos/tree/main/ruby), if you want to review the source files before building it.
 
-### Step 1: Setting up the application
+### Step 1: Set up the application
 
-First, create a directory and then move into it for your app. Here we'll use `octo-facts`:
+First, create a directory for your app, `octo-facts`, and move into it:
 
 ```shell
 mkdir ~/octo-facts && cd ~/octo-facts
 ```
 
-Next, create a new file to serve as the application entry point. Here, we’ll use `octo.rb`. You can edit this file in whatever code editor you would like. We’ll use `nano` as an example.
+Next, create the application's entry point, `octo.rb`. The following command writes Ruby code that reads a random line from the `facts.txt` file and prints it to the terminal:
 
 ```shell
-nano octo.rb
-```
-
-The following Ruby code will read a random line from the `facts.txt` file and print it out to the terminal:
-
-```ruby
+cat > octo.rb <<'EOF'
 #!/usr/bin/env ruby
 
 class OctoFact
@@ -81,48 +83,42 @@ if __FILE__ == $0
   fact = OctoFact.new
   fact.random_line
 end
+EOF
 ```
 
-Copy this code to your `octo.rb` script, then save and close the file.
-
-Next, pull down the `facts.txt` file with `curl`. You can [inspect the file's contents](https://raw.githubusercontent.com/chainguard-dev/edu-images-demos/main/ruby/octo-facts/facts.txt) before downloading it to ensure it is safe to do so. Make sure you are still in the same directory where your `octo.rb` script is.
+Then download the `facts.txt` file with `curl`. You can [inspect the file's contents](https://raw.githubusercontent.com/chainguard-dev/edu-images-demos/main/ruby/octo-facts/facts.txt) before downloading it to make sure it's safe. Run the command from the same directory as your `octo.rb` script:
 
 ```shell
 curl -O https://raw.githubusercontent.com/chainguard-dev/edu-images-demos/main/ruby/octo-facts/facts.txt
 ```
 
-With all files in place, you can now run the demo using Docker. The following command will execute the demo code using the same base image we'll use to build our Dockerfile in the next step. It will set up a volume sharing the files in the current directory with the location `/work` inside the container, then execute the `octo.rb` script:
+With all files in place, run the demo with Docker. The following command uses the same base image as the Dockerfile in the next step. It mounts the current directory at `/work` inside the container, then runs the `octo.rb` script:
 
 ```shell
 docker run --rm -v ${PWD}:/work cgr.dev/chainguard/ruby octo.rb
 ```
 
-And you should get output like this, with a random fact about octopuses:
+The output is a random fact about octopuses, like this one:
 
-```shell
+```output
 Octopuses have decentralized brains.
 ```
 
-In the next step, we'll create a Dockerfile to build and run the demo.
+In the next step, you'll create a Dockerfile to build and run the demo.
 
-### Step 2: Setting up the Dockerfile
+### Step 2: Create the Dockerfile
 
-With the demo ready, you can now set up a Dockerfile to build a custom image for your Ruby application. Make sure you're still on the same directory as the application files, then create a new Dockerfile using your text editor of choice:
+With the demo ready, set up a Dockerfile to build a custom image for your Ruby application. The Dockerfile does the following:
+
+1. Starts a new image based on the `cgr.dev/chainguard/ruby:latest` container image.
+2. Sets the working directory to `/app`.
+3. Copies the application files to the working directory.
+4. Sets the container's entry point to `ruby octo.rb`.
+
+From the directory with the application files, create the `Dockerfile`:
 
 ```shell
-nano Dockerfile
-```
-
-The following Dockerfile will:
-
-1. Start a new image based on the `cgr.dev/chainguard/ruby:latest` container image;
-2. Set up a workdir at `/app`;
-3. Copy the application files to the workdir;
-4. Set up the entry point for the container as `ruby octo.rb`.
-
-Copy the following content to your `Dockerfile`:
-
-```Dockerfile
+cat > Dockerfile <<'EOF'
 FROM cgr.dev/chainguard/ruby:latest
 
 WORKDIR /app
@@ -130,61 +126,51 @@ WORKDIR /app
 COPY octo.rb facts.txt ./
 
 ENTRYPOINT [ "ruby", "octo.rb" ]
+EOF
 ```
 
-Save and close the file when you're done. Next, build the container image with:
+Next, build the container image:
 
 ```shell
 docker build . --pull -t octo-ruby-demo
 ```
 
-Once the build is finished, you can execute the container with:
+When the build finishes, run the container:
 
 ```shell
 docker run --rm octo-ruby-demo
 ```
 
-And you should get output similar to what you got before, with a random octopus fact.
+The output is a random octopus fact, as before.
 
-## Example 2: Multi-stage build for Ruby application runtime
+## Example 2: Multi-stage build with gem dependencies
 
-To demonstrate how to containerize a more complex application that requires the installation of third party dependencies, we'll create a second demo that uses a [Docker multi-stage build](https://docs.docker.com/build/building/multi-stage/), which will combine the `cgr.dev/chainguard/ruby:latest-dev` development image to build the application and the `cgr.dev/chainguard/ruby:latest` distroless image to run it.
+This example shows how to containerize an application that installs third-party dependencies. It uses a [Docker multi-stage build](https://docs.docker.com/build/building/multi-stage/) that builds the application in the `cgr.dev/chainguard/ruby:latest-dev` development image and runs it in the `cgr.dev/chainguard/ruby:latest` distroless image.
 
-This demo will use the [rainbow](https://rubygems.org/gems/rainbow) Ruby gem to output to the command line interface a colorful quote, inspired by _cowsay_.
+The demo, inspired by _cowsay_, uses the [rainbow](https://rubygems.org/gems/rainbow) Ruby gem to print a colorful quote in the terminal.
 
-### Step 1: Setting up the application
+### Step 1: Set up the application
 
-First, create a directory for your app. Here we'll use `linky-says`:
+First, create a directory for your app, `linky-says`, and move into it:
 
 ```shell
 mkdir ~/linky-says && cd ~/linky-says
 ```
 
-Then, set up your Gemfile:
+Then, create a `Gemfile` that requires the rainbow gem:
 
 ```shell
-nano Gemfile
-```
-
-Copy the following content into your Gemfile to require the Rainbow Gem:
-
-```ruby
+cat > Gemfile <<'EOF'
 source 'https://rubygems.org'
 
 gem 'rainbow'
+EOF
 ```
 
-Save and close the file.
-
-Next, create a new Ruby script file called `linky.rb`:
+Next, create a Ruby script called `linky.rb`. Its code prints a quote provided at runtime, followed by an ASCII drawing of Linky from a `linky.txt` file in the same directory as the script. The quote's words alternate randomly between purple and magenta:
 
 ```shell
-nano linky.rb
-```
-
-The following code outputs a colorful quote provided at runtime, incorporating an ASCII representation of Linky that is pulled from an `linky.txt` file located at the same directory as the ruby script. The printed quote colors alternate randomly between purple and magenta.
-
-```ruby
+cat > linky.rb <<'EOF'
 #!/usr/bin/env ruby
 
 require 'rainbow'
@@ -211,43 +197,37 @@ if __FILE__ == $0
   message = inputArray.length > 0 ? inputArray.join(' ') : "Hello Wolfi"
   linky.says(message)
 end
+EOF
 ```
 
-Copy this code to your `linky.rb` script, then save and close the file.
-
-Next, pull down the ASCII `linky.txt` file with `curl`. You can [inspect the file contents](https://raw.githubusercontent.com/chainguard-dev/edu-images-demos/main/ruby/linky-says/linky.txt) before downloading it to ensure it is safe to do so. Make sure you are still in the same directory where your `linky.rb` script is.
+Next, download the ASCII `linky.txt` file with `curl`. You can [inspect the file's contents](https://raw.githubusercontent.com/chainguard-dev/edu-images-demos/main/ruby/linky-says/linky.txt) before downloading it to make sure it's safe. Run the command from the same directory as your `linky.rb` script:
 
 ```shell
 curl -O https://raw.githubusercontent.com/chainguard-dev/edu-images-demos/main/ruby/linky-says/linky.txt
 ```
 
-With everything in place, you can now work on the Dockerfile that will install the application dependencies and execute your Ruby script.
+With everything in place, create the Dockerfile that installs the application's dependencies and runs your Ruby script.
 
-### Step 2: Setting up the Dockerfile
+### Step 2: Create the Dockerfile
 
-To make sure our final container is _distroless_ while still being able to install Rubygems, our build will consist of **two** stages: first, we'll build the application using the `dev` image variant, a Wolfi-based image that includes the Gem executable, Bundler, and other useful tools for development. Then, we'll create a separate stage for the final container. The resulting container will be based on the distroless Ruby Wolfi image, which means it doesn't come with the Gem executable or even a shell.
+To install gems and still keep the final container _distroless_, the build has two stages. The first stage builds the application with the `-dev` image variant, a Wolfi-based image that includes the `gem` executable, Bundler, and other development tools. The second stage builds the final image from the distroless Ruby image, which has neither the `gem` executable nor a shell.
 
-Create a new Dockerfile using your code editor of choice, for example `nano`:
+The Dockerfile does the following:
+
+1. Starts a new build stage based on the `cgr.dev/chainguard/ruby:latest-dev` container image and names it `builder`.
+2. Sets environment variables that define the default location of installed gems.
+3. Copies the `Gemfile` from the current directory to the `/work` directory in the container.
+4. Installs Bundler and runs `bundle install`.
+5. Starts a new build stage based on the `cgr.dev/chainguard/ruby:latest` image.
+6. Sets environment variables that define the default location of installed gems.
+7. Copies the build artifacts from `builder` into the final container.
+8. Copies the `linky.rb` and `linky.txt` files into the final container.
+9. Sets the application entry point to `ruby linky.rb`.
+
+Create the `Dockerfile`:
 
 ```shell
-nano Dockerfile
-```
-
-The following Dockerfile will:
-
-1. Start a new build stage based on the `cgr.dev/chainguard/ruby:latest-dev`container image and call it `builder`;
-2. Set up environment variables that define the default location of installed Gems;
-3. Copy the Gemfile from the current directory to the `/work` location in the container;
-4. Install Bundler and run `bundle install`;
-5. Start a new build stage based on the `cgr.dev/chainguard/ruby:latest` image;
-6. Set up environment variables that define the default location of installed Gems;
-7. Copy build artifacts from `builder` and into the final container
-8. Copy the `linky.rb` and `linky.txt` files into the final container
-9. Set up the application entry point as `ruby linky.rb`.
-
-Copy this content to your own `Dockerfile`:
-
-```Dockerfile
+cat > Dockerfile <<'EOF'
 FROM cgr.dev/chainguard/ruby:latest-dev AS builder
 
 ENV GEM_HOME=/work/vendor
@@ -264,26 +244,24 @@ COPY --from=builder /work/ /work/
 COPY linky.rb linky.txt /work/
 
 ENTRYPOINT [ "ruby", "linky.rb" ]
-
+EOF
 ```
 
-Save the file when you're finished.
-
-You can now build the image with:
+Build the image:
 
 ```shell
 docker build . --pull -t linky-says
 ```
 
-Once the build is finished, run the container with:
+When the build finishes, run the container:
 
 ```shell
 docker run --rm linky-says Wolfi says hi
 ```
 
-And you should get output like this:
+The output looks like this, with the quote's words in purple or magenta:
 
-```
+```output
 
                                        Wolfi says hi
                    @@@
@@ -303,33 +281,22 @@ And you should get output like this:
 
 ```
 
-If you inspect the image with a `docker image inspect linky-says`, you'll notice that it has only **three** layers, thanks to the use of a multi-stage Docker build.
+To check what the multi-stage build added, compare the number of layers in the `ruby:latest` image and in your image:
 
 ```shell
-docker image inspect linky-says
+docker image inspect --format '{{len .RootFS.Layers}}' cgr.dev/chainguard/ruby:latest linky-says
 ```
 
-```shell
-...
-        "RootFS": {
-            "Type": "layers",
-            "Layers": [
-                "sha256:ec653fe8da922557dd1d78b47b2c0074a6e9257e5a15e596bc4e1fb1e325c3d8",
-                "sha256:d9541a2e82274d8140ed7f4cc79ce92f295d13951585c4a433f1baa35015e1eb",
-                "sha256:a44e5fee28e11702a63418bf76c009b1b4948f1b0426e0f199b83702ae187796"
-            ]
-        },
-        "Metadata": {
-            "LastTagTime": "2023-05-09T19:53:16.060125796+02:00"
-        }
-    }
-]
+The output lists the `ruby:latest` image's layer count first:
 
+```output
+11
+13
 ```
 
-In such cases, the last `FROM` section from the Dockerfile is the one that composes the final image. That's why in our case it only adds two layers on top of the base `cgr.dev/chainguard/ruby:latest` image, containing the two `COPY` commands we use to copy the application files and its dependencies to the final image.
+Your image has two more layers than `ruby:latest`. Only the last `FROM` stage of a Dockerfile makes up the final image, so the build adds two layers on top of `ruby:latest`: one for each `COPY` instruction that copies the application's dependencies and files into the final image.
 
-It's worth highlighting that no code or data is carried from one stage to the other unless you use a `COPY` command to explicitly copy it. This approach facilitates creating a slim final image with only what's absolutely necessary to execute the application. Using a multi-stage build like this, without shell tools and interactive language interpreters built in also makes your final container image more secure.
+A stage carries over nothing from an earlier stage unless you copy it with a `COPY` instruction, so the final image holds only what the application needs to run. A final image without a shell or package manager also has a smaller attack surface.
 
 ## Advanced usage
 
