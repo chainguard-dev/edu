@@ -52,7 +52,9 @@ The following table maps common GitHub Actions keys and actions to their Chaingu
 | `jobs.[[JOB_ID]]` | `checks.[[NAME]]` |
 | `runs-on` | `resources`. A built-in class without a suffix usually runs on arm64, while `ubuntu-latest` is x86-64, so use an `-amd64` class, such as `medium-amd64`, for a job that needs x86-64. Only a class with a `platform` pins the architecture among your own classes, and if your repository uses the older `.chainguard/ci/resources.yaml` file, the built-in classes aren't available. On the Starter and Team plans, a check can have up to 4 vCPUs and 16 GB of memory. Refer to [Resources](/chainguard/checks/configuration/#resources). |
 | `jobs.[[JOB_ID]].container` | `environment.image`, for a public image on `cgr.dev`, Docker Hub, `ghcr.io`, or `quay.io`, named by its digest. Other registries and private repositories don't work. An environment with an image can't also install packages or use caches. Refer to [Use a container image](/chainguard/checks/configuration/#use-a-container-image). |
-| `steps[*].run` | `steps[*].cmd` or `steps[*].script`. A step takes only `id`, `name`, `cmd`, `script`, and `shell`, so step-level `env`, `if`, and `working-directory` are refused. |
+| `steps[*].run` | `steps[*].cmd` or `steps[*].script`. A step-level `if` is refused. |
+| `steps[*].env` | `steps[*].vars`. The `env` key is refused. Values are literal, so set a value that comes from the pull request in the check's `vars`. Refer to [The steps key](/chainguard/checks/configuration/#the-steps-key). |
+| `steps[*].working-directory` | `steps[*].workdir`. The `working-directory` key is refused. A directory that doesn't exist is created, so check the path for typos. |
 | `steps[*].uses` | Not supported. List the tool's package and run it. |
 | `actions/checkout` with `repository` | `inputs` with `git`, for a public repository on github.com. Refer to [Check out another repository](/chainguard/checks/variations-services-caches/#check-out-another-repository). |
 | `actions/checkout` with `submodules` or `lfs` | No equivalent. Submodule directories are empty, and Git LFS files hold their pointer files. |

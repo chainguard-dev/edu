@@ -264,6 +264,8 @@ The `steps` key runs a list of commands in order, in the same VM, and stops at t
 | `name` | A name that appears in the check's results. |
 | `shell` | The shell for the step's `script`, the same as a check's `shell`. |
 | `id` | An identifier for the step in the check's logs. |
+| `vars` | A map of environment variables for this step only. |
+| `workdir` | The directory to run this step in, relative to the repository's root. Defaults to the check's `workdir`. |
 
 For example:
 
@@ -278,6 +280,33 @@ checks:
       - name: smoke test
         script: ./bin/app --version | grep -q "app"
 ```
+
+A step's `vars` and `workdir` apply to that step only. The next step goes back to the check's own values:
+
+```yaml
+checks:
+  build:
+    vars:
+      MODE: full
+    steps:
+      - name: root
+        script: echo "$MODE in $PWD" # full in /work
+      - name: api
+        script: echo "$MODE in $PWD" # fast in /work/services/api
+        vars:
+          MODE: fast
+        workdir: services/api
+      - name: root again
+        script: echo "$MODE in $PWD" # full in /work
+```
+
+The following rules apply to a step's `vars`:
+
+- They override variables with the same names from the environment, the check, and a `foreach` entry.
+- Each value is literal. To use a [value from the pull request](#environment-variables), set it in the check's `vars`, and read it in the step.
+- They can't include a variable that Chainguard Checks can set itself, such as `GITHUB_TOKEN`, `GOFLAGS`, or `AWS_REGION`, or one that the check's [cache](/chainguard/checks/variations-services-caches/#cache-types) sets, such as `GOCACHE`. Set `GOFLAGS` on the check instead.
+
+A step's `workdir` replaces the check's `workdir`, rather than adding to it, and can't be outside the repository. If the directory doesn't exist, Chainguard Checks creates it, so a mistyped path runs the step in an empty directory instead of failing.
 
 All steps share the check's network access and timeout.
 
@@ -599,7 +628,7 @@ Your organization's limits apply to your own classes too. If any check in a run 
 
 ## Environment variables {#environment-variables}
 
-Set environment variables with `vars`, either in `environment` for every check or on a single check:
+Set environment variables with `vars`, in `environment` for every check, on a single check, or on [a single step](#the-steps-key). For example, the following sets one for every check and one for a single check:
 
 ```yaml
 environment:
@@ -613,7 +642,7 @@ checks:
       GOFLAGS: -tags=integration
 ```
 
-In a check's `vars` or a `foreach` entry's `vars`, but not in `environment.vars`, a variable's value can also come from the pull request, with a binding such as `"${{ context.github.pull_request.number }}"`. The binding must be the variable's whole value, and it reads the same fields as [`when.expr`](#run-when-an-expression-is-true). Chainguard Checks fills in bindings when it creates the run:
+In a check's `vars` or a `foreach` entry's `vars`, but not in `environment.vars` or a step's `vars`, a variable's value can also come from the pull request, with a binding such as `"${{ context.github.pull_request.number }}"`. The binding must be the variable's whole value, and it reads the same fields as [`when.expr`](#run-when-an-expression-is-true). Chainguard Checks fills in bindings when it creates the run:
 
 - A list, such as `labels`, becomes a JSON array, such as `["bug","docs"]`.
 - `context.trigger` becomes the run's trigger, such as `presubmit` or `merge_queue`.
