@@ -91,7 +91,7 @@ A planner works as follows:
 - It can write a JSON array of variations, or an object of named arrays, such as `{"unit": [...], "integration": [...]}`. A check uses one array with `foreach: plans.[[NAME]].[[GROUP]]`, such as `plans.modules.unit`.
 - A variation's `network` can only narrow the check's, as for a `foreach` entry.
 - A variation without a `name` is named `shard-1`, `shard-2`, and so on. An empty array runs no variation of the check.
-- Its output can be up to 1 MiB, with up to 1,000 variations across all arrays and names up to 128 bytes. If the planner fails or writes output that breaks these rules, the checks that use it don't run and report a failed dependency. If every check that uses it is advisory, a failed planner doesn't block merging.
+- Its output can be up to 1 MiB, with up to 1,000 variations across all arrays and names up to 128 bytes. If the planner fails or writes output that breaks these rules, the checks that use it don't run and report a failed dependency. If every check that uses it is advisory or neutral, a failed planner doesn't block merging.
 - A check can use a planner only from the same file. Planner names use letters, digits, `_`, and `-`, start with a letter, and can be up to 128 characters.
 
 ## Inputs and outputs {#inputs-and-outputs}
@@ -122,7 +122,7 @@ In this example, `build` writes its binaries to `out/`, and `smoke` runs one of 
 
 - An output's `path` is a directory relative to the repository's root. It starts empty, and your repository must not have files at that path, or the run fails.
 - After the producing check passes, the consuming check gets a read-only copy of the output at its input's `path`.
-- `from` works like `needs`: the producing check must be in the same file and run on every trigger that the consuming check runs on, and the consuming check waits for it and doesn't run if it fails. The same limits as for `needs` apply, as described in [Advisory checks](/chainguard/checks/configuration/#advisory-checks) and [Triggers](/chainguard/checks/configuration/#triggers).
+- `from` works like `needs`: the producing check must be in the same file and run on every trigger that the consuming check runs on, and the consuming check waits for it and doesn't run if it fails. The same limits as for `needs` apply, as described in [Check policies](/chainguard/checks/configuration/#check-policies) and [Triggers](/chainguard/checks/configuration/#triggers).
 - If the producing check has `foreach` variations, the input holds one subdirectory for each variation, named after the variation, with `/` written as `%2F`.
 - A check that [runs as another user](#run-as-another-user) can't declare outputs.
 - A check can declare up to 32 outputs and read up to 32 outputs of other checks. Each output can hold up to 10,000 files and directories and 64 MiB. To pass more, [split the files across outputs](#split-large-outputs). Output names can't contain `.` or `/`, and inputs and outputs can't overlap each other or `.git`.
