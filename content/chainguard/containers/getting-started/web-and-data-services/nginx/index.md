@@ -5,9 +5,9 @@ linktitle: "nginx"
 aliases:
 - /chainguard/chainguard-images/getting-started/nginx
 - /chainguard/containers/getting-started/nginx
-description: "Learn how to deploy nginx web server using Chainguard's security-hardened container image with minimal vulnerabilities and distroless runtime"
+description: "Learn how to deploy an nginx web server using Chainguard's security-hardened container image with minimal vulnerabilities and a distroless runtime"
 date: 2023-01-09T11:07:52+02:00
-lastmod: 2026-11-04T13:34:36+00:00
+lastmod: 2026-12-22T00:00:00+00:00
 tags: ["Chainguard Containers"]
 draft: false
 images: []
@@ -18,13 +18,23 @@ weight: 30
 toc: true
 ---
 
-Chainguard's nginx container images provide a security-hardened foundation for web server deployments. Available in both development (`:latest-dev`) and production (`:latest`) variants, these images maintain full nginx functionality while reducing attack surface. The production variant uses a distroless approach, removing shells and package managers to enhance security for production workloads. For current CVE data on each image and tag, see the [nginx entry in the Chainguard Containers directory](https://images.chainguard.dev/directory/image/nginx/overview).
+Chainguard's nginx container images come in two variants: a development variant (`:latest-dev`) and a distroless production variant (`:latest`). The production variant has no shell or package manager, which gives it a smaller attack surface. Both variants include full nginx functionality. For current CVE data on each image and tag, check the [nginx entry in the Chainguard Containers directory](https://images.chainguard.dev/directory/image/nginx/overview).
 
-In this tutorial, we will create a local demo website using nginx to serve static HTML content to a local port on your machine. Then we will use the nginx Chainguard Container to build and execute the demo in a lightweight containerized environment.
+In this tutorial, you create a demo website and serve its static HTML content to a local port with nginx. Then you use the nginx Chainguard Container to build and run the same website in a lightweight container.
 
-If you'd like, you can watch our [Getting Started with the nginx Chainguard Container video](https://youtu.be/KirTeDMzzxk) as you work through this tutorial, which will walk through the same steps that are detailed here.
+You can watch the [Getting Started with the nginx Chainguard Container video](https://youtu.be/KirTeDMzzxk) as you work through this tutorial. It walks through the same steps as this guide.
 
 {{< youtube KirTeDMzzxk >}}
+
+## Prerequisites
+
+To follow this guide, you need the following on your local machine:
+
+- [nginx](https://nginx.org/en/download.html) 1.19.5 or later, to serve the website locally.
+- [Docker Engine](https://docs.docker.com/engine/install/), to build and run the container.
+- `curl`, to download an image for the website.
+
+You can copy the demo code from this guide, or find the complete demo in the [demos repository](https://github.com/chainguard-dev/edu-images-demos/tree/main/nginx).
 
 {{< details "What is distroless?" >}}
 {{< blurb/distroless >}}
@@ -38,37 +48,20 @@ If you'd like, you can watch our [Getting Started with the nginx Chainguard Cont
 {{< blurb/images >}}
 {{< /details >}}
 
-## Prerequisites
+## Step 1: Set up a demo website
 
-You will need to have [nginx](https://nginx.org/en/download.html) and [Docker Engine](https://docs.docker.com/engine/install/) installed on your machine to follow along with this demonstration.
+Start by serving static content from a local web server with nginx.
 
-For this tutorial, you will be copying code to files you create locally. You can find the demo code throughout this tutorial, or you can find the complete demo at the [demo GitHub repository](https://github.com/chainguard-dev/edu-images-demos/tree/main/nginx).
-
-## Step 1: Setting up a demo website
-
-We'll start by serving static content to a local web server with nginx.
-
-With nginx installed, create a directory for your demo. In this guide we'll call the directory `nginxdemo`:
+Create a directory for the demo named `nginxdemo`, with a `data` directory inside it for the content the web server hosts, and move into the `data` directory:
 
 ```shell
-mkdir ~/nginxdemo/ && cd $_
+mkdir -p ~/nginxdemo/data && cd ~/nginxdemo/data
 ```
 
-Within this directory, we will create a `data` directory to contain our content to be hosted by the web server.
+Create an `index.html` file for the content to serve. The page shows a graphic of Linky alongside a fun octopus fact:
 
 ```shell
-mkdir data && cd $_
-```
-
-Using a text editor of your choice, create a new file `index.html` for the HTML content that will be served. We will use `nano` as an example.
-
-```shell
-nano index.html
-```
-
-The following HTML file displays a graphic of Linky alongside a fun octopus fact.
-
-```HTML
+cat > index.html <<'EOF'
 <!DOCTYPE html>
 <html>
 <head>
@@ -91,19 +84,13 @@ The following HTML file displays a graphic of Linky alongside a fun octopus fact
 </body>
 
 </html>
+EOF
 ```
 
-Copy this code to your `index.html` file, save, and close it.
-
-Next, create a CSS file named `stylesheet.css` using the text editor of your choice. We'll use `nano` to demonstrate.
+Next, create the `stylesheet.css` file:
 
 ```shell
-nano stylesheet.css
-```
-
-Copy the following code to your `stylesheet.css` file.
-
-```CSS
+cat > stylesheet.css <<'EOF'
 /*
 Chainguard Docs nginx Demo Website
 */
@@ -129,33 +116,27 @@ p {
 .corners {
     border-radius: 10px;
 }
-
+EOF
 ```
 
-After copying the code into the `stylesheet.css` file, save and close it.
-
-Next, you will pull down the `linky.png` file using `curl`. Always [inspect the URL](https://raw.githubusercontent.com/chainguard-dev/edu-images-demos/fb54a9767a5474716398ac33de81d66e263d4c6f/nginx/data/linky.png) before downloading it to ensure it comes from a safe and trustworthy location.
+Download the `linky.png` file with `curl`. Always [inspect the URL](https://raw.githubusercontent.com/chainguard-dev/edu-images-demos/fb54a9767a5474716398ac33de81d66e263d4c6f/nginx/data/linky.png) before downloading a file, to make sure it comes from a safe and trustworthy location:
 
 ```shell
 curl -O https://raw.githubusercontent.com/chainguard-dev/edu-images-demos/fb54a9767a5474716398ac33de81d66e263d4c6f/nginx/data/linky.png
 ```
 
-Now, return to the `nginxdemo` directory you made earlier.
+Return to the `nginxdemo` directory:
 
 ```shell
-cd ../
+cd ..
 ```
 
-Here we will create the `nginx.conf` configuration file used by nginx to run the local web server. We will demonstrate this using `nano`.
+Create the `nginx.conf` configuration file that nginx uses to run the local web server:
 
 ```shell
-nano nginx.conf
-```
-
-Copy the following code into the configuration file you created. In the `location` directive, be sure to update the configuration to reference the path from root to the `data` directory you created in a previous step. The file path which you are not using should be commented out using the `#` symbol to prevent syntax errors.
-
-```nginx
+cat > nginx.conf <<'EOF'
 worker_processes  1;
+pid               nginx.pid;
 
 events {
     worker_connections  1024;
@@ -164,117 +145,118 @@ events {
 http {
     include       mime.types;
     default_type  application/octet-stream;
+    access_log    off;
+
+    client_body_temp_path  temp/client_body;
+    proxy_temp_path        temp/proxy;
+    fastcgi_temp_path      temp/fastcgi;
+    uwsgi_temp_path        temp/uwsgi;
+    scgi_temp_path         temp/scgi;
 
     sendfile        on;
 
     keepalive_timeout  65;
 
     server {
-
         listen 8080;
         server_name localhost;
-        charset koi8-r;
 
         location / {
-            root /Users/username/nginxdemo/data; # Update the file path for your system
-            #root /home/username/nginxdemo/data; # Linux file path example
-
+            root data;
         }
-
     }
-
-    include servers/*;
-
 }
+EOF
 ```
 
-Once you are finished editing the configuration file, save and close it.
+This configuration keeps every file nginx writes inside the `nginxdemo` directory, so you can run nginx without root privileges:
 
-Create a new file named `mime.types` using a text editor of your choice. We will use `nano` to demonstrate.
+- `pid` and the `*_temp_path` directives store the process ID file and temporary files in `nginxdemo`, rather than in system directories.
+- `access_log off` turns off request logging.
+- `root data` serves the files in the `data` directory.
+
+Create a `mime.types` file. This file tells nginx which content type to send for the HTML, CSS, and PNG files:
 
 ```shell
-nano mime.types
-```
-
-Copy and paste the following code into your `mime.types` file. This file will allow nginx to handle the HTML, CSS, and png files we created when rendering the webserver.
-
-```nginx
+cat > mime.types <<'EOF'
 types {
     text/html                                        html htm shtml;
     text/css                                         css;
     image/png                                        png;
 }
+EOF
 ```
 
-Save and close the `mime.types` file when you are finished editing it.
-
-Next, copy the absolute filepath to the `nginx.conf` file you created earlier. Replacing the example path with this copied path, execute the following command to initialize the nginx server:
+Create the `temp` directory for nginx's temporary files:
 
 ```shell
-nginx -c /Users/username/nginxdemo/nginx.conf
+mkdir temp
 ```
 
-Please note that you may encounter some permissions errors when executing this command. You will need to update the permissions of the default nginx logging directory on some systems to proceed. For example, nginx installed with Homebrew stores its log files at `/opt/homebrew/var/log/nginx/`, while on a Linux machine, the logs are stored in `/var/log/nginx/`. To update the permissions of these directories, execute the following command, updating the log file path if need be.
+Start nginx from the `nginxdemo` directory. The `-p` flag sets the directory that nginx resolves relative paths against, `-c` names the configuration file, and `-e stderr` sends error messages to your terminal rather than to a system log file:
 
 ```shell
-chmod +wx /opt/homebrew/var/log/nginx/
+nginx -p "${PWD}" -c nginx.conf -e stderr
 ```
 
-With the directory permissions updated, you should now be able to initialize the nginx server.
+To view the website, navigate to `localhost:8080` in your web browser. The page shows a picture of Linky and a fun fact about the Wolfi octopus.
 
-To view the HTML content, navigate to `localhost:8080` in your web browser of choice. You will see a simple landing page with a picture of Linky and a fun fact about the Wolfi octopus.
-
-If you make any changes to the files nginx is serving, run `nginx -s reload` in your terminal to allow the changes to render. When you are finished with your website, run `nginx -s quit` to allow nginx to safely shut down.
-
-## Step 2: Creating the Dockerfile
-
-We will now use a Dockerfile to build an image containing the demo.
-
-In the `nginxdemo` directory, create the `Dockerfile` with the text editor of your choice. We will use `nano`:
+If you change any of the files nginx is serving, reload nginx to pick up the changes:
 
 ```shell
-nano Dockerfile
+nginx -p "${PWD}" -c nginx.conf -e stderr -s reload
 ```
 
-The following Dockerfile will:
+When you're finished with the website, stop nginx. The container in the next step listens on the same port, 8080:
 
-1. Start a new build based on the `cgr.dev/chainguard/nginx:latest` container image;
-2. Note which container port we need to expose for nginx to listen on;
-3. Copy the HTML content from the data directory into the image.
+```shell
+nginx -p "${PWD}" -c nginx.conf -e stderr -s quit
+```
 
-Copy this content to your own `Dockerfile`:
+## Step 2: Create the Dockerfile
 
-```Dockerfile
+Next, use a Dockerfile to build an image that contains the demo website.
+
+The Dockerfile does the following:
+
+1. Starts a new build based on the `cgr.dev/chainguard/nginx:latest` container image.
+2. Notes the container port that nginx listens on.
+3. Copies the website's files from the `data` directory into the image.
+
+Create the `Dockerfile` in the `nginxdemo` directory:
+
+```shell
+cat > Dockerfile <<'EOF'
 FROM cgr.dev/chainguard/nginx:latest
 
 EXPOSE 8080
 
 COPY data /usr/share/nginx/html/
+EOF
 ```
 
-Save the file when you're finished.
-
-You can now build the container image with:
+Build the container image:
 
 ```shell
 docker build . --pull -t nginx-demo
 ```
 
-Once the build is complete, run the container image with:
+When the build finishes, run the container:
 
 ```shell
-docker run -d --name nginxcontainer -p 8080:8080 nginx-demo
+docker run -d --rm --name nginxcontainer -p 8080:8080 nginx-demo
 ```
 
-The `-d` flag configures our container to run as a background process. The `--name` flag will name our container `nginxcontainer`, making it easy to identify from other containers. The `-p` flag publishes the port that the container listens on to a port on your local machine. This allows us to navigate to `localhost:8080` in a web browser of our choice to view the HTML content served by the container. You should see the same HTML page as before, with Linky and an octopus fun fact.
+The flags in this command do the following:
 
-If you wish to publish to a different port on your machine, such as `1313`, you can do so by altering the command-line argument as shown:
+- `-d` runs the container in the background.
+- `--rm` removes the container when it stops.
+- `--name` names the container `nginxcontainer`, which sets it apart from other containers.
+- `-p` publishes the container's port to a port on your local machine.
 
-```shell
-docker run -d --name nginxcontainer -p 1313:8080 nginx-demo
-```
+Navigate to `localhost:8080` in your web browser to view the content the container serves. It's the same page as before, with Linky and an octopus fun fact. To publish to a different port on your machine, such as `1313`, change the `-p` value to `1313:8080`.
 
-When you are done with your container, you can stop it with the following command:
+When you're done with the container, stop it:
 
 ```shell
 docker container stop nginxcontainer
@@ -282,6 +264,6 @@ docker container stop nginxcontainer
 
 ## Advanced usage
 
-In this demo, we did not copy the configuration file into the container image built from the Dockerfile. This is because the default configuration file in the image was sufficient for the scope of this demo. If you wish to use a custom configuration file, you must ensure that file paths, ports, and other system-specific settings are configured to match the container environment. You can find more information about making these changes at the [Chainguard nginx Container Overview](https://images.chainguard.dev/directory/image/nginx/overview).
+This demo doesn't copy the configuration file into the container image, because the image's default configuration serves the content in `/usr/share/nginx/html`. To use a custom configuration file, make sure its file paths, ports, and other system-specific settings match the container environment. The [Chainguard nginx Container Overview](https://images.chainguard.dev/directory/image/nginx/overview) explains how to make these changes.
 
 {{< blurb/images-advanced image="nginx" >}}
