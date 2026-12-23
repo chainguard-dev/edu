@@ -273,7 +273,7 @@ The summary check goes back to pending with **Pull request changed; running agai
 
 If a check can't finish for a reason outside the check, such as a VM that doesn't start or loses its connection, Chainguard Checks runs the check again in a new VM, up to three attempts in all. It doesn't retry a check that fails, times out, or is stopped by `policy: destroy`, or one with a problem that a retry can't fix, such as packages that can't be installed together, or a workload identity that the pull request doesn't get.
 
-A retry runs every step again from the first, so make steps with side effects, such as an upload, safe to repeat. The check's `timeout` keeps counting across attempts, except for the time spent starting each VM, and every attempt counts toward the run's [two-hour limit](/chainguard/checks/configuration/#timeouts).
+A retry runs every step again from the first, so make steps with side effects, such as an upload, safe to repeat. The check's `timeout` keeps counting across attempts, except for the time spent starting each VM, and every attempt counts toward the run's [time limit](/chainguard/checks/configuration/#timeouts).
 
 ## Run a check on request {#run-a-check-on-request}
 

@@ -288,7 +288,7 @@ The following applies to a check's `cmd` or `script`, and to each of its steps:
 - Standard input is empty, so a command that reads it gets end-of-file. Commands don't run in a terminal, but Chainguard Checks sets `TERM` to `xterm-256color`.
 - When a command or script exits, Chainguard Checks stops every background process that the command or script left running. A process that one step starts isn't running in the next step, so to keep a process, such as a database, running for a check's commands, use a [service](/chainguard/checks/variations-services-caches/#services).
 - A background process that still has the command's standard output or standard error open keeps the step running until that process exits, so a server started with a plain `&` can keep the check running until it times out. To run a server while the rest of a script runs, redirect its output, as in `./server > server.log 2>&1 &`.
-- When a check reaches its `timeout` or the run's [two-hour limit](#timeouts), or its run is canceled, Chainguard Checks stops the check's VM without signaling its processes first. Cleanup that a script sets up, such as a `trap` on `EXIT` or `TERM`, doesn't run.
+- When a check reaches its `timeout` or the run's [time limit](#timeouts), or its run is canceled, Chainguard Checks stops the check's VM without signaling its processes first. Cleanup that a script sets up, such as a `trap` on `EXIT` or `TERM`, doesn't run.
 - If a signal ends a command, its exit code is 128 plus the signal's number, such as `137` for `SIGKILL`.
 
 ## Network access {#network-access}
@@ -538,7 +538,15 @@ Checks in a repository that are due at the same minute share a run. Results appe
 
 ## Timeouts {#timeouts}
 
-By default, a check has no time limit of its own. A whole run can take up to two hours, and a check still running at that point fails. To fail a check sooner, set `timeout` to a duration, such as `10m` or `1h`. A check that times out gets no chance to clean up, as described in [How commands run](#how-commands-run).
+A check has no time limit of its own unless you set one. By default, a whole run can take up to two hours from when it starts, including retries. Checks still running or waiting to start at that point fail. To fail a check sooner, set `timeout` to a duration, such as `10m` or `1h`. A check that times out gets no chance to clean up, as described in [How commands run](#how-commands-run).
+
+If your checks need longer than two hours, [contact Chainguard](https://www.chainguard.dev/contact?utm=docs) to ask for a longer limit for your organization, up to eight hours. A longer limit works as follows:
+
+- It covers the whole run, not each check.
+- It applies to runs created after Chainguard raises the limit, not to runs already in progress.
+- If maintenance on Chainguard's servers interrupts a run, the run starts again from the beginning, but its time limit doesn't. A long run might not have enough time left to finish. If that happens, use **Re-run** on the summary check.
+- In a step that runs longer than an hour, `GITHUB_TOKEN` expires. Read the current token from `/run/chainguard/github/token`, as described in [Use GitHub](/chainguard/checks/identity-and-trust/#use-github).
+- A longer run uses more of your organization's [compute allowance](/chainguard/checks/overview/#availability-and-limits).
 
 ## Resources {#resources}
 
