@@ -91,7 +91,7 @@ If **Chainguard Checks (presubmit)** says that checks could not be executed, or 
 | Reason | What to do |
 | ------ | ---------- |
 | `task timed out after`, followed by the check's `timeout` | The check ran longer than its own [timeout](/chainguard/checks/configuration/#timeouts). Raise `timeout`, or split the check into smaller ones. |
-| Includes `workflow run exceeded its execution deadline` | The run reached its time limit before the check finished. Refer to [A check stops after two hours](#a-check-stops-after-two-hours). |
+| Includes `workflow run exceeded its execution deadline` | The run reached its time limit before the check finished. Refer to [A check stops at the run's time limit](#a-check-stops-after-two-hours). |
 | Includes `workflow identity rejected` | The check didn't get its workload identity, for example because the pull request doesn't reach the identity's ring. Refer to [When a pull request doesn't get an identity](/chainguard/checks/identity-and-trust/#when-a-pull-request-doesnt-get-an-identity). |
 | `the package set does not resolve`, or `two packages in the set install the same file` | Chainguard Checks couldn't install the check's packages. Fix the names and version constraints in `environment.packages`, or remove one of the two packages that install the same file. |
 | Includes `could not read image` | Chainguard Checks couldn't reach the registry of the image that the check's environment names in `image`, or the registry returned an error. Confirm that the image is on a [supported registry](/chainguard/checks/configuration/#use-a-container-image). If it is, the registry might have been unavailable, so use **Re-run**. |
@@ -181,9 +181,11 @@ chainctl checks logs "[[OWNER]]/[[REPO]]#[[NUMBER]]" --check test --errors -C 3 
 
 For other ways to read part of a long log, and the role these commands need, refer to [Inspect pull request runs](/chainguard/checks/inspect-and-run-checks/#inspect-pull-request-runs).
 
-## A check stops after two hours {#a-check-stops-after-two-hours}
+## A check stops at the run's time limit {#a-check-stops-after-two-hours}
 
-A whole run can take up to two hours from when it starts, and checks still running or waiting to start at that point fail. Split long checks into smaller ones, which run in parallel, up to four at a time on the Starter and Team plans. You can also move slow work to a [postsubmit check](/chainguard/checks/github/#run-checks-after-merging) or a [scheduled check](/chainguard/checks/configuration/#run-on-a-schedule).
+By default, a whole run can take up to two hours from when it starts, and checks still running or waiting to start at that point fail. Split long checks into smaller ones, which run in parallel, up to four at a time on the Starter and Team plans. You can also move slow work to a [postsubmit check](/chainguard/checks/github/#run-checks-after-merging) or a [scheduled check](/chainguard/checks/configuration/#run-on-a-schedule).
+
+If your checks still need longer, [contact Chainguard](https://www.chainguard.dev/contact?utm=docs). Chainguard can raise the limit for your organization to up to eight hours. Refer to [Timeouts](/chainguard/checks/configuration/#timeouts).
 
 ## A check runs out of space in /tmp {#a-check-runs-out-of-space-in-tmp}
 
