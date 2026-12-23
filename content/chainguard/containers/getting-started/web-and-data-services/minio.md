@@ -4,7 +4,7 @@ type: "article"
 linktitle: "MinIO"
 description: "Learn how to deploy MinIO object storage with Chainguard's secure, minimal container images for S3-compatible storage solutions with reduced vulnerabilities"
 date: 2025-10-27T11:07:52+02:00
-lastmod: 2026-11-04T13:34:36+00:00
+lastmod: 2026-12-22T00:00:00+00:00
 tags: ["Chainguard Containers"]
 draft: false
 images: []
@@ -18,13 +18,21 @@ aliases:
 - /chainguard/containers/getting-started/minio/
 ---
 
-MinIO is a high-performance, S3-compatible object storage system that has become widely adopted across the cloud-native ecosystem, with over 1 billion pulls on Docker Hub. It's used for testing, local development, and production deployments across on-premises and cloud environments. MinIO's solid S3 compatibility has made it a common choice for developers who need S3-compatible storage without AWS dependencies, and it's integrated into popular open source projects like Trino and Apache Spark for backup and archival, AI/ML workloads, data lakes, and application data storage.
+MinIO is a high-performance, S3-compatible object storage system that's widely adopted across the cloud-native ecosystem. Teams use it for testing, local development, and production deployments, both on premises and in the cloud. Engineers choose it when they need S3-compatible storage without AWS dependencies, and open source projects such as Trino and Apache Spark integrate it for backup and archival, AI/ML workloads, data lakes, and application data storage.
 
-On October 23, 2025, the MinIO project stopped publishing the free, community edition of their Docker container image to Docker Hub and Quay repositories, requiring developers to build and maintain their own containers from source code. This change has impacted countless build pipelines and CI/CD workflows. Additionally, a new vulnerability, [CVE-2025-62506](https://www.cve.org/CVERecord?id=CVE-2025-62506), was reported in MinIO containers, which the maintainers declined to patch in the community edition.
+On October 23, 2025, the MinIO project stopped publishing the free community edition of its container image to Docker Hub and Quay, and it has since removed the `minio/minio` repository from Docker Hub. Anyone who wants a current image has to build and maintain it from source, and the change broke many build pipelines and CI/CD workflows. A new vulnerability, [CVE-2025-62506](https://www.cve.org/CVERecord?id=CVE-2025-62506), also affects MinIO containers, and the maintainers declined to patch it in the community edition.
 
-To help the community maintain secure and up-to-date MinIO deployments without additional complexity, Chainguard has made our [MinIO container image](https://images.chainguard.dev/directory/image/minio/overview) publicly available and free to all users. Built with a distroless design and minimal attack surface, Chainguard's production-ready MinIO image is continuously rebuilt from source in our SLSA L3 hardened infrastructure, providing zero-CVE images that are updated daily with new releases and security fixes.
+Chainguard's [MinIO container image](https://images.chainguard.dev/directory/image/minio/overview) is free and publicly available. It has a distroless design, and Chainguard rebuilds it from source daily on SLSA L3 hardened infrastructure to pick up new releases and security fixes.
 
-In this guide, we'll demonstrate how to deploy and use MinIO with Chainguard Containers through two practical examples. These examples show you how to replace existing MinIO deployments with Chainguard's more secure alternative while maintaining compatibility with your existing S3 workflows. The first example covers basic deployment for testing and development environments. The second example demonstrates how to build applications that interact with MinIO programmatically, which is relevant for CI/CD pipelines, automated backup systems, data processing workflows, and any application that requires object storage capabilities.
+This guide shows how to deploy and use MinIO with Chainguard Containers through two examples. The first deploys MinIO for testing and development. The second builds an application that works with MinIO through the S3 API, as CI/CD pipelines, backup systems, and data processing workflows do.
+
+## Prerequisites
+
+To follow this guide, you need the following on your local machine:
+
+- [Docker](https://docs.docker.com/get-docker/), including [Docker Compose](https://docs.docker.com/compose/install/), to run the examples.
+- [Git](https://git-scm.com/downloads), to clone the demos repository.
+- `curl`, to check that the MinIO server is running.
 
 {{< details "What is distroless?" >}}
 {{< blurb/distroless >}}
@@ -42,11 +50,7 @@ In this guide, we'll demonstrate how to deploy and use MinIO with Chainguard Con
 {{< blurb/images >}}
 {{< /details >}}
 
-## Preparation
-
-This tutorial requires Docker to be installed on your local machine. If you don't have Docker installed, you can download and install it from the [official Docker website](https://docs.docker.com/get-docker/).
-
-### Cloning the demos repository
+## Clone the demos repository
 
 Start by cloning the demos repository to your local machine:
 
@@ -54,21 +58,21 @@ Start by cloning the demos repository to your local machine:
 git clone https://github.com/chainguard-dev/edu-images-demos.git
 ```
 
-Navigate to the `minio` folder in the repository:
+Move into the repository's `minio` directory:
 
 ```shell
 cd edu-images-demos/minio
 ```
 
-This directory contains Docker Compose configurations and a sample Python application that we'll use in this guide.
+This directory contains the Docker Compose configurations and the sample Python application for this guide.
 
-## Example 1: Running MinIO with Docker Compose
+## Example 1: Run MinIO with Docker Compose
 
-This example demonstrates how to deploy MinIO for local development and testing environments. This setup is useful when you need S3-compatible storage for developing applications locally, running integration tests, or testing data pipelines before deploying to production. By using Docker Compose, you can spin up a complete object storage environment that mimics production S3 behavior without requiring cloud resources or complex configuration.
+This example deploys MinIO for local development and testing. This setup is useful when you need S3-compatible storage to develop applications locally, run integration tests, or test data pipelines before deploying to production. With Docker Compose, you can start an object storage environment that behaves like S3 in production, without cloud resources or complex configuration.
 
-The MinIO Chainguard Container can be used directly without requiring a custom Dockerfile. The image comes pre-configured and ready to run with minimal setup.
+You can use the MinIO Chainguard Container directly, without a custom Dockerfile. The image is preconfigured and ready to run.
 
-For reference, here is the relevant section from the `docker-compose.yml` file:
+The `docker-compose.yml` file defines the `minio` service as follows:
 
 ```yaml
 services:
@@ -102,32 +106,42 @@ networks:
     driver: bridge
 ```
 
-This configuration will:
+This configuration does the following:
 
-1. Pull the `cgr.dev/chainguard/minio:latest` image directly from the Chainguard registry;
-2. Expose port 9000 for the MinIO API and port 9001 for the web console;
-3. Set up admin credentials using environment variables;
-4. Configure MinIO to serve data from the `/data` directory with the console on port 9001;
-5. Create a persistent volume to store MinIO data;
-6. Include a health check to monitor the server status.
+1. Pulls the `cgr.dev/chainguard/minio:latest` image from the Chainguard registry.
+2. Exposes port 9000 for the MinIO API and port 9001 for the web console.
+3. Sets the administrator credentials with environment variables.
+4. Configures MinIO to serve data from the `/data` directory, with the console on port 9001.
+5. Creates a persistent volume to store MinIO data.
+6. Defines a health check for the server.
 
-To start the MinIO server, run:
+Start the MinIO server:
 
 ```shell
 docker compose up -d minio
 ```
 
-Once the service is running, you can access:
+After a few seconds, check that the MinIO API is up. Its health endpoint returns a `200 OK` status:
 
-- **MinIO API**: http://localhost:9000
-- **MinIO Console**: http://localhost:9001
+```shell
+curl -sI http://localhost:9000/minio/health/live | head -n 1
+```
 
-Open your web browser and navigate to http://localhost:9001. Log in using the credentials defined in the compose file:
+```output
+HTTP/1.1 200 OK
+```
+
+The server provides two endpoints:
+
+- **MinIO API**: `http://localhost:9000`
+- **MinIO Console**: `http://localhost:9001`
+
+To open the console, navigate to `http://localhost:9001` in your web browser and log in with the credentials from the Compose file:
 
 - **Username**: `minioadmin`
 - **Password**: `minioadmin123`
 
-The MinIO console provides a graphical interface where you can create buckets, upload files, and manage your object storage. You can also interact with MinIO programmatically using the S3 API, which we'll demonstrate in the next example.
+The MinIO console is a graphical interface for creating buckets, uploading files, and managing your object storage. You can also work with MinIO programmatically through the S3 API, as the next example shows.
 
 To stop the MinIO server, run:
 
@@ -135,42 +149,39 @@ To stop the MinIO server, run:
 docker compose down
 ```
 
-Note that the data will persist in the `minio-data` volume even after stopping the container. To remove the volume and all stored data, add the `-v` flag:
+The data persists in the `minio-data` volume after the container stops. To also remove the volume and all stored data, add the `-v` flag:
 
 ```shell
 docker compose down -v
 ```
 
-## Example 2: Building a Python client application with multi-stage build
+## Example 2: Build a Python client application with a multi-stage build
 
-This example demonstrates how to build containerized applications that interact with MinIO programmatically using the S3 API. This pattern is common in production systems for automated workflows such as CI/CD pipelines that upload build artifacts, data processing jobs that read and write large datasets, backup systems that archive files to object storage, or microservices that store and retrieve user-generated content.
+This example builds a containerized application that works with MinIO through the S3 API. Production systems use this pattern in many automated workflows: CI/CD pipelines that upload build artifacts, data processing jobs that read and write large datasets, backup systems that archive files to object storage, and microservices that store and retrieve user-generated content.
 
-The example uses a multi-stage Docker build with Chainguard Python images, which reduces the final container size and attack surface by separating build dependencies from runtime requirements. This approach is recommended for production deployments where security and efficiency are priorities.
+The example uses a multi-stage Docker build with Chainguard's Python container images. Separating build dependencies from runtime requirements reduces the final container's size and attack surface, which matters for production deployments.
 
-The demo includes a Python script that performs the following operations:
+The demo includes a Python script that does the following:
 
-- Connecting to the MinIO server with retry logic
-- Creating buckets
-- Uploading objects (files and data)
-- Listing objects in a bucket
-- Downloading objects
-- Deleting objects
+- Connects to the MinIO server, retrying until the server is ready.
+- Creates a bucket.
+- Uploads objects.
+- Lists the objects in a bucket.
+- Downloads an object.
+- Deletes an object.
 
-### Step 1: Understanding the application structure
+### Step 1: Review the application structure
 
-The application consists of three main files:
+The application in the `app` directory consists of three main files: `requirements.txt`, which lists the Python dependencies; `main.py`, the Python application that performs the MinIO operations; and `Dockerfile`, the multi-stage build configuration.
 
-1. **requirements.txt** - Python dependencies:
+The `requirements.txt` file pins two packages:
 
-   ```
-   minio==7.2.8
-   urllib3==2.2.3
-   ```
+```text
+minio==7.2.8
+urllib3==2.2.3
+```
 
-2. **main.py** - The Python application demonstrating MinIO operations
-3. **Dockerfile** - Multi-stage build configuration
-
-Let's examine the key parts of the Python application. The script uses the MinIO Python SDK to interact with the object storage server:
+The `main.py` script uses the MinIO Python SDK to connect to the object storage server:
 
 ```python
 from minio import Minio
@@ -191,11 +202,11 @@ def get_minio_client():
     )
 ```
 
-The application includes functions for common operations like creating buckets, uploading objects, and listing contents. It demonstrates best practices such as connection retry logic and proper error handling.
+The rest of the application has functions for common operations such as creating buckets, uploading objects, and listing a bucket's contents. It retries the connection while the server starts, and it handles errors from the server.
 
-### Step 2: Understanding the multi-stage Dockerfile
+### Step 2: Review the multi-stage Dockerfile
 
-The `Dockerfile` uses a multi-stage build to keep the final image minimal and secure:
+The `Dockerfile` uses a multi-stage build to keep the final image minimal:
 
 ```Dockerfile
 # Multi-stage build using Chainguard images
@@ -228,36 +239,20 @@ ENV PYTHONPATH=/home/nonroot/.local/lib/python3.13/site-packages
 CMD ["main.py"]
 ```
 
-This Dockerfile will:
+This Dockerfile does the following:
 
-1. Start a build stage based on the `python:latest-dev` container image with build tools and pip;
-2. Install the MinIO Python SDK and its dependencies;
-3. Start a new runtime stage based on the minimal `python:latest` distroless image;
-4. Copy only the installed packages and application code from the builder stage;
-5. Run as a non-root user for enhanced security;
-6. Set the application as the container's entry point.
+1. Starts a build stage based on the `python:latest-dev` container image, which includes build tools and pip.
+2. Installs the MinIO Python SDK and its dependencies.
+3. Starts a new runtime stage based on the minimal `python:latest` distroless image.
+4. Copies only the installed packages and the application code into the runtime stage.
+5. Runs the application as a non-root user.
+6. Sets `main.py` as the script the image's Python entry point runs.
 
-### Step 3: Running the complete example
+### Step 3: Run the complete example
 
-The `docker-compose.yml` file includes both the MinIO server and the Python application:
+Besides the `minio` service, the `docker-compose.yml` file defines an `app` service for the Python application:
 
 ```yaml
-services:
-  minio:
-    image: cgr.dev/chainguard/minio:latest
-    container_name: minio-server
-    ports:
-      - "9000:9000"
-      - "9001:9001"
-    environment:
-      MINIO_ROOT_USER: minioadmin
-      MINIO_ROOT_PASSWORD: minioadmin123
-    command: server /data --console-address ":9001"
-    volumes:
-      - minio-data:/data
-    networks:
-      - minio-net
-
   app:
     build:
       context: ./app
@@ -270,104 +265,98 @@ services:
       MINIO_ACCESS_KEY: minioadmin
       MINIO_SECRET_KEY: minioadmin123
       MINIO_SECURE: "false"
+    volumes:
+      - ./app:/app
     networks:
       - minio-net
 ```
 
-First, ensure the MinIO server is running:
+First, start the MinIO server:
 
 ```shell
 docker compose up -d minio
 ```
 
-Wait a few seconds for MinIO to fully start, then build and run the Python application:
+Then build and run the Python application. The app waits until MinIO is ready, runs its operations, and exits:
 
 ```shell
 docker compose up app
 ```
 
-You should see output similar to this:
+Docker Compose prints the build progress, then the application's output, prefixed with the container's name. The output looks like this:
 
+```output
+minio-app  | ============================================================
+minio-app  | MinIO Sample Application with Chainguard Container
+minio-app  | ============================================================
+minio-app  |
+minio-app  | Waiting for MinIO server to be ready...
+minio-app  | MinIO server is ready!
+minio-app  |
+minio-app  | 1. Creating bucket 'demo-bucket'...
+minio-app  | ✓ Created bucket: demo-bucket
+minio-app  |
+minio-app  | 2. Listing all buckets...
+minio-app  |   - demo-bucket (created: 2026-12-23 01:21:21.548000+00:00)
+minio-app  |
+minio-app  | 3. Uploading sample objects...
+minio-app  | ✓ Uploaded object: hello.txt to bucket: demo-bucket
+minio-app  | ✓ Uploaded object: data.json to bucket: demo-bucket
+minio-app  | ✓ Uploaded object: info.txt to bucket: demo-bucket
+minio-app  |
+minio-app  | 4. Listing objects in bucket 'demo-bucket'...
+minio-app  |   - data.json (size: 58 bytes)
+minio-app  |   - hello.txt (size: 17 bytes)
+minio-app  |   - info.txt (size: 50 bytes)
+minio-app  |
+minio-app  | 5. Downloading and displaying 'hello.txt'...
+minio-app  | ✓ Downloaded object: hello.txt from bucket: demo-bucket
+minio-app  |    Content: Hello from MinIO!
+minio-app  |
+minio-app  | 6. Deleting 'info.txt'...
+minio-app  | ✓ Deleted object: info.txt from bucket: demo-bucket
+minio-app  |
+minio-app  | 7. Listing objects in bucket 'demo-bucket' after deletion...
+minio-app  |   - data.json (size: 58 bytes)
+minio-app  |   - hello.txt (size: 17 bytes)
+minio-app  |
+minio-app  | ============================================================
+minio-app  | Demo completed successfully!
+minio-app  | ============================================================
 ```
-============================================================
-MinIO Sample Application with Chainguard Container
-============================================================
 
-Waiting for MinIO server to be ready...
-MinIO server is ready!
+The application runs through a complete workflow with MinIO object storage. You can also find the bucket and its remaining objects in the MinIO console at `http://localhost:9001`.
 
-1. Creating bucket 'demo-bucket'...
-✓ Created bucket: demo-bucket
-
-2. Listing all buckets...
-  - demo-bucket (created: 2025-10-27 14:23:45.123456+00:00)
-
-3. Uploading sample objects...
-✓ Uploaded object: hello.txt to bucket: demo-bucket
-✓ Uploaded object: data.json to bucket: demo-bucket
-✓ Uploaded object: info.txt to bucket: demo-bucket
-
-4. Listing objects in bucket 'demo-bucket'...
-  - hello.txt (size: 18 bytes)
-  - data.json (size: 62 bytes)
-  - info.txt (size: 53 bytes)
-
-5. Downloading and displaying 'hello.txt'...
-✓ Downloaded object: hello.txt from bucket: demo-bucket
-   Content: Hello from MinIO!
-
-6. Deleting 'info.txt'...
-✓ Deleted object: info.txt from bucket: demo-bucket
-
-7. Listing objects in bucket 'demo-bucket' after deletion...
-  - hello.txt (size: 18 bytes)
-  - data.json (size: 62 bytes)
-
-============================================================
-Demo completed successfully!
-============================================================
-```
-
-The application demonstrates a complete workflow for working with MinIO object storage. You can also view the created bucket and uploaded objects through the MinIO console at http://localhost:9001.
-
-To stop all services, run:
+To stop all services and remove the data volume, run:
 
 ```shell
-docker compose down
+docker compose down -v
 ```
 
-### Step 4: Extending the application for your use case
+### Step 4: Extend the application for your use case
 
-This demo application provides a foundation for building production object storage workflows. You can extend it to meet specific requirements such as:
+This demo application is a foundation for production object storage workflows. You can extend it to meet requirements such as:
 
-- Uploading files from disk for backup or archival systems
-- Implementing bucket policies and access control for multi-tenant environments
-- Adding versioning and lifecycle management for compliance requirements
-- Integrating with data processing pipelines or application services
+- Uploading files from disk for backup or archival systems.
+- Implementing bucket policies and access control for multi-tenant environments.
+- Adding versioning and lifecycle management for compliance requirements.
+- Integrating with data processing pipelines or application services.
 
-The MinIO Python SDK supports the full S3 API, enabling you to implement any S3-compatible functionality required for your use case. This makes it a suitable replacement for AWS S3 in development environments, or for production deployments where you need control over your storage infrastructure.
+The MinIO Python SDK supports the full S3 API, so you can implement any S3-compatible functionality your use case requires. That makes MinIO a suitable replacement for AWS S3 in development environments or in production deployments where you need control over your storage infrastructure.
 
-## Using MinIO images from Docker Hub
+## Why use Chainguard's MinIO image
 
-The demo repository includes alternative configurations using the older Docker Hub images (`minio/minio:latest` and `python:3.13-slim`) for comparison purposes. However, these images are no longer recommended for production use.
+Unlike the last community images, which contain known vulnerabilities such as CVE-2025-62506, Chainguard's MinIO image provides:
 
-To use the Docker Hub images:
-
-```shell
-docker compose -f docker-compose.dockerhub.yml up
-```
-
-**Important Note**: As of October 23, 2025, MinIO stopped publishing container images to Docker Hub and Quay. The images that remain are no longer maintained and contain known vulnerabilities, including CVE-2025-62506, which the maintainers have declined to patch. We recommend using Chainguard's MinIO image instead, which provides:
-
-- **Minimal attack surface** - Distroless design with only essential components
-- **Zero CVEs** - Regular security updates to maintain a clean vulnerability profile
-- **Non-root by default** - Enhanced security posture
-- **Smaller image size** - Faster deployments and reduced storage requirements
-- **SBOM included** - Complete software bill of materials for compliance
-- **Free and publicly available** - No authentication required to pull the image
+- **Minimal attack surface**: a distroless design with only essential components.
+- **Zero CVEs**: regular security updates to maintain a clean vulnerability profile.
+- **Non-root by default**: the server doesn't run as the root user.
+- **Smaller image size**: faster deployments and lower storage requirements.
+- **SBOM included**: a complete software bill of materials for compliance.
+- **Free and publicly available**: no authentication required to pull the image.
 
 ## Video walkthrough: Multi-stage build and image scanning
 
-This video demonstrates the workflow covered in Example 2, showing how to build the Python client application using a multi-stage Docker build with Chainguard images. The walkthrough also includes scanning both the Chainguard MinIO image and the Docker Hub alternative with Grype to compare their security profiles, illustrating the vulnerability differences between maintained and unmaintained container images.
+This video walks through Example 2, building the Python client application with a multi-stage Docker build on Chainguard Containers. It also scans the Chainguard MinIO image and the Docker Hub image with Grype to compare the vulnerabilities in a maintained image and an unmaintained one.
 
 {{< youtube iaEvQdZ9gh4 >}}
