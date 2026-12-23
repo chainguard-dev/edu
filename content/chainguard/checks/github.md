@@ -132,13 +132,15 @@ To block merging until checks pass, add **Chainguard Checks (presubmit)** as a r
 
 Don't require the per-check results, such as **presubmit / ci / test**, or **Chainguard Checks / develop-environment**. A check that passes without reporting anything, that a condition skips, or that runs only on request never reports a result of its own for that pull request, and the develop-environment check appears only on pull requests that change its files, so GitHub would wait for them indefinitely. The summary check already accounts for every check that should block the pull request.
 
-If your default branch uses a merge queue, add the `merge_queue` trigger to your checks before you require **Chainguard Checks (presubmit)**, as described in [Run checks on a merge queue](#run-checks-on-a-merge-queue).
+If your default branch uses a merge queue, add `merge_queue` to your checks before you require **Chainguard Checks (presubmit)**. Refer to [Run checks on a merge queue](#run-checks-on-a-merge-queue).
 
 The summary check doesn't fail because of an [advisory check](/chainguard/checks/configuration/#advisory-checks), so you can add a check as advisory first and make it blocking later.
 
 ## Run checks on a merge queue {#run-checks-on-a-merge-queue}
 
-A GitHub [merge queue](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/configuring-pull-request-merges/managing-a-merge-queue) tests each pull request together with your default branch and the pull requests ahead of it in the queue. To run a check on the queue, add `merge_queue` to its `trigger`, and keep `presubmit` so that it also runs on pull requests:
+Chainguard Checks can run on a GitHub [merge queue](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/configuring-pull-request-merges/managing-a-merge-queue) for your default branch. Queues for other branches aren't supported.
+
+To run a check on both pull requests and the queue, set its `trigger` to `[presubmit, merge_queue]`:
 
 ```yaml {title=".chainguard/ci.yaml"}
 version: 1
@@ -160,18 +162,30 @@ To set up the queue, do the following:
 
 {{< note >}}If you require **Chainguard Checks (presubmit)** and no check has the `merge_queue` trigger, the queue never gets a result. GitHub removes each pull request from the queue when the queue's timeout expires.{{< /note >}}
 
-Queue runs work as follows:
+### How queue runs work {#how-queue-runs-work}
 
-- They run only for a queue into your default branch.
-- Each queue entry gets its own run. `when.changed` compares the entry with your default branch, so it sees the changes from every pull request that the entry merges.
-- You can't rerun a queue run. If it fails, GitHub removes the pull request from the queue. Add the pull request to the queue again to get a new run.
-- If a pull request leaves the queue, or GitHub rebuilds its entry because one ahead of it failed, the run that already started isn't canceled. It finishes and uses your organization's [Checks allowance](/chainguard/checks/overview/#availability-and-limits). A rebuilt entry gets a new run.
-- A queue run has no pull request or labels of its own. A check with `when: {requested: true}` doesn't run on the queue. A `when.expr` condition that reads a `context.github.pull_request` field makes the run fail, so test for the pull request first, as in `!has(context.github.pull_request) || !context.github.pull_request.draft`.
-- A check on the queue can't get a GitHub token.
+Each queue entry gets its own run. The run tests the pull request together with your default branch and the pull requests ahead of it, so `when.changed` sees the changes from all of those pull requests.
 
-A check on the queue can use a [workload identity](/chainguard/checks/identity-and-trust/) for a cloud provider or for Chainguard. The identity's `presubmit` rule for your default branch covers queue runs too. If the identity needs an approval, every pull request that the entry merges must be approved at its latest commit. If you limit the identity to certain authors, the limit applies to the author of each of those pull requests. A queue run's token has no `ref` claim, so a cloud policy that requires `ref` to be your default branch refuses it.
+You can't rerun a queue run. If it fails, GitHub removes the pull request from the queue. To get a new run, add the pull request to the queue again.
+
+A run that has started isn't canceled if the pull request leaves the queue, or if GitHub rebuilds the entry because one ahead of it failed. It finishes and uses your organization's [Checks allowance](/chainguard/checks/overview/#availability-and-limits). A rebuilt entry gets a new run.
 
 To list queue runs, use `chainctl checks list --trigger merge_queue`.
+
+### Conditions on queue runs {#conditions-on-queue-runs}
+
+A queue run has no pull request or labels of its own:
+
+- A check with `when: {requested: true}` doesn't run on the queue.
+- A `when.expr` condition that reads a `context.github.pull_request` field makes the run fail. Test for the pull request first, as in `!has(context.github.pull_request) || !context.github.pull_request.draft`.
+
+### Credentials on queue runs {#credentials-on-queue-runs}
+
+A check on the queue can't get a GitHub token. It can use a [workload identity](/chainguard/checks/identity-and-trust/) for a cloud provider or for Chainguard, if the identity has a `presubmit` rule for your default branch. The following rules apply:
+
+- If the identity needs an approval, every pull request that the entry merges must be approved at its latest commit.
+- If you limit the identity to certain authors, the limit applies to the author of each of those pull requests.
+- The run's token has no `ref` claim, so a cloud policy that requires `ref` to be your default branch refuses it.
 
 ## Change checks in a pull request {#change-checks-in-a-pull-request}
 

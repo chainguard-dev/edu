@@ -94,7 +94,7 @@ Chainguard Checks is offered as a Technology Preview, as described in the [Chain
 During the beta, Chainguard Checks has the following limits:
 
 - It works with repositories on github.com only.
-- It runs on a GitHub merge queue only for your default branch, and only checks with the `merge_queue` trigger. Refer to [Run checks on a merge queue](/chainguard/checks/github/#run-checks-on-a-merge-queue).
+- It runs on a GitHub merge queue only for your default branch. Only checks with the `merge_queue` trigger run on the queue. Refer to [Run checks on a merge queue](/chainguard/checks/github/#run-checks-on-a-merge-queue).
 - It doesn't run checks on a pull request, or on a commit to your default branch, that changes 3,000 or more files. The summary check fails with **Run creation failed** instead, so split a change that large into smaller pull requests. Refer to [Troubleshoot Chainguard Checks](/chainguard/checks/troubleshooting/#the-summary-check-says-the-run-couldnt-be-created-or-failed).
 - A run can take up to two hours from when it starts. Checks still running or waiting to start at that point fail.
 

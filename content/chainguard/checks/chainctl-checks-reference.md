@@ -396,7 +396,7 @@ chainctl checks list [--repo [[REPO]]] [--ref [[REF]]] [--trigger presubmit|post
 | ---- | ----------- |
 | `--repo` | Lists only runs of this repository, such as `acme/app`. |
 | `--ref` | Lists only runs of this Git ref, such as `refs/heads/main`. A branch name, such as `main`, means `refs/heads/main`. Only runs after merging and scheduled runs have a ref, so the flag leaves out the runs of pull requests that target the branch. |
-| `--trigger` | Lists only pull request runs, with `presubmit`, only runs after merging, with `postsubmit`, or only merge queue runs, with `merge_queue`. None of these values lists scheduled runs or runs started with `chainctl checks run`. To find scheduled runs, leave out the flag and look for `cron` in the `TRIGGER` column. |
+| `--trigger` | Lists only one kind of run: `presubmit` for pull request runs, `postsubmit` for runs after merging, or `merge_queue` for merge queue runs. None of these values lists scheduled runs or runs started with `chainctl checks run`. To find scheduled runs, leave out the flag and look for `cron` in the `TRIGGER` column. |
 | `--outcome` | Lists only finished runs with this outcome: `passed`, `failed`, `errored`, `dependency_failed`, or `cancelled`. It searches the 500 newest runs that match the other filters. |
 | `--limit` | Lists at most this many runs, 20 by default. |
 
