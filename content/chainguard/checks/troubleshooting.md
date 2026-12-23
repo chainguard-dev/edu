@@ -209,7 +209,7 @@ To see what each check gets, run `chainctl checks explain` and read its `cache s
 
 If GitHub waits indefinitely for a required check, you probably required a per-check result, such as **presubmit / ci / test**, instead of the summary check. A check that passes without reporting anything, that a condition skips, or that runs only on request never reports a result of its own. Require only **Chainguard Checks (presubmit)**, as described in [Require checks before merging](/chainguard/checks/github/#require-checks-before-merging).
 
-A GitHub merge queue that requires **Chainguard Checks (presubmit)** never gets a result either, because Chainguard Checks doesn't run on merge queues during the beta. The queue waits until its timeout expires, then removes the pull request. Don't require the summary check on a branch that uses a merge queue.
+A GitHub merge queue that requires **Chainguard Checks (presubmit)** never gets a result if none of your checks has the `merge_queue` trigger, or if the queue is for a branch other than your default branch. The queue waits until its timeout expires, then removes the pull request. To fix it, refer to [Run checks on a merge queue](/chainguard/checks/github/#run-checks-on-a-merge-queue).
 
 ## GitHub rejects pushes to a branch {#github-rejects-pushes-to-a-branch}
 

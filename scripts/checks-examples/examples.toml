@@ -184,6 +184,7 @@ blocks = [
 [[skip]]
 page = "chainguard/checks/github.md"
 title = ".chainguard/ci.yaml"
+contains = "requested_checks_agent: comment"
 reason = "Excerpt: `checks:` holds only a `# ...` comment."
 
 [[skip]]

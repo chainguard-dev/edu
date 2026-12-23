@@ -27,9 +27,10 @@ Chainguard Checks runs on a repository when the Chainguard App is installed on t
 | ----- | --------------------------- |
 | A pull request is opened, reopened, or updated | The repository's presubmit checks, which are checks without a `trigger` key or with `trigger: presubmit`. |
 | A new commit arrives on the default branch | The repository's postsubmit checks, which are checks with `trigger: postsubmit`. |
+| A pull request enters a merge queue for the default branch | The repository's merge queue checks, which are checks with `trigger: merge_queue`. Refer to [Run checks on a merge queue](#run-checks-on-a-merge-queue). |
 | A time in a check's `schedule` arrives | The repository's scheduled checks that are due, which are checks with `trigger: cron`, on the latest commit on the default branch. Refer to [Run on a schedule](/chainguard/checks/configuration/#run-on-a-schedule). |
 
-Pushes to other branches, tags, and closed pull requests don't start runs.
+Pushes to other branches, merge queues for other branches, tags, and closed pull requests don't start runs.
 
 For a pull request, Chainguard Checks merges the pull request into the latest commit on its base branch, runs against that merge, and reads the configuration from it. The result reflects the latest base branch as well as the change. If the merge conflicts, the summary check fails with **Merge conflict with the base branch**, sometimes on a pull request that GitHub says it can merge, as described in [The summary check reports a merge conflict](/chainguard/checks/troubleshooting/#the-summary-check-reports-a-merge-conflict).
 
@@ -131,9 +132,46 @@ To block merging until checks pass, add **Chainguard Checks (presubmit)** as a r
 
 Don't require the per-check results, such as **presubmit / ci / test**, or **Chainguard Checks / develop-environment**. A check that passes without reporting anything, that a condition skips, or that runs only on request never reports a result of its own for that pull request, and the develop-environment check appears only on pull requests that change its files, so GitHub would wait for them indefinitely. The summary check already accounts for every check that should block the pull request.
 
-During the beta, Chainguard Checks doesn't run on GitHub merge queues. If a branch uses a merge queue and requires **Chainguard Checks (presubmit)**, the queue waits for a result that never arrives, and removes the pull request when its timeout expires. Don't require the summary check on a branch that uses a merge queue.
+If your default branch uses a merge queue, add the `merge_queue` trigger to your checks before you require **Chainguard Checks (presubmit)**, as described in [Run checks on a merge queue](#run-checks-on-a-merge-queue).
 
 The summary check doesn't fail because of an [advisory check](/chainguard/checks/configuration/#advisory-checks), so you can add a check as advisory first and make it blocking later.
+
+## Run checks on a merge queue {#run-checks-on-a-merge-queue}
+
+A GitHub [merge queue](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/configuring-pull-request-merges/managing-a-merge-queue) tests each pull request together with your default branch and the pull requests ahead of it in the queue. To run a check on the queue, add `merge_queue` to its `trigger`, and keep `presubmit` so that it also runs on pull requests:
+
+```yaml {title=".chainguard/ci.yaml"}
+version: 1
+environment:
+  packages: [go]
+checks:
+  test:
+    cmd: go test ./...
+    trigger: [presubmit, merge_queue]
+    network:
+      egress: [proxy.golang.org, sum.golang.org]
+```
+
+To set up the queue, do the following:
+
+1. Add `merge_queue` to every check that must pass before a change merges. A check without it doesn't run on the queue, so it can't stop a merge there.
+1. Merge that change into your default branch.
+1. Turn on the merge queue for your default branch, and [require **Chainguard Checks (presubmit)**](#require-checks-before-merging). Queue runs report under the same name as pull request runs, so you don't need to require another check.
+
+{{< note >}}If you require **Chainguard Checks (presubmit)** and no check has the `merge_queue` trigger, the queue never gets a result. GitHub removes each pull request from the queue when the queue's timeout expires.{{< /note >}}
+
+Queue runs work as follows:
+
+- They run only for a queue into your default branch.
+- Each queue entry gets its own run. `when.changed` compares the entry with your default branch, so it sees the changes from every pull request that the entry merges.
+- You can't rerun a queue run. If it fails, GitHub removes the pull request from the queue. Add the pull request to the queue again to get a new run.
+- If a pull request leaves the queue, or GitHub rebuilds its entry because one ahead of it failed, the run that already started isn't canceled. It finishes and uses your organization's [Checks allowance](/chainguard/checks/overview/#availability-and-limits). A rebuilt entry gets a new run.
+- A queue run has no pull request or labels of its own. A check with `when: {requested: true}` doesn't run on the queue. A `when.expr` condition that reads a `context.github.pull_request` field makes the run fail, so test for the pull request first, as in `!has(context.github.pull_request) || !context.github.pull_request.draft`.
+- A check on the queue can't get a GitHub token.
+
+A check on the queue can use a [workload identity](/chainguard/checks/identity-and-trust/) for a cloud provider or for Chainguard. The identity's `presubmit` rule for your default branch covers queue runs too. If the identity needs an approval, every pull request that the entry merges must be approved at its latest commit. If you limit the identity to certain authors, the limit applies to the author of each of those pull requests. A queue run's token has no `ref` claim, so a cloud policy that requires `ref` to be your default branch refuses it.
+
+To list queue runs, use `chainctl checks list --trigger merge_queue`.
 
 ## Change checks in a pull request {#change-checks-in-a-pull-request}
 

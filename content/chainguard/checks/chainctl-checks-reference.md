@@ -386,17 +386,17 @@ With `-o json`, the command prints one object with the `run`, its `workflow_runs
 
 ### chainctl checks list {#chainctl-checks-list}
 
-Lists your organization's runs, newest first: pull request runs, runs after merging, scheduled runs, and runs that anyone started with `chainctl checks run`. It doesn't list pull request runs or runs after merging from October 16, 2026, or earlier.
+Lists your organization's runs, newest first: pull request runs, merge queue runs, runs after merging, scheduled runs, and runs that anyone started with `chainctl checks run`. It doesn't list pull request runs or runs after merging from October 16, 2026, or earlier.
 
 ```
-chainctl checks list [--repo [[REPO]]] [--ref [[REF]]] [--trigger presubmit|postsubmit] [--outcome [[OUTCOME]]] [--limit [[N]]]
+chainctl checks list [--repo [[REPO]]] [--ref [[REF]]] [--trigger presubmit|postsubmit|merge_queue] [--outcome [[OUTCOME]]] [--limit [[N]]]
 ```
 
 | Flag | Description |
 | ---- | ----------- |
 | `--repo` | Lists only runs of this repository, such as `acme/app`. |
 | `--ref` | Lists only runs of this Git ref, such as `refs/heads/main`. A branch name, such as `main`, means `refs/heads/main`. Only runs after merging and scheduled runs have a ref, so the flag leaves out the runs of pull requests that target the branch. |
-| `--trigger` | Lists only pull request runs, with `presubmit`, or only runs after merging, with `postsubmit`. Neither value lists scheduled runs or runs started with `chainctl checks run`. To find scheduled runs, leave out the flag and look for `cron` in the `TRIGGER` column. |
+| `--trigger` | Lists only pull request runs, with `presubmit`, only runs after merging, with `postsubmit`, or only merge queue runs, with `merge_queue`. None of these values lists scheduled runs or runs started with `chainctl checks run`. To find scheduled runs, leave out the flag and look for `cron` in the `TRIGGER` column. |
 | `--outcome` | Lists only finished runs with this outcome: `passed`, `failed`, `errored`, `dependency_failed`, or `cancelled`. It searches the 500 newest runs that match the other filters. |
 | `--limit` | Lists at most this many runs, 20 by default. |
 

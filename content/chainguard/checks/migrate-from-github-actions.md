@@ -67,7 +67,7 @@ The following table maps common GitHub Actions keys and actions to their Chaingu
 | `defaults.run.working-directory` | `workdir` |
 | `$GITHUB_STEP_SUMMARY` | Not set, so a command that writes to it fails. Instead, print Markdown between a `::sandbox-summary::` line and an `::end-sandbox-summary::` line, and the check's output on GitHub shows it before the log. Refer to [Add a Markdown summary](/chainguard/checks/configuration/#add-a-markdown-summary). |
 | `on: schedule` | `trigger: cron` with a `schedule`, a cron expression with five fields. Times are in UTC, with no time zone setting. A scheduled check runs on your default branch, can't use `changed` conditions, and has no guaranteed start time. Refer to [Run on a schedule](/chainguard/checks/configuration/#run-on-a-schedule). |
-| `on: merge_group` | Not supported. Chainguard Checks doesn't run on merge queues, so don't require **Chainguard Checks (presubmit)** on a branch that uses one. Refer to [Require checks before merging](/chainguard/checks/github/#require-checks-before-merging). |
+| `on: merge_group` | `trigger: [presubmit, merge_queue]`, for a merge queue into your default branch. Refer to [Run checks on a merge queue](/chainguard/checks/github/#run-checks-on-a-merge-queue). |
 
 Refer to the [configuration reference](/chainguard/checks/configuration/) for each Chainguard Checks key.
 
