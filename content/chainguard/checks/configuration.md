@@ -180,7 +180,7 @@ Each entry under `checks` defines one check. The key is the check's name. A chec
 | `timeout` | How long the check can run, as a duration such as `10m` or `1h30m`. Refer to [Timeouts](#timeouts). |
 | `needs` | A list of checks in the same file that must pass before this one runs. Refer to [Advisory checks](#advisory-checks), [Run on request](#run-on-request), and [Triggers](#triggers) for limits. |
 | `when` | Conditions under which the check runs. Refer to [Conditions](#conditions). |
-| `trigger` | `presubmit`, `postsubmit`, `cron`, or a list of these. Refer to [Triggers](#triggers). Defaults to `presubmit`. |
+| `trigger` | `presubmit`, `postsubmit`, `merge_queue`, `cron`, or a list of these. Refer to [Triggers](#triggers). Defaults to `presubmit`. |
 | `schedule` | When a check with the `cron` trigger runs, as a cron expression in UTC. Refer to [Run on a schedule](#run-on-a-schedule). |
 | `advisory` | If `true`, the check reports its result but never blocks merging. Defaults to `false`. |
 | `description` | What the check covers and when it's worth running. Refer to [Describe a check](#describe-a-check). |
@@ -382,7 +382,7 @@ To run a check based on the pull request, write a [Common Expression Language (C
 
 | Field | Description |
 | ----- | ----------- |
-| `context.trigger` | The run's trigger. Compare it to the unquoted constants `presubmit`, `postsubmit`, and `cron`, such as `context.trigger == postsubmit`. |
+| `context.trigger` | The run's trigger. Compare it to the unquoted constants `presubmit`, `postsubmit`, `merge_queue`, and `cron`, such as `context.trigger == postsubmit`. |
 | `context.github.pull_request.number` | The pull request's number. |
 | `context.github.pull_request.title` | The pull request's title. |
 | `context.github.pull_request.body` | The pull request's description as it was when the run started, or an empty string if it has none. |
@@ -496,6 +496,7 @@ The `trigger` key sets which events run a check:
 | ------- | ------------------- |
 | `presubmit` (default) | On each pull request, against the pull request merged into its base branch. |
 | `postsubmit` | On each new commit on your default branch, after a change merges. |
+| `merge_queue` | On each entry in a GitHub merge queue for your default branch. Refer to [Run checks on a merge queue](/chainguard/checks/github/#run-checks-on-a-merge-queue). |
 | `cron` | On a schedule, against the latest commit on your default branch. Refer to [Run on a schedule](#run-on-a-schedule). |
 
 To run a check at more than one of these times, list each trigger:
@@ -615,8 +616,8 @@ checks:
 In a check's `vars` or a `foreach` entry's `vars`, but not in `environment.vars`, a variable's value can also come from the pull request, with a binding such as `"${{ context.github.pull_request.number }}"`. The binding must be the variable's whole value, and it reads the same fields as [`when.expr`](#run-when-an-expression-is-true). Chainguard Checks fills in bindings when it creates the run:
 
 - A list, such as `labels`, becomes a JSON array, such as `["bug","docs"]`.
-- `context.trigger` becomes `presubmit` or `postsubmit`.
-- A run after merging has no pull request, so a binding to a `context.github.pull_request` field leaves the variable unset. To tell an unset variable from an empty one in a script, test it with `${VAR+set}`.
+- `context.trigger` becomes the run's trigger, such as `presubmit` or `merge_queue`.
+- A run after merging or on a merge queue has no pull request, so a binding to a `context.github.pull_request` field leaves the variable unset. To tell an unset variable from an empty one in a script, test it with `${VAR+set}`.
 
 A binding to `context.github.pull_request.body` works as follows:
 

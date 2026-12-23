@@ -119,7 +119,7 @@ Each `allow` entry names a kind of run and its branch:
 
 | `run` | Ref key | Runs it allows |
 | --- | --- | --- |
-| `presubmit` | `target_ref`, such as `refs/heads/main` | Pull requests whose base branch is that branch. |
+| `presubmit` | `target_ref`, such as `refs/heads/main` | Pull requests whose base branch is that branch. For your default branch, this includes [merge queue runs](/chainguard/checks/github/#run-checks-on-a-merge-queue). |
 | `postsubmit` | `ref`, such as `refs/heads/main` | Runs after a change merges to that branch. Chainguard Checks runs these only on your default branch. |
 | `cron` | `ref`, such as `refs/heads/main` | [Scheduled runs](/chainguard/checks/configuration/#run-on-a-schedule) on that branch, which must be your default branch. A `postsubmit` entry doesn't allow these runs. |
 
