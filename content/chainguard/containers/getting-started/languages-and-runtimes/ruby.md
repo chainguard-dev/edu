@@ -7,7 +7,7 @@ aliases:
 - /chainguard/containers/getting-started/getting-started-ruby
 - /chainguard/containers/getting-started/ruby/
 type: "article"
-description: "Learn how to use Chainguard's Ruby container images for secure Ruby applications, including multi-stage builds for Rubygems and minimal runtime images"
+description: "Learn how to use Chainguard's Ruby container images for secure Ruby applications, including multi-stage builds for RubyGems and minimal runtime images"
 date: 2023-05-10T11:07:52+02:00
 lastmod: 2026-12-22T00:00:00+00:00
 tags: ["Chainguard Containers"]
@@ -20,9 +20,9 @@ weight: 70
 toc: true
 ---
 
-Chainguard's [Ruby container images](https://images.chainguard.dev/directory/image/ruby/versions) provide secure foundations for Ruby applications with minimal vulnerabilities through both development and production-ready distroless variants. These images significantly reduce attack surface compared to traditional Ruby base images while maintaining full compatibility with Ruby applications and the RubyGems ecosystem.
+Chainguard's [Ruby container images](https://images.chainguard.dev/directory/image/ruby/versions) come in two variants: a `-dev` variant with development tools such as Bundler, and a distroless production variant with a smaller attack surface than traditional Ruby base images. Both variants work with standard Ruby applications and the RubyGems ecosystem.
 
-Ruby applications typically install third-party dependencies from [RubyGems](https://rubygems.org/), so a distroless image alone can't build them. Instead, use a [multi-stage Docker build](https://docs.docker.com/build/building/multi-stage/) that sets up the application in one of the `-dev` images.
+Ruby applications typically install third-party dependencies from [RubyGems](https://rubygems.org/), so a distroless image alone can't install them. Instead, use a [multi-stage Docker build](https://docs.docker.com/build/building/multi-stage/) that sets up the application in one of the `-dev` images.
 
 In this guide, you'll build two example applications with Chainguard's Ruby container images. The first runs a demo with no external dependencies in a minimal image that contains only Ruby. The second uses a multi-stage Docker build to run a demo that installs gems with Bundler.
 
@@ -86,7 +86,7 @@ end
 EOF
 ```
 
-Next, download the `facts.txt` file with `curl`. You can [inspect the file's contents](https://raw.githubusercontent.com/chainguard-dev/edu-images-demos/main/ruby/octo-facts/facts.txt) before downloading it to make sure it's safe. Run the command from the same directory as your `octo.rb` script:
+Then download the `facts.txt` file with `curl`. You can [inspect the file's contents](https://raw.githubusercontent.com/chainguard-dev/edu-images-demos/main/ruby/octo-facts/facts.txt) before downloading it to make sure it's safe. Run the command from the same directory as your `octo.rb` script:
 
 ```shell
 curl -O https://raw.githubusercontent.com/chainguard-dev/edu-images-demos/main/ruby/octo-facts/facts.txt
@@ -143,11 +143,11 @@ docker run --rm octo-ruby-demo
 
 The output is a random octopus fact, as before.
 
-## Example 2: Multi-stage build for Ruby application runtime
+## Example 2: Multi-stage build with gem dependencies
 
 This example shows how to containerize an application that installs third-party dependencies. It uses a [Docker multi-stage build](https://docs.docker.com/build/building/multi-stage/) that builds the application in the `cgr.dev/chainguard/ruby:latest-dev` development image and runs it in the `cgr.dev/chainguard/ruby:latest` distroless image.
 
-The demo uses the [rainbow](https://rubygems.org/gems/rainbow) Ruby gem to print a colorful quote to the command line, inspired by _cowsay_.
+The demo, inspired by _cowsay_, uses the [rainbow](https://rubygems.org/gems/rainbow) Ruby gem to print a colorful quote in the terminal.
 
 ### Step 1: Set up the application
 
@@ -157,7 +157,7 @@ First, create a directory for your app, `linky-says`, and move into it:
 mkdir ~/linky-says && cd ~/linky-says
 ```
 
-Then, create a Gemfile that requires the rainbow gem:
+Then, create a `Gemfile` that requires the rainbow gem:
 
 ```shell
 cat > Gemfile <<'EOF'
@@ -206,17 +206,17 @@ Next, download the ASCII `linky.txt` file with `curl`. You can [inspect the file
 curl -O https://raw.githubusercontent.com/chainguard-dev/edu-images-demos/main/ruby/linky-says/linky.txt
 ```
 
-With everything in place, you can create the Dockerfile that installs the application's dependencies and runs your Ruby script.
+With everything in place, create the Dockerfile that installs the application's dependencies and runs your Ruby script.
 
 ### Step 2: Create the Dockerfile
 
-To install gems and still keep the final container _distroless_, the build has two stages. The first stage builds the application with the `dev` image variant, a Wolfi-based image that includes the `gem` executable, Bundler, and other development tools. The second stage builds the final container from the distroless Ruby image, which has neither the `gem` executable nor a shell.
+To install gems and still keep the final container _distroless_, the build has two stages. The first stage builds the application with the `-dev` image variant, a Wolfi-based image that includes the `gem` executable, Bundler, and other development tools. The second stage builds the final image from the distroless Ruby image, which has neither the `gem` executable nor a shell.
 
 The Dockerfile does the following:
 
 1. Starts a new build stage based on the `cgr.dev/chainguard/ruby:latest-dev` container image and names it `builder`.
 2. Sets environment variables that define the default location of installed gems.
-3. Copies the Gemfile from the current directory to the `/work` location in the container.
+3. Copies the `Gemfile` from the current directory to the `/work` directory in the container.
 4. Installs Bundler and runs `bundle install`.
 5. Starts a new build stage based on the `cgr.dev/chainguard/ruby:latest` image.
 6. Sets environment variables that define the default location of installed gems.
@@ -296,7 +296,7 @@ The output lists the `ruby:latest` image's layer count first:
 
 Your image has two more layers than `ruby:latest`. Only the last `FROM` stage of a Dockerfile makes up the final image, so the build adds two layers on top of `ruby:latest`: one for each `COPY` instruction that copies the application's dependencies and files into the final image.
 
-A stage carries over nothing from an earlier stage unless you copy it with a `COPY` instruction, so the final image holds only what the application needs to run. A final image without shell tools or interactive language interpreters is also more secure.
+A stage carries over nothing from an earlier stage unless you copy it with a `COPY` instruction, so the final image holds only what the application needs to run. A final image without a shell or package manager also has a smaller attack surface.
 
 ## Advanced usage
 
