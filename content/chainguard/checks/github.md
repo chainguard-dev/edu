@@ -4,7 +4,7 @@ linktitle: "Checks on GitHub"
 description: "Learn when Chainguard Checks runs on GitHub, how to read its results, and how to require checks before merging, rerun them, and run checks on request."
 type: "article"
 date: 2026-10-08T00:00:00+00:00
-lastmod: 2026-12-22T18:12:30+00:00
+lastmod: 2026-12-23T00:00:00+00:00
 draft: false
 tags: ["Chainguard Checks", "GitHub", "Configuration"]
 images: []
@@ -138,7 +138,7 @@ The summary check doesn't fail because of an [advisory check](/chainguard/checks
 
 ## Run checks on a merge queue {#run-checks-on-a-merge-queue}
 
-Chainguard Checks can run on a GitHub [merge queue](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/configuring-pull-request-merges/managing-a-merge-queue) for your default branch. Queues for other branches aren't supported.
+Chainguard Checks can run on a GitHub [merge queue](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/configuring-pull-request-merges/managing-a-merge-queue) for your default branch. Queues for other branches aren't supported. GitHub offers merge queues only on repositories that an organization owns, not on repositories that a personal account owns. For which organization plans include them, refer to GitHub's documentation.
 
 To run a check on both pull requests and the queue, set its `trigger` to `[presubmit, merge_queue]`:
 
@@ -158,13 +158,17 @@ To set up the queue, do the following:
 
 1. Add `merge_queue` to every check that must pass before a change merges. A check without it doesn't run on the queue, so it can't stop a merge there.
 1. Merge that change into your default branch.
-1. Turn on the merge queue for your default branch, and [require **Chainguard Checks (presubmit)**](#require-checks-before-merging). Queue runs report under the same name as pull request runs, so you don't need to require another check.
+1. Turn on the merge queue for your default branch, and [require **Chainguard Checks (presubmit)**](#require-checks-before-merging). Queue runs report under the same name as pull request runs, so you don't need to require another check. In a ruleset whose only target branch is your default branch, do the following:
+    1. Select **Require merge queue**, and choose the merge method and limits that suit your repository.
+    1. Select **Require status checks to pass**, add **Chainguard Checks (presubmit)**, and choose the Chainguard GitHub App as the check's source, so that no other app or commit status can satisfy it.
+
+    To merge a pull request, select **Merge when ready** on it. GitHub adds it to the queue once its own checks pass.
 
 {{< note >}}If you require **Chainguard Checks (presubmit)** and no check has the `merge_queue` trigger, the queue never gets a result. GitHub removes each pull request from the queue when the queue's timeout expires.{{< /note >}}
 
 ### How queue runs work {#how-queue-runs-work}
 
-Each queue entry gets its own run. The run tests the pull request together with your default branch and the pull requests ahead of it, so `when.changed` sees the changes from all of those pull requests.
+Each queue entry gets its own run. The run tests the pull request together with your default branch and the pull requests ahead of it, so `when.changed` sees the changes from all of those pull requests. Entries' runs start in parallel. In a check, `context.trigger` is `merge_queue` on a queue run, so a [variable binding](/chainguard/checks/configuration/) or condition can tell queue runs apart from pull request runs.
 
 You can't rerun a queue run. If it fails, GitHub removes the pull request from the queue. To get a new run, add the pull request to the queue again.
 
