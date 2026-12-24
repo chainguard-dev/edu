@@ -4,7 +4,7 @@ linktitle: "Identities and trust"
 description: "Learn how a Chainguard Checks check gets short-lived Google Cloud, AWS, Azure, Chainguard, or GitHub credentials through a workload identity, how to limit which pull requests get one, and how to revoke access."
 type: "article"
 date: 2026-10-12T00:00:00+00:00
-lastmod: 2026-12-22T21:00:00+00:00
+lastmod: 2026-12-23T00:00:00+00:00
 draft: false
 tags: ["Chainguard Checks", "Configuration", "Security"]
 images: []
@@ -34,7 +34,7 @@ What code can use depends on where it runs:
 
 | Where code runs | Credentials it can use |
 | --- | --- |
-| A check on a pull request | The identity the check names, if `identities.yaml` on the pull request's base branch allows it for that check and branch. If your default branch has a [`trust` section](#limit-which-pull-requests-get-an-identity), the pull request must also reach the identity's ring. |
+| A check on a pull request | The identity the check names, if `identities.yaml` on the pull request's base branch allows it for that check and branch. If your default branch has a [`trust` section](#limit-which-pull-requests-get-an-identity), the pull request must also reach the identity's ring, or [get an approval](#when-a-pull-request-doesnt-get-an-identity). |
 | A check after a change merges | The identity the check names, if `identities.yaml` on your default branch allows it for that check and branch. |
 | A Chainguard Workspaces session, including the checks that `run-ci` runs in it | The session's own credentials, as described in [Manage Chainguard Workspaces session credentials](/chainguard/workspaces/credentials/). Sessions don't get workload identities, so [`run-ci`](/chainguard/checks/run-checks/) skips checks that use one. |
 
@@ -461,11 +461,11 @@ Chainguard Checks reads each part of an identity's use from a different place:
 
 A pull request can't add an identity, or widen which checks, branches, or people get one, until it merges. It can change what a check that already gets an identity runs, and which hosts that check can reach. If `identities.yaml` is invalid on the base branch or on your default branch, no check gets an identity until you fix it.
 
-A check that uses a [GitHub identity](#use-github) always waits for an approval. For other identities, without a `trust` section on your default branch, a check that requests an identity gets it on every open pull request whose base branch matches the identity's `allow` rule, including drafts and pull requests from forks, whoever opened them. Those pull requests' commands run with the identity's access. Grant a presubmit identity only what an untrusted pull request may do, such as read-only access, or limit which pull requests get it with a `trust` section.
+A check that uses a [GitHub identity](#use-github) always waits for an approval. For other identities, without a `trust` section on your default branch, a check that requests an identity gets it on every open pull request whose base branch matches the identity's `allow` rule, including drafts and pull requests from forks, whoever opened them. Those pull requests' commands run with the identity's access. Grant a presubmit identity only what an untrusted pull request may do, such as read-only access, or use a `trust` section to limit which pull requests get it without an approval.
 
 ## Limit which pull requests get an identity {#limit-which-pull-requests-get-an-identity}
 
-To give identities only to pull requests opened by people you trust, add a `trust` section to `.chainguard/ci/identities.yaml` on your default branch, and give each identity a `ring`:
+To require an approval before a pull request gets an identity, unless someone you trust opened it, add a `trust` section to `.chainguard/ci/identities.yaml` on your default branch, and give each identity a `ring`:
 
 ```yaml {title=".chainguard/ci/identities.yaml"}
 version: 1
@@ -487,7 +487,7 @@ identities:
     # ...the rest of the identity's definition
 ```
 
-With this file, the `gcs-read` identity goes only to pull requests opened by `octocat` or by Dependabot, and to runs after merging.
+With this file, pull requests opened by `octocat` or by Dependabot get the `gcs-read` identity without an approval, and so do runs after merging. On any other pull request, a check that uses the identity [waits for an approval](#when-a-pull-request-doesnt-get-an-identity).
 
 The `trust` section has the following keys:
 
@@ -510,13 +510,13 @@ Chainguard Checks places each run in a *ring*, based on the `trust` section on y
 
 Ring `2` is above every subring, and every subring is above ring `0`. The `trust` section uses rings in the following ways:
 
-- An identity's `ring` is the lowest ring that gets the identity. With `ring: 1.trusted`, pull requests in ring `1.trusted`, runs after merging, and scheduled runs get it. With `ring: 2`, only runs after merging and scheduled runs get it, and with `ring: 0`, every run does, the same as without a `trust` section.
+- An identity's `ring` is the lowest ring that gets the identity without an approval. With `ring: 1.trusted`, pull requests in ring `1.trusted`, runs after merging, and scheduled runs get it, and other pull requests [wait for an approval](#when-a-pull-request-doesnt-get-an-identity). With `ring: 2`, only runs after merging and scheduled runs get it, even if someone approves a pull request, and with `ring: 0`, every run does, the same as without a `trust` section.
 - `github_token` sets the lowest ring that gets a GitHub token, in the same way.
 - A [cache pool](/chainguard/checks/variations-services-caches/#set-up-cache-pools) lists the exact rings whose runs share it. A run whose ring isn't in any pool gets no cache.
 
 A ring only narrows an identity's `allow` rules, so a run still needs a matching `allow` rule to get the identity.
 
-Only the account that opened the pull request counts. Who pushed its commits, who reviewed it, and whether its branch is in a fork don't change the result.
+Only the account that opened the pull request counts. Who pushed its commits, who reviewed it, and whether its branch is in a fork don't change its ring. A [merge queue run](/chainguard/checks/github/#run-checks-on-a-merge-queue) is in a subring only if every pull request it merges is.
 
 Because Chainguard Checks reads the `trust` section and every `ring` from your default branch, a pull request can't change its own trust, even a pull request into another branch. When your default branch has a `trust` section, an identity that its `identities.yaml` doesn't define gets ring `2`, so a pull request into another branch never gets an identity that only that branch defines. Without a `trust` section on your default branch, a pull request into another branch can get an identity that only that branch defines.
 
@@ -551,15 +551,19 @@ You can also list logins without IDs, such as `user: [octocat]`. Chainguard Chec
 
 ### When a pull request doesn't get an identity {#when-a-pull-request-doesnt-get-an-identity}
 
-On a pull request that doesn't reach an identity's ring, a check that requests the identity fails before its commands run, and Chainguard Checks doesn't retry it. The check's result on GitHub shows **Could not be executed**, and its output includes the reason, such as the following:
+If an identity's `ring` names a subring, and the account that opened a pull request isn't in it, a check that requests the identity doesn't start until someone approves the pull request's latest commit. Until then, the check's result on GitHub shows **Waiting for approval of** and the commit, and a blocking check keeps the summary check from passing. The approval starts the check, and each new push needs another approval.
+
+The approval must come from someone who's in one of the subring's `authors` groups and has write access to the repository. The pull request's author and the account that pushed the latest commit can't approve. If the subring's groups include no people, anyone else with write access can approve. An approval counts only on a pull request into your default branch, so on a pull request into another branch, the check can't get the identity.
+
+If an identity's `ring` is `2`, an approval doesn't help. On a pull request, a check that requests the identity fails before its commands run, and Chainguard Checks doesn't retry it. The check's result shows **Could not be executed**, and its output includes the reason, such as the following:
 
 ```
-trust policy places gcs-read at ring 1.trusted, which this pull request does not reach: its opener is in none of subring trusted's authors groups
+trust policy places gcs-read at ring 2, which only a landing on the default branch reaches
 ```
 
 If the check is blocking, the summary check fails too, with a title such as **1 check(s) could not be executed**.
 
-To keep these failures from blocking pull requests opened by people outside your `trust` section, make the check [advisory](/chainguard/checks/configuration/#advisory-checks), or skip it on those pull requests with a [condition](/chainguard/checks/configuration/#run-when-an-expression-is-true). Once that condition is on the base branch, a pull request's edits to it apply only after the pull request merges, as described in [Which runs get an identity](#which-runs-get-an-identity). A condition still doesn't replace the `trust` section, because a pull request can add a check that an identity's `checks` selectors match, or set `identity` on a check whose base branch version doesn't use one, and give that check conditions of its own. A condition on `context.github.pull_request.head_repository` also skips pull requests that people you trust open from their own forks.
+To keep these checks from blocking pull requests opened by people outside your `trust` section, make the check [advisory](/chainguard/checks/configuration/#advisory-checks), or skip it on those pull requests with a [condition](/chainguard/checks/configuration/#run-when-an-expression-is-true). Once that condition is on the base branch, a pull request's edits to it apply only after the pull request merges, as described in [Which runs get an identity](#which-runs-get-an-identity). A condition still doesn't replace the `trust` section, because a pull request can add a check that an identity's `checks` selectors match, or set `identity` on a check whose base branch version doesn't use one, and give that check conditions of its own. A condition on `context.github.pull_request.head_repository` also skips pull requests that people you trust open from their own forks.
 
 ## Revoke access
 
@@ -568,7 +572,7 @@ To take access back, change the place that grants it:
 | To stop | Change | When it takes effect |
 | ------- | ------ | -------------------- |
 | A check from getting an identity | Remove the identity, the check's selector, or the `allow` rule from `identities.yaml` on the base branch, or on your default branch for runs after merging. | New runs, once the change merges. A running check loses the identity within about 10 minutes. |
-| Pull requests from some people from getting identities | In the `trust` section on your default branch, remove them from a group, or move identities to a higher ring. | New runs, once the change merges. A running check loses the identity within about 18 minutes. That includes up to three minutes for Chainguard Checks to see a change to an organization's or team's members on GitHub. |
+| Pull requests from some people from getting identities without an approval | In the `trust` section on your default branch, remove them from a group, or move identities to a higher ring. | New runs, once the change merges. A running check loses the identity within about 18 minutes. That includes up to three minutes for Chainguard Checks to see a change to an organization's or team's members on GitHub. |
 | Every use of an identity, including runs after merging | On the provider, remove the roles granted to the identity's subject, or remove the provider's trust in it, such as by disabling the Google Cloud workload identity pool provider, removing the AWS role's trust in the IAM OIDC provider, deleting the Microsoft Entra application's federated identity credential, or deleting the Chainguard assumable identity. | The provider refuses new token exchanges. A running check keeps the credentials it already has until they expire or the run ends, at most two hours later. A Google Cloud access token lasts up to an hour, as does an AWS session by default, and deleting a federated identity credential doesn't end Microsoft Entra tokens already issued. To cut access off sooner, remove the role's permissions or revoke its active sessions in AWS IAM, or remove the application's Azure role assignments. |
 
 When a change to `identities.yaml` or to the `trust` section takes an identity from a running check, and the identity has Google Cloud, AWS, or Azure settings, Chainguard Checks stops the check and doesn't retry it. The check's result on GitHub shows **Could not be executed**. The credentials that the check got through the identity work only inside the check, so they stop working when the check stops. If the identity has only `chainguard` settings, the check keeps running, but its requests to those Chainguard hosts fail.

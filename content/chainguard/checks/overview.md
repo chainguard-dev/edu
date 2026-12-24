@@ -4,7 +4,7 @@ linktitle: "Overview"
 description: "Learn how Chainguard Checks runs your repository's CI checks in isolated microVMs on every GitHub pull request, with no network access unless a check asks for it."
 type: "article"
 date: 2026-10-08T00:00:00+00:00
-lastmod: 2026-12-22T18:03:12+00:00
+lastmod: 2026-12-23T00:00:00+00:00
 draft: false
 tags: ["Chainguard Checks", "Overview", "GitHub"]
 images: []
@@ -37,7 +37,7 @@ When someone opens or updates a pull request, the following happens:
 
 GitHub calls each result in that list a check too. Chainguard Checks reports one summary check, named **Chainguard Checks (presubmit)**, that covers all of your checks, plus one GitHub check, such as **presubmit / ci / test**, for each of your checks that doesn't pass or that reports something. A check that passes and reports nothing appears only in the summary check.
 
-Each new push to the pull request cancels the run for the previous push and starts a new one. A check that you set to run after a change merges runs on each new commit on your default branch. Those runs report on the commit, as **Chainguard Checks (postsubmit)**, instead of on a pull request. You can also run checks on your default branch [on a schedule](/chainguard/checks/configuration/#run-on-a-schedule). Refer to [Use Chainguard Checks on GitHub](/chainguard/checks/github/) for details.
+Each new push to the pull request cancels the run for the previous push and starts a new one. A check that you set to run after a change merges runs on your default branch's latest commit, about a minute after the merge. Those runs report on the commit, as **Chainguard Checks (postsubmit)**, instead of on a pull request. You can also run checks on your default branch [on a schedule](/chainguard/checks/configuration/#run-on-a-schedule). Refer to [Use Chainguard Checks on GitHub](/chainguard/checks/github/) for details.
 
 Here's a minimal `.chainguard/ci.yaml` file for a Go repository:
 
