@@ -7,7 +7,7 @@ lead: "Reference for Chainguard's built-in roles and their specific capabilities
 description: "A resource documenting the capabilities and permissions of Chainguard's built-in IAM roles."
 type: "article"
 date: 2025-08-14T00:00:00Z
-lastmod: 2026-12-15T13:31:58+00:00
+lastmod: 2026-12-24T08:24:15+00:00
 draft: false
 tags: ["IAM", "Reference", "Product"]
 images: []
@@ -228,6 +228,49 @@ For example, the `libraries.*.pull_token_creator` roles are focused on their res
 These roles are able to create pull tokens because of the `identity.create` capability. However, none of these roles have the `identity.list` capability, meaning that they aren't able to view the pull tokens they've created.
 
 The reason for this is that Chainguard doesn't distinguish pull token identities from other [assumable identities](/platform/administration/assumable-ids/assumable-ids/) at the IAM level. If these roles also had the `identity.list` capability, they would be able to view **all** the identities in that scope. By not including `identity.list` among their capabilities, the pull token creator roles have a more limited scope, as intended.
+
+#### What pull token creator roles can create and grant
+
+An identity with one of these roles isn't limited to pull tokens. It can also create OIDC and AWS [assumable identities](/platform/administration/assumable-ids/assumable-ids/), which don't expire.
+
+It can grant only roles whose capabilities it [already holds](/platform/administration/iam-organizations/roles-role-bindings/roles-role-bindings/#managing-role-bindings). Among the built-in roles, those are:
+
+* **`registry.pull_token_creator`:** `registry.pull`, `apk.pull`, and `registry.pull_token_creator` itself.
+* **`libraries.*.pull_token_creator`:** the `pull` and `pull_token_creator` roles for the same ecosystem. For example, `libraries.java.pull_token_creator` can grant `libraries.java.pull` and `libraries.java.pull_token_creator`.
+
+It can grant these roles to any identity, including one from outside your organization.
+
+#### Clean up after a compromised pull token creator
+
+If an assumable identity with one of these roles is compromised, deleting it isn't enough. The identities it created and the roles it granted keep working. Any session it already opened can also keep creating identities and role-bindings until that session expires, up to an hour later.
+
+To clean up, complete these steps as an `owner`:
+
+1. Delete the compromised identity:
+
+   ```shell
+   chainctl iam identities delete [[IDENTITY_ID]]
+   ```
+
+1. List your organization's role-bindings, and look for any you don't recognize. The `created_at` field shows when each one was created:
+
+   ```shell
+   chainctl iam role-bindings list --parent=[[ORGANIZATION]] --output=json
+   ```
+
+   Note the `identity_id` of each one, then delete it with `chainctl iam role-bindings delete [[ROLE_BINDING_ID]]`.
+
+1. List your organization's identities:
+
+   ```shell
+   chainctl iam identities list --parent=[[ORGANIZATION]] --output=json
+   ```
+
+   Delete every identity whose `createdBy` value is the ID of the compromised identity or an ID you noted in the previous step. Then check for identities created by the ones you deleted, and repeat until you find no more.
+
+1. Wait an hour after your last deletion so that any open sessions expire, then repeat steps 2 and 3. If you find anything new, delete it and wait again.
+
+Chainguard has recorded `createdBy` since November 25, 2026. For more information, refer to [See who created a pull token or identity](/platform/administration/iam-organizations/identity-creators/).
 
 ## Create a role for managing image entitlements {#create-a-role-for-managing-image-entitlements}
 
