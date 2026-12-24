@@ -57,3 +57,5 @@ To interact with either of these registries, use the [`chainctl skills` commands
 To install and run a skill hardened by Chainguard, check out our guide on [Getting started with the Chainguard Agent Skills public catalog](/chainguard/agent-skills/public-registry/). Alternatively, to publish, push, and run skills in your organization's private registry, refer to our guide on [Getting started with the Chainguard Skills Registry](/chainguard/agent-skills/skills-registry/).
 
 To harden your own skills, track jobs, and review their reports before installing, follow [Getting started with skill hardening](/chainguard/agent-skills/skill-hardening/).
+
+If your network restricts outbound traffic, refer to [Chainguard Agent Skills network requirements](/chainguard/agent-skills/network-requirements/) for the hosts to allow.
