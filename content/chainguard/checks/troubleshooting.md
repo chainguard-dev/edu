@@ -93,7 +93,7 @@ If **Chainguard Checks (presubmit)** says that checks could not be executed, or 
 | ------ | ---------- |
 | `task timed out after`, followed by the check's `timeout` | The check ran longer than its own [timeout](/chainguard/checks/configuration/#timeouts). Raise `timeout`, or split the check into smaller ones. |
 | Includes `workflow run exceeded its execution deadline` | The run reached its time limit before the check finished. Refer to [A check stops after two hours](#a-check-stops-after-two-hours). |
-| Includes `workflow identity rejected` | The check didn't get its workload identity, for example because the pull request doesn't reach the identity's ring. Refer to [When a pull request doesn't get an identity](/chainguard/checks/identity-and-trust/#when-a-pull-request-doesnt-get-an-identity). |
+| Includes `workflow identity rejected` | The check didn't get its workload identity, for example because the check ran on a pull request and the identity's `ring` is `2`. Refer to [When a pull request doesn't get an identity](/chainguard/checks/identity-and-trust/#when-a-pull-request-doesnt-get-an-identity). |
 | `the package set does not resolve`, or `two packages in the set install the same file` | Chainguard Checks couldn't install the check's packages. Fix the names and version constraints in `environment.packages`, or remove one of the two packages that install the same file. |
 | Includes `could not read image` | Chainguard Checks couldn't reach the registry of the image that the check's environment names in `image`, or the registry returned an error. Confirm that the image is on a [supported registry](/chainguard/checks/configuration/#use-a-container-image). If it is, the registry might have been unavailable, so use **Re-run**. |
 | Includes `not found in its registry`, `its registry will not serve it to these credentials`, or `has no linux manifest` | Chainguard Checks can't use the image that the check's environment names in `image`. Confirm that its repository and digest are correct, that the repository is public, and that the image has a Linux build for the check's architecture. Refer to [Use a container image](/chainguard/checks/configuration/#use-a-container-image). |
@@ -130,7 +130,7 @@ If a script file fails with `not found`, its first line, such as `#!/bin/bash`, 
 
 ## A check can't reach a host {#a-check-cant-reach-a-host}
 
-A check has no network access unless it lists hosts under `network.egress`, so downloads and API calls fail, often with errors that a host couldn't be resolved or a connection was refused. Add each host the check needs to its `egress` list, such as `proxy.golang.org` for Go modules or `registry.npmjs.org` for npm packages. List bare hostnames, without a scheme or port. Refer to [Network access](/chainguard/checks/configuration/#network-access).
+A check has no network access unless it lists hosts under `network.egress`, so downloads and API calls fail, often with errors that a host couldn't be resolved or a connection was refused. Add each host the check needs to its `egress` list, such as `proxy.golang.org` for Go modules or `registry.npmjs.org` for npm packages. List hostnames without a scheme, such as `https://`. Refer to [Network access](/chainguard/checks/configuration/#network-access).
 
 Some hosts redirect to others. For example, a package registry might serve files from a separate content delivery host. To see every host a check tried to reach, follow these steps:
 
@@ -245,6 +245,7 @@ If `chainctl checks validate .` reports that validating a directory isn't suppor
 When you pass a commit SHA or a directory to `chainctl checks status`, `chainctl checks logs`, or another command that inspects runs, it looks for the commit's newest run. With no argument, these commands use the current directory, as described in [Name a run](/chainguard/checks/chainctl-checks-reference/#name-a-run). They report no platform verdict when Chainguard Checks has no run for the commit, such as in the following cases:
 
 - The commit was never the head of a pull request, and it isn't in your default branch's first-parent history. For example, a merge commit brings a pull request's earlier commits onto your default branch, but only the merge commit gets a run after merging.
+- Another change merged within about a minute of the commit, so the run after merging tested the newer commit instead. Refer to [Run checks after merging](/chainguard/checks/github/#run-checks-after-merging).
 - The commit is on your default branch, and your configuration has no `trigger: postsubmit` checks, so nothing ran on it after merging. A merge commit, a squashed commit, or a rebased commit isn't the pull request's head, so the pull request's runs don't count for it either.
 - The commit's run is from October 16, 2026, or earlier. Name that run by its pull request, or, for commands that only read runs, by its whole ID.
 
