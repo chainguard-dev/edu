@@ -7,7 +7,7 @@ lead: ""
 description: "An overview of Chainguard's identities, roles, and role-bindings, as well as instructions for how to manage roles and role-bindings with chainctl."
 type: "article"
 date: 2024-04-03T08:48:45+00:00
-lastmod: 2026-12-14T18:21:27+00:00
+lastmod: 2026-12-24T08:24:15+00:00
 draft: false
 tags: ["chainctl", "Overview"]
 images: []
@@ -131,6 +131,10 @@ Changes to a custom role take effect immediately for all identities currently bo
 Both the Console and `chainctl` operate on the same underlying roles and role-bindings; changes made in either place are immediately reflected everywhere.
 
 ## Managing role-bindings
+
+To grant a role, you must already hold every capability in that role, in the organization or folder where you create the role-binding. Otherwise, the request fails with a `PermissionDenied` error that lists the capabilities you're missing. For example, an identity that has only the `registry.pull_token_creator` role can't grant the `owner` role to itself or to any other identity.
+
+The Chainguard API enforces this rule for single and batch requests in both API v1 and API v2, so it also applies when you use `chainctl` or the Chainguard Console.
 
 ### Manage role bindings with chainctl
 
