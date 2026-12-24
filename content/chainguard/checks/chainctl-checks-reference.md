@@ -1,10 +1,10 @@
 ---
 title: "chainctl checks command reference"
 linktitle: "chainctl checks reference"
-description: "Reference for the chainctl checks commands that inspect pull request runs, start and rerun checks, summarize check history, and validate your Chainguard Checks configuration."
+description: "Reference for the chainctl checks commands that inspect pull request runs, download check outputs, start and rerun checks, summarize check history, and validate your Chainguard Checks configuration."
 type: "article"
 date: 2026-10-12T00:00:00+00:00
-lastmod: 2026-12-22T18:12:30+00:00
+lastmod: 2026-12-24T02:30:00+00:00
 draft: false
 tags: ["Chainguard Checks", "chainctl", "Reference"]
 images: []
@@ -15,7 +15,7 @@ toc: true
 weight: 65
 ---
 
-The `chainctl checks` commands read your pull requests' results from your terminal, start and rerun checks, summarize your checks' history, and validate your configuration. This page lists each command's arguments, flags, exit codes, and JSON output. For examples of the commands in use, refer to [Inspect and run checks with chainctl](/chainguard/checks/inspect-and-run-checks/).
+The `chainctl checks` commands read your pull requests' results from your terminal, download files that checks saved, start and rerun checks, summarize your checks' history, and validate your configuration. This page lists each command's arguments, flags, exit codes, and JSON output. For examples of the commands in use, refer to [Inspect and run checks with chainctl](/chainguard/checks/inspect-and-run-checks/).
 
 The generated [`chainctl checks` reference](/platform/chainctl/chainctl-docs/chainctl_checks/) has the help text of the latest `chainctl` release. If this page and the generated reference disagree about a command's flags, the generated reference is right. To read the help for the version you have installed, add `--help` to any command, such as `chainctl checks status --help`. You can also type `chainctl ci` instead of `chainctl checks`. If your installation of `chainctl` doesn't recognize a command or flag on this page, [update chainctl](/platform/chainctl-usage/how-to-install-chainctl/#updating-chainctl).
 
@@ -31,6 +31,7 @@ The examples on this page use `acme/app#123` for a pull request. Replace `[[ORGA
 | [`chainctl checks trace`](#chainctl-checks-trace) | Shows the programs that each step of a check started. |
 | [`chainctl checks attempts`](#chainctl-checks-attempts) | Lists each attempt at a check. |
 | [`chainctl checks events`](#chainctl-checks-events) | Prints the events that one attempt at a check recorded. |
+| [`chainctl checks outputs`](#chainctl-checks-outputs) | Lists the outputs that a check saved, or downloads one. |
 | [`chainctl checks describe`](#chainctl-checks-describe) | Shows where a run came from, its status, and each of its checks. |
 | [`chainctl checks list`](#chainctl-checks-list) | Lists your organization's runs, newest first. |
 | [`chainctl checks run`](#chainctl-checks-run) | Runs a pushed commit's checks without a pull request. |
@@ -360,6 +361,37 @@ chainctl checks events acme/app#123 --check test --parent [[ORGANIZATION]]
 ```
 
 With `-o json`, the command prints the events as the API returns them.
+
+### chainctl checks outputs {#chainctl-checks-outputs}
+
+Lists the [outputs](/chainguard/checks/variations-services-caches/#download-a-checks-outputs) that one attempt at a check saved, or downloads one of them.
+
+```
+chainctl checks outputs [[REF]] --check [[CHECK]] [--workflow [[WORKFLOW]]] [--attempt [[N]]] [--download [[NAME]] [--dir [[DIR]]]]
+```
+
+| Flag | Description |
+| ---- | ----------- |
+| `--check` | The check to read outputs from. Required. For a `foreach` variation, add its name, such as `test/api`. |
+| `--workflow` | Names the file of the check, when two files have a check with that name. |
+| `--attempt` | Reads this attempt instead of the latest one. |
+| `--download` | Downloads the output with this name. Without it, the command lists the outputs. |
+| `--dir` | With `--download`, the directory to create for the output's files, `./[[NAME]]` by default. |
+
+For example, to download the `reports` output of a pull request's `test` check to `./test-reports`:
+
+```shell
+chainctl checks outputs acme/app#123 --check test --download reports --dir ./test-reports --parent [[ORGANIZATION]]
+```
+
+The list shows each output's name and digest, or `No outputs recorded.` if the attempt saved none. A download works as follows:
+
+- The command creates the directory, and fails if it already exists. If the download fails, the command removes the directory.
+- Symbolic links that are absolute or lead outside the directory are left out, and the command names each one.
+- If the output has expired or can't be read, the command fails with a message that ends with `has expired or can no longer be read`.
+- If too many downloads are in progress, the command waits up to 30 seconds, and then fails with `too many output downloads are in progress; try again later`.
+
+With `-o json`, the command prints one object with the check's `workflow_run`, `workflow`, and `check`, and the `attempt` number. A list adds `outputs`, which has each output by name, as the API returns it. A download adds the `output` name, the `dir` it created, the number of `files` it wrote, and `skipped_symlinks`, if it left any out.
 
 ### chainctl checks describe {#chainctl-checks-describe}
 
