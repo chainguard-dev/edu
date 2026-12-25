@@ -1,10 +1,10 @@
 ---
 title: "Variations, inputs, services, and caches in Chainguard Checks"
 linktitle: "Variations, services, and caches"
-description: "Run a Chainguard Checks check once per variation, pass files between checks, check out another repository, start services such as a database or Docker, run checks as another user, and reuse Go build output with caches."
+description: "Run a Chainguard Checks check once per variation, pass files between checks, check out another repository, start services such as a database or Docker, run checks as another user, and reuse files from earlier runs with caches."
 type: "article"
 date: 2026-10-12T00:00:00+00:00
-lastmod: 2026-12-23T00:00:00+00:00
+lastmod: 2026-12-25T01:30:00+00:00
 draft: false
 tags: ["Chainguard Checks", "Configuration", "Reference"]
 images: []
@@ -96,7 +96,7 @@ A planner works as follows:
 
 ## Inputs and outputs {#inputs-and-outputs}
 
-A check can save a directory for later checks in the same run with `outputs`, and add files to its VM with `inputs`, either from another check's output or from another repository.
+A check can save a directory with `outputs`, for later checks in the same run to read and for you to download, and add files to its VM with `inputs`, either from another check's output or from another repository.
 
 ### Pass files between checks {#pass-files-between-checks}
 
@@ -126,8 +126,6 @@ In this example, `build` writes its binaries to `out/`, and `smoke` runs one of 
 - If the producing check has `foreach` variations, the input holds one subdirectory for each variation, named after the variation, with `/` written as `%2F`.
 - A check that [runs as another user](#run-as-another-user) can't declare outputs.
 - A check can declare up to 32 outputs and read up to 32 outputs of other checks. Each output can hold up to 10,000 files and directories and 64 MiB. To pass more, [split the files across outputs](#split-large-outputs). Output names can't contain `.` or `/`, and inputs and outputs can't overlap each other or `.git`.
-
-Outputs pass files only between checks in a run. You can't download them.
 
 #### Split large outputs {#split-large-outputs}
 
@@ -160,6 +158,37 @@ Limits also apply to the check that reads the outputs:
 - All the outputs that it reads can take up to 1 GiB together, counted the same way. If two inputs read the same output, it counts twice.
 
 A check that goes over either limit fails before its VM starts. With `foreach`, each variation writes its own copy of an output, so the 64 MiB limit applies to each variation, and every variation's output counts toward the 1 GiB. If the files don't fit, do the work that needs them in the check that produces them.
+
+### Download a check's outputs {#download-a-checks-outputs}
+
+You can download a check's outputs with `chainctl`, whether or not another check reads them. A check whose commands fail, or that reaches its `timeout`, saves its outputs too, with whatever its commands wrote, so you can use an output for a test report. For example, this check saves a coverage profile even when a test fails:
+
+```yaml
+checks:
+  test:
+    cmd: go test -coverprofile=reports/coverage.out ./...
+    outputs:
+      reports:
+        path: reports
+    network:
+      egress: [proxy.golang.org, sum.golang.org]
+```
+
+To download the output to a new `reports` directory on your computer, name the check and the output. Replace `[[OWNER]]/[[REPO]]#[[NUMBER]]` with the pull request, and `[[ORGANIZATION]]` with the name of your Chainguard organization:
+
+```shell
+chainctl checks outputs "[[OWNER]]/[[REPO]]#[[NUMBER]]" --check test --download reports --parent [[ORGANIZATION]]
+```
+
+To list a check's outputs instead, leave out `--download`. For the other flags, refer to [chainctl checks outputs](/chainguard/checks/chainctl-checks-reference/#chainctl-checks-outputs).
+
+Saved outputs work as follows:
+
+- Anyone who can read your organization's runs and logs can download their outputs, so don't write secrets to an output. For the roles, refer to [Access and organization](/chainguard/checks/chainctl-checks-reference/#access-and-organization).
+- The outputs of a check that doesn't pass are only for download. A check that reads them with `from` still doesn't run.
+- A check that's canceled, or that stops for a reason other than its commands or its `timeout`, saves no outputs.
+- If Chainguard Checks can't save an output, for example because it's over the [size limits](#pass-files-between-checks), a check that would have passed doesn't pass. A check that failed keeps its original result and has no outputs.
+- Chainguard Checks keeps an output for at least 90 days after the check saves it. Don't rely on an output after that. To keep files longer, download them or [upload them to your own bucket](/chainguard/checks/examples/#upload-a-test-report-to-your-own-bucket).
 
 ### Check out another repository {#check-out-another-repository}
 
@@ -397,8 +426,7 @@ Each key under `caches` is a cache type. During the beta, the following types st
 | `cargo` | Crates and Git dependencies that Cargo downloads, and the build output in `target/` in the check's `workdir` | `rust` or a `rust-[[VERSION]]` package | `CARGO_HOME`, set to `/home/build/.cargo` |
 | `node` | Packages that npm downloads, in `~/.npm`, but not `node_modules/` | `nodejs` or a `nodejs-[[VERSION]]` package | `npm_config_cache` |
 | `docker` | Image layers that `docker buildx build` exports. Refer to [Cache Docker layers](#cache-docker-layers). | `docker-cli-buildx` | `DOCKER_BUILD_CACHE`, `DOCKER_BUILD_CACHE_FROM`, and `DOCKER_BUILD_CACHE_TO` |
-
-The `directory` type passes validation, but it stores nothing during the beta.
+| `directory` | Any directory outside your repository that you name. Refer to [Cache another directory](#cache-another-directory). | None | None |
 
 For example, the following file caches both Go build output and downloaded modules:
 
@@ -467,6 +495,63 @@ The `docker` cache works as follows:
 - Each check has its own copy for each `foreach` variation and CPU architecture, so the cache doesn't take a [`key`](#give-a-check-its-own-cache). The example names `medium-amd64` so that pull requests and your default branch use the same architecture, and so the same copy.
 - The contents of `RUN --mount=type=cache` mounts aren't saved. Use the cache only with a `Dockerfile` that builds correctly when those mounts start empty.
 
+### Cache another directory {#cache-another-directory}
+
+For a tool that no other type covers, use the `directory` type, which saves any directory outside your repository. It takes a list of directories, each with a `path` and an optional `key`.
+
+It suits files that are slow to download or build, such as SDKs, toolchains, and browsers. It doesn't suit package stores made of many small files, such as pnpm's, because restoring one can take longer than downloading the packages again. To find out whether a cache helps, compare the check's time with and without it.
+
+For example, this file caches the Android NDK until the version in `.ndk-version`, such as `r27c`, changes:
+
+```yaml {title=".chainguard/ci.yaml"}
+version: 1
+environment:
+  packages: [cmake, curl, make, unzip]
+  caches:
+    directory:
+      - path: ~/.cache/android-ndk
+        key: [.ndk-version]
+checks:
+  build:
+    script: |
+      version=$(cat .ndk-version)
+      ndk=~/.cache/android-ndk/android-ndk-$version
+      if [ ! -d "$ndk" ]; then
+        curl -fsSLo /var/tmp/ndk.zip "https://dl.google.com/android/repository/android-ndk-$version-linux.zip"
+        unzip -q /var/tmp/ndk.zip -d ~/.cache/android-ndk
+      fi
+      cmake -B build -DCMAKE_TOOLCHAIN_FILE="$ndk/build/cmake/android.toolchain.cmake" -DANDROID_ABI=arm64-v8a
+      cmake --build build
+    trigger: [presubmit, postsubmit]
+    resources: medium-amd64
+    network:
+      egress: [dl.google.com]
+```
+
+The script downloads the NDK only when the cache didn't restore it. The example names `medium-amd64` because the NDK's Linux tools are x86-64 programs.
+
+The `path` is absolute or starts with `~/`, the home directory of the account that the check runs as: `/root` for `root`, the default, or `/home/build` for `build`. An absolute path is used exactly as you write it, so in a check that runs as `root`, `/home/build/sdk` isn't the same directory as `~/sdk`.
+
+A `path` can be up to 64 bytes long, counting `~` as `/home/build`. It can't contain `..` or spaces, or be `/`, the whole home directory, or a system directory such as `/proc`, `/run`, or `/var/lib`. It also can't overlap any of the following:
+
+- **Your repository's directory, `/work`.** If a tool keeps its cache inside your repository by default, configure it to use a directory outside, and cache that one. For example, Turborepo uses `.turbo/cache` unless you pass `--cache-dir` or set `TURBO_CACHE_DIR`.
+- **A directory that another cache type uses,** such as `~/.cache/go-build`, even if the environment doesn't name that type.
+- **Another `directory` path.** Paths that differ only in whether they start with `~/`, `/root/`, or `/home/build/` count as overlapping, whichever account the check runs as.
+
+The `key` lists the files that decide what belongs in the directory:
+
+- A run gets a saved copy only if every file has the same contents as in the run that saved it. When a file or the list changes, the cache starts empty, and never falls back to a copy for the earlier contents.
+- Without a `key`, a run gets the check's latest saved copy. Leave out the `key` only for a tool that can tell which of the files it finds are out of date.
+- Name each file by its path from the repository's root. Patterns such as `**/package.json` don't work. If a file doesn't exist in the commit, the check runs without that cache, and `chainctl checks validate` doesn't report it.
+
+The `directory` cache works as follows:
+
+- The directory exists even when the cache is empty, so a script that tests whether the cache has files must look for something inside it.
+- A run in a pool that it can write saves the directory when the check passes, whether or not it started from a saved copy. Each save replaces the earlier copy for the same `key` contents, and never merges the two. For the runs that can't write, refer to [Who can read and write a cache](#who-can-read-and-write-a-cache).
+- Each check has its own copy for each `path`, `foreach` variation, and CPU architecture, so renaming a check or changing the `path` starts the cache empty. To share copies between your default branch and pull requests, name an architecture in `resources`, such as `medium-amd64`. Checks with the same name in different files share a copy if they also use the same `path` and `key` contents, so give them different paths.
+- Files keep their contents and modification times, but not their exact permissions: each is readable by everyone and writable by its owner, and executable files stay executable. Empty directories and symbolic links that lead outside the directory aren't saved.
+- An environment can name up to 4 directories, with up to 32 `key` files each. A check mounts at most 8 cached directories in all, and types such as `cargo` and `java` use more than one. It runs without any that don't fit.
+
 ### Give a check its own cache {#give-a-check-its-own-cache}
 
 All the checks in a pool share one cache of each type, so a check that writes little, or that runs only on pull requests, can find that busier checks pushed its files out before it reuses them. To give a check a cache of its own, set a `key`, and optionally a `size`, on the cache's type:
@@ -486,7 +571,7 @@ A keyed cache works as follows:
 
 - It's a separate cache inside the pool that the run already uses. A key never gives a check another pool's cache, and your default branch's cache pools still decide which runs read and write it.
 - Checks that name the same type and key share the cache, so give the same key to checks that use the same files.
-- A `key` uses 1 to 32 lowercase letters, digits, and inner `-` characters. The `cargo` and `docker` types don't take one.
+- A `key` uses 1 to 32 lowercase letters, digits, and inner `-` characters. The `cargo` and `docker` types don't take one, and the `key` of a [`directory` cache](#cache-another-directory) lists files instead.
 - A `size` needs a `key`, and is a whole number of `Gi` from `1Gi` to `128Gi`. It defaults to `16Gi`. When the cache is full, Chainguard Checks drops the files that runs used least recently. Changing a cache's size starts it empty, and two checks can't give the same type and key different sizes.
 - A run's checks can name up to 8 keyed caches, with sizes that add up to at most `256Gi`.
 - A keyed cache in a pool with a `seed` starts from the seed pool's cache with the same key, or from its unkeyed cache while that one is empty.
@@ -550,7 +635,8 @@ If you suspect a pool holds bad output, raise its `generation` to start it empty
 A pool fills and empties as follows:
 
 - A new pool starts empty. Chainguard Checks adds the build output of passing checks to it about every 15 minutes at most, so a pool warms up over several runs.
-- Each check adds up to 2 GiB and 200,000 files and directories to each cache, except for the `docker` cache and Cargo's `target/` directory. Chainguard Checks saves each of those whole, up to 8 GiB and 500,000 files and directories, or keeps the earlier copy.
+- Each check adds up to 2 GiB and 200,000 files and directories to each cache, except for the `docker` and `directory` caches and Cargo's `target/` directory. Chainguard Checks saves each of those whole, up to 8 GiB and 500,000 files and directories, or keeps the earlier copy.
 - A pool holds up to about 128 GiB. Chainguard Checks drops entries that no run uses for about three weeks.
+- Chainguard Checks deletes the saved copy of a `directory` cache 14 days after a run last saved it.
 - When a pull request closes, Chainguard Checks deletes its cache in a pool that lists ring `0`.
 - **Re-run** on GitHub and `chainctl checks rerun` run every check without a cache.

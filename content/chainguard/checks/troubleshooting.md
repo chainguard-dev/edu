@@ -4,7 +4,7 @@ linktitle: "Troubleshooting"
 description: "Fix common problems with Chainguard Checks, including pull requests that get no checks, refused configurations, failed runs, checks that couldn't run, network errors, missing tools, and unused caches."
 type: "article"
 date: 2026-10-08T00:00:00+00:00
-lastmod: 2026-12-23T00:00:00+00:00
+lastmod: 2026-12-25T01:30:00+00:00
 draft: false
 tags: ["Chainguard Checks", "Troubleshooting"]
 images: []
@@ -58,6 +58,7 @@ The following table lists the most common causes, grouped by the key or file the
 | A check's full name, such as `ci/test`, is longer than 128 characters. | Shorten the check's name, or the file's. |
 | A check's environment names a cache under `caches`, and the check runs as an account other than `root` or `build`. | Run the check as `root`, the default, or set `user: build`, or give the check an environment without the cache. Refer to [Cache types](/chainguard/checks/variations-services-caches/#cache-types). |
 | A check sets a variable that its cache sets, such as `GOCACHE`. | Remove the variable from the check's `vars`. |
+| A `directory` cache's `path` is relative, is longer than 64 bytes, is a system directory such as `/var/lib`, or overlaps `/work` or a directory that another cache uses. | Cache a directory outside your repository with a short path, such as one under `~/.cache`, and configure the tool to use it. Refer to [Cache another directory](/chainguard/checks/variations-services-caches/#cache-another-directory). |
 | A check's `docs` names a Markdown file that doesn't exist beside the check's file in `.chainguard/ci/`, or that's larger than 1 MiB. | Add or shorten the file. The single-file layout doesn't support `docs`. Refer to [Describe a check](/chainguard/checks/configuration/#describe-a-check). |
 | `.chainguard/ci/resources.yaml` doesn't define a class named `default`. | Add a `default` class. Refer to [Define your own resource classes](/chainguard/checks/configuration/#define-your-own-resource-classes). |
 | A resource class gives a `memory` or `disk` size in a unit other than `Mi` or `Gi`, such as `16GB`. | Write the size in `Mi` or `Gi`, such as `16Gi`. |
@@ -197,13 +198,13 @@ A check whose environment names a cache under `caches` runs without one, and wit
 
 - Your default branch doesn't define cache pools yet. This includes the pull request that adds them, because Chainguard Checks reads pools only from your default branch. Refer to [Set up cache pools](/chainguard/checks/variations-services-caches/#set-up-cache-pools).
 - No pool lists the run's ring, such as ring `0` for a pull request opened by someone outside your subrings.
-- The cache is `directory`, which stores nothing during the beta.
+- The cache is `directory`, and no run has saved a copy for the current contents of its `key` files, or one of those files doesn't exist in the commit. Refer to [Cache another directory](/chainguard/checks/variations-services-caches/#cache-another-directory).
 - The cache is `docker`, and no run in ring `2` has written it yet, or the check runs on a different CPU architecture than the run that did. Refer to [Cache Docker layers](/chainguard/checks/variations-services-caches/#cache-docker-layers).
 - The run is a rerun from **Re-run** on GitHub or from `chainctl checks rerun`.
 - The check uses a workload identity, and a ring in its pool can't get the same identity.
 - The pool is still filling, as described in [How caches fill](/chainguard/checks/variations-services-caches/#how-caches-fill).
 
-To see what each check gets, run `chainctl checks explain` and read its `cache selection` section. For each check that names a cache, it shows what the check mounts in each pool, or why it mounts nothing. It can't tell which pool a pull request's author reaches, and it lists `directory` caches as `read-write`, though they store nothing during the beta.
+To see what each check gets, run `chainctl checks explain` and read its `cache selection` section. For each check that names a cache, it shows what the check mounts in each pool, or why it mounts nothing. It can't tell which pool a pull request's author reaches, or whether a `directory` cache's `key` files exist. To see why a check ran without a cache, run `chainctl checks attempts` with `-o json`, and read `cacheReason` and the `reason` of each entry in `caches`.
 
 ## A required check never reports {#a-required-check-never-reports}
 
