@@ -1,5 +1,5 @@
 ---
-date: 2026-12-17T23:35:15Z
+date: 2026-12-18T12:03:24Z
 title: "chainctl uploads vex dump"
 slug: chainctl_uploads_vex_dump
 url: /platform/chainctl/chainctl-docs/chainctl_uploads_vex_dump/
