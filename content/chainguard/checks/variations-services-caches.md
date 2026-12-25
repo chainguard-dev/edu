@@ -4,7 +4,7 @@ linktitle: "Variations, services, and caches"
 description: "Run a Chainguard Checks check once per variation, pass files between checks, check out another repository, start services such as a database or Docker, run checks as another user, and reuse files from earlier runs with caches."
 type: "article"
 date: 2026-10-12T00:00:00+00:00
-lastmod: 2026-12-24T02:30:00+00:00
+lastmod: 2026-12-25T01:30:00+00:00
 draft: false
 tags: ["Chainguard Checks", "Configuration", "Reference"]
 images: []
@@ -497,27 +497,40 @@ The `docker` cache works as follows:
 
 ### Cache another directory {#cache-another-directory}
 
-For a tool that no other type covers, use the `directory` type, which saves any directory outside your repository. It takes a list of directories, each with a `path` and an optional `key`. For example, this file caches the packages that pnpm downloads until `pnpm-lock.yaml` changes:
+For a tool that no other type covers, use the `directory` type, which saves any directory outside your repository. It takes a list of directories, each with a `path` and an optional `key`.
+
+It suits files that are slow to download or build, such as SDKs, toolchains, and browsers. It doesn't suit package stores made of many small files, such as pnpm's, because restoring one can take longer than downloading the packages again. To find out whether a cache helps, compare the check's time with and without it.
+
+For example, this file caches the Android NDK until the version in `.ndk-version`, such as `r27c`, changes:
 
 ```yaml {title=".chainguard/ci.yaml"}
 version: 1
 environment:
-  packages: [nodejs-24, pnpm]
+  packages: [cmake, curl, make, unzip]
   caches:
     directory:
-      - path: ~/.cache/pnpm-store
-        key: [pnpm-lock.yaml]
+      - path: ~/.cache/android-ndk
+        key: [.ndk-version]
 checks:
-  test:
+  build:
     script: |
-      pnpm install --frozen-lockfile --store-dir ~/.cache/pnpm-store
-      pnpm test
+      version=$(cat .ndk-version)
+      ndk=~/.cache/android-ndk/android-ndk-$version
+      if [ ! -d "$ndk" ]; then
+        curl -fsSLo /var/tmp/ndk.zip "https://dl.google.com/android/repository/android-ndk-$version-linux.zip"
+        unzip -q /var/tmp/ndk.zip -d ~/.cache/android-ndk
+      fi
+      cmake -B build -DCMAKE_TOOLCHAIN_FILE="$ndk/build/cmake/android.toolchain.cmake" -DANDROID_ABI=arm64-v8a
+      cmake --build build
     trigger: [presubmit, postsubmit]
+    resources: medium-amd64
     network:
-      egress: [registry.npmjs.org]
+      egress: [dl.google.com]
 ```
 
-The `path` is absolute or starts with `~/`, the home directory of the account that the check runs as. It can't contain `..`, be `/` or the whole home directory, or overlap any of the following:
+The script downloads the NDK only when the cache didn't restore it. The example names `medium-amd64` because the NDK's Linux tools are x86-64 programs.
+
+The `path` is absolute or starts with `~/`, the home directory of the account that the check runs as. It can't contain `..` or spaces, or be `/`, the whole home directory, or a system directory such as `/proc`, `/run`, or `/var/lib`. It also can't overlap any of the following:
 
 - **Your repository's directory, `/work`.** If a tool keeps its cache inside your repository by default, configure it to use a directory outside, and cache that one. For example, Turborepo uses `.turbo/cache` unless you pass `--cache-dir` or set `TURBO_CACHE_DIR`.
 - **A directory that another cache type uses,** such as `~/.cache/go-build`, even if the environment doesn't name that type.
