@@ -530,11 +530,13 @@ checks:
 
 The script downloads the NDK only when the cache didn't restore it. The example names `medium-amd64` because the NDK's Linux tools are x86-64 programs.
 
-The `path` is absolute or starts with `~/`, the home directory of the account that the check runs as. It can't contain `..` or spaces, or be `/`, the whole home directory, or a system directory such as `/proc`, `/run`, or `/var/lib`. It also can't overlap any of the following:
+The `path` is absolute or starts with `~/`, the home directory of the account that the check runs as: `/root` for `root`, the default, or `/home/build` for `build`. An absolute path is used exactly as you write it, so in a check that runs as `root`, `/home/build/sdk` isn't the same directory as `~/sdk`.
+
+A `path` can be up to 64 bytes long, counting `~` as `/home/build`. It can't contain `..` or spaces, or be `/`, the whole home directory, or a system directory such as `/proc`, `/run`, or `/var/lib`. It also can't overlap any of the following:
 
 - **Your repository's directory, `/work`.** If a tool keeps its cache inside your repository by default, configure it to use a directory outside, and cache that one. For example, Turborepo uses `.turbo/cache` unless you pass `--cache-dir` or set `TURBO_CACHE_DIR`.
 - **A directory that another cache type uses,** such as `~/.cache/go-build`, even if the environment doesn't name that type.
-- **Another `directory` path.**
+- **Another `directory` path.** Paths that differ only in whether they start with `~/`, `/root/`, or `/home/build/` count as overlapping, whichever account the check runs as.
 
 The `key` lists the files that decide what belongs in the directory:
 
@@ -548,7 +550,7 @@ The `directory` cache works as follows:
 - A run in a pool that it can write saves the directory when the check passes, whether or not it started from a saved copy. Each save replaces the earlier copy for the same `key` contents, and never merges the two. For the runs that can't write, refer to [Who can read and write a cache](#who-can-read-and-write-a-cache).
 - Each check has its own copy for each `path`, `foreach` variation, and CPU architecture, so renaming a check or changing the `path` starts the cache empty. To share copies between your default branch and pull requests, name an architecture in `resources`, such as `medium-amd64`. Checks with the same name in different files share a copy if they also use the same `path` and `key` contents, so give them different paths.
 - Files keep their contents and modification times, but not their exact permissions: each is readable by everyone and writable by its owner, and executable files stay executable. Empty directories and symbolic links that lead outside the directory aren't saved.
-- An environment can name up to 8 directories, with up to 32 `key` files each. A check mounts at most 8 cached directories in all, and types such as `cargo` and `java` use more than one. It runs without any that don't fit.
+- An environment can name up to 4 directories, with up to 32 `key` files each. A check mounts at most 8 cached directories in all, and types such as `cargo` and `java` use more than one. It runs without any that don't fit.
 
 ### Give a check its own cache {#give-a-check-its-own-cache}
 
