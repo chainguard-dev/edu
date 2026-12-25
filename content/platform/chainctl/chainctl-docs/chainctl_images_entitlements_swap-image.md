@@ -1,5 +1,5 @@
 ---
-date: 2026-12-17T23:35:15Z
+date: 2026-12-18T12:03:24Z
 title: "chainctl images entitlements swap-image"
 slug: chainctl_images_entitlements_swap-image
 url: /platform/chainctl/chainctl-docs/chainctl_images_entitlements_swap-image/
