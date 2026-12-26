@@ -1,6 +1,6 @@
 ---
-title: "Security report checks"
-linktitle: "Security report checks"
+title: "Security Report Triage"
+linktitle: "Security Report Triage"
 description: "Have Chainguard check the private security reports that people send to your open source project, and approve a drafted reply and a tested fix."
 type: "article"
 date: 2026-12-26T00:00:00+00:00
@@ -10,7 +10,7 @@ images: []
 menu:
   docs:
     parent: "guardener"
-    identifier: "guardener-security-reports"
+    identifier: "guardener-security-report-triage"
 weight: 30
-landingpage: "/chainguard/guardener/security-reports/overview/"
+landingpage: "/chainguard/guardener/security-report-triage/overview/"
 ---

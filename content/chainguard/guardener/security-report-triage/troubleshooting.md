@@ -1,5 +1,5 @@
 ---
-title: "Troubleshoot security report checks"
+title: "Troubleshoot Security Report Triage"
 linktitle: "Troubleshooting"
 description: "What the errors of the chainctl reports commands mean and how to fix them, including invitations, GitHub sign-in, reports that couldn't be checked, and posting that stopped."
 type: "article"
@@ -10,13 +10,13 @@ tags: ["chainctl", "GitHub", "Security", "Troubleshooting"]
 images: []
 menu:
   docs:
-    parent: "guardener-security-reports"
-    identifier: "Security Reports Troubleshooting"
+    parent: "guardener-security-report-triage"
+    identifier: "Security Report Triage Troubleshooting"
 weight: 30
 toc: true
 ---
 
-This page describes common problems with [security report checks](/chainguard/guardener/security-reports/overview/) and how to fix them. Some headings shorten or paraphrase the error message.
+This page describes common problems with [Security Report Triage](/chainguard/guardener/security-report-triage/overview/) and how to fix them. Some headings shorten or paraphrase the error message.
 
 ## Send reports {#send-reports}
 
@@ -46,7 +46,7 @@ You named an advisory that isn't in triage or draft, so nothing was sent. Leave 
 
 ### The repository has another name on GitHub {#renamed-repository}
 
-The repository was renamed or moved. Send the report again under the repository's current name. If you already sent it under the old name, [delete](/chainguard/guardener/security-reports/check-a-report/#delete-a-report) that report first.
+The repository was renamed or moved. Send the report again under the repository's current name. If you already sent it under the old name, [delete](/chainguard/guardener/security-report-triage/check-a-report/#delete-a-report) that report first.
 
 ### The title or description is empty {#empty-report}
 
@@ -58,7 +58,7 @@ The report's title, description, and threat model file together are over the siz
 
 ### Too many of your reports are still being checked or fixed {#too-many-checks}
 
-You're at the limit of unfinished checks. Wait for some to finish, or [delete](/chainguard/guardener/security-reports/check-a-report/#delete-a-report) one that you don't need, and then send the rest.
+You're at the limit of unfinished checks. Wait for some to finish, or [delete](/chainguard/guardener/security-report-triage/check-a-report/#delete-a-report) one that you don't need, and then send the rest.
 
 ### A terminal is needed to confirm {#terminal-needed}
 
@@ -119,7 +119,7 @@ This happens in two ways:
 - **The check couldn't start.** The `Next` column of `chainctl reports list` says `recheck`.
 - **The check started, but ended without a result.** The `Next` column says `approve`, although there's no reply to approve. Only `chainctl reports show` tells you to ask for another check.
 
-The notes in `chainctl reports show` say why. Fix the cause if it's in your repository, then [check the report again](/chainguard/guardener/security-reports/check-a-report/#check-again).
+The notes in `chainctl reports show` say why. Fix the cause if it's in your repository, then [check the report again](/chainguard/guardener/security-report-triage/check-a-report/#check-again).
 
 ### The verdict is not_sure {#not-sure}
 
@@ -147,7 +147,7 @@ The detailed record of a check can expire before the report does. The notes stil
 
 ### You haven't sent a report {#report-not-found}
 
-Chainguard has no report with that ID from you. Check the ID, and [send the report](/chainguard/guardener/security-reports/check-a-report/#send-reports) if you haven't. The error also appears for reports that another maintainer sent, that you deleted, or that were kept for 90 days and then removed.
+Chainguard has no report with that ID from you. Check the ID, and [send the report](/chainguard/guardener/security-report-triage/check-a-report/#send-reports) if you haven't. The error also appears for reports that another maintainer sent, that you deleted, or that were kept for 90 days and then removed.
 
 ### Your answer wasn't recorded {#answer-refused}
 
@@ -191,7 +191,7 @@ The private fork has a branch or pull request with the name that `chainctl` uses
 
 ### The API doesn't check reports yet {#not-available}
 
-The Chainguard API that `chainctl` is set up to use doesn't offer security report checks. If you passed `--api` or changed the API address in your `chainctl` configuration, use the default one.
+The Chainguard API that `chainctl` is set up to use doesn't offer Security Report Triage. If you passed `--api` or changed the API address in your `chainctl` configuration, use the default one.
 
 ### The reports API can't be reached {#api-unreachable}
 

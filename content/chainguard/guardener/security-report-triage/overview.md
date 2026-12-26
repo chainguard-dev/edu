@@ -1,5 +1,5 @@
 ---
-title: "Overview of security report checks"
+title: "Overview of Security Report Triage"
 linktitle: "Overview"
 description: "How Chainguard checks a private security report about your open source project, what each verdict means, what gets posted to GitHub, and how your data is handled."
 type: "article"
@@ -10,19 +10,19 @@ tags: ["GitHub", "Security", "AI", "Overview"]
 images: []
 menu:
   docs:
-    parent: "guardener-security-reports"
-    identifier: "Security Reports Overview"
+    parent: "guardener-security-report-triage"
+    identifier: "Security Report Triage Overview"
 weight: 5
 toc: true
 ---
 
-If you maintain an open source project on GitHub, people can send you private security reports. Each one takes time to read and reproduce, and many turn out not to be vulnerabilities. Chainguard can check these reports for you. AI agents build your project in an isolated virtual machine (VM), try to reproduce what the report describes, and give you a verdict with the evidence behind it. They also draft a reply to the reporter and, for a vulnerability that affects your default branch, try to write a fix and test it.
+If you maintain an open source project on GitHub, people can send you private security reports. Each one takes time to read and reproduce, and many turn out not to be vulnerabilities. Security Report Triage, also known as the Slop Shield, checks these reports for you. AI agents build your project in an isolated virtual machine (VM), try to reproduce what the report describes, and give you a verdict with the evidence behind it. They also draft a reply to the reporter and, for a vulnerability that affects your default branch, try to write a fix and test it.
 
 You read the result and decide what to do with it. Nothing is posted to GitHub until you approve it.
 
-{{< note >}}Security report checks are available by invitation. An invitation is for your GitHub account, and it names the repositories that you can send reports about. It can also cover all the repositories of one owner.{{< /note >}}
+{{< note >}}Security Report Triage is available by invitation. An invitation is for your GitHub account, and it names the repositories that you can send reports about. It can also cover all the repositories of one owner.{{< /note >}}
 
-You send reports, read results, and approve replies with the `chainctl reports` commands. To try it, refer to [Check a security report](/chainguard/guardener/security-reports/check-a-report/).
+You send reports, read results, and approve replies with the `chainctl reports` commands. To try it, refer to [Check a security report](/chainguard/guardener/security-report-triage/check-a-report/).
 
 ## What gets checked {#what-gets-checked}
 
@@ -52,7 +52,7 @@ The same behavior can be a vulnerability in one project and expected in another.
 
 If a passage clearly covers the case, it settles whether the report is in scope, whichever way it goes. The agents still test whether the behavior happens. If your project doesn't say, defaults settle the plain cases, and close calls come to you as a question.
 
-If your project has no threat model, `chainctl` can help you [draft one](/chainguard/guardener/security-reports/check-a-report/#add-a-threat-model).
+If your project has no threat model, `chainctl` can help you [draft one](/chainguard/guardener/security-report-triage/check-a-report/#add-a-threat-model).
 
 ## Verdicts {#verdicts}
 
@@ -95,7 +95,7 @@ AI models write the verdicts, replies, and fixes, and they can be wrong. Read th
 
 **How long it's kept.** Chainguard keeps a report and its result for up to 90 days from the day that you first sent it. Checking it again, or approving it, doesn't extend that time. Backup copies last up to a week longer. The evidence can expire before the rest of the report does.
 
-**Deleting it sooner.** You can [delete a report](/chainguard/guardener/security-reports/check-a-report/#delete-a-report) at any time. Its text and drafts are removed immediately, a running check is stopped, and what the check stored is erased after that. Backup copies last up to a week longer. Deleting a report changes nothing on GitHub.
+**Deleting it sooner.** You can [delete a report](/chainguard/guardener/security-report-triage/check-a-report/#delete-a-report) at any time. Its text and drafts are removed immediately, a running check is stopped, and what the check stored is erased after that. Backup copies last up to a week longer. Deleting a report changes nothing on GitHub.
 
 **The AI model provider.** The models run on Google Cloud, which may keep what is sent to them for up to 30 days to check for abuse. Its authorized staff may review it. Deleting a report from Chainguard doesn't remove that copy.
 
@@ -109,6 +109,6 @@ AI models write the verdicts, replies, and fixes, and they can be wrong. Read th
 
 ## Next steps
 
-- [Check a security report](/chainguard/guardener/security-reports/check-a-report/): send your first report, read the result, and approve a reply.
-- [chainctl reports command reference](/chainguard/guardener/security-reports/chainctl-reports-reference/): every command, flag, state, and JSON field.
-- [Troubleshoot security report checks](/chainguard/guardener/security-reports/troubleshooting/): what common errors mean and how to fix them.
+- [Check a security report](/chainguard/guardener/security-report-triage/check-a-report/): send your first report, read the result, and approve a reply.
+- [chainctl reports command reference](/chainguard/guardener/security-report-triage/chainctl-reports-reference/): every command, flag, state, and JSON field.
+- [Troubleshoot Security Report Triage](/chainguard/guardener/security-report-triage/troubleshooting/): what common errors mean and how to fix them.

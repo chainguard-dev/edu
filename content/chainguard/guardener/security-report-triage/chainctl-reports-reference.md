@@ -10,15 +10,15 @@ tags: ["chainctl", "GitHub", "Security", "Reference"]
 images: []
 menu:
   docs:
-    parent: "guardener-security-reports"
+    parent: "guardener-security-report-triage"
     identifier: "chainctl reports reference"
 weight: 20
 toc: true
 ---
 
-The `chainctl reports` commands send your GitHub repository's private security reports to Chainguard, show what the checks found, and post the replies and fixes that you approve. This page lists each command's arguments, flags, and output. For a walkthrough, refer to [Check a security report](/chainguard/guardener/security-reports/check-a-report/).
+The `chainctl reports` commands send your GitHub repository's private security reports to Chainguard, show what the checks found, and post the replies and fixes that you approve. This page lists each command's arguments, flags, and output. For a walkthrough, refer to [Check a security report](/chainguard/guardener/security-report-triage/check-a-report/).
 
-{{< note >}}Security report checks are available by invitation. The `chainctl reports` commands don't appear in the output of `chainctl --help`. To read their help, run `chainctl reports --help`, or add `--help` to any command on this page.{{< /note >}}
+{{< note >}}Security Report Triage is available by invitation. The `chainctl reports` commands don't appear in the output of `chainctl --help`. To read their help, run `chainctl reports --help`, or add `--help` to any command on this page.{{< /note >}}
 
 ## Commands {#commands}
 
@@ -96,7 +96,7 @@ The table has the following columns:
 | `Report` | The report's GHSA ID. |
 | `State` | Where the report is. Refer to [States](#states). |
 | `Next` | What's left for you to do. Refer to [Next steps for a report](#next). |
-| `Verdict` | What the check found. Refer to [Verdicts](/chainguard/guardener/security-reports/overview/#verdicts). |
+| `Verdict` | What the check found. Refer to [Verdicts](/chainguard/guardener/security-report-triage/overview/#verdicts). |
 | `Severity` | The severity that the check gave it, not the reporter's. |
 | `Age` | How long ago it was reported. |
 | `Title` | The reporter's title, cut to 60 characters. |
@@ -211,7 +211,7 @@ A report object can have the following fields. Fields without a value are usuall
 | ----- | ----------- |
 | `id` | The report's GHSA ID. |
 | `repo` | The repository, as `owner/name`. |
-| `state`, `next`, `verdict` | Refer to [States](#states), [Next steps for a report](#next), and [Verdicts](/chainguard/guardener/security-reports/overview/#verdicts). |
+| `state`, `next`, `verdict` | Refer to [States](#states), [Next steps for a report](#next), and [Verdicts](/chainguard/guardener/security-report-triage/overview/#verdicts). |
 | `source` | Where the report came from: its `type`, which is `github_advisory`, its `id`, and its `url`. |
 | `title`, `report` | The reporter's title and text. Don't trust them. |
 | `reporter` | The `id` and `login` of the GitHub user who reported it. |
@@ -250,5 +250,5 @@ Your answer doesn't change `verdict`, which stays what the check found.
 
 ## Next steps
 
-- [Check a security report](/chainguard/guardener/security-reports/check-a-report/)
-- [Troubleshoot security report checks](/chainguard/guardener/security-reports/troubleshooting/)
+- [Check a security report](/chainguard/guardener/security-report-triage/check-a-report/)
+- [Troubleshoot Security Report Triage](/chainguard/guardener/security-report-triage/troubleshooting/)

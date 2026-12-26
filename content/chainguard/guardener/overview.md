@@ -4,7 +4,7 @@ linktitle: "Guardener overview"
 description: "Guardener is a tool for managing and hardening your source code, with a growing suite of capabilities you opt into independently."
 type: "article"
 date: 2026-07-08T00:00:00+00:00
-lastmod: 2026-12-26T22:16:35+00:00
+lastmod: 2026-12-26T22:31:02+00:00
 draft: false
 tags: ["Overview"]
 images: []
@@ -15,7 +15,7 @@ weight: 5
 toc: true
 ---
 
-Guardener is a tool for managing and hardening your source code. Rather than adding a separate integration for every task, Guardener provides a growing suite of capabilities that you opt into independently. Some capabilities run through the Chainguard App, a hardened GitHub App, and are configured per repository through files committed to your codebase; others, such as Dockerfile migration and security report checks, use `chainctl`.
+Guardener is a tool for managing and hardening your source code. Rather than adding a separate integration for every task, Guardener provides a growing suite of capabilities that you opt into independently. Some capabilities run through the Chainguard App, a hardened GitHub App, and are configured per repository through files committed to your codebase; others, such as Dockerfile migration and Security Report Triage, use `chainctl`.
 
 ## Optional Features
 
@@ -28,7 +28,7 @@ Each Guardener capability is an Optional Feature: it stays off until you turn it
 | [Container Image Migration](/chainguard/guardener/github/image-migration/) | Opens a pull request, on a schedule or on demand, that replaces a repository's existing container images with Chainguard container images. | Add a `migrate` block to `.chainguard/images.yaml`. | Early Access |
 | [Commit Verification](/chainguard/guardener/github/commit-verification/) | Checks that an authorized signer signed every commit in a pull request. Supports keyless (Sigstore) signatures and static keys such as GPG. | Add `.chainguard/source.yaml` to a repository. | Beta |
 | [Dockerfile migration](/chainguard/guardener/dockerfile-migration/) | Uses AI to iteratively convert your Dockerfiles to use Chainguard Containers. Docker builds run on your machine. | Run `chainctl agent dockerfile` commands. | Beta |
-| [Security report checks](/chainguard/guardener/security-reports/) | Checks the private security reports that people send to your open source project, and drafts a reply and a tested fix for you to approve. | Accept an invitation, then run `chainctl reports submit`. | By invitation |
+| [Security Report Triage](/chainguard/guardener/security-report-triage/) | Also known as the Slop Shield. Checks the private security reports that people send to your open source project, and drafts a reply and a tested fix for you to approve. | Accept an invitation, then run `chainctl reports submit`. | By invitation |
 | [Agent skill hardening](/chainguard/agent-skills/skill-hardening/) | Hardens the agent skills you upload and reports what changed. | Run `chainctl skills harden`. | Beta |
 | [Chainguard Harness](https://www.chainguard.dev/harness) | Finds exploitable vulnerabilities in your application code with a frontier AI model and returns fixes a Chainguard engineer has reviewed. | Join the waitlist, then give Chainguard read-only access to your code through the Chainguard App or send a source archive. | Beta |
 
@@ -44,7 +44,7 @@ Chainguard Harness is an Optional Feature of Guardener in Technology Preview, pr
     - **[Getting started](/chainguard/guardener/github/getting-started/)** — Install the Chainguard App and link your Chainguard organization to your GitHub organization.
     - **[Configuration](/chainguard/guardener/github/configuration/)** — Understand the `.chainguard/` configuration model and how features are enabled per repository.
 - **[Dockerfile migration](/chainguard/guardener/dockerfile-migration/)** — Migrate your Dockerfiles to Chainguard Containers using the `chainctl agent dockerfile` commands.
-- **[Security report checks](/chainguard/guardener/security-reports/)** — Have the private security reports about your open source project checked, and approve replies and fixes, using the `chainctl reports` commands.
+- **[Security Report Triage](/chainguard/guardener/security-report-triage/)** — Have the private security reports about your open source project checked, and approve replies and fixes, using the `chainctl reports` commands.
 
 ## Support
 

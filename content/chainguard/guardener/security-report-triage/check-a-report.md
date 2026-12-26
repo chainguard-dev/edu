@@ -10,15 +10,15 @@ tags: ["chainctl", "GitHub", "Security", "Procedural"]
 images: []
 menu:
   docs:
-    parent: "guardener-security-reports"
-    identifier: "Security Reports Check a Report"
+    parent: "guardener-security-report-triage"
+    identifier: "Security Report Triage Check a Report"
 weight: 10
 toc: true
 ---
 
-This guide shows you how to send a private security report to Chainguard, read what the check found, and post the reply and fix that you approve. For what a check does and how your data is handled, refer to the [overview](/chainguard/guardener/security-reports/overview/).
+This guide shows you how to send a private security report to Chainguard, read what the check found, and post the reply and fix that you approve. For what a check does and how your data is handled, refer to the [overview](/chainguard/guardener/security-report-triage/overview/).
 
-{{< note >}}Security report checks are available by invitation. If your GitHub account isn't invited for a repository, `chainctl` says so and nothing is stored.{{< /note >}}
+{{< note >}}Security Report Triage is available by invitation. If your GitHub account isn't invited for a repository, `chainctl` says so and nothing is stored.{{< /note >}}
 
 The examples use an invented project, `tinyzip/tinyzip`, and invented advisory IDs. Replace them with your own.
 
@@ -35,7 +35,7 @@ Use the same GitHub account for the token and for signing in to Chainguard. `cha
 
 ## Optional: Add a threat model {#add-a-threat-model}
 
-Reports are [judged by what your project says](/chainguard/guardener/security-reports/overview/#threat-model) about its security boundary. If the `chainctl reports submit` command finds no `THREAT_MODEL.md` or `SECURITY.md` on the default branch, in the root, `.github`, or `docs` directory, it offers to help before it sends anything. It asks only in a terminal, and not if you pass `--threat-model`, `--yes`, or `-o json`:
+Reports are [judged by what your project says](/chainguard/guardener/security-report-triage/overview/#threat-model) about its security boundary. If the `chainctl reports submit` command finds no `THREAT_MODEL.md` or `SECURITY.md` on the default branch, in the root, `.github`, or `docs` directory, it offers to help before it sends anything. It asks only in a terminal, and not if you pass `--threat-model`, `--yes`, or `-o json`:
 
 ```
 tinyzip/tinyzip has no THREAT_MODEL.md or SECURITY.md. A threat model says
@@ -92,7 +92,7 @@ chainctl reports list tinyzip/tinyzip --state question,ready,approved,posted
 
 Reports in the `posted` state are included because you might still have to merge, publish, or close them on GitHub.
 
-`chainctl` doesn't notify you when a check ends, so run the command again later. For what each state means, refer to [States](/chainguard/guardener/security-reports/chainctl-reports-reference/#states).
+`chainctl` doesn't notify you when a check ends, so run the command again later. For what each state means, refer to [States](/chainguard/guardener/security-report-triage/chainctl-reports-reference/#states).
 
 ## Read the result {#read-the-result}
 
@@ -155,7 +155,7 @@ If you call it just a bug instead, run this first:
 
 Read it from top to bottom:
 
-- **The first lines** give the [verdict](/chainguard/guardener/security-reports/overview/#verdicts), the severity, and the state. If the reporter changed the report after it was checked, a warning follows them.
+- **The first lines** give the [verdict](/chainguard/guardener/security-report-triage/overview/#verdicts), the severity, and the state. If the reporter changed the report after it was checked, a warning follows them.
 - **Only you see this** is the part that's never posted. It has the summary, notes about the check, related reports and pull requests, and any other problems the agents noticed. Approving does nothing about those other problems.
 - **This would be posted as you** has the exact text of the reply and the pull request.
 - **Next** has the command to run. Its `--digest` value identifies the exact text that you read.
@@ -202,7 +202,7 @@ When you agree with the reply and the fix, copy the `approve` command from the e
 chainctl reports approve GHSA-2222-3333-4444 --digest [[DIGEST]]
 ```
 
-`chainctl` first sends Chainguard the advisory's current text. If the report or the draft changed since you read it, nothing is approved, and you need to read it again. Otherwise, it [posts the fix and the reply](/chainguard/guardener/security-reports/overview/#what-gets-posted) to GitHub as you, and prints links to them.
+`chainctl` first sends Chainguard the advisory's current text. If the report or the draft changed since you read it, nothing is approved, and you need to read it again. Otherwise, it [posts the fix and the reply](/chainguard/guardener/security-report-triage/overview/#what-gets-posted) to GitHub as you, and prints links to them.
 
 You can't undo an approval or change what it covers, so make your changes in the same command:
 
@@ -257,4 +257,4 @@ To delete Chainguard's copy of a report, with its reply and fix:
 chainctl reports delete GHSA-2222-3333-4444
 ```
 
-Enter `y` to confirm. The advisory on GitHub, and anything you posted there, stay as they are. For what remains and for how long, refer to [Data and privacy](/chainguard/guardener/security-reports/overview/#data-and-privacy).
+Enter `y` to confirm. The advisory on GitHub, and anything you posted there, stay as they are. For what remains and for how long, refer to [Data and privacy](/chainguard/guardener/security-report-triage/overview/#data-and-privacy).
