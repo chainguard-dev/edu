@@ -1,6 +1,6 @@
 # Chainguard Documentation Bundle
 
-_Compiled on: 2026-12-18 02:12:27_
+_Compiled on: 2026-12-26 02:12:24_
 
 This document contains Chainguard documentation compiled from multiple sources.
 
@@ -1395,7 +1395,7 @@ To respond to a refusal, do one of the following:
 
 * **Stay within the limit.** For example, if you're at the pull-token limit, revoke a token you no longer use before you create another one.
 * **Wait for the monthly reset.** Monthly limits, such as image egress and package pulls, reset at the start of each calendar month, in UTC.
-* **Upgrade.** On Starter, [upgrade to Chainguard Team](/get-started/self-serve/upgrade-team/). Team doesn't raise every limit, so check [Plan limits](/get-started/plan-types/self-serve-plans/#plan-limits) first. For example, Team has the same Workspaces session limits as Starter. On Team, [contact Chainguard](https://www.chainguard.dev/contact) about an Enterprise plan.
+* **Upgrade.** On Starter, [upgrade to Chainguard Team](/get-started/self-serve/upgrade-team/). Team doesn't raise every limit, so check [Plan limits](/get-started/plan-types/self-serve-plans/#plan-limits) first. For example, Team has the same Workspaces session limits as Starter, and the same limits on Checks runs and VM sizes. On Team, [contact Chainguard](https://www.chainguard.dev/contact) about an Enterprise plan.
 * **Ask Chainguard.** On either plan, to have more Workspaces sessions at a time, [contact Chainguard](https://www.chainguard.dev/contact).
 * **Buy Chainguard Credits.** To go past a usage limit, such as image egress, storage, package pulls, Checks or Workspaces compute, or Guardener tokens, [buy Chainguard Credits](#buy-chainguard-credits).
 
@@ -1405,7 +1405,7 @@ A refusal stops only the next request. Work that's already running, such as an i
 
 Chainguard Credits are a prepaid US dollar balance that pays for usage past your plan's monthly allowance. Your plan's allowance is always used first. Buying Credits is called a top-up.
 
-Credits pay for image egress, storage, package pulls, Checks and Workspaces compute, and Guardener tokens. They don't lift limits on how many of something your organization can have, such as Workspaces sessions at a time, pull tokens, or unique library versions.
+Credits pay for image egress, storage, package pulls, Checks and Workspaces compute, and Guardener tokens. They don't lift limits on how many of something your organization can have, such as Checks runs or Workspaces sessions at a time, pull tokens, or unique library versions.
 
 To buy Credits, run `chainctl plans top-up` with `--amount` set to the number of US dollars to spend:
 
@@ -2131,11 +2131,11 @@ Chainguard Checks places each run in a *ring*, based on the `trust` section on y
 
 | Ring | Runs in the ring |
 | -- | -- |
-| `2` | Runs after merging, on your default branch |
+| `2` | Runs after merging and scheduled runs, on your default branch |
 | `1.[[SUBRING]]` | Pull requests opened by an account in one of the subring's `authors` groups |
 | `0` | Every other pull request, including pull requests from forks by anyone outside your subrings |
 
-An identity's `ring` is the lowest ring that gets the identity. Only the account that opened the pull request counts: who pushed its commits, who reviewed it, and whether it comes from a fork don't change the ring. Without a `trust` section, every open pull request whose base branch an identity allows gets that identity, including pull requests from forks, which run without approval. Refer to [Limit which pull requests get an identity](/chainguard/checks/identity-and-trust/#limit-which-pull-requests-get-an-identity).
+An identity's `ring` is the lowest ring that gets the identity without an approval. If a pull request's author isn't in the subring that `ring` names, a check that uses the identity waits until someone in the subring approves the latest commit. With `ring: 2`, no pull request gets the identity. Only the account that opened the pull request counts: who pushed its commits, who reviewed it, and whether it comes from a fork don't change the ring. A merge queue run is in a subring only if every pull request it merges is. Without a `trust` section, every open pull request whose base branch an identity allows gets that identity, including pull requests from forks, which run without approval. Refer to [Limit which pull requests get an identity](/chainguard/checks/identity-and-trust/#limit-which-pull-requests-get-an-identity).
 
 ## Run lifecycle {#run-lifecycle}
 
@@ -2146,11 +2146,11 @@ A *run* is one pass of a repository's checks for one commit. The following table
 | 1. Event | GitHub tells Chainguard Checks, through the Chainguard App, that a pull request was opened, reopened, or updated. | Pushes to other branches, tags, and closed pull requests start no run. |
 | 2. Test merge | Chainguard Checks merges the pull request into the latest commit on its base branch. The merge commit exists only in the run, never on GitHub. | Conflicts, which Chainguard Checks can find where GitHub finds none, fail the summary check with **Merge conflict with the base branch**. A pull request past the merge's size limits fails with **Too large to merge**. Refer to [The summary check reports a merge conflict](/chainguard/checks/troubleshooting/#the-summary-check-reports-a-merge-conflict). |
 | 3. Plan | Chainguard Checks reads the configuration from the merge commit, applies the base branch's rules, and selects the checks that this change runs. | An invalid configuration fails with **Invalid config**. A change that weakens its own gate, or that changes 3,000 or more files, fails with **Run creation failed**. |
-| 4. Admission | Chainguard Checks admits the run only if Chainguard Checks is turned on for the organization and the organization is within its limits. | Chainguard Checks isn't turned on for the organization, or the organization is at its run limit, such as 10 runs queued or running with the Starter allowance. Either way, no summary check appears. The summary check fails with **Run creation failed** when the organization has used up its monthly compute allowance or hasn't accepted the terms. |
+| 4. Admission | Chainguard Checks admits the run only if Chainguard Checks is turned on for the organization and the organization is within its limits. | Chainguard Checks isn't turned on for the organization, or the organization is at its run limit, such as 10 runs queued or running on the Starter and Team plans. Either way, no summary check appears. The summary check fails with **Run creation failed** when the organization has used up its monthly compute allowance or hasn't accepted the terms. |
 | 5. Checks | Each selected check runs in its own fresh VM, after the checks it `needs`. Before a check gets a workload identity, Chainguard Checks verifies again, against GitHub, that the pull request is still open at the head and base this run tests, and that the base branch allows the identity for this check. A check that can't finish for a reason outside the check, such as a VM that doesn't start, runs again in a new VM, up to three attempts in all. | A check fails, times out, is stopped by `policy: destroy`, or doesn't get the workload identity it requests. |
 | 6. Summary | A check that doesn't pass, or that reports errors, warnings, notices, or a summary, gets a GitHub check named `presubmit / [[FILE]] / [[CHECK]]` when it finishes. The summary check, **Chainguard Checks (presubmit)**, lists the checks and passes only when every blocking check passes. If a run has too many checks to list, the summary leaves some of them out. | |
 
-A new push to the pull request cancels the current run and starts a new one at stage 1. After a change merges, each new commit on your default branch gets its own run in ring `2`, which reports **Chainguard Checks (postsubmit)**. Refer to [Use Chainguard Checks on GitHub](/chainguard/checks/github/).
+A new push to the pull request cancels the current run and starts a new one at stage 1. After a change merges, Chainguard Checks waits about a minute and then runs the checks for merged code on your default branch's latest commit, in ring `2`. That run reports **Chainguard Checks (postsubmit)**. Refer to [Use Chainguard Checks on GitHub](/chainguard/checks/github/).
 
 ## Session lifecycle {#session-lifecycle}
 
@@ -2183,10 +2183,10 @@ You can delete a session in any state. Anything you didn't push is lost. A parke
 : To save a session's memory and disk to a snapshot and stop its VM. A parked session resumes where it left off.
 
 **Ring**
-: The trust level of a run: `2` for runs after merging, `1.[[SUBRING]]` for pull requests from accounts you trust, and `0` for every other pull request. Rings decide which runs get workload identities and caches.
+: The trust level of a run: `2` for runs after merging and scheduled runs, `1.[[SUBRING]]` for pull requests from accounts you trust, and `0` for every other pull request. Rings decide which runs get workload identities and caches.
 
 **Run**
-: One pass of a repository's checks for one commit: a pull request's test merge commit, or a new commit on your default branch. Each run reports one summary check. The word also appears in messages such as **Run creation failed** and in capability names such as `sandbox.run.list`.
+: One pass of a repository's checks for one commit: a pull request's test merge commit, a merge queue entry, or a commit on your default branch. Each run reports one summary check. The word also appears in messages such as **Run creation failed** and in capability names such as `sandbox.run.list`.
 
 **Session**
 : A Linux microVM in Chainguard's cloud that `chainctl develop` opens, with your repository at `/work`.
@@ -2292,6 +2292,9 @@ The following table lists what each self-serve plan includes:
 | Hardened skills catalog | Included, with no limit | Included, with no limit |
 | **Chainguard Checks and Chainguard Workspaces** | | |
 | Checks compute | 30,000 vCPU minutes (500 vCPU-hours) a month | 60,000 vCPU minutes (1,000 vCPU-hours) a month |
+| Checks runs queued or running | 10 at a time | 10 at a time |
+| VMs and vCPUs in one Checks run | 4 VMs and 16 vCPUs at a time | 4 VMs and 16 vCPUs at a time |
+| Largest VM for one check | 4 vCPUs and 16 GB of memory | 4 vCPUs and 16 GB of memory |
 | Workspaces compute | 30,000 vCPU minutes (500 vCPU-hours) a month | 60,000 vCPU minutes (1,000 vCPU-hours) a month |
 | Workspaces sessions | 3 per organization, 1 per member | 3 per organization, 1 per member |
 | **Guardener** | | |
@@ -10850,7 +10853,9 @@ organization name and `prod` is the repository name:
 | Python remediated builds | `https://libraries.cgr.dev/python-remediated/~/example.com/prod/simple/` |
 
 To manage repositories, update `chainctl` to the latest release. Java
-repositories need `chainctl` v0.2.408 or later. For instructions, refer to
+repositories need `chainctl` v0.2.408 or later. To see the default
+repository's upstream list marked as read-only, use v0.2.431 or later; earlier
+versions show the list without the read-only note. For instructions, refer to
 [How to install `chainctl`](/platform/chainctl-usage/how-to-install-chainctl/).
 
 ## Plan limits
@@ -10978,13 +10983,41 @@ provides. You can't add your own registries. If your organization downgrades
 to Starter and keeps a named repository, you can disable an upstream registry
 but not enable or reorder one.
 
-The default repository has no upstream list of its own. Its upstream fallback
-follows your organization's Libraries entitlement. If you run `upstreams list`
-against the organization, `chainctl` returns the following error:
+The default repository's upstream list is read-only. It holds the upstream
+registries that Chainguard provides, in the order they're tried. They're
+enabled if your organization's Libraries entitlement includes upstream
+fallback for the ecosystem, and disabled if it doesn't. To view it, pass the
+organization alone, or `example.com/default`, as `--parent`:
+
+```shell
+chainctl libraries repos upstreams list --parent example.com --ecosystem java
+```
+
+For an organization whose entitlement includes upstream fallback for Java, the
+output looks like the following:
 
 ```text
-the default repository has no upstream list; its upstream fallback follows the organization's Libraries entitlement
+      NAME      |                          URL                           | ENABLED
+----------------|--------------------------------------------------------|---------
+ maven-central  | https://repo1.maven.org/maven2                         | yes
+ google-maven   | https://dl.google.com/dl/android/maven2                | yes
+ gradle-plugins | https://plugins.gradle.org/m2                          | yes
+ confluent      | https://packages.confluent.io/maven                    | yes
+ jboss-releases | https://repository.jboss.org/nexus/repository/releases | yes
+
+Upstream fallback: on
+
+The default repository's upstream list is read-only: it follows the organization's Libraries entitlement.
+To enable, disable or reorder upstream registries, create a named repository with "chainctl libraries repos create".
 ```
+
+You can't enable, disable, or reorder the default repository's upstream
+registries. `chainctl` refuses with an error that points you to a named
+repository. To change the order or turn an upstream registry off, [create a
+named repository](#create-a-repository) and change its list instead.
+
+With `-o json`, the output includes `"readOnly":true` for the default
+repository.
 
 ### Java upstream registries
 
@@ -13259,10 +13292,11 @@ quickly, especially when moving to a newer version would introduce disruptive
 changes. Remediated artifacts are published as incremental patch versions, allowing teams to take a targeted fix for a CVE without taking on a broader upgrade at the same time.
 
 CVE remediation is available for a subset of [Chainguard Libraries for
-Python](/chainguard/libraries/python/overview/), [Chainguard Libraries for Java](/chainguard/libraries/java/overview/), and [Chainguard Libraries for JavaScript](/chainguard/libraries/javascript/overview/) (available in beta). If you want to request CVE
-remediation for additional libraries, reach out to your account team.
-Remediation requests have no service-level agreement (SLA), and Chainguard
-doesn't commit to a timeline for fulfilling them.
+Python](/chainguard/libraries/python/overview/), [Chainguard Libraries for Java](/chainguard/libraries/java/overview/), and [Chainguard Libraries for JavaScript](/chainguard/libraries/javascript/overview/) (available in beta). Chainguard
+prioritizes CVE remediation based on the libraries customers pull through our
+[repository](/chainguard/chainguard-repository/overview/).
+CVE remediation has no service-level agreement (SLA), and Chainguard
+doesn't commit to a timeline for remediation.
 
 ## About CVE remediation
 
@@ -15285,12 +15319,10 @@ security risk by remediating High and Critical vulnerabilities across older
 package versions where upstream maintainers are not able to prioritize fixes.
 
 Chainguard Libraries for Python enables access to a growing collection of Python
-packages rebuilt from source. New releases of common libraries or artifacts
-requested by customers are added to the index by an automated system. Any
-request for a library or library version missing in Chainguard Libraries
-automatically triggers a process to provision the artifacts from relevant
-sources if available. In combination with third-party software repository
-managers, you can use Chainguard Libraries for Python as a secure source of
+packages rebuilt from source. New releases of common libraries are added
+automatically, and Chainguard prioritizes what to build and remediate based on
+the packages customers pull. In combination with third-party software
+repository managers, you can use Chainguard Libraries for Python as a secure source of
 truth for your development process.
 
 ## Technical details
@@ -15366,9 +15398,8 @@ takes precedence over versions without the version suffix during dependency
 resolution.
 
 For example, the `flask` library has a fix for CVE-2023-30861 available in the
-upstream codebase. Upon customer request for a specific version, the fix is
-backported to the flask versions `1.1.2` and `2.0.0` and made available in new
-versions `1.1.2+cgr.1` and `2.0.0+cgr.1`. Python package management tools
+upstream codebase. The fix is backported to the flask versions `1.1.2` and
+`2.0.0` and made available in new versions `1.1.2+cgr.1` and `2.0.0+cgr.1`. Python package management tools
 consider these local versions, such as `1.1.2+cgr.1` and `2.0.0+cgr.1`, as
 newer, compatible replacements automatically.
 
@@ -18370,8 +18401,9 @@ around [JavaScript](https://developer.mozilla.org/en-US/docs/Web/JavaScript),
 others.
 
 Chainguard Libraries for JavaScript provides access to a growing collection of
-popular Javascript packages rebuilt from source. New releases of packages
-requested by customers are built and added to the index by an automated system.
+popular Javascript packages rebuilt from source. New releases of common
+packages are added automatically, and Chainguard prioritizes what to build and
+remediate based on the packages customers pull.
 These libraries can also be consumed through the [Chainguard
 Repository](/chainguard/libraries/javascript/overview/), which provides a
 single endpoint for package retrieval and supports configurable security
@@ -24841,17 +24873,42 @@ The `environment` key sets up the VM each check runs in:
 | Key | Description |
 | --- | ----------- |
 | `packages` | A list of packages to install, such as `go` or `nodejs-22`. |
+| `image` | A public container image to start each check's VM from, instead of `packages`. Refer to [Use a container image](#use-a-container-image). |
 | `vars` | A map of environment variables to set for every check. |
 | `services` | Services, such as a database, to start in each check's VM before the check's commands run. Refer to [Services](/chainguard/checks/variations-services-caches/#services). |
 | `caches` | Caches that carry build output and downloaded packages from earlier runs into each check's VM. Refer to [Caches](/chainguard/checks/variations-services-caches/#caches). |
 
-Every check's VM starts from a minimal base with BusyBox, GNU tar, and nothing else. Anything a check needs, including `git`, `bash`, `make`, `curl`, or a language toolchain, must be in `packages`. Chainguard Checks installs them from Chainguard's public Wolfi and Extra Packages repositories, and from your organization's Private APK Repository, which adds the packages your organization is entitled to. FIPS packages are only in the Private APK Repository, so a check can list them only if your organization is entitled to them. Refer to [Overview of Chainguard's package repositories](/chainguard/containers/building-and-modifying/packages/package-model/).
+Unless the environment sets `image`, every check's VM starts from a minimal base with BusyBox, GNU tar, and nothing else. Anything a check needs, including `git`, `bash`, `make`, `curl`, or a language toolchain, must be in `packages`. Chainguard Checks installs them from Chainguard's public Wolfi and Extra Packages repositories, and from your organization's Private APK Repository, which adds the packages your organization is entitled to. FIPS packages are only in the Private APK Repository, so a check can list them only if your organization is entitled to them. Refer to [Overview of Chainguard's package repositories](/chainguard/containers/building-and-modifying/packages/package-model/).
 
 Package names often include a version, such as `go-1.24`, `nodejs-22`, or `python-3.13`. To pin a more specific version, add a version constraint after a tilde, such as `go-1.24~1.24.3`.
 
 To find a package's name, use the [`cg-apk`](/platform/mcp-servers/cg-apk/) MCP server, which looks up APK packages. You can also search Wolfi's packages from a container, as described in [Searching for packages](/chainguard/containers/migration/migrating-to-chainguard-images/#searching-for-packages).
 
 In the directory layout, a check can name a different environment with its own `environment` key, either by name, such as `environment: node` for `env/node.yaml`, or as an inline mapping.
+
+### Use a container image {#use-a-container-image}
+
+To run checks in a container image that already holds your tools, set `image` instead of `packages`:
+
+```yaml
+environment:
+  image: cgr.dev/chainguard/python@sha256:35930f6f77fed6f8510ebfd0634f50843368e65d4ee4695aff3330b29ef01bb9
+checks:
+  test:
+    script: python3 -m unittest
+    user: root
+```
+
+The image is the check's whole file system, apart from your repository's code in `/work`. Chainguard Checks adds no packages to it, not even BusyBox. The image must meet these requirements:
+
+- Its reference names the registry, the repository, and a digest, in the form `[[REGISTRY]]/[[REPOSITORY]]@sha256:[[DIGEST]]`. Chainguard Checks refuses a tag, such as `:latest`.
+- It's in a public repository on `cgr.dev`, Docker Hub (`docker.io`), `ghcr.io`, or `quay.io`. Chainguard Checks pulls it without credentials, so private repositories don't work, and neither do other registries.
+- It has a Linux build for the architecture that the check runs on. If the check's [resource class](#resources) doesn't pin one, the check runs on an architecture that the image has.
+- It includes everything that the check runs, such as `sh` for a `script`.
+- It includes the account that the check runs as, which is the check's `user`, or the image's own `USER` if the check doesn't set one. A check with [outputs](/chainguard/checks/variations-services-caches/#pass-files-between-checks) must run as `root`, so set `user: root` if the image's `USER` is another account.
+- If the check has an `identity`, the image doesn't set environment variables that select cloud credentials, such as `GOOGLE_APPLICATION_CREDENTIALS` or `AWS_PROFILE`.
+
+An environment with `image` can't set `packages` or [`caches`](/chainguard/checks/variations-services-caches/#caches), or use a [service](/chainguard/checks/variations-services-caches/#services) that installs packages. `chainctl checks validate` finds these conflicts and refuses a tag, but it doesn't pull the image. If Chainguard Checks can't use the image, the check fails with a message that names the image and the cause.
 
 ## Check keys
 
@@ -24867,7 +24924,8 @@ Each entry under `checks` defines one check. The key is the check's name. A chec
 | `timeout` | How long the check can run, as a duration such as `10m` or `1h30m`. Refer to [Timeouts](#timeouts). |
 | `needs` | A list of checks in the same file that must pass before this one runs. Refer to [Advisory checks](#advisory-checks), [Run on request](#run-on-request), and [Triggers](#triggers) for limits. |
 | `when` | Conditions under which the check runs. Refer to [Conditions](#conditions). |
-| `trigger` | `presubmit`, `postsubmit`, or a list of both. Refer to [Triggers](#triggers). Defaults to `presubmit`. |
+| `trigger` | `presubmit`, `postsubmit`, `merge_queue`, `cron`, or a list of these. Refer to [Triggers](#triggers). Defaults to `presubmit`. |
+| `schedule` | When a check with the `cron` trigger runs, as a cron expression in UTC. Refer to [Run on a schedule](#run-on-a-schedule). |
 | `advisory` | If `true`, the check reports its result but never blocks merging. Defaults to `false`. |
 | `description` | What the check covers and when it's worth running. Refer to [Describe a check](#describe-a-check). |
 | `docs` | The name of a Markdown file beside the check file that explains the check in more detail. Directory layout only. Refer to [Describe a check](#describe-a-check). |
@@ -25056,11 +25114,11 @@ checks:
 - A pattern is relative to the repository's root, such as `docs/**` or `cmd/*/main.go`. A pattern that starts with `/` or `./` never matches.
 - `*` matches any characters except `/`, and `?` matches any one character except `/`. A set in brackets, such as `[abc]` or `[a-z]`, matches one character from the set.
 - `**` matches any number of directories, including none, but only as a whole segment between slashes. `docs/**` matches every file under `docs/`, and `**/*.go` matches every Go file in the repository. `**.go` works like `*.go`, so it matches only Go files at the root.
-- `!`, braces such as `{a,b}`, and `+` have no special meaning, and there's no `when.unchanged`, so you can't exclude files. List the paths that should run the check instead.
+- `!`, braces such as `{a,b}`, and `+` have no special meaning, so a pattern can't exclude files. List the paths that should run the check instead. To skip a check when certain files change, use [`!changed()` in an expression](#run-when-an-expression-is-true).
 
 `chainctl checks validate` refuses a malformed pattern, such as one with an unclosed `[`, but not a pattern that can never match, such as `/docs/**`.
 
-For a pull request, Chainguard Checks compares the pull request's changes against its base branch. For a run after merging, it compares the new commit against its first parent, as described in [Run checks after merging](/chainguard/checks/github/#run-checks-after-merging).
+For a pull request, Chainguard Checks compares the pull request's changes against its base branch. For a run after merging, it compares your default branch's latest commit against the commit that the previous run after merging tested, as described in [Run checks after merging](/chainguard/checks/github/#run-checks-after-merging).
 
 ### Run when an expression is true {#run-when-an-expression-is-true}
 
@@ -25068,7 +25126,7 @@ To run a check based on the pull request, write a [Common Expression Language (C
 
 | Field | Description |
 | ----- | ----------- |
-| `context.trigger` | The run's trigger. Compare it to the unquoted constants `presubmit` and `postsubmit`, such as `context.trigger == postsubmit`. |
+| `context.trigger` | The run's trigger. Compare it to the unquoted constants `presubmit`, `postsubmit`, `merge_queue`, and `cron`, such as `context.trigger == postsubmit`. |
 | `context.github.pull_request.number` | The pull request's number. |
 | `context.github.pull_request.title` | The pull request's title. |
 | `context.github.pull_request.body` | The pull request's description as it was when the run started, or an empty string if it has none. |
@@ -25076,6 +25134,7 @@ To run a check based on the pull request, write a [Common Expression Language (C
 | `context.github.pull_request.draft` | Whether the pull request is a draft. |
 | `context.github.pull_request.labels` | The pull request's labels. |
 | `context.github.pull_request.head_ref` | The pull request's branch name. |
+| `context.github.pull_request.base_ref` | The name of the branch the pull request merges into, such as `main`. |
 | `context.github.pull_request.head_repository` | The repository the pull request's branch is in, which differs from yours for a pull request from a fork. |
 | `context.github.pull_request.author.login` | The GitHub login of the pull request's author. |
 | `context.github.pull_request.author.id` | The numeric GitHub account ID of the pull request's author. |
@@ -25091,7 +25150,7 @@ checks:
       expr: "!context.github.pull_request.draft"
 ```
 
-A run after merging has no pull request, and reading a `context.github.pull_request` field in that run is an error that fails the run. For a check that also runs after merging, guard the field with `has()`, such as `expr: "!has(context.github.pull_request) || !context.github.pull_request.draft"`.
+A run after merging or on a schedule has no pull request, and reading a `context.github.pull_request` field in that run is an error that fails the run. For a check that also runs at those times, guard the field with `has()`, such as `expr: "!has(context.github.pull_request) || !context.github.pull_request.draft"`.
 
 If you set both `changed` and `expr`, the check runs only when both are true. To combine changed files with other conditions in other ways, call `changed()` in the expression with a list of patterns, which match files the same way as `when.changed`. For example, this check runs when a pull request changes a file under `docs/` or has the `docs` label:
 
@@ -25103,11 +25162,23 @@ checks:
       expr: 'changed(["docs/**"]) || "docs" in context.github.pull_request.labels'
 ```
 
+To run a check only when none of the changed files match, put `!` before `changed()`. For example, this check runs unless a pull request changes a file under `docs/`:
+
+```yaml
+checks:
+  e2e:
+    cmd: make e2e
+    when:
+      expr: '!changed(["docs/**"])'
+```
+
+This isn't the same as `paths-ignore` in GitHub Actions, which skips a workflow only when every changed file matches. `!changed()` is false as soon as one changed file matches, so a pull request that changes both `docs/` and your code skips the check too. To run the check for every code change, list your code's paths under `when.changed` instead.
+
 An expression can be up to 2,048 characters, and Chainguard Checks refuses one whose estimated cost to evaluate is over its limit.
 
 Chainguard Checks evaluates conditions when it creates a run, against the pull request as it is then. If the run passes while a condition skipped a check, and you then change the pull request, such as its title or labels, the commit runs again. A passed run of a pull request that changes your Chainguard Checks configuration also runs again after such a change, whether or not a condition skipped a check. Refer to [Reruns when a pull request changes](/chainguard/checks/github/#reruns-when-a-pull-request-changes).
 
-A pull request's author sets its `draft`, `title`, `head_ref`, and `body` fields, and anyone who can label it sets its `labels`. If a condition on one of these fields skips a blocking check, those people decide whether the check runs, and the summary check can pass without it. `chainctl checks explain` adds a note to each blocking check whose condition reads one of these fields.
+A pull request's author sets its `draft`, `title`, `head_ref`, `base_ref`, and `body` fields, and anyone who can label it sets its `labels`. If a condition on one of these fields skips a blocking check, those people decide whether the check runs, and the summary check can pass without it. `chainctl checks explain` adds a note to each blocking check whose condition reads one of these fields.
 
 ### Run on request {#run-on-request}
 
@@ -25169,9 +25240,11 @@ The `trigger` key sets which events run a check:
 | Trigger | When the check runs |
 | ------- | ------------------- |
 | `presubmit` (default) | On each pull request, against the pull request merged into its base branch. |
-| `postsubmit` | On each new commit on your default branch, after a change merges. |
+| `postsubmit` | After changes merge, on the latest commit on your default branch. Refer to [Run checks after merging](/chainguard/checks/github/#run-checks-after-merging). |
+| `merge_queue` | On each entry in a GitHub merge queue for your default branch. Refer to [Run checks on a merge queue](/chainguard/checks/github/#run-checks-on-a-merge-queue). |
+| `cron` | On a schedule, against the latest commit on your default branch. Refer to [Run on a schedule](#run-on-a-schedule). |
 
-To run a check at both times, list both:
+To run a check at more than one of these times, list each trigger:
 
 ```yaml
 checks:
@@ -25184,13 +25257,37 @@ Postsubmit results appear on the commit on your default branch, in a summary che
 
 A check can need another check, either with `needs` or by taking an [input](/chainguard/checks/variations-services-caches/#pass-files-between-checks) from it, only if the other check runs on every trigger that the first check runs on. The other check can run on more triggers. For example, a check without `trigger` runs on pull requests, so it can need a check with `trigger: [presubmit, postsubmit]`, but not one with only `trigger: postsubmit`. If a check breaks this rule, `chainctl checks validate` reports it, and on GitHub, the summary check for the missing trigger, such as **Chainguard Checks (presubmit)**, fails with **Run creation failed**.
 
+### Run on a schedule {#run-on-a-schedule}
+
+To run a check at set times, such as every night, set `trigger: cron` and a `schedule`. For example, this check runs at 06:00 UTC from Monday to Friday:
+
+```yaml
+checks:
+  audit:
+    cmd: make audit
+    trigger: cron
+    schedule: "0 6 * * 1-5"
+```
+
+A scheduled check follows these rules:
+
+- `schedule` is a cron expression with exactly five fields: minute, hour, day of month, month, and day of week. If you set both day fields, the check runs on days that match either one.
+- Times are always in UTC. You can't set a time zone, add a field for seconds, or use a shorthand such as `@daily`.
+- Chainguard Checks reads the schedule from your default branch and runs the check on the latest commit there. A schedule that you add or change in a pull request takes effect after the pull request merges. Chainguard Checks usually finds it soon after the merge, but can take up to a day.
+- The check can't use `when.changed`, or `changed()` in `when.expr`, because a scheduled run has no changed files. This applies even if the check also has the `presubmit` or `postsubmit` trigger. To run the same command with a `changed` condition on pull requests, define a separate check.
+- A check that a scheduled check needs must also have the `cron` trigger. Without a `schedule` of its own, it runs only when a scheduled check needs it.
+
+A schedule doesn't guarantee a start time. A run can start late, and if Chainguard Checks misses several of a check's scheduled times, it starts one run for the latest of them. Don't use a scheduled check for work that must happen at an exact time.
+
+Checks in a repository that are due at the same minute share a run. Results appear on the commit, in a summary check named **Chainguard Checks (cron)**, and Chainguard Checks doesn't send a notification when a scheduled check fails. To give a scheduled check a workload identity, add a `cron` rule to the identity's [`allow` list](/chainguard/checks/identity-and-trust/#identity-keys).
+
 ## Timeouts {#timeouts}
 
 By default, a check has no time limit of its own. A whole run can take up to two hours, and a check still running at that point fails. To fail a check sooner, set `timeout` to a duration, such as `10m` or `1h`. A check that times out gets no chance to clean up, as described in [How commands run](#how-commands-run).
 
 ## Resources {#resources}
 
-By default, each check's VM has 2 vCPUs, 8 GB of memory, and a 14 GB disk. To give a check more, set `resources` to one of the following classes:
+By default, each check's VM has 2 vCPUs, 8 GB of memory, and a 14 GB disk. To give a check more, set `resources` to one of the following classes. On the Chainguard Starter and Chainguard Team plans, `medium` is the largest class that a check can use:
 
 | Class | vCPUs | Memory | Disk |
 | ----- | ----- | ------ | ---- |
@@ -25198,11 +25295,11 @@ By default, each check's VM has 2 vCPUs, 8 GB of memory, and a 14 GB disk. To gi
 | `large` | 8 | 32 GB | 40 GB |
 | `xlarge` | 16 | 64 GB | 40 GB |
 
-On pull requests, a class without a suffix can run on either CPU architecture, and usually runs on arm64. Each built-in class also has `-amd64` and `-arm64` variants, such as `large-amd64`, that pin the architecture. With the built-in classes, use an `-amd64` class for a check that needs x86-64, such as one that downloads an x86-64 binary.
+On pull requests, a class without a suffix can run on either CPU architecture, and usually runs on arm64. Each built-in class also has `-amd64` and `-arm64` variants, such as `medium-amd64`, that pin the architecture. With the built-in classes, use an `-amd64` class for a check that needs x86-64, such as one that downloads an x86-64 binary.
 
 Chainguard Checks takes each check's class from the first of these that sets `resources`: the `foreach` entry, the check, the check's file, and `env/default.yaml` in the directory layout. If none of them sets `resources`, the check gets the default class.
 
-Your organization's allowance sets the largest class you can use. With the Starter allowance, the largest is `medium`. If any check in a run asks for `large` or `xlarge`, the whole run fails before any check starts, and the summary check shows **Run failed**.
+Your organization's limits set the largest class you can use. On Starter and Team, a check's VM can have up to 4 vCPUs and 16 GB of memory, so if any check in a run asks for `large` or `xlarge`, the whole run fails before any check starts, and the summary check shows **Run failed**. An organization that arranged access with its Chainguard account team can have different limits. Refer to [Availability and limits](/chainguard/checks/overview/#availability-and-limits).
 
 In each check's VM, `/tmp` is held in memory, and can hold up to a quarter of the VM's memory: about 2 GB with the built-in default, and 4 GB with `medium`. Files in `/tmp` use memory that the check's processes would otherwise have. Put large files, such as a virtual environment or build output, under `/var/tmp` or `/work`, which are on the VM's disk.
 
@@ -25214,15 +25311,15 @@ In the directory layout, each file in `.chainguard/ci/resources/` defines one re
 
 ```yaml {title=".chainguard/ci/resources/compute.yaml"}
 version: 1
-cpus: 8
-memory: 16Gi
+cpus: 4
+memory: 8Gi
 disk: 40Gi
 platform:
   os: linux
   architecture: arm64
 ```
 
-A check selects the class by name, such as `resources: compute`. Your classes add to the built-in classes, so checks can still name `medium` or `large-amd64`. Each class file follows these rules:
+A check selects the class by name, such as `resources: compute`. Your classes add to the built-in classes, so checks can still name `medium` or `medium-amd64`. Each class file follows these rules:
 
 - The file's name, without `.yaml`, is the class's name. It uses lowercase letters, digits, and `-`, starts with a letter, and can be up to 63 characters. It can't be the name of a built-in class, such as `medium`, or the reserved names `default` and `auto`.
 - Each file needs `version: 1` and `cpus`. `memory` and `disk` are whole numbers of `Mi` or `Gi`, such as `512Mi` or `16Gi`. A class without `memory` gets 4 GiB, and a class without `disk` gets 5 GiB.
@@ -25243,7 +25340,7 @@ An older form, a single `.chainguard/ci/resources.yaml` file, lists classes unde
 
 A repository can't have both `resources.yaml` and a `resources/` directory. To move to class files, put each class in its own file under `.chainguard/ci/resources/`, delete `resources.yaml`, and set the class that its `default` defined in `env/default.yaml`, as in the earlier example.
 
-Your organization's allowance limits your own classes too. If any check in a run asks for more vCPUs, memory, or disk than the allowance allows, the whole run fails before any check starts.
+Your organization's limits apply to your own classes too. If any check in a run asks for more vCPUs, memory, or disk than they allow, the whole run fails before any check starts.
 
 ## Environment variables {#environment-variables}
 
@@ -25264,8 +25361,8 @@ checks:
 In a check's `vars` or a `foreach` entry's `vars`, but not in `environment.vars`, a variable's value can also come from the pull request, with a binding such as `"${{ context.github.pull_request.number }}"`. The binding must be the variable's whole value, and it reads the same fields as [`when.expr`](#run-when-an-expression-is-true). Chainguard Checks fills in bindings when it creates the run:
 
 - A list, such as `labels`, becomes a JSON array, such as `["bug","docs"]`.
-- `context.trigger` becomes `presubmit` or `postsubmit`.
-- A run after merging has no pull request, so a binding to a `context.github.pull_request` field leaves the variable unset. To tell an unset variable from an empty one in a script, test it with `${VAR+set}`.
+- `context.trigger` becomes the run's trigger, such as `presubmit` or `merge_queue`.
+- A run after merging or on a merge queue has no pull request, so a binding to a `context.github.pull_request` field leaves the variable unset. To tell an unset variable from an empty one in a script, test it with `${VAR+set}`.
 
 A binding to `context.github.pull_request.body` works as follows:
 
@@ -25287,19 +25384,23 @@ Chainguard Checks sets the following variables for each check's commands:
 | `HOME` | `/root`, or `/home/[[NAME]]` for a check that [runs as another user](/chainguard/checks/variations-services-caches/#run-as-another-user). |
 | `USER` and `LOGNAME` | `root`, or the account's name for a check that runs as another user. |
 | `TERM` | `xterm-256color` |
+| `CI` | `true` |
 | `SSL_CERT_FILE`, `REQUESTS_CA_BUNDLE`, `PIP_CERT`, `CURL_CA_BUNDLE`, `NODE_EXTRA_CA_CERTS`, and `HEX_CACERTS_PATH` | `/etc/ssl/certs/ca-certificates.crt`, the VM's certificate bundle, which trusts the certificate authority described in [Network access](#network-access). |
 | `CHAINGUARD_BASE_REVISION` | The SHA of the run's base commit, if the run has one. |
 | `CG_CPUS`, `CG_MEMORY_MIB`, and `CG_DISK_MIB` | The VM's vCPUs, and its memory and disk in MiB, from the check's [resource class](#resources). |
+| `CG_DEADLINE` | The time when Chainguard Checks stops the step, in UTC, such as `2026-12-23T15:04:05Z`. It's when the check reaches its [timeout](#timeouts) or the run reaches its time limit, whichever comes first. |
 
-For a pull request, the base commit is the base branch commit that the run merges the pull request into. For a run after merging, it's the new commit's first parent. Your repository's history is in the VM, so with `git` in your packages, a check can compare against it, such as with `git diff "$CHAINGUARD_BASE_REVISION"`.
+For a pull request, the base commit is the base branch commit that the run merges the pull request into. For a run after merging, it's the commit that the previous run after merging tested, or the latest commit's first parent if Chainguard Checks can't compare against that commit. Your repository's history is in the VM, so with `git` in your packages, a check can compare against it, such as with `git diff "$CHAINGUARD_BASE_REVISION"`.
 
 In a pull request's check, `HEAD` is the commit that merges the pull request into its base branch. Chainguard Checks creates that commit for the run, and it's never pushed to GitHub, so a command that looks `HEAD` up on GitHub fails, such as a call to GitHub's API or a `git fetch` of the commit. Use `HEAD^2` for the pull request's own head commit, and `CHAINGUARD_BASE_REVISION`, which is `HEAD^1`, for the base commit.
 
 A check that uses a [cache](/chainguard/checks/variations-services-caches/#cache-types) also gets the variables that its type sets, such as `GOCACHE` for `gobuild`. A check that uses a [workload identity](#credentials) also gets the variables that its providers set, such as `GOOGLE_APPLICATION_CREDENTIALS` for Google Cloud, as described in [How workload identities work](/chainguard/checks/identity-and-trust/#how-workload-identities-work).
 
-A variable that you set in `vars` replaces the value in the table, except `CHAINGUARD_BASE_REVISION`, which Chainguard Checks discards if you set it, and `CG_CPUS`, `CG_MEMORY_MIB`, and `CG_DISK_MIB`, which Chainguard Checks always sets. If you set one of the certificate variables, point it at a bundle that includes the certificates in `/etc/ssl/certs/ca-certificates.crt`, or HTTPS connections from the tools that read the variable fail.
+A variable that you set in `vars` replaces the value in the table, except `CHAINGUARD_BASE_REVISION`, which Chainguard Checks discards if you set it, and `CG_CPUS`, `CG_MEMORY_MIB`, `CG_DISK_MIB`, and `CG_DEADLINE`, which Chainguard Checks always sets. If you set one of the certificate variables, point it at a bundle that includes the certificates in `/etc/ssl/certs/ca-certificates.crt`, or HTTPS connections from the tools that read the variable fail.
 
-Chainguard Checks doesn't set `CI`, `TMPDIR`, `LANG`, `TZ`, or any `GITHUB_` variables. Without `TMPDIR`, most tools write temporary files to `/tmp`, which is [held in memory](#resources). To use the VM's disk instead, set `TMPDIR` to `/var/tmp` in `vars`.
+In a Workspaces session, [`run-ci`](/chainguard/checks/run-checks/) doesn't set `CI` or `CG_DEADLINE`.
+
+Chainguard Checks doesn't set `TMPDIR`, `LANG`, `TZ`, or any `GITHUB_` variables. Without `TMPDIR`, most tools write temporary files to `/tmp`, which is [held in memory](#resources). To use the VM's disk instead, set `TMPDIR` to `/var/tmp` in `vars`.
 
 Variables specific to Chainguard Checks start with `CHAINGUARD_` or `CG_`, such as `CHAINGUARD_BASE_REVISION`, `CG_CPUS`, and the `CG_PLAN` variable that a [planner](/chainguard/checks/variations-services-caches/#compute-variations-during-a-run) gets. Don't start the names of your own variables with these prefixes.
 
@@ -25361,16 +25462,18 @@ A check's `/work` directory is a Git repository that holds the commit under test
 To work around these differences:
 
 - To compare against the base branch, use the commit in `CHAINGUARD_BASE_REVISION`, such as `git diff --name-only "$CHAINGUARD_BASE_REVISION" HEAD`. Refer to [Variables that Chainguard Checks sets](#variables-that-chainguard-checks-sets).
-- To read tags from a public repository, add `github.com` to the check's `network.egress`, and run `git fetch --tags origin` before the command that reads them. During the beta, a check can't fetch tags from a private repository, because it gets no GitHub credential. Refer to [Credentials](#credentials).
+- To read tags from a public repository, add `github.com` to the check's `network.egress`, and run `git fetch --tags origin` before the command that reads them. To fetch tags from a private repository, the check also needs a [GitHub identity](/chainguard/checks/identity-and-trust/#use-github).
 - To create a commit, set a Git identity first, such as with `git config user.name ci` and `git config user.email ci@example.com`.
 
 A check that runs as another user doesn't own the `.git` directory, so it can't fetch tags or create commits. Refer to [Run as another user](/chainguard/checks/variations-services-caches/#run-as-another-user).
 
 ## Credentials {#credentials}
 
-A check runs without credentials by default. Its `/work` directory holds your repository's tracked files and history at the commit it tests, so most checks need none. Submodule directories are empty, and files that Git LFS tracks hold their pointer files instead of their content. During the beta, a check gets no GitHub credential, so it can't fetch from private GitHub repositories, such as private Go modules or submodules, or private Git LFS content. To add files from a public repository, use a [`git` input](/chainguard/checks/variations-services-caches/#check-out-another-repository).
+A check runs without credentials by default. Its `/work` directory holds your repository's tracked files and history at the commit it tests, so most checks need none. Submodule directories are empty, and files that Git LFS tracks hold their pointer files instead of their content. A check gets no GitHub credential by default, so it can't fetch from private GitHub repositories, such as private Go modules or submodules, or private Git LFS content. On a pull request, a [GitHub identity](/chainguard/checks/identity-and-trust/#use-github) lets a check use Git with one private repository, or call the GitHub API. To add files from a public repository, use a [`git` input](/chainguard/checks/variations-services-caches/#check-out-another-repository).
 
-A check that must authenticate to Google Cloud, AWS, Azure, or Chainguard, such as to pull private images from `cgr.dev`, can use a *workload identity*. You declare workload identities in `.chainguard/ci/identities.yaml`, and a check requests one by name with `identity`. Workload identities need setup on the provider's side as well, as described in [Set up the provider](/chainguard/checks/identity-and-trust/#set-up-the-provider).
+A check that must authenticate to Google Cloud, AWS, Azure, Chainguard, or GitHub, such as to pull private images from `cgr.dev`, can use a *workload identity*. You declare workload identities in `.chainguard/ci/identities.yaml`, and a check requests one by name with `identity`. Workload identities need setup on the provider's side as well, as described in [Set up the provider](/chainguard/checks/identity-and-trust/#set-up-the-provider).
+
+A check that needs a long-lived bearer token for another service can use a [stored secret](/chainguard/checks/stored-secrets/), which stays in your own secret store and never enters the check's VM.
 
 Unless `identities.yaml` on your default branch has a `trust` section, any open pull request can get an identity, including one from a fork. Refer to [Workload identities and trust](/chainguard/checks/identity-and-trust/) for the file's format, which pull requests get an identity, and how to limit them.
 
@@ -25380,7 +25483,7 @@ To find mistakes in your configuration without running anything, run `chainctl c
 
 ## More examples
 
-For Java with Maven, Rust, container image builds, monorepos, and checks that use Postgres and Redis, refer to [Chainguard Checks examples](/chainguard/checks/examples/).
+For Java with Maven, Rust, container image builds, browser tests, monorepos, and checks that use Postgres and Redis, refer to [Chainguard Checks examples](/chainguard/checks/examples/).
 
 ### Node.js
 
@@ -25505,7 +25608,7 @@ A planner works as follows:
 - It can write a JSON array of variations, or an object of named arrays, such as `{"unit": [...], "integration": [...]}`. A check uses one array with `foreach: plans.[[NAME]].[[GROUP]]`, such as `plans.modules.unit`.
 - A variation's `network` can only narrow the check's, as for a `foreach` entry.
 - A variation without a `name` is named `shard-1`, `shard-2`, and so on. An empty array runs no variation of the check.
-- Its output can be up to 1 MiB, with up to 1,000 variations across all arrays and names up to 128 bytes. If the planner fails or writes output that breaks these rules, the checks that use it don't run and report a failed dependency. If every check that uses it is advisory, a failed planner doesn't block merging.
+- Its output can be up to 2 MiB, with up to 1,000 variations across all arrays and names up to 128 bytes. If the planner fails or writes output that breaks these rules, the checks that use it don't run and report a failed dependency. If every check that uses it is advisory, a failed planner doesn't block merging.
 - A check can use a planner only from the same file. Planner names use letters, digits, `_`, and `-`, start with a letter, and can be up to 128 characters.
 
 ## Inputs and outputs {#inputs-and-outputs}
@@ -25539,9 +25642,41 @@ In this example, `build` writes its binaries to `out/`, and `smoke` runs one of 
 - `from` works like `needs`: the producing check must be in the same file and run on every trigger that the consuming check runs on, and the consuming check waits for it and doesn't run if it fails. The same limits as for `needs` apply, as described in [Advisory checks](/chainguard/checks/configuration/#advisory-checks) and [Triggers](/chainguard/checks/configuration/#triggers).
 - If the producing check has `foreach` variations, the input holds one subdirectory for each variation, named after the variation, with `/` written as `%2F`.
 - A check that [runs as another user](#run-as-another-user) can't declare outputs.
-- A check can declare up to 32 outputs and read up to 32 outputs of other checks. Each output can hold up to 10,000 files and directories and 64 MiB. Output names can't contain `.` or `/`, and inputs and outputs can't overlap each other or `.git`.
+- A check can declare up to 32 outputs and read up to 32 outputs of other checks. Each output can hold up to 10,000 files and directories and 64 MiB. To pass more, [split the files across outputs](#split-large-outputs). Output names can't contain `.` or `/`, and inputs and outputs can't overlap each other or `.git`.
 
 Outputs pass files only between checks in a run. You can't download them.
+
+#### Split large outputs {#split-large-outputs}
+
+The limit of 10,000 files and directories and 64 MiB applies to each output, not to the check. To pass more than that, write the files to several directories and declare an output for each:
+
+```yaml
+checks:
+  build:
+    script: |
+      make server web
+      cp -r build/server/. out-server/
+      cp -r build/web/. out-web/
+    outputs:
+      server:
+        path: out-server
+      web:
+        path: out-web
+  package:
+    cmd: make package
+    inputs:
+      - path: server
+        from: {check: build, output: server}
+      - path: web
+        from: {check: build, output: web}
+```
+
+Limits also apply to the check that reads the outputs:
+
+- Each output that it reads can take up to 96 MiB, counting the output's files and the data that describes them, such as names and permissions.
+- All the outputs that it reads can take up to 1 GiB together, counted the same way. If two inputs read the same output, it counts twice.
+
+A check that goes over either limit fails before its VM starts. With `foreach`, each variation writes its own copy of an output, so the 64 MiB limit applies to each variation, and every variation's output counts toward the 1 GiB. If the files don't fit, do the work that needs them in the check that produces them.
 
 ### Check out another repository {#check-out-another-repository}
 
@@ -25777,8 +25912,10 @@ Each key under `caches` is a cache type. During the beta, the following types st
 | `python` | Packages that pip and uv download | `python` or a `python-[[VERSION]]` package | `PIP_CACHE_DIR`, `UV_CACHE_DIR`, and `UV_LINK_MODE=copy` unless you set `UV_LINK_MODE` |
 | `java` | Files that Maven and Gradle download, in `~/.m2/repository` and `~/.gradle/caches/modules-2/files-2.1` | An `openjdk-[[VERSION]]` package | None |
 | `cargo` | Crates and Git dependencies that Cargo downloads, and the build output in `target/` in the check's `workdir` | `rust` or a `rust-[[VERSION]]` package | `CARGO_HOME`, set to `/home/build/.cargo` |
+| `node` | Packages that npm downloads, in `~/.npm`, but not `node_modules/` | `nodejs` or a `nodejs-[[VERSION]]` package | `npm_config_cache` |
+| `docker` | Image layers that `docker buildx build` exports. Refer to [Cache Docker layers](#cache-docker-layers). | `docker-cli-buildx` | `DOCKER_BUILD_CACHE`, `DOCKER_BUILD_CACHE_FROM`, and `DOCKER_BUILD_CACHE_TO` |
 
-The `node` and `directory` types pass validation, but they store nothing during the beta.
+The `directory` type passes validation, but it stores nothing during the beta.
 
 For example, the following file caches both Go build output and downloaded modules:
 
@@ -25806,8 +25943,46 @@ A cache does nothing until your default branch defines cache pools, as described
 - With `gomod`, Go reuses downloaded modules but downloads any that the cache doesn't have, and with `python`, pip and uv do the same, so keep the hosts that your tools download from in `egress`.
 - With `java`, Maven can build from the cache alone once it holds every file the build needs. Gradle still asks its repositories for each file's checksum, so keep them in `egress` for Gradle builds. The cache doesn't store the Gradle wrapper's distributions.
 - With `cargo`, Chainguard Checks restores `target/` as one saved copy, rather than merging files from several runs, because Cargo can't rebuild correctly from a mix of builds. Only the `target/` directory in the check's `workdir` is cached, not one in a nested workspace. A check can't set `CARGO_HOME` or `CARGO_TARGET_DIR`, because the cache depends on Cargo keeping its files where Chainguard Checks expects them.
+- With `node`, npm still unpacks and installs every package, but takes the ones that the cache holds from it instead of downloading them. Keep the registry in `egress`. The cache covers only npm: pnpm and Yarn keep their downloads elsewhere, so they don't use it.
 - A [planner](#compute-variations-during-a-run) can't name a cache. Name the cache on the checks it plans instead.
 - A cache fills only from checks that pass. To fill the cache that pull requests start from, run the check after merging too, with `trigger: [presubmit, postsubmit]`.
+
+### Cache Docker layers {#cache-docker-layers}
+
+The `docker` cache lets a check reuse the image layers that an earlier run built, so `docker buildx build` skips the steps that haven't changed. Setting it up takes more than naming the cache:
+
+1. In the `docker.sh` file from [Run Docker](#run-docker), replace `--storage-driver=overlay2` with `--feature=containerd-snapshotter=true`. Exporting layers needs Docker's containerd image store, and the `overlay2` storage driver turns that store off.
+1. On your default branch, define a cache pool that lists ring `2`, and name it as the `seed` of your pull requests' pool, as in [Set up cache pools](#set-up-cache-pools). Only runs in ring `2` write this cache.
+1. Add the `docker` cache and the `docker-cli-buildx` package to the check's environment, run the check after merging too, and pass the cache's variables to `docker buildx build`:
+
+```yaml {title=".chainguard/ci/image.yaml"}
+version: 1
+environment:
+  packages: [docker-cli-buildx]
+  services: [docker]
+  caches:
+    docker: {}
+checks:
+  build:
+    script: |
+      docker buildx build \
+        --cache-from "$DOCKER_BUILD_CACHE_FROM" \
+        --cache-to "$DOCKER_BUILD_CACHE_TO" \
+        --tag example:ci .
+    trigger: [presubmit, postsubmit]
+    resources: medium-amd64
+    network:
+      egress:
+        - cgr.dev
+        - 9236a389bd48b984df91adc1bc924620.r2.cloudflarestorage.com
+```
+
+The `docker` cache works as follows:
+
+- Only passing runs in ring `2`, on your default branch, write it. In a pull request's run, `DOCKER_BUILD_CACHE_TO` is empty, and Docker ignores an empty `--cache-to`, so the same command reads the cache without writing it. The variable is also empty in a check that uses a workload identity.
+- Each passing write replaces the whole saved copy. If an export is larger than 8 GiB, has more than 500,000 files and directories, or takes too long to verify, Chainguard Checks keeps the earlier copy instead.
+- Each check has its own copy for each `foreach` variation and CPU architecture, so the cache doesn't take a [`key`](#give-a-check-its-own-cache). The example names `medium-amd64` so that pull requests and your default branch use the same architecture, and so the same copy.
+- The contents of `RUN --mount=type=cache` mounts aren't saved. Use the cache only with a `Dockerfile` that builds correctly when those mounts start empty.
 
 ### Give a check its own cache {#give-a-check-its-own-cache}
 
@@ -25828,7 +26003,7 @@ A keyed cache works as follows:
 
 - It's a separate cache inside the pool that the run already uses. A key never gives a check another pool's cache, and your default branch's cache pools still decide which runs read and write it.
 - Checks that name the same type and key share the cache, so give the same key to checks that use the same files.
-- A `key` uses 1 to 32 lowercase letters, digits, and inner `-` characters.
+- A `key` uses 1 to 32 lowercase letters, digits, and inner `-` characters. The `cargo` and `docker` types don't take one.
 - A `size` needs a `key`, and is a whole number of `Gi` from `1Gi` to `128Gi`. It defaults to `16Gi`. When the cache is full, Chainguard Checks drops the files that runs used least recently. Changing a cache's size starts it empty, and two checks can't give the same type and key different sizes.
 - A run's checks can name up to 8 keyed caches, with sizes that add up to at most `256Gi`.
 - A keyed cache in a pool with a `seed` starts from the seed pool's cache with the same key, or from its unkeyed cache while that one is empty.
@@ -25860,7 +26035,7 @@ trust:
 identities: {}
 ```
 
-With this file, runs after merging, which are in ring `2`, read and write the `trunk` pool. Pull requests opened by members of the `acme` GitHub organization, which are in ring `1.member`, read and write the `trusted` pool, and also start from a read-only copy of `trunk`, which `seed` names. Other pull requests are in ring `0` and get no cache, because no pool lists ring `0`.
+With this file, runs after merging and scheduled runs, which are in ring `2`, read and write the `trunk` pool. Pull requests opened by members of the `acme` GitHub organization, which are in ring `1.member`, read and write the `trusted` pool, and also start from a read-only copy of `trunk`, which `seed` names. Other pull requests are in ring `0` and get no cache, because no pool lists ring `0`.
 
 Pools follow these rules:
 
@@ -25892,7 +26067,7 @@ If you suspect a pool holds bad output, raise its `generation` to start it empty
 A pool fills and empties as follows:
 
 - A new pool starts empty. Chainguard Checks adds the build output of passing checks to it about every 15 minutes at most, so a pool warms up over several runs.
-- Each check adds up to 2 GiB and 200,000 files and directories to each cache.
+- Each check adds up to 2 GiB and 200,000 files and directories to each cache, except for the `docker` cache and Cargo's `target/` directory. Chainguard Checks saves each of those whole, up to 8 GiB and 500,000 files and directories, or keeps the earlier copy.
 - A pool holds up to about 128 GiB. Chainguard Checks drops entries that no run uses for about three weeks.
 - When a pull request closes, Chainguard Checks deletes its cache in a pool that lists ring `0`.
 - **Re-run** on GitHub and `chainctl checks rerun` run every check without a cache.
@@ -26030,9 +26205,11 @@ Chainguard Checks runs on a repository when the Chainguard App is installed on t
 | Event | What Chainguard Checks runs |
 | ----- | --------------------------- |
 | A pull request is opened, reopened, or updated | The repository's presubmit checks, which are checks without a `trigger` key or with `trigger: presubmit`. |
-| A new commit arrives on the default branch | The repository's postsubmit checks, which are checks with `trigger: postsubmit`. |
+| A new commit arrives on the default branch | The repository's postsubmit checks, which are checks with `trigger: postsubmit`, on the branch's latest commit. Refer to [Run checks after merging](#run-checks-after-merging). |
+| A pull request enters a merge queue for the default branch | The repository's merge queue checks, which are checks with `trigger: merge_queue`. Refer to [Run checks on a merge queue](#run-checks-on-a-merge-queue). |
+| A time in a check's `schedule` arrives | The repository's scheduled checks that are due, which are checks with `trigger: cron`, on the latest commit on the default branch. Refer to [Run on a schedule](/chainguard/checks/configuration/#run-on-a-schedule). |
 
-Pushes to other branches, tags, and closed pull requests don't start runs.
+Pushes to other branches, merge queues for other branches, tags, and closed pull requests don't start runs.
 
 For a pull request, Chainguard Checks merges the pull request into the latest commit on its base branch, runs against that merge, and reads the configuration from it. The result reflects the latest base branch as well as the change. If the merge conflicts, the summary check fails with **Merge conflict with the base branch**, sometimes on a pull request that GitHub says it can merge, as described in [The summary check reports a merge conflict](/chainguard/checks/troubleshooting/#the-summary-check-reports-a-merge-conflict).
 
@@ -26068,6 +26245,7 @@ The summary check's title says how the run ended:
 | **All N blocking check(s) passed; M advisory check(s) did not** | Every blocking check passed, and at least one [advisory check](/chainguard/checks/configuration/#advisory-checks) didn't. |
 | **N of M blocking check(s) failed** | At least one blocking check failed. N also counts blocking checks that couldn't be executed. If no check is advisory, the title leaves out "blocking". |
 | **N check(s) could not be executed** | No blocking check failed, but at least one couldn't run to the end. |
+| **Waiting for approval of** a commit | At least one check waits for an approval before it gets its [workload identity](/chainguard/checks/identity-and-trust/#when-a-pull-request-doesnt-get-an-identity), and no other blocking check failed. |
 
 The output starts with a **checks dashboard** link to the run page and a **Tested:** line with the commits the run tested. It then says how many checks passed, including how many results came from the cache, and how many checks weren't instantiated, which means their conditions or `foreach` selected nothing for this change. A check that isn't instantiated counts as passing. The output also lists the checks that can run on request, with the label for each, any advisory checks that didn't pass, and any checks that labels requested.
 
@@ -26112,7 +26290,7 @@ To see which of your checks failed, read their own check runs. A check gets one 
 | ------- | ---------------------- |
 | `PASSED` | `success`, for a check that reported something |
 | `FAILED` | `failure` |
-| `ERRORED` | `failure` |
+| `ERRORED` | `failure`, or `action_required` for a check that's waiting for an approval |
 | `DEPENDENCY_FAILED` | `skipped` |
 | `NOT_INSTANTIATED` | No check run |
 
@@ -26134,9 +26312,64 @@ To block merging until checks pass, add **Chainguard Checks (presubmit)** as a r
 
 Don't require the per-check results, such as **presubmit / ci / test**, or **Chainguard Checks / develop-environment**. A check that passes without reporting anything, that a condition skips, or that runs only on request never reports a result of its own for that pull request, and the develop-environment check appears only on pull requests that change its files, so GitHub would wait for them indefinitely. The summary check already accounts for every check that should block the pull request.
 
-During the beta, Chainguard Checks doesn't run on GitHub merge queues. If a branch uses a merge queue and requires **Chainguard Checks (presubmit)**, the queue waits for a result that never arrives, and removes the pull request when its timeout expires. Don't require the summary check on a branch that uses a merge queue.
+If your default branch uses a merge queue, add `merge_queue` to your checks before you require **Chainguard Checks (presubmit)**. Refer to [Run checks on a merge queue](#run-checks-on-a-merge-queue).
 
 The summary check doesn't fail because of an [advisory check](/chainguard/checks/configuration/#advisory-checks), so you can add a check as advisory first and make it blocking later.
+
+## Run checks on a merge queue {#run-checks-on-a-merge-queue}
+
+Chainguard Checks can run on a GitHub [merge queue](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/configuring-pull-request-merges/managing-a-merge-queue) for your default branch. Queues for other branches aren't supported. GitHub offers merge queues only on repositories that an organization owns, not on repositories that a personal account owns. For which organization plans include them, refer to GitHub's documentation.
+
+To run a check on both pull requests and the queue, set its `trigger` to `[presubmit, merge_queue]`:
+
+```yaml {title=".chainguard/ci.yaml"}
+version: 1
+environment:
+  packages: [go]
+checks:
+  test:
+    cmd: go test ./...
+    trigger: [presubmit, merge_queue]
+    network:
+      egress: [proxy.golang.org, sum.golang.org]
+```
+
+To set up the queue, do the following:
+
+1. Add `merge_queue` to every check that must pass before a change merges. A check without it doesn't run on the queue, so it can't stop a merge there.
+1. Merge that change into your default branch.
+1. Turn on the merge queue for your default branch, and [require **Chainguard Checks (presubmit)**](#require-checks-before-merging). Queue runs report under the same name as pull request runs, so you don't need to require another check. In a ruleset whose only target branch is your default branch, do the following:
+    1. Select **Require merge queue**, and choose the merge method and limits that suit your repository.
+    1. Select **Require status checks to pass**, add **Chainguard Checks (presubmit)**, and choose the Chainguard GitHub App as the check's source, so that no other app or commit status can satisfy it.
+
+    To merge a pull request, select **Merge when ready** on it. GitHub adds it to the queue once its own checks pass.
+
+{{< note >}}If you require **Chainguard Checks (presubmit)** and no check has the `merge_queue` trigger, the queue never gets a result. GitHub removes each pull request from the queue when the queue's timeout expires.{{< /note >}}
+
+### How queue runs work {#how-queue-runs-work}
+
+Each queue entry gets its own run. The run tests the pull request together with your default branch and the pull requests ahead of it, so `when.changed` sees the changes from all of those pull requests. Entries' runs start in parallel. In a check, `context.trigger` is `merge_queue` on a queue run, so a [variable binding](/chainguard/checks/configuration/) or condition can tell queue runs apart from pull request runs.
+
+You can't rerun a queue run. If it fails, GitHub removes the pull request from the queue. To get a new run, add the pull request to the queue again.
+
+A run that has started isn't canceled if the pull request leaves the queue, or if GitHub rebuilds the entry because one ahead of it failed. It finishes and uses your organization's [Checks allowance](/chainguard/checks/overview/#availability-and-limits). A rebuilt entry gets a new run.
+
+To list queue runs, use `chainctl checks list --trigger merge_queue`.
+
+### Conditions on queue runs {#conditions-on-queue-runs}
+
+A queue run has no pull request or labels of its own:
+
+- A check with `when: {requested: true}` doesn't run on the queue.
+- A `when.expr` condition that reads a `context.github.pull_request` field makes the run fail. Test for the pull request first, as in `!has(context.github.pull_request) || !context.github.pull_request.draft`.
+
+### Credentials on queue runs {#credentials-on-queue-runs}
+
+A check on the queue can't get a GitHub token. It can use a [workload identity](/chainguard/checks/identity-and-trust/) for a cloud provider or for Chainguard, if the identity has a `presubmit` rule for your default branch. The following rules apply:
+
+- If the identity needs an approval, every pull request that the entry merges must be approved at its latest commit.
+- If you limit the identity to certain authors, the limit applies to the author of each of those pull requests.
+- The run's token has no `ref` claim, so a cloud policy that requires `ref` to be your default branch refuses it.
 
 ## Change checks in a pull request {#change-checks-in-a-pull-request}
 
@@ -26166,7 +26399,46 @@ chainctl checks status "[[OWNER]]/[[REPO]]#[[NUMBER]]" --parent [[ORGANIZATION]]
 
 For more ways to inspect a pull request's run from your terminal, refer to [Inspect pull request runs](/chainguard/checks/inspect-and-run-checks/#inspect-pull-request-runs). To find the checks that fail most often across runs, refer to [See check history](/chainguard/checks/inspect-and-run-checks/#see-check-history).
 
-During the beta, you can't rerun checks that run after merging. If you select **Re-run** on **Chainguard Checks (postsubmit)**, GitHub shows the check as queued, but Chainguard Checks doesn't start a new run, and the check stays queued. The `chainctl checks rerun` command fails with an error for runs after merging. To run the checks again, push or merge a new commit to your default branch.
+### Rerun only some check files {#rerun-only-some-check-files}
+
+With `chainctl`, you can rerun part of a pull request's run. The smallest part is a *workflow*, which is every check that one check file defines and the run selected. You can't rerun one check from a file that defines several.
+
+To rerun every workflow that finished and didn't pass, use `--failed`:
+
+```shell
+chainctl checks rerun "[[OWNER]]/[[REPO]]#[[NUMBER]]" --failed --parent [[ORGANIZATION]]
+```
+
+To rerun one workflow, name its check file without `.yaml`, such as `go` for `.chainguard/ci/go.yaml`:
+
+```shell
+chainctl checks rerun "[[OWNER]]/[[REPO]]#[[NUMBER]]" --workflow go --parent [[ORGANIZATION]]
+```
+
+These reruns work as follows:
+
+- Each workflow runs again as a new attempt in the same run, and the other workflows keep their results. Checks that passed in a workflow that you rerun run again too. In the single-file layout, `ci` is the only workflow, so either flag reruns every check.
+- The run must be the pull request's newest, and it can't be one that was canceled. Workflows that are still running keep running, so you can rerun a finished workflow before the whole run ends.
+- Like a full rerun, the new attempt starts without caches.
+- The new attempt tests the same merge as the earlier one. If the base branch has changed since then, and you need to test against it, update the pull request's branch instead.
+
+**Re-run** on GitHub always reruns the whole run.
+
+### Rerun checks after merging {#rerun-checks-after-merging}
+
+To rerun checks that ran after merging, use **Re-run** on **Chainguard Checks (postsubmit)**, or pass the run's ID to `chainctl checks rerun`. The ID is the part after `/runs/` in the summary check's **Details** link:
+
+```shell
+chainctl checks rerun [[RUN_ID]] --parent [[ORGANIZATION]]
+```
+
+Chainguard Checks starts a new run of the same commit with the same checks, without caches. The following limits apply:
+
+- You can rerun only the newest run after merging, and only once it finishes.
+- If your repository also has [scheduled runs](/chainguard/checks/configuration/#run-on-a-schedule), the newest run after merging and the newest scheduled run must be for the same commit. If you merge a change after the last scheduled run, you can't rerun either one until they match again, such as when the next scheduled run tests the commit that you merged.
+- The whole run reruns. The `--failed` and `--workflow` flags work only for pull requests.
+
+You can rerun a finished scheduled run the same way, from **Chainguard Checks (cron)** or by its ID. It must be for the same commit as the newest scheduled run and, if your repository has one, the newest run after merging.
 
 ### Reruns when a pull request changes {#reruns-when-a-pull-request-changes}
 
@@ -26257,9 +26529,11 @@ Before you turn on the agent, review the terms that Chainguard Checks is offered
 
 ## Run checks after merging {#run-checks-after-merging}
 
-Checks with `trigger: postsubmit` run on each new commit on your default branch. Each new commit in the default branch's first-parent history gets its own run, so a merge commit gets one run, and a rebase merge of five commits gets five. The results appear on the commit as **Chainguard Checks (postsubmit)**, with per-check results named `postsubmit / [[FILE]] / [[CHECK]]`, as described in [How results appear](#how-results-appear).
+Checks with `trigger: postsubmit` run after changes merge into your default branch. Chainguard Checks waits about a minute after a push, and then starts one run on the branch's latest commit. Changes that merge within that minute share the run, so the commits before the latest one don't get runs of their own. The results appear on the commit as **Chainguard Checks (postsubmit)**, with per-check results named `postsubmit / [[FILE]] / [[CHECK]]`, as described in [How results appear](#how-results-appear).
 
-For a run after merging, `when.changed` compares the new commit with its first parent. A merge commit or a squash merge selects checks by the whole pull request's changes, and each commit of a rebase merge selects them by its own changes only. A commit has no labels, so a check with `when: {requested: true}` never runs after merging, and one that also has only `trigger: postsubmit` never runs at all. To run that work on merged code, define a separate postsubmit check without `requested`.
+For a run after merging, `when.changed` sees every change since the commit that the previous run after merging tested, so a run that several changes share selects the checks for all of them. If there's no previous run, or a force push removed the commit it tested, `when.changed` compares the latest commit with its first parent. If more than 50 commits arrive on the default branch between runs, not counting the commits that a merge commit brings in, the summary check fails with **Run creation failed**.
+
+A commit has no labels, so a check with `when: {requested: true}` never runs after merging, and one that also has only `trigger: postsubmit` never runs at all. To run that work on merged code, define a separate postsubmit check without `requested`.
 
 Use postsubmit checks for work that should run on merged code rather than on each pull request, such as a slow integration suite. A pull request can't fail because of a postsubmit check, so if a postsubmit check fails, fix it in a new pull request.
 
@@ -26325,10 +26599,10 @@ The command prints the run's name, followed by its checks. With `--watch`, it wa
 A run you start this way differs from a pull request run in the following ways:
 
 - It's for your information only. It doesn't appear on GitHub and never counts as a pull request's or commit's result, but it uses your organization's Checks allowance like any other run.
-- It runs only checks that run on pull requests, so it skips checks whose `trigger` is only `postsubmit`.
+- It runs only checks that run on pull requests, so it skips checks whose `trigger` doesn't include `presubmit`.
 - Its `when.changed` conditions compare the commit with where it branched from the remote's default branch, or with its parent if the commit is on that branch. To compare it with another commit, add `--base` with that commit.
 - It has no pull request, trigger, or labels. If a check's `when` expression reads any `context` field, the command names the check and doesn't start a run. To run other checks, select one with `--check`.
-- A check with a workload `identity` fails, because only pull request runs and runs after merging get identities.
+- A check with a workload `identity` fails, because only runs that a pull request, a merge queue, a merge, or a schedule starts get identities.
 
 ### Read a run you started
 
@@ -26340,7 +26614,7 @@ chainctl checks status [[RUN_ID]] --watch --parent [[ORGANIZATION]]
 
 Don't pass `.` or the commit's SHA instead. They name the newest run that Chainguard Checks has for the commit, which might not be the run you started.
 
-To find the ID of a run you started earlier, run `chainctl checks list --parent [[ORGANIZATION]]`. It lists your organization's runs, newest first, including pull request runs, runs after merging, and your teammates' runs. Runs started with `chainctl checks run` have `-` under both `REF` and `PR`. Find yours by its commit and when you started it. To list only one repository's runs, add `--repo`. To stop a run before it finishes, pass its ID to `chainctl checks cancel`.
+To find the ID of a run you started earlier, run `chainctl checks list --parent [[ORGANIZATION]]`. It lists your organization's runs, newest first, including pull request runs, runs after merging, scheduled runs, and your teammates' runs. Runs started with `chainctl checks run` have `-` under both `REF` and `PR`. Find yours by its commit and when you started it. To list only one repository's runs, add `--repo`. To stop a run before it finishes, pass its ID to `chainctl checks cancel`.
 
 ## See check history {#see-check-history}
 
@@ -26394,7 +26668,7 @@ The examples on this page use `acme/app#123` for a pull request. Replace `[[ORGA
 | [`chainctl checks describe`](#chainctl-checks-describe) | Shows where a run came from, its status, and each of its checks. |
 | [`chainctl checks list`](#chainctl-checks-list) | Lists your organization's runs, newest first. |
 | [`chainctl checks run`](#chainctl-checks-run) | Runs a pushed commit's checks without a pull request. |
-| [`chainctl checks rerun`](#chainctl-checks-rerun) | Reruns a pull request's latest run. |
+| [`chainctl checks rerun`](#chainctl-checks-rerun) | Reruns a pull request's latest run, part of it, or the latest run after merging. |
 | [`chainctl checks cancel`](#chainctl-checks-cancel) | Cancels a run that hasn't finished. |
 | [`chainctl checks stats`](#chainctl-checks-stats) | Counts the outcomes of your organization's newest runs. |
 | [`chainctl checks top`](#chainctl-checks-top) | Ranks your organization's checks over a window of time. |
@@ -26746,17 +27020,17 @@ With `-o json`, the command prints one object with the `run`, its `workflow_runs
 
 ### chainctl checks list {#chainctl-checks-list}
 
-Lists your organization's runs, newest first: pull request runs, runs after merging, and runs that anyone started with `chainctl checks run`. It doesn't list pull request runs or runs after merging from October 16, 2026, or earlier.
+Lists your organization's runs, newest first: pull request runs, merge queue runs, runs after merging, scheduled runs, and runs that anyone started with `chainctl checks run`. It doesn't list pull request runs or runs after merging from October 16, 2026, or earlier.
 
 ```
-chainctl checks list [--repo [[REPO]]] [--ref [[REF]]] [--trigger presubmit|postsubmit] [--outcome [[OUTCOME]]] [--limit [[N]]]
+chainctl checks list [--repo [[REPO]]] [--ref [[REF]]] [--trigger presubmit|postsubmit|merge_queue] [--outcome [[OUTCOME]]] [--limit [[N]]]
 ```
 
 | Flag | Description |
 | ---- | ----------- |
 | `--repo` | Lists only runs of this repository, such as `acme/app`. |
-| `--ref` | Lists only runs of this Git ref, such as `refs/heads/main`. A branch name, such as `main`, means `refs/heads/main`. Only runs after merging have a ref, so the flag leaves out the runs of pull requests that target the branch. |
-| `--trigger` | Lists only pull request runs, with `presubmit`, or only runs after merging, with `postsubmit`. Neither value lists runs started with `chainctl checks run`. |
+| `--ref` | Lists only runs of this Git ref, such as `refs/heads/main`. A branch name, such as `main`, means `refs/heads/main`. Only runs after merging and scheduled runs have a ref, so the flag leaves out the runs of pull requests that target the branch. |
+| `--trigger` | Lists only one kind of run: `presubmit` for pull request runs, `postsubmit` for runs after merging, or `merge_queue` for merge queue runs. None of these values lists scheduled runs or runs started with `chainctl checks run`. To find scheduled runs, leave out the flag and look for `cron` in the `TRIGGER` column. |
 | `--outcome` | Lists only finished runs with this outcome: `passed`, `failed`, `errored`, `dependency_failed`, or `cancelled`. It searches the 500 newest runs that match the other filters. |
 | `--limit` | Lists at most this many runs, 20 by default. |
 
@@ -26830,18 +27104,20 @@ The command prints the run's name, followed by its checks. The run's ID is the p
 
 ### chainctl checks rerun {#chainctl-checks-rerun}
 
-Reruns a pull request's latest run after it finishes, the same way as **Re-run** on GitHub. Refer to [Rerun checks](/chainguard/checks/github/#rerun-checks) for what reruns and how to follow the new run.
+Reruns a pull request's latest run after it finishes, the same way as **Re-run** on GitHub. It can also rerun some of a pull request run's check files, or the latest run after merging. Refer to [Rerun checks](/chainguard/checks/github/#rerun-checks) for what reruns and how to follow the new run.
 
 ```
-chainctl checks rerun [[REF]] [--watch]
+chainctl checks rerun [[REF]] [--workflow [[WORKFLOW]] | --failed] [--watch]
 ```
 
-`[[REF]]` is a pull request, a directory, a commit SHA, or a run ID, as described in [Name a run](#name-a-run), and it must name a pull request's run. When you name the run by a directory, a commit SHA, or a run ID, the run must be for the same commit as the pull request's newest run.
+`[[REF]]` is a pull request, a directory, a commit SHA, or a run ID, as described in [Name a run](#name-a-run). When you name a pull request's run by a directory, a commit SHA, or a run ID, the run must be for the same commit as the pull request's newest run.
 
-During the beta, the command can't rerun checks that run after merging. If `[[REF]]` names a run after merging, such as a run whose ID starts with `post-`, the command fails with `cannot rerun: ... is neither a postsubmit Run nor a pull request's`. To run the checks again, push or merge a new commit to your default branch. The command also can't rerun runs you started with `chainctl checks run`. To repeat one of those, run that command again.
+If `[[REF]]` names a run after merging, it must be the newest one, and the command starts a new run of the same commit. If your repository also has scheduled runs, the newest run after merging and the newest scheduled run must be for the same commit. If the run doesn't meet these limits, the command fails with an error that starts with `cannot rerun:`. Refer to [Rerun checks after merging](/chainguard/checks/github/#rerun-checks-after-merging). The command can't rerun runs you started with `chainctl checks run`. To repeat one of those, run that command again.
 
 | Flag | Description |
 | ---- | ----------- |
+| `--failed` | Reruns only the pull request run's workflows that finished and didn't pass. A workflow is all of the run's checks from one check file. If no finished workflow failed, the command fails with `nothing to rerun`. You can't combine it with `--workflow`. |
+| `--workflow` | Reruns only this workflow of the pull request's run. Pass the check file's name without `.yaml`, such as `go` for `.chainguard/ci/go.yaml`. |
 | `--watch` | Waits until the new run finishes, and prints its checks again each time they change. If the new run doesn't start, such as when the pull request gets a new commit first or no longer merges cleanly, the command stops and says why. It waits at most five minutes for the new run to start. |
 
 For example:
@@ -26850,7 +27126,15 @@ For example:
 chainctl checks rerun acme/app#123 --parent [[ORGANIZATION]]
 ```
 
-With `--watch`, the command exits with `1` when a blocking check doesn't pass. With `-o json`, it prints the run whose checks it reruns, as the API returns it. With `--watch` and `-o json`, it prints the new run's final status instead, in the same form as `chainctl checks status -o json`.
+To rerun only the check files that failed, and wait for the result:
+
+```shell
+chainctl checks rerun acme/app#123 --failed --watch --parent [[ORGANIZATION]]
+```
+
+With `--failed` or `--workflow`, the checks run again as a new attempt in the same run, and these flags work only for a pull request's newest run. Refer to [Rerun only some check files](/chainguard/checks/github/#rerun-only-some-check-files).
+
+With `--watch`, the command exits with `1` when a blocking check doesn't pass. With `-o json`, it prints the run whose checks it reruns, as the API returns it. For a run after merging, it prints the new run, and with `--failed` or `--workflow`, it prints a list of the new attempts. With `--watch` and `-o json`, it prints the new run's final status instead, in the same form as `chainctl checks status -o json`.
 
 ### chainctl checks cancel {#chainctl-checks-cancel}
 
@@ -26875,7 +27159,7 @@ RUN=$(chainctl checks status acme/app#123 -o json --parent [[ORGANIZATION]] | jq
 chainctl checks cancel "$RUN" --force --parent [[ORGANIZATION]]
 ```
 
-When you cancel a run that GitHub started, its summary check on GitHub ends with **Run cancelled** and doesn't pass. To run a pull request's checks again, push a new commit, or rerun them as described in [Rerun checks](/chainguard/checks/github/#rerun-checks). Adding a `ci/run:` label or editing the pull request doesn't start a new run. To run checks after merging again, push or merge a new commit to your default branch.
+When you cancel a run that GitHub started, its summary check on GitHub ends with **Run cancelled** and doesn't pass. To run a pull request's checks again, push a new commit, or rerun them as described in [Rerun checks](/chainguard/checks/github/#rerun-checks). Adding a `ci/run:` label or editing the pull request doesn't start a new run. To run checks after merging again, [rerun them](/chainguard/checks/github/#rerun-checks-after-merging) if the run meets the limits described there, or push or merge a new commit to your default branch.
 
 To find out when Chainguard Checks cancels a pull request's run on its own, refer to [When Checks runs](/chainguard/checks/github/#when-checks-runs).
 
@@ -26996,6 +27280,228 @@ chainctl checks accept-terms --parent [[ORGANIZATION]]
 ```
 
 Running the command again after the organization accepts the terms changes nothing.
+
+---
+
+### Use stored secrets in Chainguard Checks
+_Path: chainguard/checks/stored-secrets.md_
+
+Use a stored secret when a check calls a service that needs a long-lived bearer token, such as an API key. You keep the token in your own Google Secret Manager, AWS Secrets Manager, or Azure Key Vault. Chainguard Checks adds it to the check's HTTPS requests to one host and path that you choose, and never puts it in the check's VM. Only use it with a service that doesn't repeat the token in its responses, because the check can read those.
+
+To call Google Cloud, AWS, Azure, or Chainguard itself, use a [workload identity](/chainguard/checks/identity-and-trust/) instead, so that there's no long-lived token to store.
+
+## Limit who can use a secret {#limit-who-can-use-a-secret}
+
+{{< alert context="warning" >}}
+**By default, a pull request from a fork can use the secret.** Any open pull request that matches the identity's `allow` rules can use it, even before review. The pull request's code can't read the secret, but it can send any request to that host and path.
+{{< /alert >}}
+
+Give the token only the permissions the check needs. Before merging the definition, choose at least one way to limit access.
+
+- **Require approval.** Set `approval: required`. For a pull request into the default branch, someone with write access must approve the latest commit before the check starts. Each push needs fresh approval. Neither the author nor the account that pushed the latest commit can approve. If `ring` names a subring whose groups contain people, the reviewer must belong to one of those groups. Pull requests into other branches can't get this approval, so they can't use the secret.
+- **Limit access by author.** Define `trust` in the default branch's `identities.yaml` and set the identity's `ring` to a subring. Only authors in that subring can use the secret without approval. Refer to [Limit which pull requests get an identity](/chainguard/checks/identity-and-trust/#limit-which-pull-requests-get-an-identity).
+- **Exclude pull requests.** List only `postsubmit` or `cron` in `allow` to limit use to code on the default branch.
+
+## Set up a secret {#set-up-a-secret}
+
+The steps for Google Secret Manager show the whole setup. For AWS or Azure, follow that section for storing the token, merging the definition, and configuring the check.
+
+### Google Secret Manager {#google-secret-manager}
+
+1. Store the reporting service's token in Google Secret Manager. Save just the token, without JSON, a `Bearer` prefix, or a trailing newline. Use `printf '%s' "$TOKEN"` to write the value.
+
+1. [Set up an OIDC provider](/chainguard/checks/identity-and-trust/#set-up-the-provider) for Chainguard Checks in a workload identity pool. If the identity also uses `gcp` settings, use a separate pool for the secret.
+
+1. Grant the identity the Secret Manager Secret Accessor role on this secret. Use your [repository ID](/chainguard/checks/identity-and-trust/#set-up-the-provider) and the identity name (`reporting-api` in this example).
+
+    ```sh
+    gcloud secrets add-iam-policy-binding [[SECRET]] \
+      --project=[[PROJECT]] \
+      --role=roles/secretmanager.secretAccessor \
+      --member="principal://iam.googleapis.com/projects/[[PROJECT_NUMBER]]/locations/global/workloadIdentityPools/[[POOL]]/subject/chainguard:[[REPOSITORY_ID]]:[[IDENTITY]]"
+    ```
+
+1. In `.chainguard/ci/identities.yaml`, name the provider, its audience, and the secret version under `gsm`. Set `audience` to `https://iam.googleapis.com/` followed by the `provider` value. Use `latest` for the newest version or a version number to pin it. The identity below lets the `verify` check use the token at `https://api.example.com/v1/reports`.
+
+```yaml {title=".chainguard/ci/identities.yaml"}
+version: 1
+secrets:
+  reporting-api-token:
+    gsm:
+      provider: projects/123456789012/locations/global/workloadIdentityPools/checks/providers/checks
+      audience: https://iam.googleapis.com/projects/123456789012/locations/global/workloadIdentityPools/checks/providers/checks
+      secret: projects/example-project/secrets/reporting-api-token/versions/latest
+    inject:
+      http:
+        host: api.example.com
+        path: /v1/reports
+identities:
+  reporting-api:
+    description: Read reports from the reporting API.
+    checks:
+      - reports.checks.verify
+    audiences:
+      - https://iam.googleapis.com/projects/123456789012/locations/global/workloadIdentityPools/checks/providers/checks
+    secrets: [reporting-api-token]
+    approval: required
+    allow:
+      - run: presubmit
+        target_ref: refs/heads/main
+```
+
+With the definition in place, finish the setup.
+
+1. Run `chainctl checks validate .`.
+1. Merge the definition into the base branch. A check can use the secret only after the definition merges.
+1. Configure the check as shown below. Name the identity and list the service's host in `network.egress`. You can leave out the cloud provider's hosts. Send the request without an `Authorization` header.
+
+```yaml {title=".chainguard/ci/reports.yaml"}
+version: 1
+environment:
+  packages: [curl, jq]
+checks:
+  verify:
+    identity: reporting-api
+    script: |
+      set -eu
+      curl -sS --fail-with-body --output reports.json https://api.example.com/v1/reports
+      jq -e 'length > 0' reports.json
+    network:
+      egress: [api.example.com]
+```
+
+### AWS Secrets Manager {#aws-secrets-manager}
+
+1. [Set up an IAM OIDC provider](/chainguard/checks/identity-and-trust/#use-aws). Its client IDs must include the audience you choose for this secret. Choose an audience that no other settings in `identities.yaml` use.
+1. Create a separate role that trusts the identity's exact subject and the secret's audience. No identity in the file can use this role in its `aws` settings.
+1. Grant the role `secretsmanager:GetSecretValue` on the secret. If a customer managed KMS key encrypts the secret, also grant `kms:Decrypt` on the key.
+1. If the identity also has `aws` settings, make sure the role in those settings can't read the secret or assume the secret's role. Otherwise, the check's code could read the secret itself.
+1. Define the secret under `asm` with the following keys, and merge the definition. Then configure the check as in the [Google example](#google-secret-manager).
+
+| Key | Required | Description |
+| --- | -------- | ----------- |
+| `role_arn` | Yes | The IAM role that reads the secret. |
+| `region` | Yes | The secret's region, in the same partition as the role. |
+| `audience` | Yes | An audience that your IAM OIDC provider lists as a client ID. |
+| `secret` | Yes | The secret's name or ARN. To read a secret in another account, use the full ARN. |
+| `version_id` | No | The ID of the version to read. |
+| `version_stage` | No | The staging label of the version to read. Without `version_id` or `version_stage`, Chainguard Checks reads `AWSCURRENT`. |
+
+```yaml {title=".chainguard/ci/identities.yaml"}
+version: 1
+secrets:
+  reporting-api-token:
+    asm:
+      role_arn: arn:aws:iam::123456789012:role/chainguard-checks-secrets
+      region: us-east-1
+      audience: https://checks.example.com/secrets
+      secret: arn:aws:secretsmanager:us-east-1:123456789012:secret:reporting-api-token-AbCdEf
+    inject:
+      http:
+        host: api.example.com
+        path: /v1/reports
+identities:
+  reporting-api:
+    description: Read reports from the reporting API.
+    checks:
+      - reports.checks.verify
+    audiences: ["https://checks.example.com/secrets"]
+    secrets: [reporting-api-token]
+    approval: required
+    allow:
+      - run: presubmit
+        target_ref: refs/heads/main
+```
+
+### Azure Key Vault {#azure-key-vault}
+
+1. Choose a vault in the Azure public cloud.
+1. Add a federated identity credential to a separate application for the secret. Use issuer `https://issuer.enforce.dev`, subject `chainguard:[[REPOSITORY_ID]]:[[IDENTITY]]`, and an audience that no other settings in `identities.yaml` use.
+1. Grant the application access to read the secret, for example with the Key Vault Secrets User role. No identity in the file can use this application in its `azure` settings.
+1. If the identity also has `azure` settings, make sure the application in those settings can't manage access to the vault. Otherwise, the check's code could let someone else read the secret.
+1. Define the secret under `akv` with the following keys, and merge the definition. Then configure the check as in the [Google example](#google-secret-manager).
+
+| Key | Required | Description |
+| --- | -------- | ----------- |
+| `tenant_id` | Yes | The Microsoft Entra tenant ID, a lowercase GUID. |
+| `client_id` | Yes | The client ID of the application or user-assigned managed identity that reads the secret, a lowercase GUID. |
+| `audience` | Yes | The audience of its federated identity credential. |
+| `vault` | Yes | The vault's name in lowercase, without `.vault.azure.net`. |
+| `secret` | Yes | The secret's name. |
+| `version` | No | The version to read, 32 lowercase hexadecimal characters. Without it, Chainguard Checks reads the latest version. |
+
+```yaml {title=".chainguard/ci/identities.yaml"}
+version: 1
+secrets:
+  reporting-api-token:
+    akv:
+      tenant_id: 00000000-0000-0000-0000-000000000000
+      client_id: 11111111-1111-1111-1111-111111111111
+      audience: api://checks-key-vault
+      vault: example-vault
+      secret: reporting-api-token
+    inject:
+      http:
+        host: api.example.com
+        path: /v1/reports
+identities:
+  reporting-api:
+    description: Read reports from the reporting API.
+    checks:
+      - reports.checks.verify
+    audiences: ["api://checks-key-vault"]
+    secrets: [reporting-api-token]
+    approval: required
+    allow:
+      - run: presubmit
+        target_ref: refs/heads/main
+```
+
+## How stored secrets work {#how-stored-secrets-work}
+
+Outside the check's VM, Chainguard Checks exchanges the workload identity token for short-lived cloud credentials. It uses them to read the secret and adds it to the request as an `Authorization: Bearer` header. It keeps the value briefly in memory.
+
+### Secret keys {#secret-keys}
+
+Name each secret with 1 to 48 lowercase letters, digits, or hyphens, starting with a letter. Specify one store (`gsm`, `asm`, or `akv`) and both of these fields under `inject.http`.
+
+- `host` is the lowercase hostname without a scheme or port.
+- `path` matches exactly, including case, and ignores the query string. It accepts letters, digits, `.`, `_`, `~`, `-`, and `/`. Only the root path can end in `/`. For example, `/v1/reports` matches `/v1/reports?limit=10`, but not `/v1/reports/42`.
+
+List the secret in the identity's `secrets` and its audience in `audiences`. Each identity needs access to every secret it lists. Within one identity, each secret needs a distinct host and path combination.
+
+## Rotate a secret {#rotate-a-secret}
+
+Add a new version to your store for later runs. If you pinned the version, update `identities.yaml` and merge it. Keep the old token valid while running checks can reuse it.
+
+| Store | How long a running check can reuse the old value |
+| --- | --- |
+| Google Secret Manager | Until the Google Cloud access token expires (up to an hour by default). |
+| AWS Secrets Manager | Up to 15 minutes. |
+| Azure Key Vault | Up to 15 minutes or until the secret expires, whichever comes first. |
+
+## Revoke access {#revoke-access}
+
+Remove the identity's cloud access, or remove the secret or identity from the base branch's `identities.yaml`. This blocks new runs. Running checks lose access at the next secret read, within the [rotation times](#rotate-a-secret). For immediate revocation, revoke the token at the issuing service.
+
+## Limits {#limits}
+
+Bearer tokens can contain letters, digits, `-`, `.`, `_`, `~`, `+`, and `/`, with optional `=` characters at the end. Each secret works for one exact host and path over HTTPS on port 443. You can't use it as an environment variable, a file, a username and password, or in a different header.
+
+The check's `network.egress` must allow port 443 for at least one hostname and can't restrict a hostname to another port. The same rules apply to [Chainguard hosts](/chainguard/checks/identity-and-trust/#chainguard-hosts).
+
+Checks with an identity never write to a [cache](/chainguard/checks/variations-services-caches/#caches). They can read one only if every run that can write to it can get the identity.
+
+## Troubleshoot stored secrets {#troubleshoot-stored-secrets}
+
+| Symptom | What to check |
+| --- | --- |
+| The service responds as if no token was sent (for example, `401`). | Check the host, path, and port. Remove any `Authorization` header your tool sends. |
+| `503` with `could not resolve a credential for this request` | Check cloud permissions, subject, audience, secret name, version, and token format. |
+| `503` with `too many concurrent secret-authenticated requests` | Limit concurrent requests that use secrets to eight per check. |
+| Connection refused | Add the service's host to `network.egress`. |
+| **Waiting for approval of** a commit | [Get approval](#limit-who-can-use-a-secret) for the latest commit. |
+| **Could not be executed** on the pull request adding the secret | Merge the definition before using it. |
 
 ---
 
@@ -27239,7 +27745,7 @@ Chainguard Checks gives you the following controls:
 
 - Each check runs in a fresh microVM, built on Chainguard OS, with only the packages that your configuration lists.
 - A check can install FIPS packages from your organization's Private APK Repository, if your organization is entitled to them. Refer to [Environment](/chainguard/checks/configuration/#environment).
-- A check gets no long-lived credentials. A check that must authenticate to Google Cloud, AWS, Azure, or Chainguard requests a short-lived [workload identity](/chainguard/checks/identity-and-trust/). A `trust` section on your default branch can limit which pull requests get one.
+- A check gets no long-lived credentials. A check that must authenticate to Google Cloud, AWS, Azure, Chainguard, or GitHub requests a short-lived [workload identity](/chainguard/checks/identity-and-trust/). A `trust` section on your default branch can limit which pull requests get one.
 - A check can reach only the hosts it lists, and Chainguard Checks records which hosts each check connects to.
 
 For requirements that these don't cover, contact your Chainguard account team. If your organization doesn't have one, ask in the channel listed in [Get help](#get-help).
@@ -27251,7 +27757,7 @@ By compute. Chainguard counts each check's vCPUs for as long as its VM runs, so 
 - Chainguard Starter: 30,000 vCPU minutes (500 vCPU-hours) a month. The allowance resets on the first day of each month (UTC). When it's used up, Chainguard Checks doesn't start new runs until it resets.
 - Chainguard Team: 60,000 vCPU minutes (1,000 vCPU-hours) a month. Until January 1, 2027, Chainguard Checks keeps running past it, up to 120,000 (2,000 vCPU-hours).
 
-If your organization arranged access with its Chainguard account team, its allowance can differ. Refer to [Availability and limits](/chainguard/checks/overview/#availability-and-limits) and [Chainguard self-serve plans](/get-started/plan-types/self-serve-plans/#plan-limits).
+Team includes more compute, but the limits on how many runs and VMs you can have at once, and on the size of each VM, are the same on both plans. If your organization arranged access with its Chainguard account team, its allowance and limits can differ. Refer to [Availability and limits](/chainguard/checks/overview/#availability-and-limits) and [Chainguard self-serve plans](/get-started/plan-types/self-serve-plans/#plan-limits).
 
 ## Is Chainguard Checks in beta? {#beta}
 
@@ -27266,7 +27772,7 @@ Yes. Chainguard Checks is in beta, and it's offered as a Technology Preview, as 
 ### Workload identities and trust in Chainguard Checks
 _Path: chainguard/checks/identity-and-trust.md_
 
-A check that must authenticate to Google Cloud, AWS, Azure, or Chainguard, such as to read a Cloud Storage bucket or to pull private images from `cgr.dev`, can use a *workload identity*: short-lived credentials that Chainguard Checks gives the check while it runs. This page explains how workload identities work, how to declare and set one up, how to limit which pull requests get one, and how to revoke access.
+A check that must authenticate to Google Cloud, AWS, Azure, Chainguard, or GitHub, such as to read a Cloud Storage bucket or to pull private images from `cgr.dev`, can use a *workload identity*: short-lived credentials that Chainguard Checks gives the check while it runs. This page explains how workload identities work, how to declare and set one up, how to limit which pull requests get one, and how to revoke access.
 
 ## How workload identities work {#how-workload-identities-work}
 
@@ -27285,7 +27791,7 @@ What code can use depends on where it runs:
 
 | Where code runs | Credentials it can use |
 | --- | --- |
-| A check on a pull request | The identity the check names, if `identities.yaml` on the pull request's base branch allows it for that check and branch. If your default branch has a [`trust` section](#limit-which-pull-requests-get-an-identity), the pull request must also reach the identity's ring. |
+| A check on a pull request | The identity the check names, if `identities.yaml` on the pull request's base branch allows it for that check and branch. If your default branch has a [`trust` section](#limit-which-pull-requests-get-an-identity), the pull request must also reach the identity's ring, or [get an approval](#when-a-pull-request-doesnt-get-an-identity). |
 | A check after a change merges | The identity the check names, if `identities.yaml` on your default branch allows it for that check and branch. |
 | A Chainguard Workspaces session, including the checks that `run-ci` runs in it | The session's own credentials, as described in [Manage Chainguard Workspaces session credentials](/chainguard/workspaces/credentials/). Sessions don't get workload identities, so [`run-ci`](/chainguard/checks/run-checks/) skips checks that use one. |
 
@@ -27297,6 +27803,7 @@ You declare workload identities in `.chainguard/ci/identities.yaml`, which works
 | --- | --- | --- |
 | `version` | Yes | The format version. Must be `1`. |
 | `identities` | Yes | A map from each identity's name to its definition. Refer to [Identity keys](#identity-keys). |
+| `secrets` | No | Bearer tokens that Chainguard Checks reads from your own secret store and adds to a check's requests. Refer to [Use stored secrets](/chainguard/checks/stored-secrets/). |
 | `trust` | No | Which pull requests get identities, decided by who opened them. Refer to [Limit which pull requests get an identity](#limit-which-pull-requests-get-an-identity). |
 
 Chainguard Checks refuses keys it doesn't recognize. To check the file before you merge it, run `chainctl checks validate .`, as described in [Validate your configuration offline](/chainguard/checks/run-checks/#validate-your-configuration-offline).
@@ -27350,15 +27857,18 @@ Each identity has the following keys:
 | --- | --- | --- |
 | `description` | No | A description of the identity. |
 | `checks` | Yes | A list of selectors for the checks that can use the identity. |
-| `audiences` | Yes | A list of the audiences that the identity's tokens can carry. It must include `gcp.audience`, `aws.audience`, `azure.audience`, and each Chainguard host's `exchange_audience`. |
+| `audiences` | Unless the identity has only `github` | A list of the audiences that the identity's tokens can carry. It must include `gcp.audience`, `aws.audience`, `azure.audience`, and each Chainguard host's `exchange_audience`. |
 | `allow` | Yes | A list of the runs that can get the identity. |
 | `gcp` | No | Google Cloud settings, both required: `provider`, the workload identity pool provider's resource name, in the form `projects/[[PROJECT_NUMBER]]/locations/global/workloadIdentityPools/[[POOL]]/providers/[[PROVIDER]]`, and `audience`, an audience that the provider accepts. |
 | `aws` | No | AWS settings, all required: `role_arn`, the IAM role that the check assumes, in the form `arn:aws:iam::[[ACCOUNT]]:role/[[NAME]]` or `arn:aws-us-gov:iam::[[ACCOUNT]]:role/[[NAME]]`; `region`, the region that the check's AWS clients use, in the role's partition; and `audience`, an audience that the role's IAM OIDC provider lists as a client ID. Refer to [Use AWS](#use-aws). |
 | `azure` | No | Azure settings, all required: `tenant_id` and `client_id`, the Microsoft Entra tenant ID and application (client) ID, each a lowercase GUID, and `audience`, the audience of the application's federated identity credential. Refer to [Use Azure](#use-azure). |
 | `chainguard` | No | A map from each Chainguard host to its settings. Refer to [Chainguard hosts](#chainguard-hosts). |
+| `github` | No | GitHub settings, under `sts`: `url`, which is `https://octo-sts.dev`, `policy`, the name of an Octo STS trust policy, and optionally `repository`, another repository to reach, in the form `[[OWNER]]/[[NAME]]`. Refer to [Use GitHub](#use-github). |
+| `secrets` | No | A list of the names of the [stored secrets](/chainguard/checks/stored-secrets/) that the identity can use. |
+| `approval` | No | Set it to `required` so that a pull request gets the identity only after someone approves its latest commit. The default is `untrusted`. Refer to [Limit who can use a secret](/chainguard/checks/stored-secrets/#limit-who-can-use-a-secret), which describes who can approve. |
 | `ring` | With a `trust` section | Which pull requests get the identity. Refer to [Limit which pull requests get an identity](#limit-which-pull-requests-get-an-identity). |
 
-An identity needs at least one of `gcp`, `aws`, `azure`, and `chainguard` to give a check any credentials. An identity with several of them gives the check each set of credentials, and each needs its own audience. Identity names are 1 to 48 lowercase letters, digits, and `-`, and start with a letter.
+An identity needs at least one of `gcp`, `aws`, `azure`, `chainguard`, and `github` to give a check any credentials. An identity with several of `gcp`, `aws`, `azure`, and `chainguard` gives the check each set of credentials, and each needs its own audience. Identity names are 1 to 48 lowercase letters, digits, and `-`, and start with a letter.
 
 Each `checks` entry has the form `[[FILE]].checks.[[CHECK]]`. `[[FILE]]` is a check file's name without `.yaml`, such as `go` for `.chainguard/ci/go.yaml` or `ci` for `.chainguard/ci.yaml`. `[[CHECK]]` is a check's name in that file. Either part can be `*` to match any file or any check, but only as the whole part, so `go.checks.test-*` is an error. Quote a selector that starts with `*`, such as `"*.checks.lint"`, because YAML reads a leading `*` as an alias.
 
@@ -27366,8 +27876,9 @@ Each `allow` entry names a kind of run and its branch:
 
 | `run` | Ref key | Runs it allows |
 | --- | --- | --- |
-| `presubmit` | `target_ref`, such as `refs/heads/main` | Pull requests whose base branch is that branch. |
+| `presubmit` | `target_ref`, such as `refs/heads/main` | Pull requests whose base branch is that branch. For your default branch, this includes [merge queue runs](/chainguard/checks/github/#run-checks-on-a-merge-queue). |
 | `postsubmit` | `ref`, such as `refs/heads/main` | Runs after a change merges to that branch. Chainguard Checks runs these only on your default branch. |
+| `cron` | `ref`, such as `refs/heads/main` | [Scheduled runs](/chainguard/checks/configuration/#run-on-a-schedule) on that branch, which must be your default branch. A `postsubmit` entry doesn't allow these runs. |
 
 Each ref must be a full ref that starts with `refs/`.
 
@@ -27412,13 +27923,14 @@ A definition in `identities.yaml` grants no access by itself. The provider must 
 | `iss` | `https://issuer.enforce.dev` |
 | `sub` | `chainguard:[[REPOSITORY_ID]]:[[IDENTITY]]`, where `[[REPOSITORY_ID]]` is a 32-character hexadecimal ID that Chainguard assigns to your GitHub repository, and `[[IDENTITY]]` is the identity's name. |
 | `aud` | The identity's `gcp.audience`, `aws.audience`, or `azure.audience`, or a Chainguard host's `exchange_audience`. |
-| `ref` | For a run after merging, the ref it runs on, such as `refs/heads/main`. Tokens for pull requests have no `ref` claim. |
+| `ref` | For a run after merging or a scheduled run, the ref it runs on, such as `refs/heads/main`. No claim tells these two kinds of run apart, so to give them different access, use separate identities. Tokens for pull requests have no `ref` claim. |
 
 Every Chainguard Checks customer's tokens come from the same issuer, and any repository can ask for any audience, so the subject is what sets your identities apart from everyone else's. Match the exact subject on the provider:
 
 - For Google Cloud, add an OIDC provider to a workload identity pool, with the issuer `https://issuer.enforce.dev` and the attribute mapping `google.subject=assertion.sub`. Grant IAM roles to the principal `principal://iam.googleapis.com/projects/[[PROJECT_NUMBER]]/locations/global/workloadIdentityPools/[[POOL]]/subject/chainguard:[[REPOSITORY_ID]]:[[IDENTITY]]`, never to the whole pool. To refuse other repositories' tokens outright, also give the provider an attribute condition such as `assertion.sub.startsWith('chainguard:[[REPOSITORY_ID]]:')`.
 - For AWS, create an IAM OIDC provider and a role that trusts it, as described in [Use AWS](#use-aws).
 - For Azure, add a federated identity credential to a Microsoft Entra application, as described in [Use Azure](#use-azure).
+- For GitHub, add an Octo STS trust policy to the repository, as described in [Use GitHub](#use-github).
 - For Chainguard, create an [assumable identity](/platform/administration/assumable-ids/assumable-ids/) in your organization that matches the issuer, the exact subject, and the `exchange_audience`, and bind it to a role that grants the access the check needs.
 
 To find your repository's ID, run `chainctl checks status` with one of its pull requests, such as `acme/app#123`, or with the full SHA of a commit that ran checks after merging. The ID is on the `Repo ID:` line, and in the `repository_id` field of the JSON output. Replace `[[ORGANIZATION]]` with the name of your Chainguard organization:
@@ -27571,6 +28083,128 @@ kubectl get namespaces
 
 `6dae42f8-4368-4678-94ff-3960e28e3630` is the Microsoft Entra application that every AKS cluster with Entra authentication accepts tokens for. The commands use a token from the Azure CLI because `kubelogin`, which the kubeconfig would otherwise run to sign in, isn't available as a package.
 
+### Use GitHub {#use-github}
+
+A check gets no GitHub credential by default. To let a check call the GitHub API, such as to comment on a pull request, or to use Git with a private repository, give it a GitHub identity. [Octo STS](/open-source/octo-sts/) exchanges the identity's token for a short-lived GitHub token, so you don't store a personal access token or a deploy key.
+
+To set up a GitHub identity, do the following:
+
+1. [Install Octo STS](/open-source/octo-sts/set-up-octo-sts/#install-octo-sts) on the repository that the check needs to reach.
+1. In that repository, add a trust policy that matches the identity's exact subject and grants only the permissions the check needs. Replace `[[REPOSITORY_ID]]` with the ID of the repository that runs the check, as described in [Set up the provider](#set-up-the-provider). The following policy lets an identity named `pr-comment` comment on pull requests:
+
+    ```yaml {title=".github/chainguard/pr-comment.sts.yaml"}
+    issuer: https://issuer.enforce.dev
+    subject: chainguard:[[REPOSITORY_ID]]:pr-comment
+    permissions:
+      pull_requests: write
+    ```
+
+1. Declare the identity. `policy` is the trust policy's file name without `.sts.yaml`:
+
+    ```yaml {title=".chainguard/ci/identities.yaml"}
+    version: 1
+    identities:
+      pr-comment:
+        description: Comment on pull requests.
+        checks:
+          - coverage.checks.comment
+        github:
+          sts:
+            url: https://octo-sts.dev
+            policy: pr-comment
+        allow:
+          - run: presubmit
+            target_ref: refs/heads/main
+    ```
+
+1. Merge the trust policy and the identity into your default branch before you use the identity in a check.
+
+Don't use a `subject_pattern` in the trust policy that matches other repositories' IDs. Every Chainguard Checks customer's tokens come from the same issuer, so a broad pattern can give another customer access to your repository.
+
+The check gets the token in `GITHUB_TOKEN`. Like the other credentials, the value in the VM is a sealed stand-in, and Chainguard Checks swaps in the real token on requests to GitHub. For example, the following check comments on the pull request with the repository's test coverage. Replace `acme/app` with your repository:
+
+```yaml {title=".chainguard/ci/coverage.yaml"}
+version: 1
+environment:
+  packages: [curl, go, jq]
+checks:
+  comment:
+    identity: pr-comment
+    vars:
+      PR_NUMBER: "${{ context.github.pull_request.number }}"
+    script: |
+      set -eu
+      : "${GITHUB_TOKEN:?The check did not get its GitHub identity}"
+      go test -cover ./... > coverage.txt
+      jq -Rs '{body: .}' coverage.txt |
+        curl -sS --fail-with-body --output /dev/null \
+          -H "Authorization: Bearer $GITHUB_TOKEN" \
+          --data-binary @- \
+          "https://api.github.com/repos/acme/app/issues/$PR_NUMBER/comments"
+    network:
+      egress: [api.github.com, proxy.golang.org, sum.golang.org]
+```
+
+The comment comes from Octo STS's bot account, not from the pull request's author or your own bot.
+
+#### Approve a check that uses a GitHub identity {#approve-a-github-identity}
+
+A check that uses a GitHub identity doesn't start until someone approves the pull request's latest commit, such as with an approving review on GitHub, whoever opened the pull request. Until then, the check's result shows **Waiting for approval of** and the commit. The approval starts the check, and each new push needs another approval.
+
+The reviewer must have write access to the repository, and can't be the pull request's author or the account that pushed the latest commit. An approval from an app doesn't count. If the identity's `ring` names a [subring](#rings) that includes people, the reviewer must also be in one of the subring's `authors` groups.
+
+#### Use Git with a private repository {#use-git-with-a-private-repository}
+
+To clone, fetch from, or push to a repository, add `github.com` to the check's `network.egress`, and send the token in a header. The policy needs `contents: read` to clone or fetch, or `contents: write` to push. A token in the URL, such as `https://x-access-token:$GITHUB_TOKEN@github.com/`, doesn't work, and neither do SSH URLs.
+
+By default, the token works only for the repository that runs the check. To reach another repository instead, name it in `repository`, and add the trust policy to that repository's default branch:
+
+```yaml {title=".chainguard/ci/identities.yaml"}
+version: 1
+identities:
+  fixtures-read:
+    description: Clone the private test fixtures.
+    checks:
+      - fixtures.checks.test
+    github:
+      sts:
+        url: https://octo-sts.dev
+        policy: app-fixtures-read
+        repository: acme/fixtures
+    allow:
+      - run: presubmit
+        target_ref: refs/heads/main
+```
+
+```yaml {title=".chainguard/ci/fixtures.yaml"}
+version: 1
+environment:
+  packages: [git]
+checks:
+  test:
+    identity: fixtures-read
+    script: |
+      set -eu
+      : "${GITHUB_TOKEN:?The check did not get its GitHub identity}"
+      git -c "http.https://github.com/.extraHeader=Authorization: Bearer $GITHUB_TOKEN" \
+        clone https://github.com/acme/fixtures.git /tmp/fixtures
+      ls /tmp/fixtures
+    network:
+      egress: [api.github.com, github.com]
+```
+
+#### Limits of GitHub identities {#github-identity-limits}
+
+GitHub identities have the following limits:
+
+- They work only on pull requests into your default branch. Runs after merging and scheduled runs can't use one.
+- Each identity reaches one repository. If the trust policy gives the token access to more than one, the check doesn't get the token.
+- An identity with `github` settings can't also have `gcp`, `aws`, or `azure` settings. It can have `chainguard` settings.
+- `network.egress` must list `api.github.com` or `*.github.com`, even if the check uses only Git. For Git, it must also list `github.com`, which `*.github.com` doesn't match.
+- A check can make up to 100 write requests to GitHub. Every request other than a `GET`, a `HEAD`, or a Git fetch counts, including each GraphQL query.
+- If Chainguard Checks can't get the token for a reason other than a missing approval, such as a trust policy that doesn't match, the check runs without `GITHUB_TOKEN`, and its log says why. Test for the variable, as the examples do, so that the check fails with a clear message.
+- `GITHUB_TOKEN` is set when each step starts, and the token expires after an hour. In a step that runs longer, read the current value from `/run/chainguard/github/token`.
+
 ## Which runs get an identity {#which-runs-get-an-identity}
 
 Chainguard Checks reads each part of an identity's use from a different place:
@@ -27584,11 +28218,11 @@ Chainguard Checks reads each part of an identity's use from a different place:
 
 A pull request can't add an identity, or widen which checks, branches, or people get one, until it merges. It can change what a check that already gets an identity runs, and which hosts that check can reach. If `identities.yaml` is invalid on the base branch or on your default branch, no check gets an identity until you fix it.
 
-Without a `trust` section on your default branch, a check that requests an identity gets it on every open pull request whose base branch matches the identity's `allow` rule, including drafts and pull requests from forks, whoever opened them. Those pull requests' commands run with the identity's access. Grant a presubmit identity only what an untrusted pull request may do, such as read-only access, or limit which pull requests get it with a `trust` section.
+A check that uses a [GitHub identity](#use-github) always waits for an approval. For other identities, without a `trust` section on your default branch, a check that requests an identity gets it on every open pull request whose base branch matches the identity's `allow` rule, including drafts and pull requests from forks, whoever opened them. Those pull requests' commands run with the identity's access. Grant a presubmit identity only what an untrusted pull request may do, such as read-only access, or use a `trust` section to limit which pull requests get it without an approval.
 
 ## Limit which pull requests get an identity {#limit-which-pull-requests-get-an-identity}
 
-To give identities only to pull requests opened by people you trust, add a `trust` section to `.chainguard/ci/identities.yaml` on your default branch, and give each identity a `ring`:
+To require an approval before a pull request gets an identity, unless someone you trust opened it, add a `trust` section to `.chainguard/ci/identities.yaml` on your default branch, and give each identity a `ring`:
 
 ```yaml {title=".chainguard/ci/identities.yaml"}
 version: 1
@@ -27610,7 +28244,7 @@ identities:
     # ...the rest of the identity's definition
 ```
 
-With this file, the `gcs-read` identity goes only to pull requests opened by `octocat` or by Dependabot, and to runs after merging.
+With this file, pull requests opened by `octocat` or by Dependabot get the `gcs-read` identity without an approval, and so do runs after merging. On any other pull request, a check that uses the identity [waits for an approval](#when-a-pull-request-doesnt-get-an-identity).
 
 The `trust` section has the following keys:
 
@@ -27618,7 +28252,7 @@ The `trust` section has the following keys:
 | --- | -------- | ----------- |
 | `groups` | Yes | A map from each group's name to the GitHub accounts in it. Refer to [Groups](#groups). |
 | `subrings` | Yes | A map from each subring's name to its `authors`, a list of groups. A pull request meets a subring when the account that opened it is in one of those groups. |
-| `github_token` | Yes | The ring for a read-only GitHub token, in the same form as `ring`. During the beta, checks don't get this token, but the key is still required. |
+| `github_token` | Yes | The ring for a read-only GitHub token, in the same form as `ring`. During the beta, checks don't get this token, but the key is still required. It doesn't affect [GitHub identities](#use-github). |
 | `cache` | No | Which rings share build caches. Refer to [Set up cache pools](/chainguard/checks/variations-services-caches/#set-up-cache-pools). |
 
 ### Rings {#rings}
@@ -27627,19 +28261,19 @@ Chainguard Checks places each run in a *ring*, based on the `trust` section on y
 
 | Ring | Runs in the ring |
 | ---- | ---------------- |
-| `2` | Runs after merging, on your default branch. |
+| `2` | Runs after merging and scheduled runs, on your default branch. |
 | `1.[[SUBRING]]` | Pull requests opened by an account in one of the subring's `authors` groups, such as `1.trusted` for pull requests that `octocat` or Dependabot opens in the earlier example. |
 | `0` | Every other pull request. |
 
 Ring `2` is above every subring, and every subring is above ring `0`. The `trust` section uses rings in the following ways:
 
-- An identity's `ring` is the lowest ring that gets the identity. With `ring: 1.trusted`, pull requests in ring `1.trusted` and runs after merging get it. With `ring: 2`, only runs after merging get it, and with `ring: 0`, every run does, the same as without a `trust` section.
+- An identity's `ring` is the lowest ring that gets the identity without an approval. With `ring: 1.trusted`, pull requests in ring `1.trusted`, runs after merging, and scheduled runs get it, and other pull requests [wait for an approval](#when-a-pull-request-doesnt-get-an-identity). With `ring: 2`, only runs after merging and scheduled runs get it, even if someone approves a pull request, and with `ring: 0`, every run does, the same as without a `trust` section.
 - `github_token` sets the lowest ring that gets a GitHub token, in the same way.
 - A [cache pool](/chainguard/checks/variations-services-caches/#set-up-cache-pools) lists the exact rings whose runs share it. A run whose ring isn't in any pool gets no cache.
 
 A ring only narrows an identity's `allow` rules, so a run still needs a matching `allow` rule to get the identity.
 
-Only the account that opened the pull request counts. Who pushed its commits, who reviewed it, and whether its branch is in a fork don't change the result.
+Only the account that opened the pull request counts. Who pushed its commits, who reviewed it, and whether its branch is in a fork don't change its ring. A [merge queue run](/chainguard/checks/github/#run-checks-on-a-merge-queue) is in a subring only if every pull request it merges is.
 
 Because Chainguard Checks reads the `trust` section and every `ring` from your default branch, a pull request can't change its own trust, even a pull request into another branch. When your default branch has a `trust` section, an identity that its `identities.yaml` doesn't define gets ring `2`, so a pull request into another branch never gets an identity that only that branch defines. Without a `trust` section on your default branch, a pull request into another branch can get an identity that only that branch defines.
 
@@ -27674,15 +28308,19 @@ You can also list logins without IDs, such as `user: [octocat]`. Chainguard Chec
 
 ### When a pull request doesn't get an identity {#when-a-pull-request-doesnt-get-an-identity}
 
-On a pull request that doesn't reach an identity's ring, a check that requests the identity fails before its commands run, and Chainguard Checks doesn't retry it. The check's result on GitHub shows **Could not be executed**, and its output includes the reason, such as the following:
+If an identity's `ring` names a subring, and the account that opened a pull request isn't in it, a check that requests the identity doesn't start until someone approves the pull request's latest commit. Until then, the check's result on GitHub shows **Waiting for approval of** and the commit, and a blocking check keeps the summary check from passing. The approval starts the check, and each new push needs another approval.
+
+The approval must come from someone who's in one of the subring's `authors` groups and has write access to the repository. The pull request's author and the account that pushed the latest commit can't approve. If the subring's groups include no people, anyone else with write access can approve. An approval counts only on a pull request into your default branch, so on a pull request into another branch, the check can't get the identity.
+
+If an identity's `ring` is `2`, an approval doesn't help. On a pull request, a check that requests the identity fails before its commands run, and Chainguard Checks doesn't retry it. The check's result shows **Could not be executed**, and its output includes the reason, such as the following:
 
 ```
-trust policy places gcs-read at ring 1.trusted, which this pull request does not reach: its opener is in none of subring trusted's authors groups
+trust policy places gcs-read at ring 2, which only a landing on the default branch reaches
 ```
 
 If the check is blocking, the summary check fails too, with a title such as **1 check(s) could not be executed**.
 
-To keep these failures from blocking pull requests opened by people outside your `trust` section, make the check [advisory](/chainguard/checks/configuration/#advisory-checks), or skip it on those pull requests with a [condition](/chainguard/checks/configuration/#run-when-an-expression-is-true). Once that condition is on the base branch, a pull request's edits to it apply only after the pull request merges, as described in [Which runs get an identity](#which-runs-get-an-identity). A condition still doesn't replace the `trust` section, because a pull request can add a check that an identity's `checks` selectors match, or set `identity` on a check whose base branch version doesn't use one, and give that check conditions of its own. A condition on `context.github.pull_request.head_repository` also skips pull requests that people you trust open from their own forks.
+To keep these checks from blocking pull requests opened by people outside your `trust` section, make the check [advisory](/chainguard/checks/configuration/#advisory-checks), or skip it on those pull requests with a [condition](/chainguard/checks/configuration/#run-when-an-expression-is-true). Once that condition is on the base branch, a pull request's edits to it apply only after the pull request merges, as described in [Which runs get an identity](#which-runs-get-an-identity). A condition still doesn't replace the `trust` section, because a pull request can add a check that an identity's `checks` selectors match, or set `identity` on a check whose base branch version doesn't use one, and give that check conditions of its own. A condition on `context.github.pull_request.head_repository` also skips pull requests that people you trust open from their own forks.
 
 ## Revoke access
 
@@ -27691,7 +28329,7 @@ To take access back, change the place that grants it:
 | To stop | Change | When it takes effect |
 | ------- | ------ | -------------------- |
 | A check from getting an identity | Remove the identity, the check's selector, or the `allow` rule from `identities.yaml` on the base branch, or on your default branch for runs after merging. | New runs, once the change merges. A running check loses the identity within about 10 minutes. |
-| Pull requests from some people from getting identities | In the `trust` section on your default branch, remove them from a group, or move identities to a higher ring. | New runs, once the change merges. A running check loses the identity within about 18 minutes. That includes up to three minutes for Chainguard Checks to see a change to an organization's or team's members on GitHub. |
+| Pull requests from some people from getting identities without an approval | In the `trust` section on your default branch, remove them from a group, or move identities to a higher ring. | New runs, once the change merges. A running check loses the identity within about 18 minutes. That includes up to three minutes for Chainguard Checks to see a change to an organization's or team's members on GitHub. |
 | Every use of an identity, including runs after merging | On the provider, remove the roles granted to the identity's subject, or remove the provider's trust in it, such as by disabling the Google Cloud workload identity pool provider, removing the AWS role's trust in the IAM OIDC provider, deleting the Microsoft Entra application's federated identity credential, or deleting the Chainguard assumable identity. | The provider refuses new token exchanges. A running check keeps the credentials it already has until they expire or the run ends, at most two hours later. A Google Cloud access token lasts up to an hour, as does an AWS session by default, and deleting a federated identity credential doesn't end Microsoft Entra tokens already issued. To cut access off sooner, remove the role's permissions or revoke its active sessions in AWS IAM, or remove the application's Azure role assignments. |
 
 When a change to `identities.yaml` or to the `trust` section takes an identity from a running check, and the identity has Google Cloud, AWS, or Azure settings, Chainguard Checks stops the check and doesn't retry it. The check's result on GitHub shows **Could not be executed**. The credentials that the check got through the identity work only inside the check, so they stop working when the check stops. If the identity has only `chainguard` settings, the check keeps running, but its requests to those Chainguard hosts fail.
@@ -27785,7 +28423,109 @@ checks:
 
 The check builds the image and then runs it once, so a container that can't start fails the check. The check appears on pull requests as `presubmit / image / build`.
 
-The two hosts in `egress` serve images from `cgr.dev`, such as a `FROM cgr.dev/chainguard/wolfi-base` line in your `Dockerfile`. If your `Dockerfile` pulls from another registry or downloads files while it builds, add those hosts too. The Docker daemon needs root, so a check that uses the service must run as `root`, the default.
+The two hosts in `egress` serve images from `cgr.dev`, such as a `FROM cgr.dev/chainguard/wolfi-base` line in your `Dockerfile`. To reuse image layers between runs, refer to [Cache Docker layers](/chainguard/checks/variations-services-caches/#cache-docker-layers). If your `Dockerfile` pulls from another registry or downloads files while it builds, add those hosts too. The Docker daemon needs root, so a check that uses the service must run as `root`, the default.
+
+## Browser tests with Playwright {#browser-tests-with-playwright}
+
+This file installs Chromium from a package and runs a Node.js project's [Playwright](https://playwright.dev/) tests in it:
+
+```yaml {title=".chainguard/ci.yaml"}
+version: 1
+environment:
+  packages: [nodejs-22, npm, chromium]
+  vars:
+    CHROMIUM_PATH: /usr/bin/chromium
+    PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1"
+  caches:
+    node: {}
+checks:
+  browser:
+    steps:
+      - name: install
+        cmd: npm ci
+      - name: test
+        cmd: npx playwright test
+    trigger: [presubmit, postsubmit]
+    network:
+      egress: [registry.npmjs.org]
+```
+
+The browsers that Playwright downloads are built for other Linux distributions, so point Playwright at the packaged Chromium in your project's configuration:
+
+```typescript {title="playwright.config.ts"}
+import { defineConfig } from "@playwright/test";
+
+export default defineConfig({
+  use: {
+    browserName: "chromium",
+    launchOptions: { executablePath: process.env.CHROMIUM_PATH || undefined },
+  },
+});
+```
+
+The example works as follows:
+
+- `chromium` installs the browser at `/usr/bin/chromium`, on both x86-64 and arm64. `CHROMIUM_PATH` is a name that this example chose, which only the configuration file reads. Where it isn't set, such as on your laptop, Playwright uses its own browser.
+- `PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD` keeps Playwright from downloading browsers during the check.
+- Playwright tests each of its releases against its own build of Chromium, so a packaged Chromium of another version can behave differently. If tests fail only in the check, compare the two versions.
+- The `node` cache keeps the packages that npm downloads. Refer to [Cache types](/chainguard/checks/variations-services-caches/#cache-types).
+- The tests can reach a server that they start in the same VM, at `127.0.0.1`, without an `egress` entry. If your pages load anything from the internet, add those hosts.
+
+## Upload a test report to your own bucket {#upload-a-test-report-to-your-own-bucket}
+
+This example uploads an HTML test report to a Cloud Storage bucket, whether the tests pass or fail. The files go to a bucket that you own and manage. Chainguard Checks doesn't store them or link to them from the pull request.
+
+The check signs in with a [workload identity](/chainguard/checks/identity-and-trust/), so you don't store a key. Set up access first:
+
+1. Add an OIDC provider to a Google Cloud workload identity pool, as described in [Set up the provider](/chainguard/checks/identity-and-trust/#set-up-the-provider).
+1. On the bucket, grant the identity's principal the `roles/storage.objectCreator` and `roles/storage.objectViewer` roles. The `gcloud storage cp` command reads the destination before it writes, so it fails with only `roles/storage.objectCreator`. Neither role can overwrite or delete a file. A new grant can take a few minutes to work.
+1. Merge the following identity into your default branch, with your own project number, pool, and provider:
+
+```yaml {title=".chainguard/ci/identities.yaml"}
+version: 1
+identities:
+  report-upload:
+    description: Upload test reports to Cloud Storage.
+    checks:
+      - ci.checks.test
+    audiences:
+      - https://iam.googleapis.com/projects/123456789012/locations/global/workloadIdentityPools/checks/providers/checks
+    gcp:
+      provider: projects/123456789012/locations/global/workloadIdentityPools/checks/providers/checks
+      audience: https://iam.googleapis.com/projects/123456789012/locations/global/workloadIdentityPools/checks/providers/checks
+    allow:
+      - run: presubmit
+        target_ref: refs/heads/main
+```
+
+Then add the upload to the check. In this file, `./run-tests.sh` stands for your test command, which writes its report to the `report` directory. Replace `acme-test-reports` with your bucket's name, and add the packages and hosts that your tests need:
+
+```yaml {title=".chainguard/ci.yaml"}
+version: 1
+environment:
+  packages: [git, google-cloud-sdk]
+checks:
+  test:
+    identity: report-upload
+    network:
+      egress: [sts.googleapis.com, storage.googleapis.com]
+    vars:
+      CLOUDSDK_CORE_CHECK_GCE_METADATA: "false"
+    script: |
+      status=0
+      ./run-tests.sh || status=$?
+      export CLOUDSDK_AUTH_ACCESS_TOKEN="$(gcloud auth application-default print-access-token)"
+      gcloud storage cp --recursive report "gs://acme-test-reports/$(date -u +%Y%m%dT%H%M%SZ)-$(git rev-parse --short HEAD)/"
+      exit "$status"
+```
+
+The example works as follows:
+
+- The script saves the tests' exit code in `status`, uploads the report, and then exits with that code, so failed tests still fail the check. If the upload fails, the check fails too.
+- `gcloud` commands don't use `GOOGLE_APPLICATION_CREDENTIALS` by themselves, so the script gets a token from it and passes the token in `CLOUDSDK_AUTH_ACCESS_TOKEN`.
+- `CLOUDSDK_CORE_CHECK_GCE_METADATA` stops `gcloud` from looking for a Compute Engine metadata server, which the check can't reach.
+- Each run uploads to a new path, made from the time and the commit that the check tested, so a rerun doesn't need to overwrite an earlier report.
+- The check's result can say that network policy refused `dl.google.com` and `metadata.google.internal`. The upload doesn't need either host.
 
 ## A monorepo {#a-monorepo}
 
@@ -27951,7 +28691,7 @@ When someone opens or updates a pull request, the following happens:
 
 GitHub calls each result in that list a check too. Chainguard Checks reports one summary check, named **Chainguard Checks (presubmit)**, that covers all of your checks, plus one GitHub check, such as **presubmit / ci / test**, for each of your checks that doesn't pass or that reports something. A check that passes and reports nothing appears only in the summary check.
 
-Each new push to the pull request cancels the run for the previous push and starts a new one. A check that you set to run after a change merges runs on each new commit on your default branch. Those runs report on the commit, as **Chainguard Checks (postsubmit)**, instead of on a pull request. Refer to [Use Chainguard Checks on GitHub](/chainguard/checks/github/) for details.
+Each new push to the pull request cancels the run for the previous push and starts a new one. A check that you set to run after a change merges runs on your default branch's latest commit, about a minute after the merge. Those runs report on the commit, as **Chainguard Checks (postsubmit)**, instead of on a pull request. You can also run checks on your default branch [on a schedule](/chainguard/checks/configuration/#run-on-a-schedule). Refer to [Use Chainguard Checks on GitHub](/chainguard/checks/github/) for details.
 
 Here's a minimal `.chainguard/ci.yaml` file for a Go repository:
 
@@ -27980,14 +28720,14 @@ On a pull request where both checks pass, the **Checks** tab shows one entry fro
 
 ## Isolation by default
 
-Every check starts from the same minimal base and gets only what you declare:
+Every check starts from the same minimal base, or from a [container image that you choose](/chainguard/checks/configuration/#use-a-container-image), and gets only what you declare:
 
 | Resource | What a check gets |
 | -------- | ----------------- |
-| Packages | BusyBox, GNU tar, and the packages your configuration file lists. A check has no `git`, package manager, or language toolchain unless you list it. |
+| Packages | BusyBox, GNU tar, and the packages your configuration file lists, or only what's in your container image. A check has no `git`, package manager, or language toolchain unless you list it. |
 | Network | No network access unless the check lists hosts under `network.egress`. Chainguard Checks always blocks cloud metadata endpoints, loopback addresses, and private IP ranges. |
-| Credentials | No long-lived credentials. Your repository's code is already in the VM, so most checks need none. A check that must authenticate to Google Cloud, AWS, Azure, or Chainguard can request a [workload identity](/chainguard/checks/identity-and-trust/) for short-lived access. |
-| Caches | None unless the check declares one. During the beta, a check can reuse Go build output, downloaded Go modules, and the packages that Python, Maven, and Gradle download in earlier runs, through cache pools that your default branch defines. Refer to [Caches](/chainguard/checks/variations-services-caches/#caches). |
+| Credentials | No long-lived credentials. Your repository's code is already in the VM, so most checks need none. A check that must authenticate to Google Cloud, AWS, Azure, Chainguard, or GitHub can request a [workload identity](/chainguard/checks/identity-and-trust/) for short-lived access. |
+| Caches | None unless the check declares one. During the beta, a check can reuse files from earlier runs, such as Go and Cargo build output, Docker image layers, and the packages that Go, Python, npm, Maven, Gradle, and Cargo download, through cache pools that your default branch defines. Refer to [Caches](/chainguard/checks/variations-services-caches/#caches). |
 
 By default, Chainguard Checks refuses a connection to a host the check doesn't list, and the check keeps running. With `policy: destroy`, Chainguard Checks stops the check's VM instead, and the check fails.
 
@@ -28008,15 +28748,17 @@ Chainguard Checks is offered as a Technology Preview, as described in the [Chain
 During the beta, Chainguard Checks has the following limits:
 
 - It works with repositories on github.com only.
-- It doesn't run on GitHub merge queues, so don't require **Chainguard Checks (presubmit)** on a branch that uses one. Refer to [Require checks before merging](/chainguard/checks/github/#require-checks-before-merging).
+- It runs on a GitHub merge queue only for your default branch. Only checks with the `merge_queue` trigger run on the queue. Refer to [Run checks on a merge queue](/chainguard/checks/github/#run-checks-on-a-merge-queue).
 - It doesn't run checks on a pull request, or on a commit to your default branch, that changes 3,000 or more files. The summary check fails with **Run creation failed** instead, so split a change that large into smaller pull requests. Refer to [Troubleshoot Chainguard Checks](/chainguard/checks/troubleshooting/#the-summary-check-says-the-run-couldnt-be-created-or-failed).
 - A run can take up to two hours from when it starts. Checks still running or waiting to start at that point fail.
 
-`chainctl develop init` turns on the *Starter allowance*: 30,000 vCPU minutes (500 vCPU-hours) of Checks each month, separate from the Workspaces allowance. The allowance resets on the first day of each month (UTC) and comes with the following limits:
+`chainctl develop init` turns on the *Starter allowance*: 30,000 vCPU minutes (500 vCPU-hours) of Checks each month, separate from the Workspaces allowance. The allowance resets on the first day of each month (UTC).
 
-- Your organization can have 10 runs queued or running at a time, including runs after merging.
+On both the Chainguard Starter and Chainguard Team plans, Checks has the following limits. Upgrading to Team doesn't raise them:
+
+- Your organization can have 10 runs queued or running at a time, including runs after merging and scheduled runs.
 - Each run can use up to 4 VMs and 16 vCPUs at once, so up to four of its checks run at the same time.
-- Each check's VM can have up to 4 vCPUs and 16 GB of memory.
+- Each check's VM can have up to 4 vCPUs and 16 GB of memory, so `medium` is the largest built-in [resource class](/chainguard/checks/configuration/#resources) that a check can use.
 
 Chainguard counts each check's vCPUs for as long as its VM runs. A check with the [default resources](/chainguard/checks/configuration/#resources) uses 2 vCPU minutes for each minute it runs, and a `medium` check uses 4. Chainguard doesn't show your usage during the beta. When the allowance is used up, Chainguard Checks doesn't start new runs until it resets, and runs already in progress finish. Refer to [Troubleshoot Chainguard Checks](/chainguard/checks/troubleshooting/#the-summary-check-says-the-run-couldnt-be-created-or-failed) for what a pull request shows then.
 
@@ -28033,8 +28775,9 @@ If your organization arranged access with its Chainguard account team, its allow
 - [Get started with Chainguard Checks](/chainguard/checks/getting-started/) to sign up and run your first checks on a pull request.
 - [Chainguard Checks configuration reference](/chainguard/checks/configuration/) to learn the `.chainguard/ci.yaml` format.
 - [Use Chainguard Checks on GitHub](/chainguard/checks/github/) to require checks before merging.
-- [Workload identities and trust](/chainguard/checks/identity-and-trust/) to give a check short-lived Google Cloud, AWS, Azure, or Chainguard credentials.
+- [Workload identities and trust](/chainguard/checks/identity-and-trust/) to give a check short-lived Google Cloud, AWS, Azure, Chainguard, or GitHub credentials.
 - [chainctl checks command reference](/chainguard/checks/chainctl-checks-reference/) for every `chainctl checks` command and flag.
+- [Use stored secrets](/chainguard/checks/stored-secrets/) to call a service with a token that stays in your own secret store.
 - [Chainguard Checks FAQ](/chainguard/checks/faq/) for answers to common questions.
 
 ---
@@ -28052,9 +28795,9 @@ If a pull request shows no **Chainguard Checks (presubmit)** check at all, Chain
 - If you uninstalled and reinstalled the Chainguard App, or the account owner did, wait a few minutes and push a new commit to the pull request. A reinstall gives the account a new installation, and Chainguard Checks can take up to five minutes to pick it up. Pull requests updated in that window get no checks, even when their configuration is valid.
 - The installation has accepted the Chainguard App's current permissions. When the App asks for more permissions, GitHub keeps an existing installation on its earlier ones until an owner of the account accepts the request, and Chainguard Checks may not report until then. To review a pending request, open the installation's settings page, which `chainctl guardener github status --parent` with your organization's name lists in its `SETTINGS` column.
 - The repository has a `.chainguard/ci.yaml` file or a `.chainguard/ci/` directory at its root, on the pull request's branch or its base branch. A file named `ci.yml` doesn't count.
-- The configuration has presubmit checks. Checks with only `trigger: postsubmit` run after merging, not on pull requests. A pull request that changes every check to `trigger: postsubmit` still gets a summary check, which fails with **Run creation failed**, as described in [Change checks in a pull request](/chainguard/checks/github/#change-checks-in-a-pull-request). It gets no checks only if each of the base branch's presubmit checks is limited by `when.changed` to files that no longer exist.
+- The configuration has presubmit checks. Checks with only `trigger: postsubmit` run after merging, and checks with only `trigger: cron` run on a schedule, not on pull requests. A pull request that changes every check to `trigger: postsubmit` still gets a summary check, which fails with **Run creation failed**, as described in [Change checks in a pull request](/chainguard/checks/github/#change-checks-in-a-pull-request). It gets no checks only if each of the base branch's presubmit checks is limited by `when.changed` to files that no longer exist.
 - Chainguard Checks is turned on for your organization, either with `chainctl develop init` or by your Chainguard account team. Pull requests opened or updated before then get no checks, so push a new commit to the pull request to start a run. If `chainctl develop init` failed, refer to [chainctl develop init fails](/chainguard/workspaces/troubleshooting/#chainctl-develop-init-fails).
-- Your organization isn't at its run limit. With the [Starter allowance](/chainguard/checks/overview/#availability-and-limits), your organization can have 10 runs queued or running at a time, including runs after merging. At the limit, Chainguard Checks retries a new run for a few minutes, then gives up, and the pull request shows no summary check. The run doesn't start on its own when a place frees up, so once earlier runs finish, push a new commit, reopen the pull request, or use **Re-run**.
+- Your organization isn't at its run limit. On the Starter and Team plans, your organization can have [10 runs queued or running at a time](/chainguard/checks/overview/#availability-and-limits), including runs after merging and scheduled runs. At the limit, Chainguard Checks retries a new run for a few minutes, then gives up, and the pull request shows no summary check. The run doesn't start on its own when a place frees up, so once earlier runs finish, push a new commit, reopen the pull request, or use **Re-run**.
 - If your organization started a free trial with `chainctl` 0.2.379 or earlier, the trial hasn't ended. That trial lasts 30 days, plus a 7-day grace period, and includes 30,000 vCPU minutes (500 vCPU-hours) of Checks. When the grace period ends, Chainguard Checks stops starting runs. To continue, [contact Chainguard](https://www.chainguard.dev/contact?utm=docs).
 
 ## The summary check says the configuration is invalid {#the-summary-check-says-the-configuration-is-invalid}
@@ -28106,7 +28849,7 @@ If **Chainguard Checks (presubmit)** fails with **Run creation failed** or **Run
 | A check's `user` is the name of an account that the VM already has, such as `daemon`, `mail`, or `nobody`, and the output says that the user collides with an existing account. | `chainctl checks validate` accepts these names, but the run fails. Choose another name, such as `build`, as described in [Run as another user](/chainguard/checks/variations-services-caches/#run-as-another-user). |
 | A check binds `context.github.pull_request.body` to `CHAINGUARD_BASE_REVISION`, `GOOGLE_APPLICATION_CREDENTIALS`, `GITHUB_TOKEN`, or `GOFLAGS`. | Bind the description to a variable with another name. Refer to [Environment variables](/chainguard/checks/configuration/#environment-variables). |
 | A check binds the pull request's description, and the description is over 65,536 bytes or contains a NUL character. The output says how many bytes the description is, or that it contains NUL. | Shorten the description, then use **Re-run** on the summary check, or push a new commit. Characters outside ASCII take more than one byte each. |
-| A check asks for a larger resource class than your organization allows. The output says that a job asks for more CPUs and memory, or more scratch disk, than your organization's largest resource class. | Choose a smaller class with `resources`, or lower your class's `cpus`, `memory`, or `disk`. With the Starter allowance, the largest class is `medium`, which has 4 vCPUs and 16 GB of memory. Unless your organization's allowance sets a different limit, a check's VM can have at most 16 vCPUs, 64 GB of memory, and 100 GB of disk. The built-in classes are within these limits, but a class you [define in `resources.yaml`](/chainguard/checks/configuration/#define-your-own-resource-classes) can exceed them. |
+| A check asks for a larger resource class than your organization allows. The output says that a job asks for more CPUs and memory, or more scratch disk, than your organization's largest resource class. | Choose a smaller class with `resources`, or lower your class's `cpus`, `memory`, or `disk`. On the Starter and Team plans, a check's VM can have at most 4 vCPUs, 16 GB of memory, and 100 GB of disk, so `medium` is the largest built-in class. On other plans, unless your organization's allowance sets a different limit, it can have at most 16 vCPUs, 64 GB of memory, and 100 GB of disk. On those plans, the built-in classes are within these limits, but a class you [define in `resources.yaml`](/chainguard/checks/configuration/#define-your-own-resource-classes) can exceed them. |
 | Your organization used up this month's compute allowance. The output says that your organization can't start work until the allowance resets on the first day of the month (UTC), and that work already running finishes. | After the reset, use **Re-run** on the summary check, or push a new commit. To continue sooner, [contact Chainguard](https://www.chainguard.dev/contact?utm=docs). Refer to [Availability and limits](/chainguard/checks/overview/#availability-and-limits) for how checks use the allowance. |
 | Your organization hasn't accepted the terms that Chainguard Checks is offered under. The output names the terms and the command that accepts them. | Have someone with the `owner` or `limited_owner` role run `chainctl checks accept-terms --parent [[ORGANIZATION]]`, replacing `[[ORGANIZATION]]` with the name of your Chainguard organization. After about 30 seconds, use **Re-run** on the summary check, or push a new commit. |
 
@@ -28118,8 +28861,10 @@ If **Chainguard Checks (presubmit)** says that checks could not be executed, or 
 | ------ | ---------- |
 | `task timed out after`, followed by the check's `timeout` | The check ran longer than its own [timeout](/chainguard/checks/configuration/#timeouts). Raise `timeout`, or split the check into smaller ones. |
 | Includes `workflow run exceeded its execution deadline` | The run reached its time limit before the check finished. Refer to [A check stops after two hours](#a-check-stops-after-two-hours). |
-| Includes `workflow identity rejected` | The check didn't get its workload identity, for example because the pull request doesn't reach the identity's ring. Refer to [When a pull request doesn't get an identity](/chainguard/checks/identity-and-trust/#when-a-pull-request-doesnt-get-an-identity). |
+| Includes `workflow identity rejected` | The check didn't get its workload identity, for example because the check ran on a pull request and the identity's `ring` is `2`. Refer to [When a pull request doesn't get an identity](/chainguard/checks/identity-and-trust/#when-a-pull-request-doesnt-get-an-identity). |
 | `the package set does not resolve`, or `two packages in the set install the same file` | Chainguard Checks couldn't install the check's packages. Fix the names and version constraints in `environment.packages`, or remove one of the two packages that install the same file. |
+| Includes `could not read image` | Chainguard Checks couldn't reach the registry of the image that the check's environment names in `image`, or the registry returned an error. Confirm that the image is on a [supported registry](/chainguard/checks/configuration/#use-a-container-image). If it is, the registry might have been unavailable, so use **Re-run**. |
+| Includes `not found in its registry`, `its registry will not serve it to these credentials`, or `has no linux manifest` | Chainguard Checks can't use the image that the check's environment names in `image`. Confirm that its repository and digest are correct, that the repository is public, and that the image has a Linux build for the check's architecture. Refer to [Use a container image](/chainguard/checks/configuration/#use-a-container-image). |
 | Any other reason | The check's VM kept failing for a reason outside the check, even after [automatic retries](/chainguard/checks/github/#automatic-retries). Use **Re-run** on the summary check, or push a new commit. |
 
 ## The summary check reports a merge conflict {#the-summary-check-reports-a-merge-conflict}
@@ -28153,7 +28898,7 @@ If a script file fails with `not found`, its first line, such as `#!/bin/bash`, 
 
 ## A check can't reach a host {#a-check-cant-reach-a-host}
 
-A check has no network access unless it lists hosts under `network.egress`, so downloads and API calls fail, often with errors that a host couldn't be resolved or a connection was refused. Add each host the check needs to its `egress` list, such as `proxy.golang.org` for Go modules or `registry.npmjs.org` for npm packages. List bare hostnames, without a scheme or port. Refer to [Network access](/chainguard/checks/configuration/#network-access).
+A check has no network access unless it lists hosts under `network.egress`, so downloads and API calls fail, often with errors that a host couldn't be resolved or a connection was refused. Add each host the check needs to its `egress` list, such as `proxy.golang.org` for Go modules or `registry.npmjs.org` for npm packages. List hostnames without a scheme, such as `https://`. Refer to [Network access](/chainguard/checks/configuration/#network-access).
 
 Some hosts redirect to others. For example, a package registry might serve files from a separate content delivery host. To see every host a check tried to reach, follow these steps:
 
@@ -28183,7 +28928,7 @@ For Java 8, replace `-cacerts` with `-keystore` followed by the path to the runt
 
 ## A check can't find submodules, Git LFS files, or private repositories {#a-check-cant-find-submodules-git-lfs-files-or-private-repositories}
 
-A check's `/work` directory holds your repository's tracked files and history, but not submodules or Git LFS content. Submodule directories are empty, and files that Git LFS tracks hold their pointer files. During the beta, a check also has no GitHub credential, so commands that fetch from a private GitHub repository, such as a download of a private Go module, fail to authenticate. Refer to [Credentials](/chainguard/checks/configuration/#credentials).
+A check's `/work` directory holds your repository's tracked files and history, but not submodules or Git LFS content. Submodule directories are empty, and files that Git LFS tracks hold their pointer files. A check also has no GitHub credential by default, so commands that fetch from a private GitHub repository, such as a download of a private Go module, fail to authenticate. To use Git with a private repository on a pull request, give the check a [GitHub identity](/chainguard/checks/identity-and-trust/#use-github).
 
 To add files from another public repository, use a [`git` input](/chainguard/checks/variations-services-caches/#check-out-another-repository).
 
@@ -28207,7 +28952,7 @@ For other ways to read part of a long log, and the role these commands need, ref
 
 ## A check stops after two hours {#a-check-stops-after-two-hours}
 
-A whole run can take up to two hours from when it starts, and checks still running or waiting to start at that point fail. Split long checks into smaller ones, which run in parallel, up to four at a time with the Starter allowance. You can also move slow work to a [postsubmit check](/chainguard/checks/github/#run-checks-after-merging).
+A whole run can take up to two hours from when it starts, and checks still running or waiting to start at that point fail. Split long checks into smaller ones, which run in parallel, up to four at a time on the Starter and Team plans. You can also move slow work to a [postsubmit check](/chainguard/checks/github/#run-checks-after-merging) or a [scheduled check](/chainguard/checks/configuration/#run-on-a-schedule).
 
 ## A check runs out of space in /tmp {#a-check-runs-out-of-space-in-tmp}
 
@@ -28221,18 +28966,19 @@ A check whose environment names a cache under `caches` runs without one, and wit
 
 - Your default branch doesn't define cache pools yet. This includes the pull request that adds them, because Chainguard Checks reads pools only from your default branch. Refer to [Set up cache pools](/chainguard/checks/variations-services-caches/#set-up-cache-pools).
 - No pool lists the run's ring, such as ring `0` for a pull request opened by someone outside your subrings.
-- The cache is `node` or `directory`, which store nothing during the beta.
+- The cache is `directory`, which stores nothing during the beta.
+- The cache is `docker`, and no run in ring `2` has written it yet, or the check runs on a different CPU architecture than the run that did. Refer to [Cache Docker layers](/chainguard/checks/variations-services-caches/#cache-docker-layers).
 - The run is a rerun from **Re-run** on GitHub or from `chainctl checks rerun`.
 - The check uses a workload identity, and a ring in its pool can't get the same identity.
 - The pool is still filling, as described in [How caches fill](/chainguard/checks/variations-services-caches/#how-caches-fill).
 
-To see what each check gets, run `chainctl checks explain` and read its `cache selection` section. For each check that names a cache, it shows what the check mounts in each pool, or why it mounts nothing. It can't tell which pool a pull request's author reaches, and it lists `node` and `directory` caches as `read-write`, though they store nothing during the beta.
+To see what each check gets, run `chainctl checks explain` and read its `cache selection` section. For each check that names a cache, it shows what the check mounts in each pool, or why it mounts nothing. It can't tell which pool a pull request's author reaches, and it lists `directory` caches as `read-write`, though they store nothing during the beta.
 
 ## A required check never reports {#a-required-check-never-reports}
 
 If GitHub waits indefinitely for a required check, you probably required a per-check result, such as **presubmit / ci / test**, instead of the summary check. A check that passes without reporting anything, that a condition skips, or that runs only on request never reports a result of its own. Require only **Chainguard Checks (presubmit)**, as described in [Require checks before merging](/chainguard/checks/github/#require-checks-before-merging).
 
-A GitHub merge queue that requires **Chainguard Checks (presubmit)** never gets a result either, because Chainguard Checks doesn't run on merge queues during the beta. The queue waits until its timeout expires, then removes the pull request. Don't require the summary check on a branch that uses a merge queue.
+If a merge queue waits for **Chainguard Checks (presubmit)** and no run starts, confirm that the queue is for your default branch and that at least one check has the `merge_queue` trigger. Otherwise, the queue never gets a result, and GitHub removes the pull request when the queue's timeout expires. Refer to [Run checks on a merge queue](/chainguard/checks/github/#run-checks-on-a-merge-queue).
 
 ## GitHub rejects pushes to a branch {#github-rejects-pushes-to-a-branch}
 
@@ -28267,6 +29013,7 @@ If `chainctl checks validate .` reports that validating a directory isn't suppor
 When you pass a commit SHA or a directory to `chainctl checks status`, `chainctl checks logs`, or another command that inspects runs, it looks for the commit's newest run. With no argument, these commands use the current directory, as described in [Name a run](/chainguard/checks/chainctl-checks-reference/#name-a-run). They report no platform verdict when Chainguard Checks has no run for the commit, such as in the following cases:
 
 - The commit was never the head of a pull request, and it isn't in your default branch's first-parent history. For example, a merge commit brings a pull request's earlier commits onto your default branch, but only the merge commit gets a run after merging.
+- Another change merged within about a minute of the commit, so the run after merging tested the newer commit instead. Refer to [Run checks after merging](/chainguard/checks/github/#run-checks-after-merging).
 - The commit is on your default branch, and your configuration has no `trigger: postsubmit` checks, so nothing ran on it after merging. A merge commit, a squashed commit, or a rebased commit isn't the pull request's head, so the pull request's runs don't count for it either.
 - The commit's run is from October 16, 2026, or earlier. Name that run by its pull request, or, for commands that only read runs, by its whole ID.
 
@@ -28315,10 +29062,10 @@ A GitHub Actions job starts on a general-purpose runner image, checks out your c
 | Preinstalled tools | The runner image includes many tools. | The VM includes BusyBox, GNU tar, and the packages you list. List every tool a check uses, including `git`, `bash`, and `make`. |
 | Network | Jobs can reach the internet. | A check has no network access unless it lists hosts under `network.egress`, such as your package registry. |
 | Shell | A `run` step uses `bash -e`, or `bash -eo pipefail` with `shell: bash`. | A `script` runs with BusyBox `sh -e`, or with `bash -e` if you list the `bash` package and set `shell: bash`. Neither sets `pipefail`, so for a step that had `shell: bash`, start its script with `set -o pipefail`. Refer to [The script key](/chainguard/checks/configuration/#the-script-key). |
-| Caches | Jobs save and restore caches with actions, such as `actions/cache`. | A check starts with no cache. If the `trust` section of `.chainguard/ci/identities.yaml` on your default branch defines a cache pool, a check can reuse Go build output, and the files that Go, pip, uv, Maven, and Gradle download, from earlier runs. |
+| Caches | Jobs save and restore caches with actions, such as `actions/cache`. | A check starts with no cache. If the `trust` section of `.chainguard/ci/identities.yaml` on your default branch defines a cache pool, a check can reuse files from earlier runs: Go and Cargo build output, Docker image layers, and the files that Go, pip, uv, npm, Maven, Gradle, and Cargo download. |
 | Run length | A job can run for up to 6 hours. | A whole run can take up to two hours, and checks still running at that point fail. Split long jobs into several checks, which run in parallel. |
 | Background processes | A process that a step starts in the background keeps running in the job's later steps. | When a step ends, Chainguard Checks stops every process that the step left running in the background. To keep a process, such as a database, running for a check's commands, use a [service](/chainguard/checks/variations-services-caches/#services). Refer to [How commands run](/chainguard/checks/configuration/#how-commands-run). |
-| Secrets | Jobs read secrets from the `secrets` context, and get a `GITHUB_TOKEN`. | There's no `secrets` context. During the beta, a check gets no GitHub token, so it can't fetch your private GitHub repositories, such as private Go modules. A check that must authenticate to Google Cloud, AWS, Azure, or Chainguard can use a workload identity, as described in [Credentials](/chainguard/checks/configuration/#credentials). |
+| Secrets | Jobs read secrets from the `secrets` context, and get a `GITHUB_TOKEN`. | There's no `secrets` context. A check gets no GitHub token by default, so it can't fetch your private GitHub repositories, such as private Go modules. On a pull request, a [GitHub identity](/chainguard/checks/identity-and-trust/#use-github) can give it one. A check that must authenticate to Google Cloud, AWS, Azure, or Chainguard can use a workload identity, as described in [Credentials](/chainguard/checks/configuration/#credentials). For another service that takes a bearer token, use a [stored secret](/chainguard/checks/stored-secrets/). |
 
 ## Key mapping
 
@@ -28329,18 +29076,19 @@ The following table maps common GitHub Actions keys and actions to their Chaingu
 | `on: pull_request` | The default. A check runs on pull requests unless you set `trigger`. |
 | `on: push` to the default branch | `trigger: postsubmit` |
 | `on: pull_request: paths:` | `when: changed:`. A `**` matches any number of directories only as a whole path segment, so write `**.go` as `**/*.go`. A pattern that starts with `!` has no equivalent. Refer to [Run when files change](/chainguard/checks/configuration/#run-when-files-change). |
-| `on: pull_request: paths-ignore:` | No equivalent. List the paths that should run the check under `when: changed:` instead. |
+| `on: pull_request: paths-ignore:` | No direct equivalent. List the paths that should run the check under `when: changed:` instead. A `when: expr:` condition such as `'!changed(["docs/**"])'` skips the check when any changed file matches, not only when every changed file does. Refer to [Run when an expression is true](/chainguard/checks/configuration/#run-when-an-expression-is-true). |
 | `if:` | `when: expr:` with a CEL expression |
 | `workflow_dispatch`, or a job that a label starts | `when: {requested: true}`, run with a `ci/run:[[CHECK]]` label |
 | `continue-on-error: true`, or a job that isn't required | `advisory: true` |
 | `jobs.[[JOB_ID]]` | `checks.[[NAME]]` |
-| `runs-on` | `resources`. A built-in class without a suffix usually runs on arm64, while `ubuntu-latest` is x86-64, so use an `-amd64` class, such as `medium-amd64`, for a job that needs x86-64. Only a class with a `platform` pins the architecture among your own classes, and if your repository uses the older `.chainguard/ci/resources.yaml` file, the built-in classes aren't available. Refer to [Resources](/chainguard/checks/configuration/#resources). |
+| `runs-on` | `resources`. A built-in class without a suffix usually runs on arm64, while `ubuntu-latest` is x86-64, so use an `-amd64` class, such as `medium-amd64`, for a job that needs x86-64. Only a class with a `platform` pins the architecture among your own classes, and if your repository uses the older `.chainguard/ci/resources.yaml` file, the built-in classes aren't available. On the Starter and Team plans, a check can have up to 4 vCPUs and 16 GB of memory. Refer to [Resources](/chainguard/checks/configuration/#resources). |
+| `jobs.[[JOB_ID]].container` | `environment.image`, for a public image on `cgr.dev`, Docker Hub, `ghcr.io`, or `quay.io`, named by its digest. Other registries and private repositories don't work. An environment with an image can't also install packages or use caches. Refer to [Use a container image](/chainguard/checks/configuration/#use-a-container-image). |
 | `steps[*].run` | `steps[*].cmd` or `steps[*].script`. A step takes only `id`, `name`, `cmd`, `script`, and `shell`, so step-level `env`, `if`, and `working-directory` are refused. |
 | `steps[*].uses` | Not supported. List the tool's package and run it. |
 | `actions/checkout` with `repository` | `inputs` with `git`, for a public repository on github.com. Refer to [Check out another repository](/chainguard/checks/variations-services-caches/#check-out-another-repository). |
 | `actions/checkout` with `submodules` or `lfs` | No equivalent. Submodule directories are empty, and Git LFS files hold their pointer files. |
 | `actions/upload-artifact` and `actions/download-artifact` | `outputs` on the check that writes the files, and `inputs` with `from` on a check in the same file that reads them. Refer to [Pass files between checks](/chainguard/checks/variations-services-caches/#pass-files-between-checks). A run keeps no files that you can download. |
-| `actions/cache`, or the caching in a setup action, such as `actions/setup-go` | `environment.caches`, with a cache pool in the `trust` section of `.chainguard/ci/identities.yaml` on your default branch. Use `gobuild` and `gomod` for Go build output and downloaded modules, `python` for pip and uv, `java` for Maven and Gradle, and `cargo` for Cargo. A check that uses a cache runs as `root`, the default, or as `build`, as described in [Cache types](/chainguard/checks/variations-services-caches/#cache-types). The `node` and `directory` types have no effect during the beta. |
+| `actions/cache`, or the caching in a setup action, such as `actions/setup-go` | `environment.caches`, with a cache pool in the `trust` section of `.chainguard/ci/identities.yaml` on your default branch. Use `gobuild` and `gomod` for Go build output and downloaded modules, `python` for pip and uv, `java` for Maven and Gradle, `cargo` for Cargo, `node` for npm's downloads, and `docker` for image layers. A check that uses a cache runs as `root`, the default, or as `build`, as described in [Cache types](/chainguard/checks/variations-services-caches/#cache-types). The `node` type doesn't cover pnpm or Yarn, and the `directory` type has no effect during the beta. |
 | `jobs.[[JOB_ID]].services` | `environment.services`. A service runs in the check's VM from packages that you list, not in a container. Refer to [Services](/chainguard/checks/variations-services-caches/#services). To run a container image instead, run Docker as a service, as described in [Run Docker](/chainguard/checks/variations-services-caches/#run-docker). |
 | `env` | `vars` |
 | `needs` | `needs`, for checks in the same file |
@@ -28349,8 +29097,8 @@ The following table maps common GitHub Actions keys and actions to their Chaingu
 | `strategy.max-parallel` | `parallelism` |
 | `defaults.run.working-directory` | `workdir` |
 | `$GITHUB_STEP_SUMMARY` | Not set, so a command that writes to it fails. Instead, print Markdown between a `::sandbox-summary::` line and an `::end-sandbox-summary::` line, and the check's output on GitHub shows it before the log. Refer to [Add a Markdown summary](/chainguard/checks/configuration/#add-a-markdown-summary). |
-| `on: schedule` | Not supported. |
-| `on: merge_group` | Not supported. Chainguard Checks doesn't run on merge queues, so don't require **Chainguard Checks (presubmit)** on a branch that uses one. Refer to [Require checks before merging](/chainguard/checks/github/#require-checks-before-merging). |
+| `on: schedule` | `trigger: cron` with a `schedule`, a cron expression with five fields. Times are in UTC, with no time zone setting. A scheduled check runs on your default branch, can't use `changed` conditions, and has no guaranteed start time. Refer to [Run on a schedule](/chainguard/checks/configuration/#run-on-a-schedule). |
+| `on: merge_group` | `trigger: [presubmit, merge_queue]`, for a merge queue into your default branch. Refer to [Run checks on a merge queue](/chainguard/checks/github/#run-checks-on-a-merge-queue). |
 
 Refer to the [configuration reference](/chainguard/checks/configuration/) for each Chainguard Checks key.
 
@@ -42109,11 +42857,11 @@ You should now be able to reload your browser and obtain a new octopus fact.
 ### Getting started with the Go Chainguard Container
 _Path: chainguard/containers/getting-started/languages-and-runtimes/go.md_
 
-Chainguard's [Go container image](https://images.chainguard.dev/directory/image/go/overview) provides a secure foundation for building Go applications. The distroless `latest` variant contains only the Go compiler and runtime, while the `latest-dev` variant includes additional build tools and package management capabilities for development workflows.
+Chainguard's [Go container image](https://images.chainguard.dev/directory/image/go/overview) provides a secure foundation for building Go applications. The `latest` variant is a minimal image with the Go toolchain, while the `latest-dev` variant adds a package manager and Bash for development workflows.
 
-In this guide, we'll demonstrate how to build and execute Go applications using Chainguard Containers, using three examples from our [demos repository](https://github.com/chainguard-dev/edu-images-demos). In the first example, we'll build a CLI application using a Docker multi-stage build. In the second example, we'll build an application that's accessible by HTTP server, also using a Docker multi-stage build to obtain an optimized runtime. The third example shows how to build an image using [ko](https://ko.build/), a tool that enables you to build container images from Go programs and push them to container registries without requiring a Dockerfile.
+In this guide, we'll demonstrate how to build and execute Go applications using Chainguard Containers, using three examples from our [demos repository](https://github.com/chainguard-dev/edu-images-demos). In the first example, we'll build a CLI application using a Docker multi-stage build. In the second example, we'll build a web application, also using a Docker multi-stage build to obtain an optimized runtime. The third example shows how to build an image using [ko](https://ko.build/), a tool that enables you to build container images from Go programs and push them to container registries without requiring a Dockerfile.
 
-The examples in this guide recommend executing Go binaries from one of our runtime Chainguard Containers, such as the [`glibc-dynamic`](https://images.chainguard.dev/directory/image/glibc-dynamic/overview) or [`static`](https://images.chainguard.dev/directory/image/static/overview) Chainguard Containers. That is possible because Go applications are compiled and the toolchain is not typically required in a runtime container image.
+The examples in this guide recommend executing Go binaries from one of our runtime Chainguard Containers, such as the [`glibc-dynamic`](https://images.chainguard.dev/directory/image/glibc-dynamic/overview) or [`static`](https://images.chainguard.dev/directory/image/static/overview) Chainguard Containers. This works because Go compiles applications to binaries, so a runtime container image doesn't need the Go toolchain.
 
 {{< details "What is distroless?" >}}
 {{< blurb/distroless >}}
@@ -42133,14 +42881,14 @@ The examples in this guide recommend executing Go binaries from one of our runti
 
 ## Preparation
 
-This tutorial requires Docker to be installed on your local machine. If you don't have Docker installed, you can download and install it from the [official Docker website](https://docs.docker.com/get-docker/). The third and optional example requires the installation of [ko](https://ko.build/), which you can install by following the instructions on the official site.
+To follow this tutorial, you need Docker, Git, curl, and jq installed on your local machine. If you don't have Docker installed, you can download and install it from the [official Docker website](https://docs.docker.com/get-docker/). The third example is optional and needs [Go](https://go.dev/doc/install) and [ko](https://ko.build/install/). Follow each tool's installation instructions to install them.
 
 ### Cloning the demos repository
 
 Start by cloning the demos repository to your local machine:
 
 ```shell
-git clone git@github.com:chainguard-dev/edu-images-demos.git
+git clone https://github.com/chainguard-dev/edu-images-demos.git
 ```
 
 Access the `go` folder in the repository:
@@ -42149,11 +42897,11 @@ Access the `go` folder in the repository:
 cd edu-images-demos/go
 ```
 
-Here you will find three folders, each with a different demo that we'll cover in this guide.
+The `go` folder contains three folders, one for each demo in this guide.
 
 ## Example 1: CLI application in multi-stage build
 
-The following example demonstrates a command line application with support for flags and positional arguments. The application prints a modifiable greeting message and provides usage information if the wrong number of arguments are passed by a user or the user passes an unrecognized flag.
+The following example demonstrates a command line application with support for flags and positional arguments. The application prints a modifiable greeting message and provides usage information if a user passes the wrong number of arguments or an unrecognized flag.
 
 Start by accessing the `go-greeter` folder in the demos repository:
 
@@ -42173,13 +42921,13 @@ COPY --from=builder /app/go-greeter /usr/bin/
 ENTRYPOINT ["/usr/bin/go-greeter"]
 ```
 
-This Dockerfile will:
+This Dockerfile does the following:
 
-1. Start a build stage based on the `go:latest` container image and name it `builder`;
-2. Copy the application files to the `/app` directory in the image;
-3. Build the application in the `/app` directory;
-4. Start a new build stage based on the `static:latest` image;
-5. Copy the built application from the `builder` stage to the `/usr/bin` directory in the new image;
+1. Start a build stage based on the `go:latest` container image and name it `builder`.
+2. Copy the application files to the `/app` directory in the image.
+3. Build the application in the `/app` directory.
+4. Start a new build stage based on the `static:latest` image.
+5. Copy the built application from the `builder` stage to the `/usr/bin` directory in the new image.
 6. Set the entrypoint to the built application.
 
 Run the following command to build the container image, tagging it `go-greeter`:
@@ -42188,31 +42936,31 @@ Run the following command to build the container image, tagging it `go-greeter`:
 docker build . --pull -t go-greeter
 ```
 
-You can now run the container image with:
+You can now run the container image with the following command. The `--rm` option removes the container when it exits:
 
 ```shell
-docker run go-greeter
+docker run --rm go-greeter
 ```
 
 You should get output similar to the following:
 
-```
+```output
 Hello, Linky 🐙!
 ```
 
-You can also pass in arguments that will be parsed by the Go CLI application:
+You can also pass arguments to the application:
 
 ```shell
-docker run go-greeter -g Greetings "Chainguard user"
+docker run --rm go-greeter -g Greetings "Chainguard user"
 ```
 
-This will produce the following output:
+This produces the following output:
 
-```
+```output
 Greetings, Chainguard user!
 ```
 
-The application will also share usage instructions when prompted with the `--help` flag or when invalid flags are passed.
+The application also prints usage instructions when you pass the `--help` flag or an invalid flag.
 
 Because we used the `static` Chainguard Container as our runtime, the final container image only requires a few megabytes on disk:
 
@@ -42220,20 +42968,20 @@ Because we used the `static` Chainguard Container as our runtime, the final cont
 docker inspect go-greeter | jq -c 'first' | jq .Size | numfmt --to iec --format "%8.4f"
 ```
 
-```
- 3.3009M
+```output
+ 4.5155M
 ```
 
-The final size, `3.309M`, is orders of magnitude smaller than it would be running the application using a Go image. However, if your application is dynamically linked to shared objects, consider using the `glibc-dynamic` Chainguard Container for your runtime or take extra steps to build your Go binary statically. In the next example, we'll build a web application and use the `glibc-dynamic` Chainguard Container as runtime.
+The build stage uses the `go` Chainguard Container, which includes the full Go toolchain and takes about 1 GB on disk. The final image keeps only the compiled binary on top of the `static` Chainguard Container, so it takes about 4.5 MB. However, if your application is dynamically linked to shared objects, consider using the `glibc-dynamic` Chainguard Container for your runtime or take extra steps to build your Go binary statically. In the next example, we'll build a web application and use the `glibc-dynamic` Chainguard Container as the runtime.
 
 ## Example 2: Web application
 
-The second example demonstrates an application that's accessible by HTTP server. The application renders a simple message that changes based on the URI.
+The second example demonstrates a web application that serves HTTP requests. The application renders a simple message that changes based on the URI.
 
 Start by accessing the `greet-server` folder in the Go demos repository:
 
 ```shell
-cd greet-server
+cd ../greet-server
 ```
 
 For reference, here is the content of the `Dockerfile` for this demo:
@@ -42257,49 +43005,69 @@ Use the following command to build the container image, tagging it `greet-server
 docker build . --pull -t greet-server
 ```
 
-Now you can run the container image with the following command:
+Now you can run the container image in the background with the following command:
 
 ```shell
-docker run -p 8080:8080 greet-server
+docker run --rm -d --name greet-server -p 8080:8080 greet-server
 ```
 
-Visit `http://0.0.0.0:8080/` using a web browser on your host machine. You should get a greeting message:
+Send a request to the application with `curl`. You can also visit `http://localhost:8080/` in a web browser:
 
+```shell
+curl http://localhost:8080/
 ```
+
+The application responds with a greeting message:
+
+```output
+<!DOCTYPE html>
 Hello, Linky 🐙!
 ```
 
-Changes to the URI will be routed to the application. Try visiting [http://0.0.0.0:8080/Chainguard%20Customer](http://0.0.0.0:8080/Chainguard%20Customer). You should see the following output:
+The application uses the URI path as the name in the greeting. Try requesting `/Chainguard%20Customer`:
 
+```shell
+curl http://localhost:8080/Chainguard%20Customer
 ```
+
+This time, the greeting includes the name from the URI:
+
+```output
+<!DOCTYPE html>
 Hello, Chainguard Customer!
 ```
 
-The application will also share version information at [http://0.0.0.0:8080/version](http://0.0.0.0:8080/version).
+The application also shares version information at `http://localhost:8080/version`.
+
+When you're finished, stop the container. Because you started it with the `--rm` option, Docker also removes it:
+
+```shell
+docker stop greet-server
+```
 
 ## Example 3: Minimal Go Chainguard Container built with ko
 
-In this example, we'll build a distroless Go Chainguard Container with [ko](https://ko.build/). ko offers fast container image builds for Go applications without requiring a Dockerfile. Additionally, ko produces [SBOMs](https://www.chainguard.dev/supply-chain-security-101/what-is-an-sbom) by default, supporting a holistic approach to software security.
+In this example, we'll build a distroless Go Chainguard Container with [ko](https://ko.build/). ko offers fast container image builds for Go applications without requiring a Dockerfile. Additionally, ko produces [SBOMs](https://www.chainguard.dev/supply-chain-security-101/what-is-an-sbom) by default, so you can check what's in each image you build.
 
 Start by accessing the `go-digester` folder in the Go demos repository:
 
 ```shell
-cd go-digester
+cd ../go-digester
 ```
 
-The `go-digester` demo uses the `go-containerregistry` library to print out the digest of the latest build of a Chainguard Container, using `go` as the default image to pull the digest from, and with an optional parameter to specify a different container image name. If you have Go installed locally, you can run the application with:
+The `go-digester` demo uses the `go-containerregistry` library to print the digest of the latest build of a Chainguard Container, using `go` as the default image to pull the digest from, and with an optional parameter to specify a different container image name. If you have Go installed locally, you can run the application with:
 
 ```shell
 go run main.go
 ```
 
-You should obtain output similar to this:
+You should get output similar to the following:
 
-```
-The latest digest of the go Chainguard Container is sha256:86178b42db2e32763304e37f4cf3c6ec25b7bb83660dcb985ab603e3726a65a6
+```output
+The latest digest of the go Chainguard Image is sha256:b1a98d21d651e3dd0befbb97d467ead2854309e6abba271d6d71af303cc6fea1
 ```
 
-We'll now use ko to build an image that is suitable to run the application defined in `main.go`. By default, ko uses the `cgr.dev/chainguard/static` image as the base image for the build. You can override this by setting the `KO_DEFAULTBASEIMAGE` environment variable to a different base image.
+Next, use ko to build an image that runs the application in `main.go`. By default, ko uses the `cgr.dev/chainguard/static` image as the base image for the build. You can override this by setting the `KO_DEFAULTBASEIMAGE` environment variable to a different base image.
 
 Before building the container image, you'll need to set up the environment variable `KO_DOCKER_REPO`. This environment variable identifies where ko should push images that it builds. This is usually a remote registry like the GitHub Container registry or Docker Hub, but you can publish to your local machine for testing and demonstration purposes.
 
@@ -42309,49 +43077,47 @@ Run the following command to set the `KO_DOCKER_REPO` environment variable to yo
 export KO_DOCKER_REPO=ko.local
 ```
 
-Next, ensuring that you are in the same directory as your `main.go` file, run the following command to build the container with ko:
+From the folder that contains `main.go`, run the following command to build the container image with ko. The `--base-import-paths` option names the image after the folder, `go-digester`, instead of adding a hash of the import path to the name:
 
 ```shell
-ko build .
+ko build --base-import-paths .
 ```
 
-Once you run this command, you'll receive output similar to the following.
+Once you run this command, you'll receive output similar to the following:
 
+```output
+2026/12/17 22:54:18 Using base cgr.dev/chainguard/static:latest-tzdata@sha256:218b3cb8fca3cd3a092905bf31228eaa4f1f9e5c3034ebfb3939e2661b2fec44 for go-digester
+2026/12/17 22:54:19 git doesn't contain any tags. Tag info will not be available
+2026/12/17 22:54:19 Building go-digester for linux/amd64
+2026/12/17 22:54:25 Loading ko.local/go-digester:e19343094aa8f615d3ee50e80ebb018d484015606c9cf3288b4d31edb8971116
+2026/12/17 22:54:25 Loaded ko.local/go-digester:e19343094aa8f615d3ee50e80ebb018d484015606c9cf3288b4d31edb8971116
+2026/12/17 22:54:25 Adding tag latest
+2026/12/17 22:54:25 Added tag latest
+ko.local/go-digester:e19343094aa8f615d3ee50e80ebb018d484015606c9cf3288b4d31edb8971116
 ```
-2024/12/06 13:03:14 Using base cgr.dev/chainguard/static:latest@sha256:5ff428f8a48241b93a4174dbbc135a4ffb2381a9e10bdbbc5b9db145645886d5 for go-digester
-2024/12/06 13:03:15 git doesn't contain any tags. Tag info will not be available
-2024/12/06 13:03:15 Building go-digester for linux/amd64
-2024/12/06 13:03:20 Loading ko.local/go-digester-edc0ed689c7fb820a565f76425bed013:0914a85d803988ab10964323c0cd7b4bf89aed2603f6e8e276f798491c731336
-2024/12/06 13:03:20 Loaded ko.local/go-digester-edc0ed689c7fb820a565f76425bed013:0914a85d803988ab10964323c0cd7b4bf89aed2603f6e8e276f798491c731336
-2024/12/06 13:03:20 Adding tag latest
-2024/12/06 13:03:20 Added tag latest
-ko.local/go-digester-edc0ed689c7fb820a565f76425bed013:0914a85d803988ab10964323c0cd7b4bf89aed2603f6e8e276f798491c731336
-```
 
-At this point, your container is built. Because the output of `ko build` is an image reference, you can pass it to other tools like Docker. You can learn more about [deployment with ko](https://ko.build/deployment/) and [Kubernetes integration](https://ko.build/features/k8s/) by reading the respective documentation on the official site.
+At this point, ko has built your container image. Because the output of `ko build` is an image reference, you can pass it to other tools like Docker. You can learn more about [deployment with ko](https://ko.build/deployment/) and [Kubernetes integration](https://ko.build/features/k8s/) in the ko documentation.
 
-We'll demonstrate running the above built container with Docker.
-
-> **Note**: To follow along, be sure that you copy and paste the last line of output from your last command that begins `ko.local/go-digester-...`
+We'll demonstrate running the container with Docker. Because ko tagged the image `latest`, you can refer to it as `ko.local/go-digester`:
 
 ```shell
-docker run --rm ko.local/go-digester-edc0ed689c7fb820a565f76425bed013:0914a85d803988ab10964323c0cd7b4bf89aed2603f6e8e276f798491c731336
+docker run --rm ko.local/go-digester
 ```
 
-Here, you'll expect to receive the same output as before that shows the digest of the Go container.
+You'll receive the same output as before, showing the digest of the Go container image:
 
-```
-The latest digest of the go Chainguard Container is sha256:86178b42db2e32763304e37f4cf3c6ec25b7bb83660dcb985ab603e3726a65a6
+```output
+The latest digest of the go Chainguard Image is sha256:b1a98d21d651e3dd0befbb97d467ead2854309e6abba271d6d71af303cc6fea1
 ```
 
 You can also pass in an optional argument to specify which Chainguard Container to pull the latest digest from:
 
 ```shell
-docker run --rm ko.local/go-digester-edc0ed689c7fb820a565f76425bed013:0914a85d803988ab10964323c0cd7b4bf89aed2603f6e8e276f798491c731336 mariadb
+docker run --rm ko.local/go-digester mariadb
 ```
 
-```
-The latest digest of the mariadb Chainguard Container is sha256:6ba5d792d463b69f93e8d99541384d11b0f9b274e93efdeb91497f8f0aae03d1
+```output
+The latest digest of the mariadb Chainguard Image is sha256:96bb08b19fdc65fe80204cd63567f6ae3403c744be2a88b86b3b788a5e8b9187
 ```
 
 ## Advanced usage
@@ -43111,7 +43877,7 @@ _Path: chainguard/containers/getting-started/languages-and-runtimes/c/index.md_
 
 Chainguard provides security-hardened container images for C and C++ development, offering minimal runtime environments with significantly reduced vulnerabilities compared to traditional base images. Built on Chainguard's own OS, these containers enable more secure deployment of compiled programs through purpose-built images for different linking scenarios. This guide demonstrates three approaches to compiling and running C/C++ applications using Chainguard's specialized containers.
 
-The container image with which you choose to run your compiled program depends on the nature of your binaries. Static binaries can be executed in the minimal `static` Chainguard Container, while dynamically linked binaries can be run in the `glibc-dynamic` Container. For this demonstration, you will first compile a C binary using the `gcc-glibc` Chainguard Container, and then learn how to use a multi-stage build to run the resulting binary in the `glibc-dynamic` image. You'll also cover an example showing the multi-stage build process for the C++ programming language. To learn more about the differences between these container images, read our article on [Choosing a container for your compiled programs](/chainguard/containers/concepts/choosing-a-base-container/).
+The container image with which you choose to run your compiled program depends on the nature of your binaries. Static binaries can be executed in the minimal `static` Chainguard Container, while dynamically linked binaries can be run in the `glibc-dynamic` Chainguard Container. For this demonstration, you'll first compile a C binary using the `gcc-glibc` Chainguard Container, and then learn how to use a multi-stage build to run the resulting binary in the `glibc-dynamic` image. You'll also cover an example showing the multi-stage build process for the C++ programming language. To learn more about the differences between these container images, read our article on [Choosing a container for your compiled programs](/chainguard/containers/concepts/choosing-a-base-container/).
 
 {{< details "What is distroless?" >}}
 {{< blurb/distroless >}}
@@ -43137,27 +43903,22 @@ The content in this article is also available as a video.
 
 ## Prerequisites
 
-To follow along with this guide, you will need to have [Docker Engine](https://docs.docker.com/engine/install/) and `gcc`, the [GNU Compiler Collection](https://gcc.gnu.org/), installed on your machine. You can find the code and Dockerfiles used in our [Containers demos GitHub repository](https://github.com/chainguard-dev/edu-images-demos/tree/main/c).
+To follow along with this guide, you need [Docker Engine](https://docs.docker.com/engine/install/) and the `gcc` and `g++` compilers from the [GNU Compiler Collection](https://gcc.gnu.org/) installed on your machine. You can find the code and Dockerfiles used in our [Containers demos GitHub repository](https://github.com/chainguard-dev/edu-images-demos/tree/main/c).
 
 ## Example 1 --- Minimal C Chainguard Container
 
-### Step 1: Setting up a demo application
+### Step 1: Set up a demo application
 
-To start, let's create a demo C application to run in your container. First you will create a folder to contain your demo files. The following command will create a new directory `cguide` and navigate to it.
+To start, create a demo C application to run in your container. First, create a folder for your demo files. The following command creates a new directory, `cguide`, and moves into it:
 
 ```sh
 mkdir -p ~/cguide && cd ~/cguide
 ```
 
-Within this directory, you will create a file to hold the code for your first program. Use the text editor of your choice to begin editing a new file named `hello.c`. We will use `nano` as an example:
+Within this directory, create a file named `hello.c` to hold the code for your first program. The following command writes a "Hello, world!" application to the file:
 
 ```sh
-nano hello.c
-```
-
-Inside of your `hello.c` file, add in the following C code which will execute a "Hello, world!" application.
-
-```C
+cat > hello.c <<'EOF'
 /* Chainguard Docs (www.chainguard.dev/docs)
 *  Getting Started with the C/C++ Chainguard Containers
 *  Examples 1 & 2 - C
@@ -43173,11 +43934,10 @@ int main(){
 
  return 0;
 }
+EOF
 ```
 
-When you are done editing the file, save and close it. If you used `nano`, you can do so by pressing `CTRL + X`, `Y`, and then `ENTER`.
-
-Now, let's compile this file with `gcc`. This command uses the `-Wall` flag to display compiler errors and warnings, if any occur, and includes the `-o` flag to rename your executable to `hello`.
+Next, compile this file with `gcc`. The `-Wall` flag enables common compiler warnings, and the `-o` flag names your executable `hello`:
 
 ```sh
 gcc -Wall -o hello hello.c
@@ -43189,7 +43949,7 @@ Once your program has compiled, you can run it with the following command:
 ./hello
 ```
 
-This will return the "Hello, world!" program output in your terminal if the program executed successfully.
+If the program runs successfully, it prints the "Hello, world!" output in your terminal:
 
 ```Output
 Hello, world!
@@ -43197,29 +43957,26 @@ I am a demo from Chainguard Docs.
 My code was written in C.
 ```
 
-Now that you have successfully tested your example program locally, next, you will compile and run it from inside of a container image.
+Now that you've tested your example program locally, compile and run it inside a container image.
 
-### Step 2: Creating the Dockerfile
+### Step 2: Create the Dockerfile
 
-An advantage of choosing to run your code inside of containerized environments is portability. In the previous step, `gcc` compiled the binary to run on your machine. However, if you were to run this binary on a different operating system, it likely will fail to execute properly. Using a container ensures that your program will run on any machine as the containerized environment will be consistent across platforms.
+An advantage of choosing to run your code inside of containerized environments is portability. In the previous step, `gcc` compiled the binary to run on your machine. However, if you ran this binary on a different operating system, it might not run properly. A container runs your program the same way on every machine, because the containerized environment is consistent across platforms.
 
-Let us begin by creating a Dockerfile called `Dockerfile1` for your container image.
+Begin by creating a Dockerfile called `Dockerfile1` for your container image. This Dockerfile does the following:
+
+1. Use the `gcc-glibc:latest` Chainguard Container as the base image.
+2. Create and set the current working directory to `/home/build`.
+3. Copy the `hello.c` program code to the current directory.
+4. Compile the program and name it `hello`.
+5. Copy the compiled binary to `/usr/bin`.
+6. Set the image to run as a non-root user.
+7. Execute the compiled binary when the container starts.
+
+Run the following command to create the Dockerfile:
 
 ```sh
-nano Dockerfile1
-```
-
-This Dockerfile will do the following:
-
-1. Use the `gcc-glibc:latest` Chainguard Container as the base image;
-2. Create and set the current working directory to `/home/build`;
-3. Copy the `hello.c` program code to the current directory;
-4. Compile the program and name it `hello`;
-5. Copy the compiled binary to `/usr/bin`;
-6. Set the image to run as a non-root user; and,
-7. Execute the compiled binary when the container is started.
-
-```Dockerfile
+cat > Dockerfile1 <<'EOF'
 # Example 1 - Single Stage Build for C
 
 FROM cgr.dev/chainguard/gcc-glibc:latest
@@ -43235,23 +43992,22 @@ RUN ["cp", "hello", "/usr/bin/hello"]
 USER 65532
 
 ENTRYPOINT ["/usr/bin/hello"]
+EOF
 ```
 
-Add this text to your Dockerfile, save, and close it.
-
-Next, use the Dockerfile you just created to build a container image named `example1` by running the following command. The `-f` flag specifies the Dockerfile which you are using to build from, and the `-t` flag will tag your image with a meaningful name.
+Next, use the Dockerfile you just created to build a container image named `example1` by running the following command. The `-f` flag specifies the Dockerfile to build from, and the `-t` flag tags your image with a meaningful name:
 
 ```sh
 docker build -f Dockerfile1 -t example1:latest .
 ```
 
-With your container image built, you can now run it with the following command.
+With your container image built, run it with the following command:
 
 ```sh
 docker run --name example1 example1:latest
 ```
 
-You will see output in your terminal identical to that of the binary you compiled locally.
+The output in your terminal is identical to that of the binary you compiled locally:
 
 ```Output
 Hello, world!
@@ -43259,34 +44015,31 @@ I am a demo from Chainguard Docs.
 My code was written in C.
 ```
 
-In the next example, we will look at an alternative way to run your binary using a multi-stage build.
+The next example shows an alternative way to run your binary using a multi-stage build.
 
 ## Example 2 --- Multi-stage build for C applications
 
-In our first example, you successfully compiled and executed your C binary in the `gcc-glibc` image. To go a step further, you can use a multi-stage build, allowing you to compile your program in one image and execute it in another image.
+In our first example, you successfully compiled and executed your C binary in the `gcc-glibc` image. To go a step further, you can use a multi-stage build, which lets you compile your program in one image and run it in another.
 
-A multi-stage build gives you more control over your final image, as you can transfer your program to an image with a smaller footprint after build time to reduce your program's attack surface. The `glibc-dynamic` image, which you will use as your second stage in the build, does not contain `gcc`. Because of this, a malicious binary could not be compiled by an attacker tampering with the image.
+A multi-stage build gives you more control over your final image, as you can transfer your program to an image with a smaller footprint after build time to reduce your program's attack surface. The `glibc-dynamic` image, which you'll use as the second stage in the build, doesn't contain `gcc`. Because of this, an attacker who tampers with the image can't use it to compile a malicious binary.
 
-### Creating the Dockerfile
+### Create the Dockerfile
 
-Create a new Dockerfile called `Dockerfile2`.
+Next, create a new Dockerfile called `Dockerfile2`. This time, the Dockerfile does the following:
+
+1. Use the `gcc-glibc` Chainguard Container as the builder stage.
+2. Create and set the current working directory to `/home/build`.
+3. Copy your example `hello.c` program code to the current directory.
+4. Compile the program using `gcc` and name it `hello`.
+5. Begin a new stage using the `glibc-dynamic` Chainguard Container.
+6. Copy the compiled binary to `/usr/bin` from the builder stage.
+7. Set the image to run as a non-root user.
+8. Execute your binary from the `glibc-dynamic` image when the container starts.
+
+Run the following command to create the Dockerfile:
 
 ```sh
-nano Dockerfile2
-```
-
-This time, the Dockerfile will do the following:
-
-1. Use the `gcc-glibc` Chainguard Container as the builder stage;
-2. Create and set the current working directory to `/home/build`;
-3. Copy your example `hello.c` program code to the current directory;
-4. Compile the program using `gcc` and name it `hello`;
-5. Begin a new stage using the `glibc-dynamic` Chainguard Container;
-6. Copy the compiled binary to `/usr/bin` from the builder stage;
-7. Set the image to run as a non-root user; and,
-8. Execute your binary from the `glibc-dynamic` image when the container is started.
-
-```Dockerfile
+cat > Dockerfile2 <<'EOF'
 # Example 2 - Multi-Stage Build for C
 
 FROM cgr.dev/chainguard/gcc-glibc:latest AS builder
@@ -43305,23 +44058,22 @@ COPY --from=builder /home/build/hello /usr/bin/
 USER 65532
 
 ENTRYPOINT ["/usr/bin/hello"]
+EOF
 ```
 
-When you are finished editing your Dockerfile, save and close it.
-
-With the new Dockerfile created, you can build the image. Execute the following command in your terminal to build your multi-stage image.
+With the new Dockerfile created, you can build the image. Run the following command in your terminal to build your multi-stage image:
 
 ```sh
 docker build -f Dockerfile2 -t example2:latest .
 ```
 
-With your image built, you can now run it with the following command.
+With your image built, run it with the following command:
 
 ```sh
 docker run --name example2 example2:latest
 ```
 
-You will see output in your terminal identical to that of the previous example.
+The output in your terminal is identical to that of the previous example:
 
 ```Output
 Hello, world!
@@ -43329,23 +44081,18 @@ I am a demo from Chainguard Docs.
 My code was written in C.
 ```
 
-Having your program execute from a smaller container image with less packages reduces your potential attack surface, making it a more secure approach for production-facing builds.
+Having your program execute from a smaller container image with fewer packages reduces your potential attack surface, making it a more secure approach for production-facing builds.
 
 ## Example 3 --- Multi-stage build for C++ applications
 
 So far, our demonstrations have featured a program coded in C. A similar image building process applies to binaries compiled for the C++ programming language.
 
-### Step 1: Setting up a demo application
+### Step 1: Set up a demo application
 
-In your terminal, create a new file called `hello.cpp`.
+In your terminal, create a new file called `hello.cpp` that holds the following C++ code. This code displays a greeting saying that it was written in C++.
 
 ```sh
-nano hello.cpp
-```
-
-Add the following C++ code to the file you just created. This code will display a greeting specifying that it was written in C++.
-
-```C++
+cat > hello.cpp <<'EOF'
 /* Chainguard Docs (www.chainguard.dev/docs)
 *  Getting Started with the C/C++ Chainguard Containers
 *  Example 3 - C++
@@ -43362,23 +44109,22 @@ int main(){
 
     return 0;
 }
+EOF
 ```
 
-When you are done editing your file, save and close it.
-
-You can now compile your C++ program using `g++`. Execute the following command in your terminal to compile the program. The command will display any compiler warnings or errors and will name the resultant binary `hello`.
+You can now compile your C++ program using `g++`. Run the following command in your terminal to compile the program. As before, `-Wall` enables common compiler warnings, and `-o` names the resulting binary `hello`:
 
 ```sh
 g++ -Wall -o hello hello.cpp
 ```
 
-Now you can test your compiled binary.
+Now you can test your compiled binary:
 
 ```sh
 ./hello
 ```
 
-You will see the following output in your terminal.
+The program prints the following output in your terminal:
 
 ```Output
 Hello, world!
@@ -43388,26 +44134,23 @@ My code was written in C++.
 
 Now that you have confirmed that your C++ program executes, you are ready to build it inside of a container image.
 
-### Step 2: Creating the Dockerfile
+### Step 2: Create the Dockerfile
 
-With a working C++ example, you can compile and run our program using a multi-stage build. With the text editor of your choice, create a new file named `Dockerfile3`.
+With a working C++ example, you can compile and run your program using a multi-stage build. Create a new file named `Dockerfile3`. This Dockerfile does the following:
+
+1. Use the `gcc-glibc` Chainguard Container as the builder stage.
+2. Create and set the current working directory to `/home/build`.
+3. Copy your example `hello.cpp` program code to the current directory.
+4. Compile the program using `g++` and name it `hello`.
+5. Begin a new stage using the `glibc-dynamic` Chainguard Container.
+6. Copy the compiled binary to `/usr/bin` from the builder stage.
+7. Set the image to run as a non-root user.
+8. Execute your binary from the `glibc-dynamic` image when the container starts.
+
+Run the following command to create the Dockerfile:
 
 ```sh
-nano Dockerfile3
-```
-
-This Dockerfile will do the following:
-
-1. Use the `gcc-glibc` Chainguard Container as the builder stage;
-2. Create and set the current working directory to `/home/build`;
-3. Copy your example `hello.cpp` program code to the current directory;
-4. Compile the program using `g++` and name it `hello`;
-5. Begin a new stage using the `glibc-dynamic` Chainguard Container;
-6. Copy the compiled binary to `/usr/bin` from the builder stage;
-7. Set the image to run as a non-root user; and,
-8. Execute your binary from the `glibc-dynamic` image when the container is started.
-
-```Dockerfile
+cat > Dockerfile3 <<'EOF'
 # Example 3 - Multi-Stage Build for C++
 
 FROM cgr.dev/chainguard/gcc-glibc:latest AS builder
@@ -43426,23 +44169,22 @@ COPY --from=builder /home/build/hello /usr/bin/
 USER 65532
 
 ENTRYPOINT ["/usr/bin/hello"]
+EOF
 ```
 
-When you are finished editing your Dockerfile, save and close it.
-
-With your new Dockerfile created, you can build the container image. Execute the following command in your terminal to build your multi-stage C++ image.
+With your new Dockerfile created, you can build the container image. Run the following command in your terminal to build your multi-stage C++ image:
 
 ```sh
 docker build -f Dockerfile3 -t example3:latest .
 ```
 
-With your image built, you can now run it with the following command.
+With your image built, run it with the following command:
 
-```
+```sh
 docker run --name example3 example3:latest
 ```
 
-You will see output in your terminal identical to that of the C++ binary you compiled locally.
+The output in your terminal is identical to that of the C++ binary you compiled locally:
 
 ```Output
 Hello, world!
@@ -43454,15 +44196,15 @@ With that, you have successfully performed a multi-stage image build for both C 
 
 ## Clean up
 
-After completing the previous examples, you will have containers, images, and files remaining on your local machine. This section will show you how to remove these artifacts.
+After you complete the previous examples, containers, images, and files remain on your local machine. This section shows you how to remove them.
 
-You can remove the containers you built by executing the following command.
+Remove the containers you built with the following command:
 
 ```sh
 docker container rm example1 example2 example3
 ```
 
-Then, you can remove their associated container image builds as well:
+Then remove their container images:
 
 ```sh
 docker image rm example1:latest example2:latest example3:latest
@@ -43470,11 +44212,11 @@ docker image rm example1:latest example2:latest example3:latest
 
 To remove the directory containing your Dockerfiles, binaries, and program code, run the following command:
 
-```
+```sh
 rm -r ~/cguide
 ```
 
-Following these commands, all artifacts introduced in this guide will now be removed from your machine.
+These commands remove everything this guide created on your machine.
 
 ## Advanced usage
 
@@ -49630,7 +50372,7 @@ Be aware that binaries are not compatible between Alpine and Wolfi. You **should
 
 musl is significantly smaller than glibc. A primary reason for this is due to the differing approaches adhering to the Portable Operating System Interface ([POSIX](https://en.wikipedia.org/wiki/POSIX)). POSIX is a family of standards specified by the IEEE Computer Society to ensure consistent application behavior across different systems. musl adheres strictly to POSIX standards without incorporating additional extensions.
 
-glibc, while adhering to the POSIX standards, includes additional GNU-specific extensions and features. These extensions provide enhanced functionality and convenience, offering developers comprehensive tools. As an example, glibc provides support for Intel Control Enforcement Technology (CET) when running on compatible hardware, providing control flow security guarantees at runtime — a feature that doesn't exist on musl. However, this extensive functionality results in larger library sizes for glibc, with glibc's [function index](https://www.gnu.org/software/libc/manual/html_node/Function-Index.html) listing over 1700 functions.
+glibc, while adhering to the POSIX standards, includes additional GNU-specific extensions and features. These extensions provide enhanced functionality and convenience, offering developers comprehensive tools. As an example, glibc provides support for Intel Control Enforcement Technology (CET) when running on compatible hardware, providing control flow security guarantees at runtime — a feature that doesn't exist on musl. However, this extensive functionality results in larger library sizes for glibc, with glibc's [function index](https://sourceware.org/glibc/manual/latest/html_node/Function-Index.html) listing over 1700 functions.
 
 You might notice the decreased binary size for musl in a simple `hello world` program, whether linked statically or dynamically. As we can observe, since musl is much smaller than glibc, the statically linked binary is much smaller on Alpine. In the case of dynamic linking, the binary size is smaller for musl compared to glibc because of its simplified implementation of the dynamic linker as outlined in [musl project's design philosophy](https://wiki.musl-libc.org/design-concepts).
 
@@ -50559,7 +51301,7 @@ The table provides some example scenarios to help illustrate our approach.
 | --------------- | ------------- | ---------------------------------- | ------------------------ | ---------------------------------- |
 | **Multiple Release Tracks** | [Go](https://images.chainguard.dev/directory/image/go/versions) | 1.23, 1.22 | `:latest`, 1, 1.23, 1.22 | 1.23.old, 1.22.old, 1.21 and below |
 | | [Python](https://images.chainguard.dev/directory/image/python/versions) | 3.13, 3.12, 3.11, 3.10, 3.9 | `:latest`, 3, 3.9 and above | 3.8 and below, 3.8.old, 3.9.old, 3.10.old, 3.11.old, 3.12.old |
-| | [Postgres](https://images.chainguard.dev/directory/image/postgres/version) | 17, 16, 15, 14, 13 | `:latest`, 17, 16, 15, 14, 13 | 12 (EOL November 21, 2024) and below |
+| | [Postgres](https://images.chainguard.dev/directory/image/postgres/versions) | 17, 16, 15, 14, 13 | `:latest`, 17, 16, 15, 14, 13 | 12 (EOL November 21, 2024) and below |
 | **Single Release Track** | [Cosign](https://images.chainguard.dev/directory/image/cosign/versions) | 2 | `:latest`, 2, 2.4 | 2.3, 2.2, 2.1, 2.0, 1.x, 0.x |
 | | [Bank-Vaults](https://images.chainguard.dev/directory/image/bank-vaults/versions) | 1 | `:latest`, 1 | Any previous version tag
 | **No Release Track** | [envoyproxy/ratelimit](https://images.chainguard.dev/directory/image/envoy-ratelimit/versions) | No versioned releases | `:latest` | Any previous version tag |
@@ -58566,8 +59308,8 @@ _Path: chainguard/containers/registry/pull-through-guides/harbor/index.md_
 
 This tutorial outlines how to sync images from Chainguard's registry to a Harbor instance. It describes two approaches:
 
-1. A [proxy cache](https://goharbor.io/docs/2.1.0/administration/configure-proxy-cache/), which configures a Harbor project as a pull through cache.
-2. A [replication rule](https://goharbor.io/docs/2.1.0/administration/configuring-replication/create-replication-rules/), which copies images to a Harbor project.
+1. A [proxy cache](https://goharbor.io/docs/2.14.0/administration/configure-proxy-cache/), which configures a Harbor project as a pull through cache.
+2. A [replication rule](https://goharbor.io/docs/2.14.0/administration/configuring-replication/create-replication-rules/), which copies images to a Harbor project.
 
 {{< note >}}
 Chainguard Starter and Chainguard Team organizations can't mirror their Chainguard images or packages into a repository manager. Mirroring requires an Enterprise plan.
@@ -58618,7 +59360,7 @@ After creating the endpoint, you can move on to creating a proxy cache.
 
 ## Create a proxy cache
 
-A [*proxy* cache](https://goharbor.io/docs/2.1.0/administration/configure-proxy-cache/) allows Harbor to proxy and cache images from the Chainguard registry.
+A [*proxy* cache](https://goharbor.io/docs/2.14.0/administration/configure-proxy-cache/) allows Harbor to proxy and cache images from the Chainguard registry.
 
 To configure a cache, perform the following steps in the Harbor UI:
 
@@ -58627,13 +59369,18 @@ To configure a cache, perform the following steps in the Harbor UI:
 3. Create the project with these details:
     * **Project Name** — This can be whatever you like. This guide uses the name `cgr-proxy`.
     * **Access Level** — Set this as required for your organization. Checking the **Public** box means `docker login` is not required.
-    * **Project quota limits** — leave at `-1` for unlimited or set as required.
-    * **Proxy Cache** — Toggle this on.
-    * **Endpoint** — Choose the endpoint you created in the previous step.
-    * **Bandwidth** — leave at `-1` for unlimited or set as required.
+    * **Project quota limits** — Leave at `-1` for unlimited or set as required.
+    * **Proxy Cache** — Toggle this on. In the drop-down menu next to the toggle, choose the endpoint you created in the previous step.
+    * **Bandwidth** — Leave at `-1` for unlimited or set as required.
 4. Click **OK**
 
-Following that, you can pull images from the Harbor project like so:
+If you left the project private, log in to Harbor before you pull. Use a Harbor account with access to the project, such as your administrator account, and replace `[[HARBOR_URL]]` with your Harbor instance's hostname, including the port if it isn't 80 or 443:
+
+```shell
+docker login [[HARBOR_URL]]
+```
+
+Then pull images from the Harbor project:
 
 ```shell
 docker pull [[HARBOR_URL]]/cgr-proxy/[[ORGANIZATION]]/[[IMAGE]]:[[TAG]]
@@ -58641,9 +59388,25 @@ docker pull [[HARBOR_URL]]/cgr-proxy/[[ORGANIZATION]]/[[IMAGE]]:[[TAG]]
 
 Be sure to replace the placeholder values (`[[HARBOR_URL]]`, `[[ORGANIZATION]]`, `[[IMAGE]]`, and `[[TAG]]`) to reflect your own setup.
 
+### How the proxy cache handles a changed tag
+
+Container image tags are mutable, so a tag in Chainguard's registry can move to a new digest. When you pull an image by tag that Harbor has already cached, Harbor sends a `HEAD` request to Chainguard's registry and compares the tag's current digest with the digest of its cached copy. Harbor's [proxy cache documentation](https://goharbor.io/docs/2.14.0/administration/configure-proxy-cache/) describes the outcomes:
+
+* If the digests match, Harbor serves the cached image.
+* If the digests differ, Harbor pulls the new image from Chainguard's registry, caches it, and serves it.
+* If Harbor can't reach Chainguard's registry, it serves the cached image, even if the tag has moved.
+
+If you need the same image on every pull, pull it by digest instead. Harbor serves a cached digest without checking Chainguard's registry:
+
+```shell
+docker pull [[HARBOR_URL]]/cgr-proxy/[[ORGANIZATION]]/[[IMAGE]]@[[DIGEST]]
+```
+
+Replace `[[DIGEST]]` with the image's full digest, including the `sha256:` prefix. For more about digests, refer to [Pulling by digest](/chainguard/containers/using-and-deploying/using-containers/#pulling-by-digest).
+
 ## Create a replication rule
 
-A [*replication rule*](https://goharbor.io/docs/2.1.0/administration/configuring-replication/create-replication-rules/) is an alternative approach to a proxy cache. This section outlines how to configure a replication rule that copies images from the Chainguard registry to a Harbor project.
+A [*replication rule*](https://goharbor.io/docs/2.14.0/administration/configuring-replication/create-replication-rules/) is an alternative approach to a proxy cache. This section outlines how to configure a replication rule that copies images from the Chainguard registry to a Harbor project.
 
 First, create a project:
 
@@ -58652,7 +59415,7 @@ First, create a project:
 3. Create the project with these details:
     * **Project Name** — This can be whatever you like. This guide uses the name `cgr-mirror`.
     * **Access Level** — Set this as required for your organization. Checking the **Public** box means `docker login` is not required.
-    * **Project quota limits** — leave at `-1` for unlimited or set as required.
+    * **Project quota limits** — Leave at `-1` for unlimited or set as required.
     * **Proxy Cache** — Leave this toggled off.
 4. Click **OK**
 
@@ -58661,20 +59424,21 @@ Then, perform the following steps to create a new replication rule:
 1. Navigate to **Administration > Replications**.
 2. Click the **+ NEW REPLICATION RULE** button.
 3. Create a new rule with these details:
-    * **Name** — This can be whatever you like. This guide uses the name  `cgr-mirror`.
+    * **Name** — This can be whatever you like. This guide uses the name `cgr-mirror`.
     * **Replication mode** — Must be `Pull-based`.
     * **Source registry** — Specify the `cgr.dev` endpoint.
-    * **Source resource filter > Name** — (Optional) You can ensure you only select images in your organization by setting this to `[[ORGANIZATION]]/*`.
+    * **Source resource filter > Name** — Set this to `[[ORGANIZATION]]/*` to copy every image in your organization, or to `[[ORGANIZATION]]/[[IMAGE]]` to copy one image. Without a name filter, Harbor tries to list every repository your pull token can access, and the replication fails if it can't list any one of them.
+    * **Source resource filter > Tag** — (Optional) Set this to copy only matching tags, such as `latest`. An image can have thousands of tags, and without a tag filter, Harbor copies all of them.
     * **Destination > Namespace** — This should be the project you created before.
     * **Destination > Flattening** — Set to `Flatten All Levels`. This removes the organization name from the path.
     * **Trigger Mode** — Set to `Scheduled` to run the replication regularly or `Manual` to trigger on an ad hoc basis.
-    * **Bandwidth** — leave at `-1` for unlimited or set as required.
+    * **Bandwidth** — Leave at `-1` for unlimited or set as required.
     * **Override** — Ensure this is enabled so that tags in the destination project are replaced when they change.
 4. Click the **Save** button.
 
 To trigger the replication manually, select the `cgr-mirror` rule in the table and click the **REPLICATE** button. Then, navigate to **Projects > cgr-mirror** and observe images populating.
 
-You should be able to pull images from the project like this:
+If the `cgr-mirror` project is private, log in with `docker login` as described in the proxy cache section. Then pull images from the project:
 
 ```shell
 docker pull [[HARBOR_URL]]/cgr-mirror/[[IMAGE]]:[[TAG]]
@@ -60966,7 +61730,7 @@ For more about the **Builds** tab and working with Custom Assembly in the Consol
 
 For organizations that deploy Chainguard container images with Helm, Chainguard provides upstream-produced Helm charts and a set of Chainguard-created iamguarded charts, designed for organizations migrating off Bitnami.
 
-To find these charts in the Console, click **Helm charts** in the sidebar menu. The iamguarded charts have an **iamguarded** label. Click a chart name to open its details.
+To find these charts in the Console, click **Helm charts** in the sidebar menu. The iamguarded charts have an **iamguarded** label. To list only the iamguarded charts, select **iamguarded** from the **Type** filter. Click a chart name to open its details.
 
 ### Find packages in the Chainguard Console
 
@@ -66284,7 +67048,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://issuer.enforce.dev
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the organization signed in to
-Ce-Time: 2026-12-16T11:16:20.81138792Z
+Ce-Time: 2026-12-17T23:35:29.341031599Z
 Ce-Type: dev.chainguard.oidc.sso_only.break_glass.signed_in.v1
 Content-Length: 101
 Content-Type: application/json
@@ -66298,7 +67062,7 @@ User-Agent: Chainguard Enforce
 {
   "body": {
     "organization": "UIDP of the organization signed in to",
-    "when": "2026-12-16T11:16:20.808817"
+    "when": "2026-12-17T23:35:29.339703"
   }
 }
 
@@ -66321,7 +67085,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the organization whose sign-in is changing
-Ce-Time: 2026-12-16T11:16:20.811721591Z
+Ce-Time: 2026-12-17T23:35:29.341159616Z
 Ce-Type: dev.chainguard.api.iam.break_glass.used.v1
 Content-Length: 297
 Content-Type: application/json
@@ -66336,7 +67100,7 @@ User-Agent: Chainguard Enforce
   "body": {
     "action": "The change: update_auth_policy, set_break_glass_admins, start_validation, update_identity_provider, delete_identity_provider, reset_correlation_rule or delete_organization",
     "organization": "UIDP of the organization whose sign-in is changing",
-    "when": "2026-12-16T11:16:20.808839"
+    "when": "2026-12-17T23:35:29.339725"
   }
 }
 
@@ -66359,7 +67123,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: cgr.dev
 Ce-Specversion: 1.0
 Ce-Subject: The identifier of the repository being pulled from
-Ce-Time: 2026-12-16T11:16:20.810999518Z
+Ce-Time: 2026-12-17T23:35:29.340781555Z
 Ce-Type: dev.chainguard.registry.pull.v1
 Content-Length: 1518
 Content-Type: application/json
@@ -66396,7 +67160,7 @@ User-Agent: Chainguard Enforce
     "tag": "The tag of the image being pulled",
     "type": "Type determines whether the object being pulled is a manifest or blob",
     "user_agent": "The user-agent of the client who pulled",
-    "when": "2026-12-16T11:16:20.808844"
+    "when": "2026-12-17T23:35:29.339726"
   }
 }
 
@@ -66419,7 +67183,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: cgr.dev
 Ce-Specversion: 1.0
 Ce-Subject: The identifier of the repository being pushed to
-Ce-Time: 2026-12-16T11:16:20.809101926Z
+Ce-Time: 2026-12-17T23:35:29.339996323Z
 Ce-Type: dev.chainguard.registry.push.v1
 Content-Length: 707
 Content-Type: application/json
@@ -66448,7 +67212,7 @@ User-Agent: Chainguard Enforce
     "tag": "The tag of the image being pushed",
     "type": "Type determines whether the object being pushed is a manifest or blob",
     "user_agent": "The user-agent of the client who pushed",
-    "when": "2026-12-16T11:16:20.808840"
+    "when": "2026-12-17T23:35:29.339726"
   }
 }
 
@@ -66471,7 +67235,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/auth/v1/register
 Ce-Specversion: 1.0
 Ce-Subject: Chainguard UIDP
-Ce-Time: 2026-12-16T11:16:20.846962133Z
+Ce-Time: 2026-12-17T23:35:29.34789557Z
 Ce-Type: dev.chainguard.api.auth.registered.v1
 Content-Length: 154
 Content-Type: application/json
@@ -66511,7 +67275,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/events/v1/subscriptions
 Ce-Specversion: 1.0
 Ce-Subject: UIDP identifier of the subscription
-Ce-Time: 2026-12-16T11:16:20.830937848Z
+Ce-Time: 2026-12-17T23:35:29.360537183Z
 Ce-Type: dev.chainguard.api.events.subscription.created.v1
 Content-Length: 152
 Content-Type: application/json
@@ -66549,7 +67313,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/events/v1/subscriptions
 Ce-Specversion: 1.0
 Ce-Subject: UIDP identifier of the subscription to delete
-Ce-Time: 2026-12-16T11:16:20.831091852Z
+Ce-Time: 2026-12-17T23:35:29.3607589Z
 Ce-Type: dev.chainguard.api.events.subscription.deleted.v1
 Content-Length: 119
 Content-Type: application/json
@@ -66588,7 +67352,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v1/externalGroupRoleMappings
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the mapping
-Ce-Time: 2026-12-16T11:16:20.835940547Z
+Ce-Time: 2026-12-17T23:35:29.351394928Z
 Ce-Type: dev.chainguard.api.iam.external_group_role_mappings.created.v1
 Content-Length: 290
 Content-Type: application/json
@@ -66629,7 +67393,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v1/externalGroupRoleMappings
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the mapping
-Ce-Time: 2026-12-16T11:16:20.836184969Z
+Ce-Time: 2026-12-17T23:35:29.351566351Z
 Ce-Type: dev.chainguard.api.iam.external_group_role_mappings.deleted.v1
 Content-Length: 93
 Content-Type: application/json
@@ -66666,7 +67430,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v1/externalGroupRoleMappings:batchDelete
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the identity provider
-Ce-Time: 2026-12-16T11:16:20.836353004Z
+Ce-Time: 2026-12-17T23:35:29.351680361Z
 Ce-Type: dev.chainguard.api.iam.external_group_role_mappings.deleted.batch.v1
 Content-Length: 346
 Content-Type: application/json
@@ -66714,7 +67478,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v1/account_associations
 Ce-Specversion: 1.0
 Ce-Subject: UIDP with which this account information is associated
-Ce-Time: 2026-12-16T11:16:20.840964253Z
+Ce-Time: 2026-12-17T23:35:29.371940867Z
 Ce-Type: dev.chainguard.api.iam.account_associations.created.v1
 Content-Length: 385
 Content-Type: application/json
@@ -66760,7 +67524,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v1/account_associations
 Ce-Specversion: 1.0
 Ce-Subject: UIDP with which this account information is associated
-Ce-Time: 2026-12-16T11:16:20.841124217Z
+Ce-Time: 2026-12-17T23:35:29.372086091Z
 Ce-Type: dev.chainguard.api.iam.account_associations.updated.v1
 Content-Length: 336
 Content-Type: application/json
@@ -66806,7 +67570,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v1/account_associations
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the group whose associations will be deleted
-Ce-Time: 2026-12-16T11:16:20.84124624Z
+Ce-Time: 2026-12-17T23:35:29.372200806Z
 Ce-Type: dev.chainguard.api.iam.account_associations.deleted.v1
 Content-Length: 129
 Content-Type: application/json
@@ -66845,7 +67609,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v1/group_invites
 Ce-Specversion: 1.0
 Ce-Subject: group UIDP under which this invite resides
-Ce-Time: 2026-12-16T11:16:20.831272719Z
+Ce-Time: 2026-12-17T23:35:29.34386883Z
 Ce-Type: dev.chainguard.api.iam.group_invite.created.v1
 Content-Length: 145
 Content-Type: application/json
@@ -66885,7 +67649,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v1/group_invites
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the record
-Ce-Time: 2026-12-16T11:16:20.831396413Z
+Ce-Time: 2026-12-17T23:35:29.344031134Z
 Ce-Type: dev.chainguard.api.iam.group_invite.deleted.v1
 Content-Length: 92
 Content-Type: application/json
@@ -66924,7 +67688,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v1/groups
 Ce-Specversion: 1.0
 Ce-Subject: group UIDP under which this group resides
-Ce-Time: 2026-12-16T11:16:20.842087088Z
+Ce-Time: 2026-12-17T23:35:29.362369722Z
 Ce-Type: dev.chainguard.api.iam.group.created.v1
 Content-Length: 169
 Content-Type: application/json
@@ -66963,7 +67727,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v1/groups
 Ce-Specversion: 1.0
 Ce-Subject: group UIDP under which this group resides
-Ce-Time: 2026-12-16T11:16:20.842306623Z
+Ce-Time: 2026-12-17T23:35:29.362566736Z
 Ce-Type: dev.chainguard.api.iam.group.updated.v1
 Content-Length: 169
 Content-Type: application/json
@@ -67002,7 +67766,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v1/groups
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the record
-Ce-Time: 2026-12-16T11:16:20.842500208Z
+Ce-Time: 2026-12-17T23:35:29.362731663Z
 Ce-Type: dev.chainguard.api.iam.group.deleted.v1
 Content-Length: 92
 Content-Type: application/json
@@ -67041,7 +67805,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v1/identities
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of identity
-Ce-Time: 2026-12-16T11:16:20.831619364Z
+Ce-Time: 2026-12-17T23:35:29.362963276Z
 Ce-Type: dev.chainguard.api.iam.identity.created.v1
 Content-Length: 329
 Content-Type: application/json
@@ -67084,7 +67848,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v1/identities
 Ce-Specversion: 1.0
 Ce-Subject: The unique identifier of this specific identity
-Ce-Time: 2026-12-16T11:16:20.831822925Z
+Ce-Time: 2026-12-17T23:35:29.363151154Z
 Ce-Type: dev.chainguard.api.iam.identity.updated.v1
 Content-Length: 245
 Content-Type: application/json
@@ -67124,7 +67888,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v1/identities
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the record
-Ce-Time: 2026-12-16T11:16:20.832003231Z
+Ce-Time: 2026-12-17T23:35:29.363346904Z
 Ce-Type: dev.chainguard.api.iam.identity.deleted.v1
 Content-Length: 92
 Content-Type: application/json
@@ -67163,7 +67927,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v1/identityProviders
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of identity provider
-Ce-Time: 2026-12-16T11:16:20.822312161Z
+Ce-Time: 2026-12-17T23:35:29.356729721Z
 Ce-Type: dev.chainguard.api.iam.identity_providers.created.v1
 Content-Length: 378
 Content-Type: application/json
@@ -67206,7 +67970,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v1/identityProviders
 Ce-Specversion: 1.0
 Ce-Subject: The UIDP of the IAM group to nest this identity provider under
-Ce-Time: 2026-12-16T11:16:20.822969775Z
+Ce-Time: 2026-12-17T23:35:29.356928814Z
 Ce-Type: dev.chainguard.api.iam.identity_providers.updated.v1
 Content-Length: 279
 Content-Type: application/json
@@ -67246,7 +68010,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v1/identityProviders
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the IdP
-Ce-Time: 2026-12-16T11:16:20.823173895Z
+Ce-Time: 2026-12-17T23:35:29.35710375Z
 Ce-Type: dev.chainguard.api.iam.identity_providers.deleted.v1
 Content-Length: 89
 Content-Type: application/json
@@ -67283,7 +68047,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v1/identityProviders
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the identity provider
-Ce-Time: 2026-12-16T11:16:20.823361809Z
+Ce-Time: 2026-12-17T23:35:29.357298124Z
 Ce-Type: dev.chainguard.api.iam.identity_providers.scim_token.generated.v1
 Content-Length: 250
 Content-Type: application/json
@@ -67323,7 +68087,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v1/identityProviders
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the identity provider
-Ce-Time: 2026-12-16T11:16:20.82358652Z
+Ce-Time: 2026-12-17T23:35:29.357500497Z
 Ce-Type: dev.chainguard.api.iam.identity_providers.scim_token.regenerated.v1
 Content-Length: 319
 Content-Type: application/json
@@ -67367,7 +68131,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v1/identityProviders
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the identity provider
-Ce-Time: 2026-12-16T11:16:20.82381423Z
+Ce-Time: 2026-12-17T23:35:29.357686024Z
 Ce-Type: dev.chainguard.api.iam.identity_providers.scim_token.revoked.v1
 Content-Length: 189
 Content-Type: application/json
@@ -67406,7 +68170,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v1/identityProviders
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the identity provider
-Ce-Time: 2026-12-16T11:16:20.82397621Z
+Ce-Time: 2026-12-17T23:35:29.35788131Z
 Ce-Type: dev.chainguard.api.iam.identity_providers.scim_enabled.updated.v1
 Content-Length: 187
 Content-Type: application/json
@@ -67447,7 +68211,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v1/rolebindings
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the Role to bind
-Ce-Time: 2026-12-16T11:16:20.843334921Z
+Ce-Time: 2026-12-17T23:35:29.353383539Z
 Ce-Type: dev.chainguard.api.iam.rolebindings.created.v1
 Content-Length: 261
 Content-Type: application/json
@@ -67489,7 +68253,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v1/rolebindings/batch
 Ce-Specversion: 1.0
 Ce-Subject: UID of this role binding, under a parent group UIDP
-Ce-Time: 2026-12-16T11:16:20.845155254Z
+Ce-Time: 2026-12-17T23:35:29.353569761Z
 Ce-Type: dev.chainguard.api.iam.rolebindings.created.batch.v1
 Content-Length: 220
 Content-Type: application/json
@@ -67532,7 +68296,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v1/rolebindings
 Ce-Specversion: 1.0
 Ce-Subject: UID of this role binding
-Ce-Time: 2026-12-16T11:16:20.845377005Z
+Ce-Time: 2026-12-17T23:35:29.35373904Z
 Ce-Type: dev.chainguard.api.iam.rolebindings.updated.v1
 Content-Length: 173
 Content-Type: application/json
@@ -67571,7 +68335,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v1/rolebindings
 Ce-Specversion: 1.0
 Ce-Subject: UID of the record
-Ce-Time: 2026-12-16T11:16:20.84578267Z
+Ce-Time: 2026-12-17T23:35:29.353838603Z
 Ce-Type: dev.chainguard.api.iam.rolebindings.deleted.v1
 Content-Length: 91
 Content-Type: application/json
@@ -67610,7 +68374,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v1/roles
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the role under the group
-Ce-Time: 2026-12-16T11:16:20.834542558Z
+Ce-Time: 2026-12-17T23:35:29.344661958Z
 Ce-Type: dev.chainguard.api.iam.roles.created.v1
 Content-Length: 159
 Content-Type: application/json
@@ -67649,7 +68413,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v1/roles
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the role under the group
-Ce-Time: 2026-12-16T11:16:20.834742567Z
+Ce-Time: 2026-12-17T23:35:29.344770761Z
 Ce-Type: dev.chainguard.api.iam.roles.updated.v1
 Content-Length: 159
 Content-Type: application/json
@@ -67688,7 +68452,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v1/roles
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the role to delete
-Ce-Time: 2026-12-16T11:16:20.834936424Z
+Ce-Time: 2026-12-17T23:35:29.344872427Z
 Ce-Type: dev.chainguard.api.iam.roles.deleted.v1
 Content-Length: 101
 Content-Type: application/json
@@ -67727,7 +68491,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v1/terms
 Ce-Specversion: 1.0
 Ce-Subject: Chainguard UIDP of the organization
-Ce-Time: 2026-12-16T11:16:20.82704632Z
+Ce-Time: 2026-12-17T23:35:29.355058333Z
 Ce-Type: dev.chainguard.api.iam.terms.accepted.v1
 Content-Length: 159
 Content-Type: application/json
@@ -67770,7 +68534,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/libraries/v1/aws-marketplace-subscriptions
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the subscription
-Ce-Time: 2026-12-16T11:16:20.835171046Z
+Ce-Time: 2026-12-17T23:35:29.37077123Z
 Ce-Type: dev.chainguard.api.libraries.aws_marketplace.subscription.created.v1
 Content-Length: 180
 Content-Type: application/json
@@ -67815,7 +68579,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/libraries/v1/aws-marketplace-subscriptions
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the subscription
-Ce-Time: 2026-12-16T11:16:20.835415139Z
+Ce-Time: 2026-12-17T23:35:29.370956349Z
 Ce-Type: dev.chainguard.api.libraries.aws_marketplace.subscription.updated.v1
 Content-Length: 180
 Content-Type: application/json
@@ -67860,7 +68624,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/libraries/v1/aws-marketplace-subscriptions
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the subscription
-Ce-Time: 2026-12-16T11:16:20.835652625Z
+Ce-Time: 2026-12-17T23:35:29.371076575Z
 Ce-Type: dev.chainguard.api.libraries.aws_marketplace.subscription.unsubscribed.v1
 Content-Length: 180
 Content-Type: application/json
@@ -67907,7 +68671,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/libraries/v1/resolutioncache
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the organization whose resolution cache was zapped
-Ce-Time: 2026-12-16T11:16:20.830285322Z
+Ce-Time: 2026-12-17T23:35:29.366136498Z
 Ce-Type: dev.chainguard.api.libraries.resolutioncache.zapped.v1
 Content-Length: 132
 Content-Type: application/json
@@ -67944,7 +68708,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/libraries/v1/resolutioncache
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the organization
-Ce-Time: 2026-12-16T11:16:20.830514208Z
+Ce-Time: 2026-12-17T23:35:29.366378806Z
 Ce-Type: dev.chainguard.api.libraries.resolutioncache.optout.updated.v1
 Content-Length: 181
 Content-Type: application/json
@@ -67991,7 +68755,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/registry/v1/repos
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the destination organization
-Ce-Time: 2026-12-16T11:16:20.824199809Z
+Ce-Time: 2026-12-17T23:35:29.35399018Z
 Ce-Type: dev.chainguard.api.platform.registry.chart.added.v1
 Content-Length: 208
 Content-Type: application/json
@@ -68036,7 +68800,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/registry/v1/repos
 Ce-Specversion: 1.0
 Ce-Subject: The identifier of this specific repository
-Ce-Time: 2026-12-16T11:16:20.817882242Z
+Ce-Time: 2026-12-17T23:35:29.358307656Z
 Ce-Type: dev.chainguard.api.platform.registry.repo.created.v1
 Content-Length: 243
 Content-Type: application/json
@@ -68078,7 +68842,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/registry/v1/repos
 Ce-Specversion: 1.0
 Ce-Subject: The identifier of this specific repository
-Ce-Time: 2026-12-16T11:16:20.818189139Z
+Ce-Time: 2026-12-17T23:35:29.358597226Z
 Ce-Type: dev.chainguard.api.platform.registry.repo.updated.v1
 Content-Length: 243
 Content-Type: application/json
@@ -68120,7 +68884,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/registry/v1/repos
 Ce-Specversion: 1.0
 Ce-Subject: The identifier of this specific repository
-Ce-Time: 2026-12-16T11:16:20.818419345Z
+Ce-Time: 2026-12-17T23:35:29.358804527Z
 Ce-Type: dev.chainguard.api.platform.registry.repo.deleted.v1
 Content-Length: 116
 Content-Type: application/json
@@ -68157,7 +68921,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/registry/v1/tags
 Ce-Specversion: 1.0
 Ce-Subject: The identifier of this specific tag
-Ce-Time: 2026-12-16T11:16:20.818586036Z
+Ce-Time: 2026-12-17T23:35:29.359011044Z
 Ce-Type: dev.chainguard.api.platform.registry.tag.created.v1
 Content-Length: 197
 Content-Type: application/json
@@ -68196,7 +68960,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/registry/v1/tags
 Ce-Specversion: 1.0
 Ce-Subject: The identifier of this specific tag
-Ce-Time: 2026-12-16T11:16:20.818799756Z
+Ce-Time: 2026-12-17T23:35:29.359227217Z
 Ce-Type: dev.chainguard.api.platform.registry.tag.updated.v1
 Content-Length: 197
 Content-Type: application/json
@@ -68235,7 +68999,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/registry/v1/tags
 Ce-Specversion: 1.0
 Ce-Subject: The identifier of this specific tag
-Ce-Time: 2026-12-16T11:16:20.81898487Z
+Ce-Time: 2026-12-17T23:35:29.359395993Z
 Ce-Type: dev.chainguard.api.platform.registry.tag.deleted.v1
 Content-Length: 109
 Content-Type: application/json
@@ -68274,7 +69038,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/policies/v1/bindings
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the binding
-Ce-Time: 2026-12-16T11:16:20.837418451Z
+Ce-Time: 2026-12-17T23:35:29.367531299Z
 Ce-Type: dev.chainguard.api.policies.bindings.created.v1
 Content-Length: 245
 Content-Type: application/json
@@ -68318,7 +69082,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/policies/v1/bindings
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the binding
-Ce-Time: 2026-12-16T11:16:20.837708637Z
+Ce-Time: 2026-12-17T23:35:29.367739481Z
 Ce-Type: dev.chainguard.api.policies.bindings.updated.v1
 Content-Length: 245
 Content-Type: application/json
@@ -68362,7 +69126,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/policies/v1/bindings
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the binding
-Ce-Time: 2026-12-16T11:16:20.837920853Z
+Ce-Time: 2026-12-17T23:35:29.367905992Z
 Ce-Type: dev.chainguard.api.policies.bindings.deleted.v1
 Content-Length: 93
 Content-Type: application/json
@@ -68401,7 +69165,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/policies/v1/overrides
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the override
-Ce-Time: 2026-12-16T11:16:20.838133221Z
+Ce-Time: 2026-12-17T23:35:29.368085999Z
 Ce-Type: dev.chainguard.api.policies.overrides.created.v1
 Content-Length: 303
 Content-Type: application/json
@@ -68443,7 +69207,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/policies/v1/overrides
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the override
-Ce-Time: 2026-12-16T11:16:20.83834774Z
+Ce-Time: 2026-12-17T23:35:29.368334378Z
 Ce-Type: dev.chainguard.api.policies.overrides.updated.v1
 Content-Length: 827
 Content-Type: application/json
@@ -68500,9 +69264,9 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/policies/v1/overrides
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the override
-Ce-Time: 2026-12-16T11:16:20.838657021Z
+Ce-Time: 2026-12-17T23:35:29.36865389Z
 Ce-Type: dev.chainguard.api.policies.overrides.deleted.v1
-Content-Length: 94
+Content-Length: 133
 Content-Type: application/json
 User-Agent: Chainguard Enforce
 
@@ -68516,7 +69280,8 @@ User-Agent: Chainguard Enforce
     "subject": "identity that triggered the event"
   },
   "body": {
-    "id": "UIDP of the override"
+    "id": "UIDP of the override",
+    "reason": "Why the override is revoked"
   }
 }
 
@@ -68539,7 +69304,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/policies/v1/policies
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the policy
-Ce-Time: 2026-12-16T11:16:20.836682443Z
+Ce-Time: 2026-12-17T23:35:29.366812568Z
 Ce-Type: dev.chainguard.api.policies.policies.created.v1
 Content-Length: 337
 Content-Type: application/json
@@ -68583,7 +69348,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/policies/v1/policies
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the policy
-Ce-Time: 2026-12-16T11:16:20.836963966Z
+Ce-Time: 2026-12-17T23:35:29.367066251Z
 Ce-Type: dev.chainguard.api.policies.policies.updated.v1
 Content-Length: 337
 Content-Type: application/json
@@ -68627,7 +69392,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/policies/v1/policies
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the policy
-Ce-Time: 2026-12-16T11:16:20.837193604Z
+Ce-Time: 2026-12-17T23:35:29.367323758Z
 Ce-Type: dev.chainguard.api.policies.policies.deleted.v1
 Content-Length: 92
 Content-Type: application/json
@@ -68644,6 +69409,167 @@ User-Agent: Chainguard Enforce
   },
   "body": {
     "id": "UIDP of the policy"
+  }
+}
+
+```
+
+## Service: v1 - Waivers
+
+### Method: CreateWaiver
+
+#### Example HTTP Headers
+
+```
+POST / HTTP/1.1
+Host: console-api.enforce.dev
+Accept-Encoding: gzip
+Authorization: Bearer oidctoken
+Ce-Audience: customer
+Ce-Group: UID of parent group
+Ce-Id: cloudevent generated UUID
+Ce-Source: https://console-api.enforce.dev/policies/v1/waivers
+Ce-Specversion: 1.0
+Ce-Subject: UIDP of the waiver
+Ce-Time: 2026-12-17T23:35:29.368830689Z
+Ce-Type: dev.chainguard.api.policies.waivers.created.v1
+Content-Length: 213
+Content-Type: application/json
+User-Agent: Chainguard Enforce
+
+```
+
+#### Example HTTP Body
+
+```json
+{
+  "body": {
+    "artifact_id": "Digest or version-pinned PURL of the artifact to let through",
+    "created_at": {},
+    "id": "UIDP of the waiver",
+    "resource_type": "Versioned resource type of the artifact",
+    "state": 1,
+    "timeout_at": {}
+  }
+}
+
+```
+
+### Method: CancelWaiver
+
+#### Example HTTP Headers
+
+```
+POST / HTTP/1.1
+Host: console-api.enforce.dev
+Accept-Encoding: gzip
+Authorization: Bearer oidctoken
+Ce-Audience: customer
+Ce-Group: UID of parent group
+Ce-Id: cloudevent generated UUID
+Ce-Source: https://console-api.enforce.dev/policies/v1/waivers
+Ce-Specversion: 1.0
+Ce-Subject: UIDP of the waiver
+Ce-Time: 2026-12-17T23:35:29.369064901Z
+Ce-Type: dev.chainguard.api.policies.waivers.cancelled.v1
+Content-Length: 228
+Content-Type: application/json
+User-Agent: Chainguard Enforce
+
+```
+
+#### Example HTTP Body
+
+```json
+{
+  "body": {
+    "artifact_id": "Digest or version-pinned PURL of the artifact to let through",
+    "closed_at": {},
+    "created_at": {},
+    "id": "UIDP of the waiver",
+    "resource_type": "Versioned resource type of the artifact",
+    "state": 4,
+    "timeout_at": {}
+  }
+}
+
+```
+
+### Method: ApproveWaiver
+
+#### Example HTTP Headers
+
+```
+POST / HTTP/1.1
+Host: console-api.enforce.dev
+Accept-Encoding: gzip
+Authorization: Bearer oidctoken
+Ce-Audience: customer
+Ce-Group: UID of parent group
+Ce-Id: cloudevent generated UUID
+Ce-Source: https://console-api.enforce.dev/policies/v1/waivers
+Ce-Specversion: 1.0
+Ce-Subject: UIDP of the waiver
+Ce-Time: 2026-12-17T23:35:29.369208238Z
+Ce-Type: dev.chainguard.api.policies.waivers.approved.v1
+Content-Length: 228
+Content-Type: application/json
+User-Agent: Chainguard Enforce
+
+```
+
+#### Example HTTP Body
+
+```json
+{
+  "body": {
+    "artifact_id": "Digest or version-pinned PURL of the artifact to let through",
+    "closed_at": {},
+    "created_at": {},
+    "id": "UIDP of the waiver",
+    "resource_type": "Versioned resource type of the artifact",
+    "state": 2,
+    "timeout_at": {}
+  }
+}
+
+```
+
+### Method: DenyWaiver
+
+#### Example HTTP Headers
+
+```
+POST / HTTP/1.1
+Host: console-api.enforce.dev
+Accept-Encoding: gzip
+Authorization: Bearer oidctoken
+Ce-Audience: customer
+Ce-Group: UID of parent group
+Ce-Id: cloudevent generated UUID
+Ce-Source: https://console-api.enforce.dev/policies/v1/waivers
+Ce-Specversion: 1.0
+Ce-Subject: UIDP of the waiver
+Ce-Time: 2026-12-17T23:35:29.369492591Z
+Ce-Type: dev.chainguard.api.policies.waivers.denied.v1
+Content-Length: 228
+Content-Type: application/json
+User-Agent: Chainguard Enforce
+
+```
+
+#### Example HTTP Body
+
+```json
+{
+  "body": {
+    "artifact_id": "Digest or version-pinned PURL of the artifact to let through",
+    "closed_at": {},
+    "created_at": {},
+    "id": "UIDP of the waiver",
+    "resource_type": "Versioned resource type of the artifact",
+    "state": 3,
+    "timeout_at": {}
   }
 }
 
@@ -68666,7 +69592,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/accountAssociations
 Ce-Specversion: 1.0
 Ce-Subject: UIDP with which this account information is associated
-Ce-Time: 2026-12-16T11:16:20.813781274Z
+Ce-Time: 2026-12-17T23:35:29.354341722Z
 Ce-Type: dev.chainguard.api.iam.account_associations.created.v1
 Content-Length: 385
 Content-Type: application/json
@@ -68712,7 +69638,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/accountAssociations
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the group whose associations will be deleted
-Ce-Time: 2026-12-16T11:16:20.814124152Z
+Ce-Time: 2026-12-17T23:35:29.354598277Z
 Ce-Type: dev.chainguard.api.iam.account_associations.deleted.v1
 Content-Length: 129
 Content-Type: application/json
@@ -68749,7 +69675,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/accountAssociations
 Ce-Specversion: 1.0
 Ce-Subject: UIDP with which this account information is associated
-Ce-Time: 2026-12-16T11:16:20.814370341Z
+Ce-Time: 2026-12-17T23:35:29.354794347Z
 Ce-Type: dev.chainguard.api.iam.account_associations.updated.v1
 Content-Length: 336
 Content-Type: application/json
@@ -68797,7 +69723,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/authPolicies
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the root organization the policy governs
-Ce-Time: 2026-12-16T11:16:20.839488877Z
+Ce-Time: 2026-12-17T23:35:29.352666663Z
 Ce-Type: dev.chainguard.api.iam.auth_policies.updated.v1
 Content-Length: 347
 Content-Type: application/json
@@ -68847,7 +69773,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/authPolicies
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the root organization the validation is for
-Ce-Time: 2026-12-16T11:16:20.839692686Z
+Ce-Time: 2026-12-17T23:35:29.352906843Z
 Ce-Type: dev.chainguard.api.iam.auth_policies.validation.started.v1
 Content-Length: 145
 Content-Type: application/json
@@ -68886,7 +69812,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/authPolicies
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the root organization the policy governs
-Ce-Time: 2026-12-16T11:16:20.839862769Z
+Ce-Time: 2026-12-17T23:35:29.353124968Z
 Ce-Type: dev.chainguard.api.iam.auth_policies.break_glass.updated.v1
 Content-Length: 176
 Content-Type: application/json
@@ -68929,7 +69855,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/externalGroupRoleMappings
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the mapping
-Ce-Time: 2026-12-16T11:16:20.841438953Z
+Ce-Time: 2026-12-17T23:35:29.355311489Z
 Ce-Type: dev.chainguard.api.iam.external_group_role_mappings.created.v1
 Content-Length: 290
 Content-Type: application/json
@@ -68970,7 +69896,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/externalGroupRoleMappings
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the mapping
-Ce-Time: 2026-12-16T11:16:20.841649825Z
+Ce-Time: 2026-12-17T23:35:29.355526838Z
 Ce-Type: dev.chainguard.api.iam.external_group_role_mappings.deleted.v1
 Content-Length: 93
 Content-Type: application/json
@@ -69007,7 +69933,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/externalGroupRoleMappings:batchDelete
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the identity provider
-Ce-Time: 2026-12-16T11:16:20.841792694Z
+Ce-Time: 2026-12-17T23:35:29.355692213Z
 Ce-Type: dev.chainguard.api.iam.external_group_role_mappings.deleted.batch.v1
 Content-Length: 346
 Content-Type: application/json
@@ -69055,7 +69981,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/groupInvites
 Ce-Specversion: 1.0
 Ce-Subject: group UIDP under which this invite resides
-Ce-Time: 2026-12-16T11:16:20.840020213Z
+Ce-Time: 2026-12-17T23:35:29.365553768Z
 Ce-Type: dev.chainguard.api.iam.group_invite.created.v1
 Content-Length: 145
 Content-Type: application/json
@@ -69095,7 +70021,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/groupInvites
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the record
-Ce-Time: 2026-12-16T11:16:20.840148963Z
+Ce-Time: 2026-12-17T23:35:29.365810683Z
 Ce-Type: dev.chainguard.api.iam.group_invite.deleted.v1
 Content-Length: 92
 Content-Type: application/json
@@ -69134,7 +70060,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/groups
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the record
-Ce-Time: 2026-12-16T11:16:20.819886193Z
+Ce-Time: 2026-12-17T23:35:29.34424046Z
 Ce-Type: dev.chainguard.api.iam.group.deleted.v1
 Content-Length: 92
 Content-Type: application/json
@@ -69171,7 +70097,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/groups
 Ce-Specversion: 1.0
 Ce-Subject: group UIDP under which this group resides
-Ce-Time: 2026-12-16T11:16:20.820860895Z
+Ce-Time: 2026-12-17T23:35:29.344393404Z
 Ce-Type: dev.chainguard.api.iam.group.created.v1
 Content-Length: 169
 Content-Type: application/json
@@ -69210,7 +70136,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/groups
 Ce-Specversion: 1.0
 Ce-Subject: group UIDP under which this group resides
-Ce-Time: 2026-12-16T11:16:20.821049737Z
+Ce-Time: 2026-12-17T23:35:29.344520221Z
 Ce-Type: dev.chainguard.api.iam.group.updated.v1
 Content-Length: 169
 Content-Type: application/json
@@ -69251,7 +70177,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/identities
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of identity
-Ce-Time: 2026-12-16T11:16:20.821326364Z
+Ce-Time: 2026-12-17T23:35:29.342840187Z
 Ce-Type: dev.chainguard.api.iam.identity.created.v1
 Content-Length: 329
 Content-Type: application/json
@@ -69294,7 +70220,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/identities
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the record
-Ce-Time: 2026-12-16T11:16:20.821599767Z
+Ce-Time: 2026-12-17T23:35:29.343112013Z
 Ce-Type: dev.chainguard.api.iam.identity.deleted.v1
 Content-Length: 92
 Content-Type: application/json
@@ -69331,7 +70257,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/identities
 Ce-Specversion: 1.0
 Ce-Subject: The unique identifier of this specific identity
-Ce-Time: 2026-12-16T11:16:20.821785617Z
+Ce-Time: 2026-12-17T23:35:29.343320346Z
 Ce-Type: dev.chainguard.api.iam.identity.updated.v1
 Content-Length: 245
 Content-Type: application/json
@@ -69371,7 +70297,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/identities:updateIdentityMetadata
 Ce-Specversion: 1.0
 Ce-Subject: The caller's identity UID
-Ce-Time: 2026-12-16T11:16:20.821941317Z
+Ce-Time: 2026-12-17T23:35:29.343443028Z
 Ce-Type: dev.chainguard.api.iam.identity.metadata.updated.v1
 Content-Length: 225
 Content-Type: application/json
@@ -69412,7 +70338,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/identityProviders
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of identity provider
-Ce-Time: 2026-12-16T11:16:20.827323227Z
+Ce-Time: 2026-12-17T23:35:29.345164197Z
 Ce-Type: dev.chainguard.api.iam.identity_providers.created.v1
 Content-Length: 378
 Content-Type: application/json
@@ -69455,7 +70381,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/identityProviders
 Ce-Specversion: 1.0
 Ce-Subject: The UIDP of the IAM group to nest this identity provider under
-Ce-Time: 2026-12-16T11:16:20.827475632Z
+Ce-Time: 2026-12-17T23:35:29.345476565Z
 Ce-Type: dev.chainguard.api.iam.identity_providers.updated.v1
 Content-Length: 279
 Content-Type: application/json
@@ -69495,7 +70421,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/identityProviders
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the IdP
-Ce-Time: 2026-12-16T11:16:20.827707518Z
+Ce-Time: 2026-12-17T23:35:29.345637645Z
 Ce-Type: dev.chainguard.api.iam.identity_providers.deleted.v1
 Content-Length: 89
 Content-Type: application/json
@@ -69532,7 +70458,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/identityProviders
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the identity provider
-Ce-Time: 2026-12-16T11:16:20.827814686Z
+Ce-Time: 2026-12-17T23:35:29.345755495Z
 Ce-Type: dev.chainguard.api.iam.identity_providers.scim_token.generated.v1
 Content-Length: 250
 Content-Type: application/json
@@ -69572,7 +70498,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/identityProviders
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the identity provider
-Ce-Time: 2026-12-16T11:16:20.827929637Z
+Ce-Time: 2026-12-17T23:35:29.34589456Z
 Ce-Type: dev.chainguard.api.iam.identity_providers.scim_token.regenerated.v1
 Content-Length: 319
 Content-Type: application/json
@@ -69616,7 +70542,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/identityProviders
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the identity provider
-Ce-Time: 2026-12-16T11:16:20.828059899Z
+Ce-Time: 2026-12-17T23:35:29.3460412Z
 Ce-Type: dev.chainguard.api.iam.identity_providers.scim_token.revoked.v1
 Content-Length: 189
 Content-Type: application/json
@@ -69655,7 +70581,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/identityProviders
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the identity provider
-Ce-Time: 2026-12-16T11:16:20.828172219Z
+Ce-Time: 2026-12-17T23:35:29.346164474Z
 Ce-Type: dev.chainguard.api.iam.identity_providers.scim_enabled.updated.v1
 Content-Length: 187
 Content-Type: application/json
@@ -69694,7 +70620,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/identityProviders
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the identity provider
-Ce-Time: 2026-12-16T11:16:20.828281674Z
+Ce-Time: 2026-12-17T23:35:29.346308458Z
 Ce-Type: dev.chainguard.api.iam.identity_providers.correlation_rule.reset.v1
 Content-Length: 419
 Content-Type: application/json
@@ -69746,7 +70672,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/identityProviders
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the identity provider
-Ce-Time: 2026-12-16T11:16:20.828514593Z
+Ce-Time: 2026-12-17T23:35:29.346535351Z
 Ce-Type: dev.chainguard.api.iam.identity_providers.manual_bindings.removed.v1
 Content-Length: 355
 Content-Type: application/json
@@ -69797,7 +70723,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/roleBindings
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the Role to bind
-Ce-Time: 2026-12-16T11:16:20.840302647Z
+Ce-Time: 2026-12-17T23:35:29.355932385Z
 Ce-Type: dev.chainguard.api.iam.rolebindings.created.v1
 Content-Length: 261
 Content-Type: application/json
@@ -69839,7 +70765,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/roleBindings
 Ce-Specversion: 1.0
 Ce-Subject: UID of the record
-Ce-Time: 2026-12-16T11:16:20.84042635Z
+Ce-Time: 2026-12-17T23:35:29.356133639Z
 Ce-Type: dev.chainguard.api.iam.rolebindings.deleted.v1
 Content-Length: 91
 Content-Type: application/json
@@ -69876,7 +70802,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/roleBindings:batchCreate
 Ce-Specversion: 1.0
 Ce-Subject: UID of this role binding, under a parent group UIDP
-Ce-Time: 2026-12-16T11:16:20.84058285Z
+Ce-Time: 2026-12-17T23:35:29.356318613Z
 Ce-Type: dev.chainguard.api.iam.rolebindings.created.batch.v1
 Content-Length: 220
 Content-Type: application/json
@@ -69919,7 +70845,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/roleBindings
 Ce-Specversion: 1.0
 Ce-Subject: UID of this role binding
-Ce-Time: 2026-12-16T11:16:20.840713712Z
+Ce-Time: 2026-12-17T23:35:29.356497852Z
 Ce-Type: dev.chainguard.api.iam.rolebindings.updated.v1
 Content-Length: 173
 Content-Type: application/json
@@ -69960,7 +70886,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/roles
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the role under the group
-Ce-Time: 2026-12-16T11:16:20.838969885Z
+Ce-Time: 2026-12-17T23:35:29.341583035Z
 Ce-Type: dev.chainguard.api.iam.roles.created.v1
 Content-Length: 159
 Content-Type: application/json
@@ -69999,7 +70925,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/roles
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the role under the group
-Ce-Time: 2026-12-16T11:16:20.839156007Z
+Ce-Time: 2026-12-17T23:35:29.341762186Z
 Ce-Type: dev.chainguard.api.iam.roles.updated.v1
 Content-Length: 159
 Content-Type: application/json
@@ -70038,7 +70964,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/roles
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the role to delete
-Ce-Time: 2026-12-16T11:16:20.839305363Z
+Ce-Time: 2026-12-17T23:35:29.341897243Z
 Ce-Type: dev.chainguard.api.iam.roles.deleted.v1
 Content-Length: 101
 Content-Type: application/json
@@ -70077,7 +71003,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2/terms
 Ce-Specversion: 1.0
 Ce-Subject: Chainguard UIDP of the organization
-Ce-Time: 2026-12-16T11:16:20.826182962Z
+Ce-Time: 2026-12-17T23:35:29.360263861Z
 Ce-Type: dev.chainguard.api.iam.terms.accepted.v1
 Content-Length: 159
 Content-Type: application/json
@@ -70120,7 +71046,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2beta1/accountAssociations
 Ce-Specversion: 1.0
 Ce-Subject: UIDP with which this account information is associated
-Ce-Time: 2026-12-16T11:16:20.832272731Z
+Ce-Time: 2026-12-17T23:35:29.372405819Z
 Ce-Type: dev.chainguard.api.iam.account_associations.created.v1
 Content-Length: 385
 Content-Type: application/json
@@ -70166,7 +71092,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2beta1/accountAssociations
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the group whose associations will be deleted
-Ce-Time: 2026-12-16T11:16:20.832530607Z
+Ce-Time: 2026-12-17T23:35:29.372538404Z
 Ce-Type: dev.chainguard.api.iam.account_associations.deleted.v1
 Content-Length: 129
 Content-Type: application/json
@@ -70203,7 +71129,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2beta1/accountAssociations
 Ce-Specversion: 1.0
 Ce-Subject: UIDP with which this account information is associated
-Ce-Time: 2026-12-16T11:16:20.832728752Z
+Ce-Time: 2026-12-17T23:35:29.372650255Z
 Ce-Type: dev.chainguard.api.iam.account_associations.updated.v1
 Content-Length: 336
 Content-Type: application/json
@@ -70251,7 +71177,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2beta1/externalGroupRoleMappings
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the mapping
-Ce-Time: 2026-12-16T11:16:20.826390138Z
+Ce-Time: 2026-12-17T23:35:29.352011328Z
 Ce-Type: dev.chainguard.api.iam.external_group_role_mappings.created.v1
 Content-Length: 290
 Content-Type: application/json
@@ -70292,7 +71218,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2beta1/externalGroupRoleMappings
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the mapping
-Ce-Time: 2026-12-16T11:16:20.826587251Z
+Ce-Time: 2026-12-17T23:35:29.352155977Z
 Ce-Type: dev.chainguard.api.iam.external_group_role_mappings.deleted.v1
 Content-Length: 93
 Content-Type: application/json
@@ -70329,7 +71255,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2beta1/externalGroupRoleMappings:batchDelete
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the identity provider
-Ce-Time: 2026-12-16T11:16:20.826773317Z
+Ce-Time: 2026-12-17T23:35:29.35233072Z
 Ce-Type: dev.chainguard.api.iam.external_group_role_mappings.deleted.batch.v1
 Content-Length: 346
 Content-Type: application/json
@@ -70377,7 +71303,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2beta1/groupInvites
 Ce-Specversion: 1.0
 Ce-Subject: group UIDP under which this invite resides
-Ce-Time: 2026-12-16T11:16:20.814752256Z
+Ce-Time: 2026-12-17T23:35:29.348712536Z
 Ce-Type: dev.chainguard.api.iam.group_invite.created.v1
 Content-Length: 145
 Content-Type: application/json
@@ -70417,7 +71343,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2beta1/groupInvites
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the record
-Ce-Time: 2026-12-16T11:16:20.815066152Z
+Ce-Time: 2026-12-17T23:35:29.349864246Z
 Ce-Type: dev.chainguard.api.iam.group_invite.deleted.v1
 Content-Length: 92
 Content-Type: application/json
@@ -70456,7 +71382,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2beta1/groups
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the record
-Ce-Time: 2026-12-16T11:16:20.812382988Z
+Ce-Time: 2026-12-17T23:35:29.342071562Z
 Ce-Type: dev.chainguard.api.iam.group.deleted.v1
 Content-Length: 92
 Content-Type: application/json
@@ -70493,7 +71419,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2beta1/groups
 Ce-Specversion: 1.0
 Ce-Subject: group UIDP under which this group resides
-Ce-Time: 2026-12-16T11:16:20.812661679Z
+Ce-Time: 2026-12-17T23:35:29.342262928Z
 Ce-Type: dev.chainguard.api.iam.group.created.v1
 Content-Length: 169
 Content-Type: application/json
@@ -70532,7 +71458,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2beta1/groups
 Ce-Specversion: 1.0
 Ce-Subject: group UIDP under which this group resides
-Ce-Time: 2026-12-16T11:16:20.813008325Z
+Ce-Time: 2026-12-17T23:35:29.342524059Z
 Ce-Type: dev.chainguard.api.iam.group.updated.v1
 Content-Length: 169
 Content-Type: application/json
@@ -70573,7 +71499,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2beta1/identities
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of identity
-Ce-Time: 2026-12-16T11:16:20.846027356Z
+Ce-Time: 2026-12-17T23:35:29.359636797Z
 Ce-Type: dev.chainguard.api.iam.identity.created.v1
 Content-Length: 329
 Content-Type: application/json
@@ -70616,7 +71542,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2beta1/identities
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the record
-Ce-Time: 2026-12-16T11:16:20.846300183Z
+Ce-Time: 2026-12-17T23:35:29.359775262Z
 Ce-Type: dev.chainguard.api.iam.identity.deleted.v1
 Content-Length: 92
 Content-Type: application/json
@@ -70653,7 +71579,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2beta1/identities
 Ce-Specversion: 1.0
 Ce-Subject: The unique identifier of this specific identity
-Ce-Time: 2026-12-16T11:16:20.846528574Z
+Ce-Time: 2026-12-17T23:35:29.359945149Z
 Ce-Type: dev.chainguard.api.iam.identity.updated.v1
 Content-Length: 245
 Content-Type: application/json
@@ -70693,7 +71619,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2beta1/identities:updateIdentityMetadata
 Ce-Specversion: 1.0
 Ce-Subject: The caller's identity UID
-Ce-Time: 2026-12-16T11:16:20.846726478Z
+Ce-Time: 2026-12-17T23:35:29.360068095Z
 Ce-Type: dev.chainguard.api.iam.identity.metadata.updated.v1
 Content-Length: 225
 Content-Type: application/json
@@ -70734,7 +71660,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2beta1/identityProviders
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of identity provider
-Ce-Time: 2026-12-16T11:16:20.824607458Z
+Ce-Time: 2026-12-17T23:35:29.369739147Z
 Ce-Type: dev.chainguard.api.iam.identity_providers.created.v1
 Content-Length: 378
 Content-Type: application/json
@@ -70777,7 +71703,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2beta1/identityProviders
 Ce-Specversion: 1.0
 Ce-Subject: The UIDP of the IAM group to nest this identity provider under
-Ce-Time: 2026-12-16T11:16:20.824809715Z
+Ce-Time: 2026-12-17T23:35:29.369890963Z
 Ce-Type: dev.chainguard.api.iam.identity_providers.updated.v1
 Content-Length: 279
 Content-Type: application/json
@@ -70817,7 +71743,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2beta1/identityProviders
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the IdP
-Ce-Time: 2026-12-16T11:16:20.82497299Z
+Ce-Time: 2026-12-17T23:35:29.370020429Z
 Ce-Type: dev.chainguard.api.iam.identity_providers.deleted.v1
 Content-Length: 89
 Content-Type: application/json
@@ -70854,7 +71780,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2beta1/identityProviders
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the identity provider
-Ce-Time: 2026-12-16T11:16:20.82513565Z
+Ce-Time: 2026-12-17T23:35:29.370128551Z
 Ce-Type: dev.chainguard.api.iam.identity_providers.scim_token.generated.v1
 Content-Length: 250
 Content-Type: application/json
@@ -70894,7 +71820,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2beta1/identityProviders
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the identity provider
-Ce-Time: 2026-12-16T11:16:20.825277831Z
+Ce-Time: 2026-12-17T23:35:29.370257841Z
 Ce-Type: dev.chainguard.api.iam.identity_providers.scim_token.regenerated.v1
 Content-Length: 319
 Content-Type: application/json
@@ -70938,7 +71864,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2beta1/identityProviders
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the identity provider
-Ce-Time: 2026-12-16T11:16:20.82542598Z
+Ce-Time: 2026-12-17T23:35:29.370376634Z
 Ce-Type: dev.chainguard.api.iam.identity_providers.scim_token.revoked.v1
 Content-Length: 189
 Content-Type: application/json
@@ -70977,7 +71903,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2beta1/identityProviders
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the identity provider
-Ce-Time: 2026-12-16T11:16:20.825597583Z
+Ce-Time: 2026-12-17T23:35:29.370474773Z
 Ce-Type: dev.chainguard.api.iam.identity_providers.scim_enabled.updated.v1
 Content-Length: 187
 Content-Type: application/json
@@ -71018,7 +71944,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/registry/v2beta1/repos
 Ce-Specversion: 1.0
 Ce-Subject: The identifier of the repository the image was deleted from
-Ce-Time: 2026-12-16T11:16:20.828773773Z
+Ce-Time: 2026-12-17T23:35:29.343664529Z
 Ce-Type: dev.chainguard.api.platform.registry.image.deleted.v1
 Content-Length: 258
 Content-Type: application/json
@@ -71063,7 +71989,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/registry/v2beta1/overlayBindings
 Ce-Specversion: 1.0
 Ce-Subject: The identifier of this overlay binding
-Ce-Time: 2026-12-16T11:16:20.829001236Z
+Ce-Time: 2026-12-17T23:35:29.371371648Z
 Ce-Type: dev.chainguard.api.platform.registry.overlay_binding.created.v1
 Content-Length: 449
 Content-Type: application/json
@@ -71118,7 +72044,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/registry/v2beta1/overlayBindings
 Ce-Specversion: 1.0
 Ce-Subject: The identifier of this overlay binding
-Ce-Time: 2026-12-16T11:16:20.829203188Z
+Ce-Time: 2026-12-17T23:35:29.371582037Z
 Ce-Type: dev.chainguard.api.platform.registry.overlay_binding.updated.v1
 Content-Length: 449
 Content-Type: application/json
@@ -71173,7 +72099,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/registry/v2beta1/overlayBindings
 Ce-Specversion: 1.0
 Ce-Subject: The identifier of the deleted overlay binding
-Ce-Time: 2026-12-16T11:16:20.829348665Z
+Ce-Time: 2026-12-17T23:35:29.371717046Z
 Ce-Type: dev.chainguard.api.platform.registry.overlay_binding.deleted.v1
 Content-Length: 120
 Content-Type: application/json
@@ -71212,7 +72138,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/registry/v2beta1/overlays
 Ce-Specversion: 1.0
 Ce-Subject: The identifier of this overlay
-Ce-Time: 2026-12-16T11:16:20.815425165Z
+Ce-Time: 2026-12-17T23:35:29.347180734Z
 Ce-Type: dev.chainguard.api.platform.registry.overlay.created.v1
 Content-Length: 224
 Content-Type: application/json
@@ -71257,7 +72183,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/registry/v2beta1/overlays
 Ce-Specversion: 1.0
 Ce-Subject: The identifier of this overlay
-Ce-Time: 2026-12-16T11:16:20.815790249Z
+Ce-Time: 2026-12-17T23:35:29.347412482Z
 Ce-Type: dev.chainguard.api.platform.registry.overlay.updated.v1
 Content-Length: 521
 Content-Type: application/json
@@ -71319,7 +72245,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/registry/v2beta1/overlays
 Ce-Specversion: 1.0
 Ce-Subject: The identifier of the deleted overlay
-Ce-Time: 2026-12-16T11:16:20.816053237Z
+Ce-Time: 2026-12-17T23:35:29.347587873Z
 Ce-Type: dev.chainguard.api.platform.registry.overlay.deleted.v1
 Content-Length: 112
 Content-Type: application/json
@@ -71356,7 +72282,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/registry/v2beta1/overlays
 Ce-Specversion: 1.0
 Ce-Subject: The identifier of this overlay
-Ce-Time: 2026-12-16T11:16:20.816290739Z
+Ce-Time: 2026-12-17T23:35:29.347723258Z
 Ce-Type: dev.chainguard.api.platform.registry.overlay.updated.v1
 Content-Length: 521
 Content-Type: application/json
@@ -71420,7 +72346,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/registry/v2beta1/repos
 Ce-Specversion: 1.0
 Ce-Subject: The identifier of this specific repository
-Ce-Time: 2026-12-16T11:16:20.833715165Z
+Ce-Time: 2026-12-17T23:35:29.361056076Z
 Ce-Type: dev.chainguard.api.platform.registry.repo.created.v1
 Content-Length: 243
 Content-Type: application/json
@@ -71462,7 +72388,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/registry/v2beta1/repos
 Ce-Specversion: 1.0
 Ce-Subject: The identifier of this specific repository
-Ce-Time: 2026-12-16T11:16:20.833917645Z
+Ce-Time: 2026-12-17T23:35:29.361280825Z
 Ce-Type: dev.chainguard.api.platform.registry.repo.updated.v1
 Content-Length: 243
 Content-Type: application/json
@@ -71504,7 +72430,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/registry/v2beta1/repos
 Ce-Specversion: 1.0
 Ce-Subject: The identifier of this specific repository
-Ce-Time: 2026-12-16T11:16:20.834131805Z
+Ce-Time: 2026-12-17T23:35:29.361467664Z
 Ce-Type: dev.chainguard.api.platform.registry.repo.deleted.v1
 Content-Length: 116
 Content-Type: application/json
@@ -71541,7 +72467,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/registry/v2beta1/repos
 Ce-Specversion: 1.0
 Ce-Subject: The identifier of this specific repository
-Ce-Time: 2026-12-16T11:16:20.834337373Z
+Ce-Time: 2026-12-17T23:35:29.361641831Z
 Ce-Type: dev.chainguard.api.platform.registry.repo.updated.v1
 Content-Length: 243
 Content-Type: application/json
@@ -71585,7 +72511,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2beta1/roleBindings
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the Role to bind
-Ce-Time: 2026-12-16T11:16:20.816594708Z
+Ce-Time: 2026-12-17T23:35:29.350448664Z
 Ce-Type: dev.chainguard.api.iam.rolebindings.created.v1
 Content-Length: 261
 Content-Type: application/json
@@ -71627,7 +72553,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2beta1/roleBindings
 Ce-Specversion: 1.0
 Ce-Subject: UID of the record
-Ce-Time: 2026-12-16T11:16:20.816819411Z
+Ce-Time: 2026-12-17T23:35:29.350913024Z
 Ce-Type: dev.chainguard.api.iam.rolebindings.deleted.v1
 Content-Length: 91
 Content-Type: application/json
@@ -71664,7 +72590,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2beta1/roleBindings:batchCreate
 Ce-Specversion: 1.0
 Ce-Subject: UID of this role binding, under a parent group UIDP
-Ce-Time: 2026-12-16T11:16:20.817088342Z
+Ce-Time: 2026-12-17T23:35:29.351050353Z
 Ce-Type: dev.chainguard.api.iam.rolebindings.created.batch.v1
 Content-Length: 220
 Content-Type: application/json
@@ -71707,7 +72633,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2beta1/roleBindings
 Ce-Specversion: 1.0
 Ce-Subject: UID of this role binding
-Ce-Time: 2026-12-16T11:16:20.817355378Z
+Ce-Time: 2026-12-17T23:35:29.351182651Z
 Ce-Type: dev.chainguard.api.iam.rolebindings.updated.v1
 Content-Length: 173
 Content-Type: application/json
@@ -71748,7 +72674,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2beta1/roles
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the role under the group
-Ce-Time: 2026-12-16T11:16:20.83298498Z
+Ce-Time: 2026-12-17T23:35:29.346772075Z
 Ce-Type: dev.chainguard.api.iam.roles.created.v1
 Content-Length: 159
 Content-Type: application/json
@@ -71787,7 +72713,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2beta1/roles
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the role under the group
-Ce-Time: 2026-12-16T11:16:20.833222362Z
+Ce-Time: 2026-12-17T23:35:29.346890261Z
 Ce-Type: dev.chainguard.api.iam.roles.updated.v1
 Content-Length: 159
 Content-Type: application/json
@@ -71826,7 +72752,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2beta1/roles
 Ce-Specversion: 1.0
 Ce-Subject: UIDP of the role to delete
-Ce-Time: 2026-12-16T11:16:20.833424859Z
+Ce-Time: 2026-12-17T23:35:29.346990488Z
 Ce-Type: dev.chainguard.api.iam.roles.deleted.v1
 Content-Length: 101
 Content-Type: application/json
@@ -71865,7 +72791,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/registry/v2beta1/tags
 Ce-Specversion: 1.0
 Ce-Subject: The identifier of this specific tag
-Ce-Time: 2026-12-16T11:16:20.829771897Z
+Ce-Time: 2026-12-17T23:35:29.36193204Z
 Ce-Type: dev.chainguard.api.platform.registry.tag.created.v1
 Content-Length: 197
 Content-Type: application/json
@@ -71904,7 +72830,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/registry/v2beta1/tags
 Ce-Specversion: 1.0
 Ce-Subject: The identifier of this specific tag
-Ce-Time: 2026-12-16T11:16:20.830006039Z
+Ce-Time: 2026-12-17T23:35:29.362141781Z
 Ce-Type: dev.chainguard.api.platform.registry.tag.deleted.v1
 Content-Length: 109
 Content-Type: application/json
@@ -71943,7 +72869,7 @@ Ce-Id: cloudevent generated UUID
 Ce-Source: https://console-api.enforce.dev/iam/v2beta1/terms
 Ce-Specversion: 1.0
 Ce-Subject: Chainguard UIDP of the organization
-Ce-Time: 2026-12-16T11:16:20.830784516Z
+Ce-Time: 2026-12-17T23:35:29.370605791Z
 Ce-Type: dev.chainguard.api.iam.terms.accepted.v1
 Content-Length: 159
 Content-Type: application/json
@@ -79157,6 +80083,55 @@ Following that you can use `chainctl`. Be aware that Windows PowerShell does not
 
 Also, please note that while [`chainctl` commands](/platform/chainctl/) will generally work, some are not as thoroughly tested on Windows and may not behave as expected.
 
+### Find released versions
+
+`dl.enforce.dev` publishes two files for finding a release without listing the bucket:
+
+- `https://dl.enforce.dev/chainctl/latest/metadata.json` describes the latest release. Its `version` field holds the version number, as in the commands above.
+- `https://dl.enforce.dev/chainctl/versions.json` lists every released version, oldest first, in a `versions` array. A shortened example:
+
+```json
+{
+  "versions": [
+    "0.1.32",
+    "0.1.33",
+    "0.2.430"
+  ]
+}
+```
+
+To print the newest version with [jq](https://jqlang.org/download/), failing if the download fails, the response is empty or holds more than one JSON value, or the index holds no version:
+
+```sh
+versions_json=$(curl -fsS "https://dl.enforce.dev/chainctl/versions.json") &&
+  printf '%s\n' "$versions_json" |
+    jq -ser 'select(length == 1) | .[0].versions[-1] | strings | select(length > 0)'
+```
+
+`dl.enforce.dev` doesn't serve a bucket listing. A request for one, such as `https://dl.enforce.dev/?prefix=chainctl/`, returns the contents of `latest/metadata.json` with HTTP 200, not a list of files. Read `versions.json` or `latest/metadata.json` instead, and download each release from its explicit path, such as `https://dl.enforce.dev/chainctl/${VERSION}/chainctl_${PLATFORM}`.
+
+### Install with mise
+
+[mise](https://mise.jdx.dev/) has no registry entry for `chainctl`, but its [HTTP backend](https://mise.jdx.dev/dev-tools/backends/http.html) can install it from `dl.enforce.dev` on macOS and Linux, using `versions.json` to find versions. Add the following to your `mise.toml`. The `os` line limits the entry to Linux and macOS on x86-64 and Arm64, so mise skips it on Windows, where the binary name ends in `.exe`:
+
+```toml
+[tools."http:chainctl"]
+version = "latest"
+version_list_url = "https://dl.enforce.dev/chainctl/versions.json"
+version_order = "semver"
+url = "https://dl.enforce.dev/chainctl/{{ version }}/chainctl_{{ os(macos='darwin') }}_{{ arch(x64='x86_64') }}"
+bin = "chainctl"
+os = ["linux/x64", "linux/arm64", "macos/x64", "macos/arm64"]
+```
+
+On a supported Linux or macOS host, install it. Naming the tool installs only `chainctl`, rather than every tool in the project's configuration, and runs no other tool's hooks. On other hosts, a project-wide `mise install` skips the entry, but naming the tool fails with an unsupported-platform error:
+
+```sh
+mise install http:chainctl
+```
+
+To pin a release, replace `latest` with a version number from `versions.json`, such as `0.2.430`. mise downloads the binary over HTTPS without checking its signature. To verify it, run the commands in [Verifying the `chainctl` binary with Cosign](#verifying-the-chainctl-binary-with-cosign) with two changes. Replace the block's `VERSION=$(curl ...)` line with your pinned version, such as `VERSION=0.2.430`: left as it is, it sets `VERSION` to the latest release, and Cosign checks the pinned binary against the wrong bundle. Then replace `$(which chainctl)` with `"$(mise which chainctl)"`.
+
 ### Install with Scoop in Windows
 
 Scoop is a command-line installer for Windows that has a community-contributed and -maintained way of [installing `chainctl`](https://scoop.sh/#/apps?q=chainctl).
@@ -79255,14 +80230,14 @@ chainctl auth token
 
 Following the [XDG standard](https://specifications.freedesktop.org/basedir/latest/), chainctl stores tokens in the local OS's cache directory:
 
-* **On Linux systems**, this is typically `~/.cache/`
-* **On MacOS**, this is `~/Library/Caches/`
-* **On Windows**, this is `%LocalAppData%` (typically `C:\Users\[[USERNAME]]\AppData\Local`)
+- **On Linux systems**, this is typically `~/.cache/`
+- **On MacOS**, this is `~/Library/Caches/`
+- **On Windows**, this is `%LocalAppData%` (typically `C:\Users\[[USERNAME]]\AppData\Local`)
 
 chainctl stores two kinds of token in the `chainguard` directory there:
 
-* **Access tokens** are short-lived tokens that chainctl uses to authenticate. chainctl stores each one at `chainguard/[[AUDIENCE]]/oidc-token` in the cache directory. When you log in, chainctl saves an access token only for the audience it requested. It gets an access token for any other audience the first time a command needs one.
-* **Refresh tokens** are longer-lived credentials that let chainctl get new access tokens without requiring you to log in again. chainctl stores one refresh token for each login in the `chainguard/.refresh-families/` directory, and uses it for every audience that login covers. Earlier releases of chainctl stored a copy of the refresh token in each audience directory, in a file named `refresh-token`.
+- **Access tokens** are short-lived tokens that chainctl uses to authenticate. chainctl stores each one at `chainguard/[[AUDIENCE]]/oidc-token` in the cache directory. When you log in, chainctl saves an access token only for the audience it requested. It gets an access token for any other audience the first time a command needs one.
+- **Refresh tokens** are longer-lived credentials that let chainctl get new access tokens without requiring you to log in again. chainctl stores one refresh token for each login in the `chainguard/.refresh-families/` directory, and uses it for every audience that login covers. Earlier releases of chainctl stored a copy of the refresh token in each audience directory, in a file named `refresh-token`.
 
 The layout of these files can change between chainctl releases, so use `chainctl auth token` to retrieve a token rather than reading the files directly.
 
@@ -79292,8 +80267,8 @@ chainctl auth configure-docker
 
 This will:
 
-* Create a link for `docker-credential-cgr` in the same directory as the `chainctl` on your `PATH`. If a file named `docker-credential-cgr` already exists there, as it does after a Homebrew install, the command leaves it in place.
-* Update your Docker config file to call `docker-credential-cgr` when an auth token is needed. A browser window will open when the token needs to be refreshed.
+- Create a link for `docker-credential-cgr` in the same directory as the `chainctl` on your `PATH`. If a file named `docker-credential-cgr` already exists there, as it does after a Homebrew install, the command leaves it in place.
+- Update your Docker config file to call `docker-credential-cgr` when an auth token is needed. A browser window will open when the token needs to be refreshed.
 
 {{< note >}}
 If you installed `chainctl` to a directory that needs root permissions and run as root (eg with `sudo`) when creating the `docker-credential-cgr` symlink, and then complete login in that same session, the Docker credentials will be written to `root`'s `.docker/config.json` instead of your user's Docker config. In that case, run `configure-docker` again as the correct user.
@@ -81705,6 +82680,7 @@ chainctl policy disable --policy=cooldown --resource-type=Repo --parent=example.
 * [chainctl policy enable](/platform/chainctl/chainctl-docs/chainctl_policy_enable/)	 - Enable a policy for an organization.
 * [chainctl policy list](/platform/chainctl/chainctl-docs/chainctl_policy_list/)	 - List policies.
 * [chainctl policy override](/platform/chainctl/chainctl-docs/chainctl_policy_override/)	 - Manage policy overrides.
+* [chainctl policy waiver](/platform/chainctl/chainctl-docs/chainctl_policy_waiver/)	 - Request policy waivers and follow them.
 
 ---
 
@@ -82187,8 +83163,11 @@ provides; you cannot add your own. On the Starter plan you can disable an
 upstream registry but not enable or reorder one.
 
 Name the repository with --parent ORG/REPO, for example
---parent=example.com/prod. The default repository has no upstream list: its
-upstream fallback follows the organization's entitlement.
+--parent=example.com/prod. Name the organization alone, or ORG/default, for
+the default repository. Its upstream list is read-only: it holds the upstream
+registries Chainguard provides, in the order they are tried, enabled when the
+organization's entitlement includes upstream packages. To change the list,
+create a named repository.
 
 ### Options inherited from parent commands
 
@@ -82264,6 +83243,52 @@ example "chainctl libraries repos create prod --parent=example.com".
 * [chainctl libraries repos describe](/platform/chainctl/chainctl-docs/chainctl_libraries_repos_describe/)	 - Describe a Libraries repository.
 * [chainctl libraries repos list](/platform/chainctl/chainctl-docs/chainctl_libraries_repos_list/)	 - List Libraries repositories.
 * [chainctl libraries repos upstreams](/platform/chainctl/chainctl-docs/chainctl_libraries_repos_upstreams/)	 - Manage the upstream registries of a Libraries repository.
+
+---
+
+### chainctl policy waiver
+_Path: platform/chainctl/chainctl-docs/chainctl_policy_waiver.md_
+
+## chainctl policy waiver
+
+Request policy waivers and follow them.
+
+### Synopsis
+
+A policy waiver asks an approver to let one artifact through the
+policies that deny it. Filing a waiver changes nothing on its own: while it
+is pending, the artifact stays blocked. Approving it creates, or extends, a
+policy override for each policy on the waiver, and the artifact is let
+through until those overrides expire. A waiver nobody decides times out
+after 7 days.
+
+Requesting a waiver requires the policies.waiver.create capability, which
+viewers and above hold. It also lets you list, describe and cancel the
+waivers you filed. With policies.waiver.list, which owners hold, you can
+read every waiver in the organization.
+
+### Options inherited from parent commands
+
+```
+      --api string                 The url of the Chainguard platform API. (default "https://console-api.enforce.dev")
+      --audience string            The Chainguard token audience to request. (default "https://console-api.enforce.dev")
+      --config string              A specific chainctl config file. Uses CHAINCTL_CONFIG environment variable if a file is not passed explicitly.
+      --console string             The url of the Chainguard platform Console. (default "https://console.chainguard.dev")
+      --force-color[=true|false]   Force color output even when stdout is not a TTY.
+  -h, --help[=true|false]          Help for chainctl
+      --issuer string              The url of the Chainguard STS endpoint. (default "https://issuer.enforce.dev")
+      --log-level string           Set the log level (debug, info) (default "ERROR")
+  -o, --output string              Output format. One of: [csv, env, go-template, id, json, markdown, none, table, terse, tree, wide]
+  -v, --v int                      Set the log verbosity level.
+```
+
+### SEE ALSO
+
+* [chainctl policy](/platform/chainctl/chainctl-docs/chainctl_policy/)	 - Manage policies.
+* [chainctl policy waiver cancel](/platform/chainctl/chainctl-docs/chainctl_policy_waiver_cancel/)	 - Cancel a pending policy waiver you filed.
+* [chainctl policy waiver create](/platform/chainctl/chainctl-docs/chainctl_policy_waiver_create/)	 - Request a policy waiver.
+* [chainctl policy waiver describe](/platform/chainctl/chainctl-docs/chainctl_policy_waiver_describe/)	 - Describe a policy waiver.
+* [chainctl policy waiver list](/platform/chainctl/chainctl-docs/chainctl_policy_waiver_list/)	 - List policy waivers.
 
 ---
 
@@ -82903,7 +83928,7 @@ chainctl auth pull-token [flags]
       --description string   Optional description for the pull token.
       --name string          Optional name for the pull token. (default "pull-token")
       --parent string        Name or UIDP of the organization or folder the pull token belongs to. Pass ORG/REPO, such as example.com/prod, for a token that pulls only from one Libraries repository.
-      --repository string    Comma-separated repository types to create one pull token for, each one of: oci, apk, java, python, python_athena, go_athena, php, php_athena, javascript, go, ruby, rust, swift, swift_athena, javascript_athena, dotnet, rust_athena, java_athena, dotnet_athena, ruby_athena. "all" selects oci and apk. The token gets one role binding per repository type. This names the kind of registry, not a Libraries repository: pass that in --parent as ORG/REPO. (default "oci")
+      --repository string    Comma-separated repository types to create one pull token for, each one of: oci, apk, swift_athena, ruby, php_athena, java, java_athena, javascript_athena, go_athena, rust, rust_athena, swift, javascript, dotnet, python, python_athena, dotnet_athena, go, ruby_athena, php. "all" selects oci and apk. The token gets one role binding per repository type. This names the kind of registry, not a Libraries repository: pass that in --parent as ORG/REPO. (default "oci")
       --save[=true|false]    Save the OCI registry pull token to the Docker configuration.
       --ttl ns               Time To Live for the validity of the pull token. Valid unit strings range from nanoseconds to hours and are ns, `us`, `ms`, `s`, `m`, and `h`. The maximum depends on the organization's plan: 720h (30 days) for Starter and Team, and 8760h (one year) for other plans. (default 720h0m0s)
 ```
@@ -84216,7 +85241,7 @@ _Path: platform/chainctl/chainctl-docs/chainctl_auth_pull-token_list.md_
 List all pull-tokens
 
 ```
-chainctl auth pull-token list [--parent=PARENT] [--expired=true|false] [--repository={oci|apk|java|python|python_athena|go_athena|php|php_athena|javascript|go|ruby|rust|swift|swift_athena|javascript_athena|dotnet|rust_athena|java_athena|dotnet_athena|ruby_athena}] [flags]
+chainctl auth pull-token list [--parent=PARENT] [--expired=true|false] [--repository={oci|apk|swift_athena|ruby|php_athena|java|java_athena|javascript_athena|go_athena|rust|rust_athena|swift|javascript|dotnet|python|python_athena|dotnet_athena|go|ruby_athena|php}] [flags]
 ```
 
 ### Examples
@@ -84243,7 +85268,7 @@ chainctl auth pull-token list [--parent=PARENT] [--expired=true|false] [--reposi
 ```
       --expired[=true|false]   If true return only expired pull tokens.
       --parent string          The IAM organization or folder with which the pull-token identity is associated.
-      --repository string      The repository type to list pull tokens for. Must be one of: oci, apk, java, python, python_athena, go_athena, php, php_athena, javascript, go, ruby, rust, swift, swift_athena, javascript_athena, dotnet, rust_athena, java_athena, dotnet_athena, ruby_athena
+      --repository string      The repository type to list pull tokens for. Must be one of: oci, apk, swift_athena, ruby, php_athena, java, java_athena, javascript_athena, go_athena, rust, rust_athena, swift, javascript, dotnet, python, python_athena, dotnet_athena, go, ruby_athena, php
 ```
 
 ### Options inherited from parent commands
@@ -85400,7 +86425,70 @@ Show your organization's plan, limits, and usage.
 * [chainctl](/platform/chainctl/chainctl-docs/chainctl/)	 - Chainguard Control
 * [chainctl plans describe](/platform/chainctl/chainctl-docs/chainctl_plans_describe/)	 - Show the plan, product access, and quotas near their limits.
 * [chainctl plans quotas](/platform/chainctl/chainctl-docs/chainctl_plans_quotas/)	 - Show plan limits and current usage.
+* [chainctl plans top-up](/platform/chainctl/chainctl-docs/chainctl_plans_top-up/)	 - Buy prepaid Workspaces and Checks compute.
 * [chainctl plans update](/platform/chainctl/chainctl-docs/chainctl_plans_update/)	 - Move your organization to another plan.
+
+---
+
+### chainctl images shields disable
+_Path: platform/chainctl/chainctl-docs/chainctl_images_shields_disable.md_
+
+## chainctl images shields disable
+
+Stop new Java exploit shields for an organization.
+
+### Synopsis
+
+Stop new Java exploit shields for an organization: the opposite of init.
+
+It deletes \<org>/shields/java/catalog, the organization's copy of the shield
+catalog, and marks \<org>/shields/java so that Chainguard does not make a new
+copy, even when the organization holds shield-fetch. No new shield is created
+for the organization after that.
+
+The shields the organization already has stay, and are kept current. Pass
+--purge to delete them too, with their contents: every repo under
+\<org>/shields/java that syncs a published shield. Repos you put there that
+sync anything else are never deleted.
+
+A catalog copy the organization made in another folder keeps shields on
+beside it. disable names any such copy and leaves it; delete it to stop them.
+
+It asks before deleting anything. Pass --yes to skip the question.
+
+Run init again to turn shields back on. An owner who cannot delete repos, as
+in a Starter organization, cannot turn shields off yet; ask Chainguard.
+
+```
+chainctl images shields disable [--parent=ORG] [--purge] [--yes]
+```
+
+### Options
+
+```
+      --parent string        The name or ID of the organization. Defaults to the default.group config value (env: CHAINGUARD_DEFAULT_GROUP).
+      --purge[=true|false]   Also delete the shields the organization has, with their contents.
+  -y, --yes[=true|false]     Do not ask before deleting.
+```
+
+### Options inherited from parent commands
+
+```
+      --api string                 The url of the Chainguard platform API. (default "https://console-api.enforce.dev")
+      --audience string            The Chainguard token audience to request. (default "https://console-api.enforce.dev")
+      --config string              A specific chainctl config file. Uses CHAINCTL_CONFIG environment variable if a file is not passed explicitly.
+      --console string             The url of the Chainguard platform Console. (default "https://console.chainguard.dev")
+      --force-color[=true|false]   Force color output even when stdout is not a TTY.
+  -h, --help[=true|false]          Help for chainctl
+      --issuer string              The url of the Chainguard STS endpoint. (default "https://issuer.enforce.dev")
+      --log-level string           Set the log level (debug, info) (default "ERROR")
+  -o, --output string              Output format. One of: [csv, env, go-template, id, json, markdown, none, table, terse, tree, wide]
+  -v, --v int                      Set the log verbosity level.
+```
+
+### SEE ALSO
+
+* [chainctl images shields](/platform/chainctl/chainctl-docs/chainctl_images_shields/)	 - Java exploit shields: small Java agents that block one known vulnerability until the patched image is deployed.
 
 ---
 
@@ -86229,6 +87317,97 @@ chainctl uploads osv query --ecosystem ECOSYSTEM --package NAME [--version VERSI
 ### SEE ALSO
 
 * [chainctl uploads osv](/platform/chainctl/chainctl-docs/chainctl_uploads_osv/)	 - Query the Private OSV corpus (Argos members).
+
+---
+
+### chainctl policy waiver create
+_Path: platform/chainctl/chainctl-docs/chainctl_policy_waiver_create.md_
+
+## chainctl policy waiver create
+
+Request a policy waiver.
+
+### Synopsis
+
+Ask an approver to let one artifact through the policies that deny it.
+
+--artifact-id names one version. For an image, it is the digest the
+registry denied: sha256: followed by 64 lowercase hex characters,
+\<repo>@\<digest>, or \<repo>:\<tag>@\<digest>, of which only the digest is
+kept. For a library package, it is a PURL with a version, such as
+pkg:npm/left-pad@1.3.0. A tag without a digest, or a PURL without a
+version, is refused.
+
+--policy names a policy that denies the artifact, and can be repeated. An
+image can leave it out: the server fills in the policies that denied the
+image in enforced mode in the last 7 days. A library package must name its
+policies.
+
+Once approved, the overrides apply across the whole organization, not
+only in the repository where the image was denied.
+
+--category and --reason are required. In an interactive terminal, create
+asks for whichever is missing; elsewhere, such as in CI, it fails and names
+them. --duration says how long the overrides should last once approved, in
+whole days (7d) or as a duration in whole seconds (36h), at most 90 days,
+and defaults to 7 days.
+
+An organization has at most one open waiver for an artifact, and you can
+have at most 20 pending waivers in an organization.
+
+```
+chainctl policy waiver create --artifact-id ARTIFACT [--policy POLICY]... [--category CATEGORY] [--reason REASON] [--parent ORG] [--output=json|table] [flags]
+```
+
+### Examples
+
+```
+  # Request a waiver for the image digest a pull was denied for
+  chainctl policy waiver create --parent=engineering \
+  --artifact-id=sha256:<64-hex-digest> \
+  --category=false-positive --reason="scanner misreads the base layer" --ticket=CHG-1234
+  
+  # Name the policy, and ask for 30 days
+  chainctl policy waiver create --parent=engineering \
+  --artifact-id=sha256:<64-hex-digest> --policy=no-eol --duration=30d \
+  --category=accepted-risk --reason="EOL base, migration planned for Q1"
+  
+  # Request a waiver for one npm package version
+  chainctl policy waiver create --parent=engineering \
+  --artifact-id=pkg:npm/left-pad@1.3.0 --policy=cooldown \
+  --category=emergency-fix --reason="the hotfix needs this release"
+```
+
+### Options
+
+```
+      --artifact-id string   The artifact to let through, naming one version: the image digest the registry denied (sha256:<64 hex>, <repo>@<digest> or <repo>:<tag>@<digest>), or a version-pinned PURL such as pkg:npm/left-pad@1.3.0.
+      --category string      Why you need the waiver: false-positive, compensating-control, emergency-fix, accepted-risk or other. Prompted for when omitted in an interactive terminal.
+      --duration string      How long the overrides should last once approved, in whole days (7d) or as a duration in whole seconds (36h), at most 90d. Defaults to 7 days.
+      --parent string        The name or id of the organization to file the waiver in. Defaults to the default.group config value (env: CHAINGUARD_DEFAULT_GROUP).
+      --policy strings       The name or UIDP of a policy that denies the artifact. Repeatable. Optional for an image, whose policies the server fills in from its recent denials; required for a library package.
+      --reason string        Your justification for the waiver. Prompted for when omitted in an interactive terminal.
+      --ticket string        An optional reference to your ticket, such as CHG-1234.
+```
+
+### Options inherited from parent commands
+
+```
+      --api string                 The url of the Chainguard platform API. (default "https://console-api.enforce.dev")
+      --audience string            The Chainguard token audience to request. (default "https://console-api.enforce.dev")
+      --config string              A specific chainctl config file. Uses CHAINCTL_CONFIG environment variable if a file is not passed explicitly.
+      --console string             The url of the Chainguard platform Console. (default "https://console.chainguard.dev")
+      --force-color[=true|false]   Force color output even when stdout is not a TTY.
+  -h, --help[=true|false]          Help for chainctl
+      --issuer string              The url of the Chainguard STS endpoint. (default "https://issuer.enforce.dev")
+      --log-level string           Set the log level (debug, info) (default "ERROR")
+  -o, --output string              Output format. One of: [csv, env, go-template, id, json, markdown, none, table, terse, tree, wide]
+  -v, --v int                      Set the log verbosity level.
+```
+
+### SEE ALSO
+
+* [chainctl policy waiver](/platform/chainctl/chainctl-docs/chainctl_policy_waiver/)	 - Request policy waivers and follow them.
 
 ---
 
@@ -87087,6 +88266,7 @@ Images related commands for the Chainguard platform.
 * [chainctl images list](/platform/chainctl/chainctl-docs/chainctl_images_list/)	 - List tagged images from Chainguard registries.
 * [chainctl images overlays](/platform/chainctl/chainctl-docs/chainctl_images_overlays/)	 - Manage Custom Assembly overlays and the repos they are attached to.
 * [chainctl images repos](/platform/chainctl/chainctl-docs/chainctl_images_repos/)	 - Image repo related commands for the Chainguard platform.
+* [chainctl images shields](/platform/chainctl/chainctl-docs/chainctl_images_shields/)	 - Java exploit shields: small Java agents that block one known vulnerability until the patched image is deployed.
 * [chainctl images tags](/platform/chainctl/chainctl-docs/chainctl_images_tags/)	 - Tags related commands for images.
 
 ---
@@ -88862,7 +90042,7 @@ repository's URL, never from the default repository or another repository,
 and grants no right to change the repository.
 
 ```
-chainctl auth pull-token create [--save=true|false] [--name=NAME] [--description=DESC] [--ttl=NUM_HOURS_ACTIVE] [--parent=PARENT] [--repository={oci|apk|java|python|python_athena|go_athena|php|php_athena|javascript|go|ruby|rust|swift|swift_athena|javascript_athena|dotnet|rust_athena|java_athena|dotnet_athena|ruby_athena}[,...] | --repository=all] [flags]
+chainctl auth pull-token create [--save=true|false] [--name=NAME] [--description=DESC] [--ttl=NUM_HOURS_ACTIVE] [--parent=PARENT] [--repository={oci|apk|swift_athena|ruby|php_athena|java|java_athena|javascript_athena|go_athena|rust|rust_athena|swift|javascript|dotnet|python|python_athena|dotnet_athena|go|ruby_athena|php}[,...] | --repository=all] [flags]
 ```
 
 ### Examples
@@ -88908,7 +90088,7 @@ chainctl auth pull-token create [--save=true|false] [--name=NAME] [--description
       --description string   Optional description for the pull token.
       --name string          Optional name for the pull token. (default "pull-token")
       --parent string        Name or UIDP of the organization or folder the pull token belongs to. Pass ORG/REPO, such as example.com/prod, for a token that pulls only from one Libraries repository.
-      --repository string    Comma-separated repository types to create one pull token for, each one of: oci, apk, java, python, python_athena, go_athena, php, php_athena, javascript, go, ruby, rust, swift, swift_athena, javascript_athena, dotnet, rust_athena, java_athena, dotnet_athena, ruby_athena. "all" selects oci and apk. The token gets one role binding per repository type. This names the kind of registry, not a Libraries repository: pass that in --parent as ORG/REPO. (default "oci")
+      --repository string    Comma-separated repository types to create one pull token for, each one of: oci, apk, swift_athena, ruby, php_athena, java, java_athena, javascript_athena, go_athena, rust, rust_athena, swift, javascript, dotnet, python, python_athena, dotnet_athena, go, ruby_athena, php. "all" selects oci and apk. The token gets one role binding per repository type. This names the kind of registry, not a Libraries repository: pass that in --parent as ORG/REPO. (default "oci")
       --save[=true|false]    Save the OCI registry pull token to the Docker configuration.
       --ttl ns               Time To Live for the validity of the pull token. Valid unit strings range from nanoseconds to hours and are ns, `us`, `ms`, `s`, `m`, and `h`. The maximum depends on the organization's plan: 720h (30 days) for Starter and Team, and 8760h (one year) for other plans. (default 720h0m0s)
 ```
@@ -89612,7 +90792,7 @@ List the upstream registries of a Libraries repository.
 
 ### Synopsis
 
-List a repository's upstream registries for an ecosystem in the order they are tried, and whether upstream fallback is on.
+List a repository's upstream registries for an ecosystem in the order they are tried, and whether upstream fallback is on. The default repository's list is read-only.
 
 ```
 chainctl libraries repos upstreams list --parent ORG/REPO --ecosystem ECOSYSTEM [--output=json|table] [flags]
@@ -89621,6 +90801,9 @@ chainctl libraries repos upstreams list --parent ORG/REPO --ecosystem ECOSYSTEM 
 ### Examples
 
 ```
+  # List the Java upstream registries of the default repository of example.com
+  chainctl libraries repos upstreams list --parent=example.com --ecosystem=java
+  
   # List the npm upstream registries of the repository prod in example.com
   chainctl libraries repos upstreams list --parent=example.com/prod --ecosystem=javascript
   
@@ -91573,6 +92756,74 @@ chainctl iam role-bindings update BINDING_ID [--role=ROLE] [--identity=IDENTITY]
 
 ---
 
+### chainctl policy waiver list
+_Path: platform/chainctl/chainctl-docs/chainctl_policy_waiver_list.md_
+
+## chainctl policy waiver list
+
+List policy waivers.
+
+### Synopsis
+
+List the waivers you can read: the ones you filed, and every waiver in the
+organizations where you hold policies.waiver.list.
+
+Each waiver shows its ID, state, artifact, policies, reason category, who
+requested it and when, and, once approved, when its overrides expire: the
+soonest, when they differ. Pass --status to list only waivers in some
+states, and --mine to list only the ones you filed.
+
+--output json prints each waiver as the API returns it, for export. The
+requester is createdBy, and each policy carries its approver as decidedBy
+and its override's expiry as overrideExpiresAt, null when the override never
+expires. The expiry is left out when the override no longer exists or can't
+be read.
+
+```
+chainctl policy waiver list [--status STATUS]... [--mine] [--output=json|table] [flags]
+```
+
+### Examples
+
+```
+  # List the waivers you can read
+  chainctl policy waiver list
+  
+  # List your pending waivers
+  chainctl policy waiver list --mine --status=pending
+  
+  # Export approved waivers as JSON
+  chainctl policy waiver list --status=approved -o json
+```
+
+### Options
+
+```
+      --mine[=true|false]   Only list the waivers you filed.
+      --status strings      Only list waivers in these states: pending, approved, denied, cancelled or timed-out. Repeatable.
+```
+
+### Options inherited from parent commands
+
+```
+      --api string                 The url of the Chainguard platform API. (default "https://console-api.enforce.dev")
+      --audience string            The Chainguard token audience to request. (default "https://console-api.enforce.dev")
+      --config string              A specific chainctl config file. Uses CHAINCTL_CONFIG environment variable if a file is not passed explicitly.
+      --console string             The url of the Chainguard platform Console. (default "https://console.chainguard.dev")
+      --force-color[=true|false]   Force color output even when stdout is not a TTY.
+  -h, --help[=true|false]          Help for chainctl
+      --issuer string              The url of the Chainguard STS endpoint. (default "https://issuer.enforce.dev")
+      --log-level string           Set the log level (debug, info) (default "ERROR")
+  -o, --output string              Output format. One of: [csv, env, go-template, id, json, markdown, none, table, terse, tree, wide]
+  -v, --v int                      Set the log verbosity level.
+```
+
+### SEE ALSO
+
+* [chainctl policy waiver](/platform/chainctl/chainctl-docs/chainctl_policy_waiver/)	 - Request policy waivers and follow them.
+
+---
+
 ### chainctl config edit
 _Path: platform/chainctl/chainctl-docs/chainctl_config_edit.md_
 
@@ -92082,6 +93333,13 @@ Expired overrides are left out unless you pass --include-expired. Pass
 --expiring-within to list only the overrides that expire within that
 long, such as the ones to renew this week.
 
+Revoked overrides are left out unless you pass --include-revoked, which
+also shows who revoked each one, when, and the --reason given to
+"chainctl policy override delete". A revoked override that has also
+expired needs --include-expired as well. An older API that does not list
+revoked overrides ignores --include-revoked and lists only the overrides
+that have not been revoked.
+
 ```
 chainctl policy override list [--parent ORGANIZATION_NAME | ORGANIZATION_ID] [--output=json|table] [flags]
 ```
@@ -92100,6 +93358,9 @@ chainctl policy override list [--parent ORGANIZATION_NAME | ORGANIZATION_ID] [--
   
   # List every override, including expired ones
   chainctl policy override list --include-expired
+  
+  # List overrides, including revoked ones and why they were revoked
+  chainctl policy override list --include-revoked
 ```
 
 ### Options
@@ -92107,6 +93368,7 @@ chainctl policy override list [--parent ORGANIZATION_NAME | ORGANIZATION_ID] [--
 ```
       --expiring-within string         Only list overrides that expire within this long, in whole days (7d) or as a duration (36h). Overrides that never expire are left out.
       --include-expired[=true|false]   Also list overrides that have already expired.
+      --include-revoked[=true|false]   Also list overrides that have been revoked, with who revoked each one, when, and why. A revoked override that has also expired needs --include-expired too. An older API that does not list revoked overrides ignores this flag.
       --parent string                  The name or id of the organization to list overrides for.
 ```
 
@@ -92297,16 +93559,23 @@ Delete a policy override.
 Delete a policy override to revoke a waiver.
 
 Deletion happens immediately and is not confirmed: there is no prompt
-and no --force flag, so the override is removed as soon as you run the
-command. Once removed, the targeted artifact is again subject to the
+and no --force flag, so the override stops applying as soon as you run
+the command. Once revoked, the targeted artifact is again subject to the
 policy's result.
 
 Pass the override's full ID (a UIDP) as the positional argument; it is
 globally unique, so no --parent is needed. Use
 "chainctl policy override list" to find it.
 
+A --reason is optional, and records why the waiver was revoked. It can
+be at most 1024 bytes; the API refuses a longer one. The revoked
+override keeps the reason, along with who revoked it and when:
+"chainctl policy override list --include-revoked" shows them. An older
+API that does not record revoke reasons still revokes the override, but
+drops the reason without an error.
+
 ```
-chainctl policy override delete OVERRIDE_ID [flags]
+chainctl policy override delete OVERRIDE_ID [--reason REASON] [flags]
 ```
 
 ### Examples
@@ -92314,6 +93583,16 @@ chainctl policy override delete OVERRIDE_ID [flags]
 ```
   # Delete an override by ID
   chainctl policy override delete <override-id>
+  
+  # Delete an override and record why it was revoked
+  chainctl policy override delete <override-id> \
+  --reason="fixed release shipped, ticket OPS-42"
+```
+
+### Options
+
+```
+      --reason string   Why the override is revoked, at most 1024 bytes. Optional. The revoked override keeps it, along with who revoked it and when. An older API that does not record revoke reasons still revokes the override, but drops the reason without an error.
 ```
 
 ### Options inherited from parent commands
@@ -94175,6 +95454,37 @@ chainctl libraries storage usage [--ecosystem ECOSYSTEM] [--parent ORG] [--outpu
 
 ---
 
+### chainctl images shields
+_Path: platform/chainctl/chainctl-docs/chainctl_images_shields.md_
+
+## chainctl images shields
+
+Java exploit shields: small Java agents that block one known vulnerability until the patched image is deployed.
+
+### Options inherited from parent commands
+
+```
+      --api string                 The url of the Chainguard platform API. (default "https://console-api.enforce.dev")
+      --audience string            The Chainguard token audience to request. (default "https://console-api.enforce.dev")
+      --config string              A specific chainctl config file. Uses CHAINCTL_CONFIG environment variable if a file is not passed explicitly.
+      --console string             The url of the Chainguard platform Console. (default "https://console.chainguard.dev")
+      --force-color[=true|false]   Force color output even when stdout is not a TTY.
+  -h, --help[=true|false]          Help for chainctl
+      --issuer string              The url of the Chainguard STS endpoint. (default "https://issuer.enforce.dev")
+      --log-level string           Set the log level (debug, info) (default "ERROR")
+  -o, --output string              Output format. One of: [csv, env, go-template, id, json, markdown, none, table, terse, tree, wide]
+  -v, --v int                      Set the log verbosity level.
+```
+
+### SEE ALSO
+
+* [chainctl images](/platform/chainctl/chainctl-docs/chainctl_images/)	 - Images related commands for the Chainguard platform.
+* [chainctl images shields disable](/platform/chainctl/chainctl-docs/chainctl_images_shields_disable/)	 - Stop new Java exploit shields for an organization.
+* [chainctl images shields init](/platform/chainctl/chainctl-docs/chainctl_images_shields_init/)	 - Turn Java exploit shields on for an organization, once.
+* [chainctl images shields list](/platform/chainctl/chainctl-docs/chainctl_images_shields_list/)	 - List the shields that apply to an image.
+
+---
+
 ### chainctl libraries entitlements delete
 _Path: platform/chainctl/chainctl-docs/chainctl_libraries_entitlements_delete.md_
 
@@ -94950,6 +96260,53 @@ Configure and manage cloud provider account associations.
 * [chainctl iam account-associations describe](/platform/chainctl/chainctl-docs/chainctl_iam_account-associations_describe/)	 - Describe cloud provider account associations for a location.
 * [chainctl iam account-associations set](/platform/chainctl/chainctl-docs/chainctl_iam_account-associations_set/)	 - Set cloud provider account associations for a location.
 * [chainctl iam account-associations unset](/platform/chainctl/chainctl-docs/chainctl_iam_account-associations_unset/)	 - Remove cloud provider account associations from a location.
+
+---
+
+### chainctl policy waiver cancel
+_Path: platform/chainctl/chainctl-docs/chainctl_policy_waiver_cancel.md_
+
+## chainctl policy waiver cancel
+
+Cancel a pending policy waiver you filed.
+
+### Synopsis
+
+Cancel a waiver you filed while it is still pending. It closes as
+cancelled and never reopens: file a new waiver if you need one later.
+
+Only the requester can cancel a waiver, and only while it is pending. A
+waiver that timed out can't be cancelled.
+
+```
+chainctl policy waiver cancel WAIVER_ID [--output=json|table] [flags]
+```
+
+### Examples
+
+```
+  # Cancel a waiver
+  chainctl policy waiver cancel <waiver-id>
+```
+
+### Options inherited from parent commands
+
+```
+      --api string                 The url of the Chainguard platform API. (default "https://console-api.enforce.dev")
+      --audience string            The Chainguard token audience to request. (default "https://console-api.enforce.dev")
+      --config string              A specific chainctl config file. Uses CHAINCTL_CONFIG environment variable if a file is not passed explicitly.
+      --console string             The url of the Chainguard platform Console. (default "https://console.chainguard.dev")
+      --force-color[=true|false]   Force color output even when stdout is not a TTY.
+  -h, --help[=true|false]          Help for chainctl
+      --issuer string              The url of the Chainguard STS endpoint. (default "https://issuer.enforce.dev")
+      --log-level string           Set the log level (debug, info) (default "ERROR")
+  -o, --output string              Output format. One of: [csv, env, go-template, id, json, markdown, none, table, terse, tree, wide]
+  -v, --v int                      Set the log verbosity level.
+```
+
+### SEE ALSO
+
+* [chainctl policy waiver](/platform/chainctl/chainctl-docs/chainctl_policy_waiver/)	 - Request policy waivers and follow them.
 
 ---
 
@@ -95804,6 +97161,70 @@ chainctl skills install <ref> [flags]
 ### SEE ALSO
 
 * [chainctl skills](/platform/chainctl/chainctl-docs/chainctl_skills/)	 - Skills registry related commands.
+
+---
+
+### chainctl plans top-up
+_Path: platform/chainctl/chainctl-docs/chainctl_plans_top-up.md_
+
+## chainctl plans top-up
+
+Buy prepaid Workspaces and Checks compute.
+
+### Synopsis
+
+Buy prepaid Workspaces and Checks compute for your organization.
+
+The first purchase opens a hosted checkout page where an owner enters a
+card. It buys a balance of --amount dollars, $100 by default.
+
+The card is charged once for that balance, and not again to refill it.
+
+After the first purchase, each top-up states what the card on file will
+be charged for --amount, and charges it once you confirm. The balance
+grows once the payment succeeds. Usage that ran past a spent balance is
+paid from it first.
+
+If a charge's outcome is unclear, such as when the connection drops, the
+command prints a --request-id. Rerun it with that --request-id so you are
+charged at most once.
+
+An organization whose compute usage is charged monthly has nothing to
+top up.
+
+```
+chainctl plans top-up [--amount DOLLARS] [--stop-at-zero] [--request-id UUID] [--parent ORG] [--no-browser] [--yes] [--output=json|table] [flags]
+```
+
+### Options
+
+```
+      --amount int                  How much prepaid compute to buy, in whole US dollars: $25 to $5,000, and $100 by default. (default 100)
+      --no-browser[=true|false]     Print the checkout URL instead of opening it in a browser.
+      --parent string               The name or id of the organization to buy compute for.
+      --request-id string           A UUID naming this purchase, so rerunning with the same value charges once. Defaults to a new purchase.
+      --stop-at-zero[=true|false]   Accepted only with the first purchase, and changes nothing: every balance is bought without refilling it from the card.
+  -y, --yes[=true|false]            Charge the card on file without asking.
+```
+
+### Options inherited from parent commands
+
+```
+      --api string                 The url of the Chainguard platform API. (default "https://console-api.enforce.dev")
+      --audience string            The Chainguard token audience to request. (default "https://console-api.enforce.dev")
+      --config string              A specific chainctl config file. Uses CHAINCTL_CONFIG environment variable if a file is not passed explicitly.
+      --console string             The url of the Chainguard platform Console. (default "https://console.chainguard.dev")
+      --force-color[=true|false]   Force color output even when stdout is not a TTY.
+  -h, --help[=true|false]          Help for chainctl
+      --issuer string              The url of the Chainguard STS endpoint. (default "https://issuer.enforce.dev")
+      --log-level string           Set the log level (debug, info) (default "ERROR")
+  -o, --output string              Output format. One of: [csv, env, go-template, id, json, markdown, none, table, terse, tree, wide]
+  -v, --v int                      Set the log verbosity level.
+```
+
+### SEE ALSO
+
+* [chainctl plans](/platform/chainctl/chainctl-docs/chainctl_plans/)	 - Show your organization's plan, limits, and usage.
 
 ---
 
@@ -100909,6 +102330,56 @@ chainctl plans quotas list [--parent ORG] [--product PRODUCT,...] [--near] [--ou
 
 ---
 
+### chainctl policy waiver describe
+_Path: platform/chainctl/chainctl-docs/chainctl_policy_waiver_describe.md_
+
+## chainctl policy waiver describe
+
+Describe a policy waiver.
+
+### Synopsis
+
+Show a waiver, the decision on each of its policies, and the policy
+override an approval created or extended for each.
+
+You can describe the waivers you filed, and every waiver in the
+organizations where you hold policies.waiver.list. A waiver you can't read
+is reported as not found.
+
+--output json prints the waiver as "chainctl policy waiver list" does.
+
+```
+chainctl policy waiver describe WAIVER_ID [--output=json|table] [flags]
+```
+
+### Examples
+
+```
+  # Describe a waiver
+  chainctl policy waiver describe <waiver-id>
+```
+
+### Options inherited from parent commands
+
+```
+      --api string                 The url of the Chainguard platform API. (default "https://console-api.enforce.dev")
+      --audience string            The Chainguard token audience to request. (default "https://console-api.enforce.dev")
+      --config string              A specific chainctl config file. Uses CHAINCTL_CONFIG environment variable if a file is not passed explicitly.
+      --console string             The url of the Chainguard platform Console. (default "https://console.chainguard.dev")
+      --force-color[=true|false]   Force color output even when stdout is not a TTY.
+  -h, --help[=true|false]          Help for chainctl
+      --issuer string              The url of the Chainguard STS endpoint. (default "https://issuer.enforce.dev")
+      --log-level string           Set the log level (debug, info) (default "ERROR")
+  -o, --output string              Output format. One of: [csv, env, go-template, id, json, markdown, none, table, terse, tree, wide]
+  -v, --v int                      Set the log verbosity level.
+```
+
+### SEE ALSO
+
+* [chainctl policy waiver](/platform/chainctl/chainctl-docs/chainctl_policy_waiver/)	 - Request policy waivers and follow them.
+
+---
+
 ### chainctl policy custom validate
 _Path: platform/chainctl/chainctl-docs/chainctl_policy_custom_validate.md_
 
@@ -101073,6 +102544,105 @@ chainctl libraries packages versions PACKAGE_ID [--output=json|table] [flags]
 ### SEE ALSO
 
 * [chainctl libraries packages](/platform/chainctl/chainctl-docs/chainctl_libraries_packages/)	 - Inspect Libraries packages.
+
+---
+
+### chainctl images shields list
+_Path: platform/chainctl/chainctl-docs/chainctl_images_shields_list.md_
+
+## chainctl images shields list
+
+List the shields that apply to an image.
+
+### Synopsis
+
+List the shields that apply to a Java image: for each, the CVE it blocks,
+the Java versions it covers, what it refuses, the advisory with the fixed
+version, and how to load it, log-only form first.
+
+The image's Java version and architecture come from the release file of the
+JDK the image's entrypoint or command starts, or the one JAVA_HOME names when
+that says nothing, read from the image's layers. What the image does
+not say keeps a shield on the list: the shield checks the JVM again when it
+loads, and stays out of one that does not need it. A shield for a library is
+listed as one to check, since an image cannot say whether the application
+packs the library.
+
+A shield whose fix is in the image's Java version is named after the list as
+not needed, with the release that fixed it. Remove one only after verifying
+that the deployment runs the Java version found in the image. Shields are
+named this way only when the image's entrypoint or command itself starts
+Java, as a program and not a script: otherwise, for the Java version found in
+the image, they are counted and not named, since a script can start another
+JDK.
+
+The shield catalog is read from the Chainguard API. --catalog names another
+one, a file or an https URL, as "shield-catalog list" writes it.
+
+--sbom names an SBOM of the image or the application, in SPDX 2 or CycloneDX
+JSON. Each library shield then says which copies of its library the SBOM
+lists, and which of them need the shield. No shield is taken off the list
+for it: an SBOM can list some jars and not others, so a library it does not
+show may still be there.
+
+--image-sbom reads the SPDX SBOM attested to the image, as Chainguard images
+carry one, in place of a file. The attestation must name the image's digest.
+One attached as a sigstore bundle is verified as signed by Chainguard, and
+is the one read when the image has it. One in the older format, under the
+image's .att tag, is read only when there is no verified bundle, and without
+a signature check: the SBOM only adds a line to each library shield, and
+"cosign verify-attestation" checks who signed it.
+
+```
+chainctl images shields list {IMAGE_REF} [--catalog=FILE|URL] [--platform=PLATFORM] [--sbom=FILE | --image-sbom]
+```
+
+### Examples
+
+```
+  # List the shields that apply to an image
+  chainctl images shields list cgr.dev/chainguard/jre:latest
+
+  # Say what an SBOM shows of each library a shield guards
+  chainctl images shields list cgr.dev/chainguard/jre:latest --sbom app.cdx.json
+
+  # The same, from the SBOM attached to the image
+  chainctl images shields list cgr.dev/chainguard/jre:latest --image-sbom
+
+  # As JSON
+  chainctl images shields list cgr.dev/chainguard/jre:latest -o json
+
+  # From a catalog file, with no call to the API
+  chainctl images shields list cgr.dev/chainguard/jre:latest --catalog catalog.json
+```
+
+### Options
+
+```
+      --catalog string            File or https URL holding a shield catalog, as shield-catalog list writes it, to read in place of the Chainguard API's
+      --image-sbom[=true|false]   Read the SPDX SBOM attached to the image, in place of --sbom
+      --platform string           Platform of the image whose Java is read (e.g., linux/amd64, linux/arm64) (default "linux/amd64")
+      --sbom string               SBOM file of the image or the application (SPDX 2 or CycloneDX JSON); each library shield then says what the SBOM shows of its library
+```
+
+### Options inherited from parent commands
+
+```
+      --api string                 The url of the Chainguard platform API. (default "https://console-api.enforce.dev")
+      --audience string            The Chainguard token audience to request. (default "https://console-api.enforce.dev")
+      --config string              A specific chainctl config file. Uses CHAINCTL_CONFIG environment variable if a file is not passed explicitly.
+      --console string             The url of the Chainguard platform Console. (default "https://console.chainguard.dev")
+      --force-color[=true|false]   Force color output even when stdout is not a TTY.
+  -h, --help[=true|false]          Help for chainctl
+      --issuer string              The url of the Chainguard STS endpoint. (default "https://issuer.enforce.dev")
+      --log-level string           Set the log level (debug, info) (default "ERROR")
+  -o, --output string              Output format. One of: [csv, env, go-template, id, json, markdown, none, table, terse, tree, wide]
+  -v, --v int                      Set the log verbosity level.
+```
+
+### SEE ALSO
+
+* [chainctl images shields](/platform/chainctl/chainctl-docs/chainctl_images_shields/)	 - Java exploit shields: small Java agents that block one known vulnerability until the patched image is deployed.
 
 ---
 
@@ -101866,6 +103436,67 @@ chainctl images overlays list [flags]
 ### SEE ALSO
 
 * [chainctl images overlays](/platform/chainctl/chainctl-docs/chainctl_images_overlays/)	 - Manage Custom Assembly overlays and the repos they are attached to.
+
+---
+
+### chainctl images shields init
+_Path: platform/chainctl/chainctl-docs/chainctl_images_shields_init.md_
+
+## chainctl images shields init
+
+Turn Java exploit shields on for an organization, once.
+
+### Synopsis
+
+Turn Java exploit shields on for an organization. Run it once: the
+organization then holds every published Java exploit shield, and every new
+one. The shields take no image slot.
+
+It creates \<org>/shields/java/catalog, a copy of the shield catalog that
+stays in sync. Chainguard creates each shield beside it within about 15
+minutes, and keeps them current.
+
+It also adds the shield-fetch image, which checks a shield's signature and
+writes the JVM option to load it. Today shield-fetch takes one image slot,
+like any other image. Pass --no-shield-fetch to leave it out.
+
+Turn shields off with chainctl images shields disable. Running init again
+changes nothing once shields are on.
+
+An owner who can create folders and repos turns shields on at once. One who
+cannot, as in a Starter organization, asks for them by this command adding
+shield-fetch: the catalog and the shields then appear within about 30
+minutes.
+
+```
+chainctl images shields init [--parent=ORG] [--no-shield-fetch]
+```
+
+### Options
+
+```
+      --no-shield-fetch[=true|false]   Do not add the shield-fetch image.
+      --parent string                  The name or ID of the organization. Defaults to the default.group config value (env: CHAINGUARD_DEFAULT_GROUP).
+```
+
+### Options inherited from parent commands
+
+```
+      --api string                 The url of the Chainguard platform API. (default "https://console-api.enforce.dev")
+      --audience string            The Chainguard token audience to request. (default "https://console-api.enforce.dev")
+      --config string              A specific chainctl config file. Uses CHAINCTL_CONFIG environment variable if a file is not passed explicitly.
+      --console string             The url of the Chainguard platform Console. (default "https://console.chainguard.dev")
+      --force-color[=true|false]   Force color output even when stdout is not a TTY.
+  -h, --help[=true|false]          Help for chainctl
+      --issuer string              The url of the Chainguard STS endpoint. (default "https://issuer.enforce.dev")
+      --log-level string           Set the log level (debug, info) (default "ERROR")
+  -o, --output string              Output format. One of: [csv, env, go-template, id, json, markdown, none, table, terse, tree, wide]
+  -v, --v int                      Set the log verbosity level.
+```
+
+### SEE ALSO
+
+* [chainctl images shields](/platform/chainctl/chainctl-docs/chainctl_images_shields/)	 - Java exploit shields: small Java agents that block one known vulnerability until the patched image is deployed.
 
 ---
 
