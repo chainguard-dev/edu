@@ -4,7 +4,7 @@ linktitle: "chainctl reports reference"
 description: "Reference for the chainctl reports commands that send private security reports to Chainguard, show what the checks found, and post the replies and fixes that you approve."
 type: "article"
 date: 2026-12-26T00:00:00+00:00
-lastmod: 2026-12-26T22:27:45+00:00
+lastmod: 2026-12-27T04:20:12+00:00
 draft: false
 tags: ["chainctl", "GitHub", "Security", "Reference"]
 images: []
@@ -16,7 +16,7 @@ weight: 20
 toc: true
 ---
 
-The `chainctl reports` commands send your GitHub repository's private security reports to Chainguard, show what the checks found, and post the replies and fixes that you approve. This page lists each command's arguments, flags, and output. For a walkthrough, refer to [Check a security report](/chainguard/guardener/security-report-triage/check-a-report/).
+The `chainctl reports` commands send your GitHub repository's private security reports to Chainguard, show what the checks found, and post the replies and fixes that you approve. This page lists each command's arguments, flags, and output. For a walkthrough, refer to [Check a security report with chainctl](/chainguard/guardener/security-report-triage/check-a-report/). You don't need these commands if you [invite Chainguard](/chainguard/guardener/security-report-triage/invite-chainguard/) to an advisory.
 
 {{< note >}}Security Report Triage is available by invitation. The `chainctl reports` commands don't appear in the output of `chainctl --help`. To read their help, run `chainctl reports --help`, or add `--help` to any command on this page.{{< /note >}}
 
@@ -25,16 +25,17 @@ The `chainctl reports` commands send your GitHub repository's private security r
 | Command | What it does |
 | ------- | ------------ |
 | [`chainctl reports submit`](#chainctl-reports-submit) | Sends reports to Chainguard to be checked. |
-| [`chainctl reports list`](#chainctl-reports-list) | Lists the reports that you sent for a repository. |
-| [`chainctl reports show`](#chainctl-reports-show) | Shows what a check found, and the exact reply and fix to approve. |
+| [`chainctl reports list`](#chainctl-reports-list) | Lists the reports that you sent for a repository, with those that need you first. |
+| [`chainctl reports show`](#chainctl-reports-show) | Shows what a check found, the exact reply and fix to approve, and what to do next. |
+| [`chainctl reports patch`](#chainctl-reports-patch) | Prints a report's fix as a patch, to try in your checkout. |
 | [`chainctl reports answer`](#chainctl-reports-answer) | Says whether a report is a vulnerability or a bug. |
 | [`chainctl reports approve`](#chainctl-reports-approve) | Approves a reply and fix, and posts them to GitHub as you. |
 | [`chainctl reports delete`](#chainctl-reports-delete) | Deletes Chainguard's copy of a report. |
 
 ## Common arguments {#common-arguments}
 
-- **`[[OWNER/REPO]]`** is a public GitHub repository, such as `tinyzip/tinyzip`.
-- **`[[REPORT]]`** is the report's GitHub Security Advisory (GHSA) ID, such as `GHSA-2222-3333-4444`, or the URL of its advisory on GitHub.
+- **`[[OWNER]]/[[REPO]]`** is a public GitHub repository, such as `tinyzip/tinyzip`.
+- **`[[REPORT]]`** is the report's GitHub Security Advisory (GHSA) ID, such as `GHSA-2222-3333-4444`, or the URL of its advisory on GitHub. The help of the `show` and `patch` commands calls it `CASE`.
 - **`[[DIGEST]]`** identifies the exact result that you read. The `chainctl reports show` command prints it. If the report or the draft changes, so does the digest, and commands refuse the old one.
 
 ## Sign-in and GitHub access {#sign-in-and-github-access}
@@ -47,14 +48,14 @@ The `submit` and `approve` commands also need a GitHub token. They use the `GITH
 
 The commands print text by default. For JSON, add `-o json`, which is short for `--output json`. The only other format is `table`, which gives the same text as the default.
 
-In a report's text, characters that a terminal would hide or act on are printed as their code points, such as `<U+001B>`, so that nothing in a reply or patch is hidden from you.
+In a report's text, characters that a terminal would hide or act on are printed as their code points, such as `<U+001B>`, so that nothing in a reply or patch is hidden from you. The one exception is [`chainctl reports patch`](#chainctl-reports-patch), which leaves the patch as it is unless it prints to a terminal.
 
 ## chainctl reports submit {#chainctl-reports-submit}
 
 Sends a repository's open security advisories to Chainguard to be checked.
 
 ```
-chainctl reports submit [[OWNER/REPO]] [[[REPORT]]...] [--threat-model FILE] [--recheck] [--yes]
+chainctl reports submit [[OWNER]]/[[REPO]] [[[REPORT]]...] [--threat-model FILE] [--recheck] [--yes]
 ```
 
 If you name no reports, the command sends every advisory that's in triage or draft. If you name one that's closed or published, it sends nothing.
@@ -82,24 +83,26 @@ With `-o json`, the command prints an object with a `reports` list, which has a 
 Lists the reports that you sent for a repository. You can also type `chainctl reports ls`.
 
 ```
-chainctl reports list [[OWNER/REPO]] [--state STATE,...]
+chainctl reports list [[OWNER]]/[[REPO]] [--state STATE,...]
 ```
 
 | Flag | Description |
 | ---- | ----------- |
 | `--state STATE,...` | Lists only the reports in these [states](#states), separated by commas. |
 
-The table has the following columns:
+The repository is required. Without one, the command fails with `say which repository's reports to list`. The command lists only the reports that you sent, not those that other maintainers sent.
+
+Reports with a next step for you come first, then those that need nothing from you now, and then closed reports. After the table, the command prints how to show the first one. The table has the following columns:
 
 | Column | Description |
 | ------ | ----------- |
-| `Report` | The report's GHSA ID. |
-| `State` | Where the report is. Refer to [States](#states). |
-| `Next` | What's left for you to do. Refer to [Next steps for a report](#next). |
-| `Verdict` | What the check found. Refer to [Verdicts](/chainguard/guardener/security-report-triage/overview/#verdicts). |
-| `Severity` | The severity that the check gave it, not the reporter's. |
-| `Age` | How long ago it was reported. |
-| `Title` | The reporter's title, cut to 60 characters. |
+| `REPORT` | The report's GHSA ID. |
+| `STATE` | Where the report is. Refer to [States](#states). |
+| `NEXT` | What's left for you to do. Refer to [Next steps for a report](#next). |
+| `VERDICT` | What the check found. Refer to [Verdicts](/chainguard/guardener/security-report-triage/overview/#verdicts). |
+| `SEVERITY` | The severity that the check gave it, not the reporter's. |
+| `AGE` | How long ago it was reported. |
+| `TITLE` | The reporter's title, cut to 60 characters. |
 
 With `-o json`, the command prints an object with a `reports` list. Each entry is a [report object](#json-output) without `report`, `draft`, and the contents of `private`. To get those, use `chainctl reports show`.
 
@@ -116,6 +119,28 @@ chainctl reports show [[REPORT]] [--full]
 | `--full` | Also shows the evidence, the reporter's own text, a patch of any length, and the reply for each answer to a question. Without it, a patch longer than 60 lines is left out. |
 
 With `-o json`, the command prints one [report object](#json-output), which always has everything.
+
+## chainctl reports patch {#chainctl-reports-patch}
+
+Prints a report's fix as a patch, and nothing else, so that you can try it before you approve it.
+
+```
+chainctl reports patch [[REPORT]]
+```
+
+For example, to apply the fix in your checkout:
+
+```shell
+chainctl reports patch GHSA-2222-3333-4444 | git apply
+```
+
+To keep it in a file instead:
+
+```shell
+chainctl reports patch GHSA-2222-3333-4444 > fix.patch
+```
+
+The commit that the fix is for goes to standard error, so it isn't part of the patch. If the patch doesn't apply, check out that commit first. The output is the same with `-o json`. If the report has no fix, or none yet, the command fails and says so. If `chainctl` doesn't know the command, [update it](/platform/chainctl-usage/chainctl-version-update/).
 
 ## chainctl reports answer {#chainctl-reports-answer}
 
@@ -181,7 +206,7 @@ The command changes nothing on GitHub.
 | ----- | ------- |
 | `checking` | The report is waiting to be checked, is being checked, or its fix is being written. |
 | `question` | The check ended with a question. [Answer it](#chainctl-reports-answer) first. |
-| `ready` | The check ended. There's a reply, and maybe a fix, for you to approve. If there's nothing to approve, ask for another check. |
+| `ready` | The check ended. There's a reply, and maybe a fix, for you to approve. If the check left no reply, [ask for another check](/chainguard/guardener/security-report-triage/check-a-report/#check-again). |
 | `approved` | You approved it, but not all of it is recorded as posted. Repeat the `approve` command to finish. |
 | `posted` | Everything that you approved is on GitHub. A report stays in this state after its advisory is closed or published, until `chainctl` reads the advisory again. |
 | `closed` | The advisory was closed or published on GitHub when `chainctl` last read it. |
@@ -190,18 +215,18 @@ The command changes nothing on GitHub.
 
 ## Next steps for a report {#next}
 
-The `Next` column and the `next` JSON field say what's left for you to do. In the table, words are separated by spaces instead of underscores.
+The `NEXT` column and the `next` JSON field say what's left for you to do. In the table, words are separated by spaces instead of underscores.
 
 | Value | What to do |
 | ----- | ---------- |
 | `answer` | Answer the check's question. Appears only in the table. |
-| `recheck` | Ask for another check, because this one couldn't start. Appears only in the table. |
-| `approve` | Read the result and approve it. If a check started but ended without a result, the value is also `approve`, although there's no reply to approve. In that case, `chainctl reports show` tells you to ask for another check. |
+| `recheck` | [Ask for another check](/chainguard/guardener/security-report-triage/check-a-report/#check-again), because this one couldn't start or ended without a reply. Appears only in the table. |
+| `approve` | Read the result and approve it. |
 | `finish_posting` | Repeat the `approve` command with the same flags. |
 | `merge_and_publish` | Merge the pull request on the advisory, then publish the advisory. The value stays after you do, as described in [States](#states). |
 | `close_or_publish` | Close the advisory, or publish it. The value stays after you do, as described in [States](#states). |
 
-If the value is empty in the table, there's nothing for you to do now. In JSON, `next` is also empty in two cases that do need you: when `state` is `question`, and when `state` is `ready` for a report whose check couldn't start. For the first, [answer the question](#chainctl-reports-answer). For the second, ask for another check.
+If the value is empty in the table, there's nothing for you to do now. In JSON, `next` is also empty in two cases that do need you: when `state` is `question`, and when `state` is `ready` but the check left no reply to approve. For the first, [answer the question](#chainctl-reports-answer). For the second, ask for another check.
 
 ## JSON output {#json-output}
 
@@ -250,5 +275,5 @@ Your answer doesn't change `verdict`, which stays what the check found.
 
 ## Next steps
 
-- [Check a security report](/chainguard/guardener/security-report-triage/check-a-report/)
+- [Check a security report with chainctl](/chainguard/guardener/security-report-triage/check-a-report/)
 - [Troubleshoot Security Report Triage](/chainguard/guardener/security-report-triage/troubleshooting/)

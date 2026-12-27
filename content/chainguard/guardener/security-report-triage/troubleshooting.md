@@ -1,10 +1,10 @@
 ---
 title: "Troubleshoot Security Report Triage"
 linktitle: "Troubleshooting"
-description: "What the errors of the chainctl reports commands mean and how to fix them, including invitations, GitHub sign-in, reports that couldn't be checked, and posting that stopped."
+description: "How to fix problems with Security Report Triage: errors from the chainctl reports commands, checks that couldn't finish, and invites that got no answer."
 type: "article"
 date: 2026-12-26T00:00:00+00:00
-lastmod: 2026-12-26T22:27:45+00:00
+lastmod: 2026-12-27T04:20:12+00:00
 draft: false
 tags: ["chainctl", "GitHub", "Security", "Troubleshooting"]
 images: []
@@ -16,7 +16,7 @@ weight: 30
 toc: true
 ---
 
-This page describes common problems with [Security Report Triage](/chainguard/guardener/security-report-triage/overview/) and how to fix them. Some headings shorten or paraphrase the error message.
+This page describes common problems with [Security Report Triage](/chainguard/guardener/security-report-triage/overview/) and how to fix them. Unless a section says otherwise, it's about the `chainctl reports` commands. Some headings shorten or paraphrase the error message. If you added Chainguard's user to an advisory instead, go to [Invites](#invites).
 
 ## Send reports {#send-reports}
 
@@ -114,10 +114,7 @@ A check runs for up to six hours, and writing a fix takes longer. Run `chainctl 
 
 ### A check left nothing to approve {#nothing-to-approve}
 
-This happens in two ways:
-
-- **The check couldn't start.** The `Next` column of `chainctl reports list` says `recheck`.
-- **The check started, but ended without a result.** The `Next` column says `approve`, although there's no reply to approve. Only `chainctl reports show` tells you to ask for another check.
+The check couldn't start, or it ended without a reply. In both cases, the `NEXT` column of `chainctl reports list` says `recheck`, and `chainctl reports show` tells you to ask for another check.
 
 The notes in `chainctl reports show` say why. Fix the cause if it's in your repository, then [check the report again](/chainguard/guardener/security-report-triage/check-a-report/#check-again).
 
@@ -130,7 +127,7 @@ The check couldn't confirm the report or show that it's wrong. Read the evidence
 
 ### The result has no fix {#no-fix}
 
-Read the notes in `chainctl reports show`. A result has no fix in the following cases:
+If `chainctl reports patch` says `this report has no fix yet`, the check hasn't ended or the fix is still being written. If it says `this report has no fix`, read the notes in `chainctl reports show`. A result has no fix in the following cases:
 
 - Your default branch isn't affected.
 - No fix was shown to stop the exploit. The notes give the reason.
@@ -145,9 +142,13 @@ The detailed record of a check can expire before the report does. The notes stil
 
 ## Answer, approve, and post {#approve-and-post}
 
-### You haven't sent a report {#report-not-found}
+### Chainguard has no report that you can see {#report-not-found}
 
-Chainguard has no report with that ID from you. Check the ID, and [send the report](/chainguard/guardener/security-report-triage/check-a-report/#send-reports) if you haven't. The error also appears for reports that another maintainer sent, that you deleted, or that were kept for 90 days and then removed.
+The error starts with `we have no report`. Only the person who sent a report with `chainctl` can see it. The repository's other maintainers and administrators can't. What the error says about shared reports doesn't apply to reports sent with `chainctl`.
+
+The error appears for a report that you never sent, that another maintainer sent, that you deleted, or that was kept for 90 days and then removed.
+
+Check the ID and the GitHub account that you're signed in with. If you haven't sent the report, [send it](/chainguard/guardener/security-report-triage/check-a-report/#send-reports).
 
 ### Your answer wasn't recorded {#answer-refused}
 
@@ -187,11 +188,42 @@ Someone already opened a pull request in the advisory's private fork, so `chainc
 
 The private fork has a branch or pull request with the name that `chainctl` uses, but with other content. The reporter might have access to the fork, so look at what's there before you merge anything. To post only the reply, run the command that the error gives you.
 
+## Invites {#invites}
+
+Invites [aren't available yet](/chainguard/guardener/security-report-triage/invite-chainguard/). This section describes how they will work.
+
+### An invite got no answer {#invite-no-answer}
+
+A check runs for up to six hours, and someone at Chainguard approves each answer after that. Chainguard doesn't post anything while a check is waiting or running. If you've waited longer than that, confirm the following:
+
+- Chainguard approved the repository, and it still has the same name on GitHub.
+- The repository is public, and private vulnerability reporting is turned on.
+- The advisory is still in triage or draft, and Chainguard's user is still on it. If the user was removed or the advisory was closed, the check was stopped.
+- The advisory has a title and a description, and isn't unusually long.
+
+The answer can also wait for a daily limit. Chainguard limits how many checks start each day, and GitHub limits how many private reports one user can file. If GitHub refuses the answer, Chainguard tries again a day later. An owner of the repository can raise GitHub's limit by marking Chainguard's user as trusted.
+
+Some checks can't produce an answer, and Chainguard files nothing for them.
+
+### An advisory isn't checked a second time {#invite-again}
+
+In the following cases, adding Chainguard's user again doesn't start another check of the same advisory:
+
+- Chainguard filed an answer. You can close Chainguard's report when you're done with it.
+- Chainguard decided to end the check without filing an answer.
+- 90 days passed without an answer.
+
+If you need a new check, [send the advisory with `chainctl`](/chainguard/guardener/security-report-triage/check-a-report/#send-reports).
+
+### An answer has no fix {#invite-no-fix}
+
+If the answer says that Chainguard doesn't have a fix, no fix was shown to work or your default branch isn't affected. If the answer offered a fix until a date, accept Chainguard's report on GitHub by that date. If you accepted it in time and there's still no fix, a comment on the report says so.
+
 ## Chainguard's API {#api}
 
-### The API doesn't check reports yet {#not-available}
+### The API doesn't do this yet {#not-available}
 
-The Chainguard API that `chainctl` is set up to use doesn't offer Security Report Triage. If you passed `--api` or changed the API address in your `chainctl` configuration, use the default one.
+The Chainguard API that `chainctl` is set up to use doesn't offer the command that you ran. If you passed `--api` or changed the API address in your `chainctl` configuration, use the default one.
 
 ### The reports API can't be reached {#api-unreachable}
 

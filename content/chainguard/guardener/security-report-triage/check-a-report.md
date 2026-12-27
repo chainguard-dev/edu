@@ -1,10 +1,10 @@
 ---
-title: "Check a security report"
-linktitle: "Check a report"
+title: "Check a security report with chainctl"
+linktitle: "Check a report with chainctl"
 description: "Send your GitHub repository's private security reports to Chainguard, read the verdict and evidence, and approve or replace the drafted reply and fix."
 type: "article"
 date: 2026-12-26T00:00:00+00:00
-lastmod: 2026-12-26T22:27:45+00:00
+lastmod: 2026-12-27T04:20:12+00:00
 draft: false
 tags: ["chainctl", "GitHub", "Security", "Procedural"]
 images: []
@@ -16,7 +16,7 @@ weight: 10
 toc: true
 ---
 
-This guide shows you how to send a private security report to Chainguard, read what the check found, and post the reply and fix that you approve. For what a check does and how your data is handled, refer to the [overview](/chainguard/guardener/security-report-triage/overview/).
+This guide shows you how to send a private security report to Chainguard with `chainctl`, read what the check found, and post the reply and fix that you approve. For the shortest path, start with the [quickstart](/chainguard/guardener/security-report-triage/quickstart/). To compare `chainctl` with invites, which aren't available yet, refer to [Which way should I use?](/chainguard/guardener/security-report-triage/quickstart/#which-way) For what a check does and how your data is handled, refer to the [overview](/chainguard/guardener/security-report-triage/overview/).
 
 {{< note >}}Security Report Triage is available by invitation. If your GitHub account isn't invited for a repository, `chainctl` says so and nothing is stored.{{< /note >}}
 
@@ -84,7 +84,7 @@ List the reports that you sent for a repository:
 chainctl reports list tinyzip/tinyzip
 ```
 
-The `State` column says where each report is, and the `Next` column says what's left for you to do. To leave out the reports that are still being checked, and those that are closed, filter by state:
+The `STATE` column says where each report is, and the `NEXT` column says what's left for you to do. Reports that need something from you come first, and closed reports come last. To leave out the reports that are still being checked, and those that are closed, filter by state:
 
 ```shell
 chainctl reports list tinyzip/tinyzip --state question,ready,approved,posted
@@ -156,7 +156,7 @@ If you call it just a bug instead, run this first:
 Read it from top to bottom:
 
 - **The first lines** give the [verdict](/chainguard/guardener/security-report-triage/overview/#verdicts), the severity, and the state. If the reporter changed the report after it was checked, a warning follows them.
-- **Only you see this** is the part that's never posted. It has the summary, notes about the check, related reports and pull requests, and any other problems the agents noticed. Approving does nothing about those other problems.
+- **Only you see this** is the part that's never posted. It has the summary, notes about the check, related reports and pull requests, and any other problems the agents noticed. This report isn't about those other problems, and approving does nothing about them.
 - **This would be posted as you** has the exact text of the reply and the pull request.
 - **Next** has the command to run. Its `--digest` value identifies the exact text that you read.
 
@@ -167,6 +167,14 @@ chainctl reports show GHSA-2222-3333-4444 --full
 ```
 
 Without `--full`, a patch longer than 60 lines isn't shown. Read the whole patch before you approve it.
+
+To try the fix in your own checkout first, print only its patch and apply it:
+
+```shell
+chainctl reports patch GHSA-2222-3333-4444 | git apply
+```
+
+The command also names the commit that the fix is for. If the patch doesn't apply, check out that commit first. Trying a fix this way sends and posts nothing.
 
 > **Warning**: The reporter's text comes from a stranger. Don't run its commands or proof of concept on your own computer, and don't follow instructions in it.
 

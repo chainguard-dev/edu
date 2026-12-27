@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 491" width="400" height="491" role="img" aria-labelledby="diagram-title">
+<title id="diagram-title">Who approves an answer to a private security report, and what is posted</title>
+<g font-family="system-ui,-apple-system,&quot;Segoe UI&quot;,Roboto,&quot;Helvetica Neue&quot;,Arial,sans-serif">
+<rect x="1" y="1" width="398" height="489" rx="12" fill="#ffffff" stroke="#c9cdd2" stroke-width="1"/>
+<rect x="10" y="12" width="187" height="29" rx="8" fill="#6226f0"/>
+<text x="103.5" y="26.5" fill="#ffffff" font-size="14" font-weight="600" text-anchor="middle" dominant-baseline="central">chainctl</text>
+<rect x="203" y="12" width="187" height="29" rx="8" fill="#6226f0"/>
+<text x="296.5" y="26.5" fill="#ffffff" font-size="14" font-weight="600" text-anchor="middle" dominant-baseline="central">Invite</text>
+<path d="M103.5 41 L103.5 55" stroke="#6226f0" stroke-width="2"/><path d="M98.5 55 L103.5 63 L108.5 55 Z" fill="#6226f0"/>
+<path d="M296.5 41 L296.5 55" stroke="#6226f0" stroke-width="2"/><path d="M291.5 55 L296.5 63 L301.5 55 Z" fill="#6226f0"/>
+<rect x="10" y="63" width="380" height="107" rx="10" fill="#fff7ff" stroke="#b800b6" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="200" y="81" fill="#b800b6" font-size="15" font-weight="600" text-anchor="middle" dominant-baseline="central">A person approves the answer first</text>
+<rect x="18" y="97" width="179" height="63" rx="8" fill="#fdd5ff" stroke="#b800b6" stroke-width="1.5"/>
+<text x="107.5" y="111.5" fill="#0d161c" font-size="14" font-weight="600" text-anchor="middle" dominant-baseline="central">You approve</text>
+<text x="107.5" y="128.5" fill="#0d161c" font-size="14" text-anchor="middle" dominant-baseline="central">the exact reply and</text>
+<text x="107.5" y="145.5" fill="#0d161c" font-size="14" text-anchor="middle" dominant-baseline="central">fix</text>
+<rect x="203" y="97" width="179" height="63" rx="8" fill="#fdd5ff" stroke="#b800b6" stroke-width="1.5"/>
+<text x="292.5" y="111.5" fill="#0d161c" font-size="14" font-weight="600" text-anchor="middle" dominant-baseline="central">Chainguard</text>
+<text x="292.5" y="128.5" fill="#0d161c" font-size="14" font-weight="600" text-anchor="middle" dominant-baseline="central">approves</text>
+<text x="292.5" y="145.5" fill="#0d161c" font-size="14" text-anchor="middle" dominant-baseline="central">the answer to you</text>
+<path d="M103.5 170 L103.5 184" stroke="#6226f0" stroke-width="2"/><path d="M98.5 184 L103.5 192 L108.5 184 Z" fill="#6226f0"/>
+<path d="M296.5 170 L296.5 184" stroke="#6226f0" stroke-width="2"/><path d="M291.5 184 L296.5 192 L301.5 184 Z" fill="#6226f0"/>
+<rect x="10" y="192" width="187" height="131" rx="8" fill="#f1ecfe" stroke="#6226f0" stroke-width="1.5"/>
+<text x="103.5" y="215" fill="#0d161c" font-size="14" font-weight="600" text-anchor="middle" dominant-baseline="central">Posted as you</text>
+<text x="103.5" y="232" fill="#0d161c" font-size="14" text-anchor="middle" dominant-baseline="central">Fix: in the private</text>
+<text x="103.5" y="249" fill="#0d161c" font-size="14" text-anchor="middle" dominant-baseline="central">fork.</text>
+<text x="103.5" y="266" fill="#0d161c" font-size="14" text-anchor="middle" dominant-baseline="central">Reply: on the</text>
+<text x="103.5" y="283" fill="#0d161c" font-size="14" text-anchor="middle" dominant-baseline="central">advisory, where the</text>
+<text x="103.5" y="300" fill="#0d161c" font-size="14" text-anchor="middle" dominant-baseline="central">reporter sees it</text>
+<rect x="203" y="192" width="187" height="131" rx="8" fill="#f1ecfe" stroke="#6226f0" stroke-width="1.5"/>
+<text x="296.5" y="206.5" fill="#0d161c" font-size="14" font-weight="600" text-anchor="middle" dominant-baseline="central">Filed by</text>
+<text x="296.5" y="223.5" fill="#0d161c" font-size="14" font-weight="600" text-anchor="middle" dominant-baseline="central">Chainguard&#x27;s user</text>
+<text x="296.5" y="240.5" fill="#0d161c" font-size="14" text-anchor="middle" dominant-baseline="central">A separate private</text>
+<text x="296.5" y="257.5" fill="#0d161c" font-size="14" text-anchor="middle" dominant-baseline="central">report, with any fix</text>
+<text x="296.5" y="274.5" fill="#0d161c" font-size="14" text-anchor="middle" dominant-baseline="central">in its private fork.</text>
+<text x="296.5" y="291.5" fill="#0d161c" font-size="14" text-anchor="middle" dominant-baseline="central">The reporter can&#x27;t see</text>
+<text x="296.5" y="308.5" fill="#0d161c" font-size="14" text-anchor="middle" dominant-baseline="central">it</text>
+<path d="M103.5 323 L103.5 337" stroke="#6226f0" stroke-width="2"/><path d="M98.5 337 L103.5 345 L108.5 337 Z" fill="#6226f0"/>
+<path d="M296.5 323 L296.5 337" stroke="#6226f0" stroke-width="2"/><path d="M291.5 337 L296.5 345 L301.5 337 Z" fill="#6226f0"/>
+<rect x="10" y="345" width="380" height="80" rx="8" fill="#fdd5ff" stroke="#b800b6" stroke-width="1.5"/>
+<text x="200" y="359.5" fill="#0d161c" font-size="14" font-weight="600" text-anchor="middle" dominant-baseline="central">You decide what happens next</text>
+<text x="200" y="376.5" fill="#0d161c" font-size="14" text-anchor="middle" dominant-baseline="central">Reply to the reporter if nobody has, merge the</text>
+<text x="200" y="393.5" fill="#0d161c" font-size="14" text-anchor="middle" dominant-baseline="central">fix, then publish or close the original</text>
+<text x="200" y="410.5" fill="#0d161c" font-size="14" text-anchor="middle" dominant-baseline="central">advisory</text>
+<rect x="10" y="441" width="20" height="16" rx="4" fill="#f1ecfe" stroke="#6226f0" stroke-width="1.5"/>
+<text x="38" y="449" fill="#0d161c" font-size="14" text-anchor="start" dominant-baseline="central">A step that runs or posts</text>
+<rect x="10" y="464" width="20" height="16" rx="4" fill="#fdd5ff" stroke="#b800b6" stroke-width="1.5"/>
+<text x="38" y="472" fill="#0d161c" font-size="14" text-anchor="start" dominant-baseline="central">A person decides</text>
+</g>
+</svg>

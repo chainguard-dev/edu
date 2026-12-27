@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 598" width="400" height="598" role="img" aria-labelledby="diagram-title">
+<title id="diagram-title">How a private security report moves from GitHub to an answer</title>
+<g font-family="system-ui,-apple-system,&quot;Segoe UI&quot;,Roboto,&quot;Helvetica Neue&quot;,Arial,sans-serif">
+<rect x="1" y="1" width="398" height="596" rx="12" fill="#ffffff" stroke="#c9cdd2" stroke-width="1"/>
+<rect x="10" y="12" width="380" height="63" rx="8" fill="#f3f4f6" stroke="#4a5560" stroke-width="1.5"/>
+<text x="200" y="26.5" fill="#0d161c" font-size="14" font-weight="600" text-anchor="middle" dominant-baseline="central">A private security report arrives on</text>
+<text x="200" y="43.5" fill="#0d161c" font-size="14" font-weight="600" text-anchor="middle" dominant-baseline="central">GitHub</text>
+<text x="200" y="60.5" fill="#0d161c" font-size="14" text-anchor="middle" dominant-baseline="central">You and the reporter can see it</text>
+<path d="M103.5 75 L103.5 89" stroke="#6226f0" stroke-width="2"/><path d="M98.5 89 L103.5 97 L108.5 89 Z" fill="#6226f0"/>
+<path d="M296.5 75 L296.5 89" stroke="#6226f0" stroke-width="2"/><path d="M291.5 89 L296.5 97 L301.5 89 Z" fill="#6226f0"/>
+<rect x="10" y="97" width="187" height="63" rx="8" fill="#f1ecfe" stroke="#6226f0" stroke-width="1.5"/>
+<text x="103.5" y="111.5" fill="#0d161c" font-size="14" font-weight="600" text-anchor="middle" dominant-baseline="central">chainctl</text>
+<text x="103.5" y="128.5" fill="#0d161c" font-size="14" text-anchor="middle" dominant-baseline="central">You run a command to</text>
+<text x="103.5" y="145.5" fill="#0d161c" font-size="14" text-anchor="middle" dominant-baseline="central">send it</text>
+<rect x="203" y="97" width="187" height="63" rx="8" fill="#f1ecfe" stroke="#6226f0" stroke-width="1.5"/>
+<text x="296.5" y="111.5" fill="#0d161c" font-size="14" font-weight="600" text-anchor="middle" dominant-baseline="central">Invite</text>
+<text x="296.5" y="128.5" fill="#0d161c" font-size="14" text-anchor="middle" dominant-baseline="central">You add Chainguard&#x27;s</text>
+<text x="296.5" y="145.5" fill="#0d161c" font-size="14" text-anchor="middle" dominant-baseline="central">user</text>
+<path d="M103.5 160 L103.5 174" stroke="#6226f0" stroke-width="2"/><path d="M98.5 174 L103.5 182 L108.5 174 Z" fill="#6226f0"/>
+<path d="M296.5 160 L296.5 174" stroke="#6226f0" stroke-width="2"/><path d="M291.5 174 L296.5 182 L301.5 174 Z" fill="#6226f0"/>
+<rect x="10" y="182" width="380" height="282" rx="10" fill="#faf8ff" stroke="#6226f0" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="200" y="200" fill="#6226f0" font-size="15" font-weight="600" text-anchor="middle" dominant-baseline="central">Private: Chainguard checks the report</text>
+<rect x="22" y="216" width="356" height="46" rx="8" fill="#ffffff" stroke="#6226f0" stroke-width="1.5"/>
+<text x="200" y="230.5" fill="#0d161c" font-size="14" font-weight="600" text-anchor="middle" dominant-baseline="central">Compare</text>
+<text x="200" y="247.5" fill="#0d161c" font-size="14" text-anchor="middle" dominant-baseline="central">with known advisories and pull requests</text>
+<path d="M200 262 L200 272" stroke="#6226f0" stroke-width="2"/><path d="M195 272 L200 280 L205 272 Z" fill="#6226f0"/>
+<rect x="22" y="280" width="356" height="46" rx="8" fill="#ffffff" stroke="#6226f0" stroke-width="1.5"/>
+<text x="200" y="294.5" fill="#0d161c" font-size="14" font-weight="600" text-anchor="middle" dominant-baseline="central">Reproduce</text>
+<text x="200" y="311.5" fill="#0d161c" font-size="14" text-anchor="middle" dominant-baseline="central">in an isolated virtual machine</text>
+<path d="M200 326 L200 336" stroke="#6226f0" stroke-width="2"/><path d="M195 336 L200 344 L205 336 Z" fill="#6226f0"/>
+<rect x="22" y="344" width="356" height="46" rx="8" fill="#ffffff" stroke="#6226f0" stroke-width="1.5"/>
+<text x="200" y="358.5" fill="#0d161c" font-size="14" font-weight="600" text-anchor="middle" dominant-baseline="central">Test again</text>
+<text x="200" y="375.5" fill="#0d161c" font-size="14" text-anchor="middle" dominant-baseline="central">independently, from a clean copy</text>
+<path d="M200 390 L200 400" stroke="#6226f0" stroke-width="2"/><path d="M195 400 L200 408 L205 400 Z" fill="#6226f0"/>
+<rect x="22" y="408" width="356" height="46" rx="8" fill="#ffffff" stroke="#6226f0" stroke-width="1.5"/>
+<text x="200" y="422.5" fill="#0d161c" font-size="14" font-weight="600" text-anchor="middle" dominant-baseline="central">Write a fix</text>
+<text x="200" y="439.5" fill="#0d161c" font-size="14" text-anchor="middle" dominant-baseline="central">if one is needed, and test that it works</text>
+<path d="M200 464 L200 478" stroke="#6226f0" stroke-width="2"/><path d="M195 478 L200 486 L205 478 Z" fill="#6226f0"/>
+<rect x="10" y="486" width="380" height="46" rx="8" fill="#f1ecfe" stroke="#6226f0" stroke-width="1.5"/>
+<text x="200" y="500.5" fill="#0d161c" font-size="14" font-weight="600" text-anchor="middle" dominant-baseline="central">The answer</text>
+<text x="200" y="517.5" fill="#0d161c" font-size="14" text-anchor="middle" dominant-baseline="central">A verdict, a drafted reply, and any fix</text>
+<rect x="10" y="548" width="20" height="16" rx="4" fill="#f1ecfe" stroke="#6226f0" stroke-width="1.5"/>
+<text x="38" y="556" fill="#0d161c" font-size="14" text-anchor="start" dominant-baseline="central">A step that runs or posts</text>
+<rect x="10" y="571" width="20" height="16" rx="4" fill="#f3f4f6" stroke="#4a5560" stroke-width="1.5"/>
+<text x="38" y="579" fill="#0d161c" font-size="14" text-anchor="start" dominant-baseline="central">Before Chainguard is involved</text>
+</g>
+</svg>
