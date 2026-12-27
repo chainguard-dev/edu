@@ -4,7 +4,7 @@ linktitle: "chainctl checks reference"
 description: "Reference for the chainctl checks commands that inspect pull request runs, download check outputs, start and rerun checks, summarize check history, and validate your Chainguard Checks configuration."
 type: "article"
 date: 2026-10-12T00:00:00+00:00
-lastmod: 2026-12-24T02:30:00+00:00
+lastmod: 2026-12-27T03:20:00+00:00
 draft: false
 tags: ["Chainguard Checks", "chainctl", "Reference"]
 images: []
@@ -405,7 +405,7 @@ chainctl checks describe RUN [--steps] [--events]
 
 | Flag | Description |
 | ---- | ----------- |
-| `--steps` | Adds each check's steps. |
+| `--steps` | Adds each check's steps and the caches it mounted, with whether each cache had saved files and whether the run queued a save. |
 | `--events` | Adds the run's events, and how long each attempt spent queued, waiting for a free slot, booting its VM, setting up, and running its steps. |
 
 For example:

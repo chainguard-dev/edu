@@ -4,7 +4,7 @@ linktitle: "Troubleshooting"
 description: "Fix common problems with Chainguard Checks, including pull requests that get no checks, refused configurations, failed runs, checks that couldn't run, network errors, missing tools, and unused caches."
 type: "article"
 date: 2026-10-08T00:00:00+00:00
-lastmod: 2026-12-25T01:30:00+00:00
+lastmod: 2026-12-27T03:20:00+00:00
 draft: false
 tags: ["Chainguard Checks", "Troubleshooting"]
 images: []
@@ -201,7 +201,7 @@ A check whose environment names a cache under `caches` runs without one, and wit
 - The cache is `directory`, and no run has saved a copy for the current contents of its `key` files, or one of those files doesn't exist in the commit. Refer to [Cache another directory](/chainguard/checks/variations-services-caches/#cache-another-directory).
 - The cache is `docker`, and no run in ring `2` has written it yet, or the check runs on a different CPU architecture than the run that did. Refer to [Cache Docker layers](/chainguard/checks/variations-services-caches/#cache-docker-layers).
 - The run is a rerun from **Re-run** on GitHub or from `chainctl checks rerun`.
-- The check uses a workload identity, and a ring in its pool can't get the same identity.
+- The check uses a workload identity, and a ring in its pool can't get the same identity, or the identity waits for an approval and the pool lists a ring other than `2`. Refer to [Who can read and write a cache](/chainguard/checks/variations-services-caches/#who-can-read-and-write-a-cache).
 - The pool is still filling, as described in [How caches fill](/chainguard/checks/variations-services-caches/#how-caches-fill).
 
 To see what each check gets, run `chainctl checks explain` and read its `cache selection` section. For each check that names a cache, it shows what the check mounts in each pool, or why it mounts nothing. It can't tell which pool a pull request's author reaches, or whether a `directory` cache's `key` files exist. To see why a check ran without a cache, run `chainctl checks attempts` with `-o json`, and read `cacheReason` and the `reason` of each entry in `caches`.

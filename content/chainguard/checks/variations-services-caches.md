@@ -4,7 +4,7 @@ linktitle: "Variations, services, and caches"
 description: "Run a Chainguard Checks check once per variation, pass files between checks, check out another repository, start services such as a database or Docker, run checks as another user, and reuse files from earlier runs with caches."
 type: "article"
 date: 2026-10-12T00:00:00+00:00
-lastmod: 2026-12-25T01:30:00+00:00
+lastmod: 2026-12-27T03:20:00+00:00
 draft: false
 tags: ["Chainguard Checks", "Configuration", "Reference"]
 images: []
@@ -547,10 +547,13 @@ The `key` lists the files that decide what belongs in the directory:
 The `directory` cache works as follows:
 
 - The directory exists even when the cache is empty, so a script that tests whether the cache has files must look for something inside it.
-- A run in a pool that it can write saves the directory when the check passes, whether or not it started from a saved copy. Each save replaces the earlier copy for the same `key` contents, and never merges the two. For the runs that can't write, refer to [Who can read and write a cache](#who-can-read-and-write-a-cache).
+- A run in a pool that it can write saves the directory when the check passes, whether or not it started from a saved copy. Each save replaces the earlier copy for the same `key` contents, and never merges the two. Chainguard Checks replaces a copy at most once every 15 minutes, so a run that passes sooner than that doesn't save its changes. For the runs that can't write, refer to [Who can read and write a cache](#who-can-read-and-write-a-cache).
 - Each check has its own copy for each `path`, `foreach` variation, and CPU architecture, so renaming a check or changing the `path` starts the cache empty. To share copies between your default branch and pull requests, name an architecture in `resources`, such as `medium-amd64`. Checks with the same name in different files share a copy if they also use the same `path` and `key` contents, so give them different paths.
-- Files keep their contents and modification times, but not their exact permissions: each is readable by everyone and writable by its owner, and executable files stay executable. Empty directories and symbolic links that lead outside the directory aren't saved.
+- Files keep their contents and modification times, but not their exact permissions: each is readable by everyone and writable by its owner, and executable files stay executable. Empty directories and symbolic links that lead outside the directory aren't saved. If the directory has a file larger than 2 GiB, nothing in it is saved.
 - An environment can name up to 4 directories, with up to 32 `key` files each. A check mounts at most 8 cached directories in all, and types such as `cargo` and `java` use more than one. It runs without any that don't fit.
+- Cached directories and [`git` inputs](#check-out-another-repository) share a limited amount of space in the VM's startup settings, and a check that goes over it fails to start. For example, 8 `git` inputs with 24-character paths fit beside 4 directories with the longest paths. If a check needs more, use shorter paths or fewer directories.
+
+To test a cache, push two commits that don't change its `key` files, and wait for the first run to pass and save the directory before you push the second. Don't use **Re-run** on GitHub or `chainctl checks rerun`, because [a rerun doesn't use caches](#how-caches-fill). To see whether a run found a saved copy, pass the run's ID to [`chainctl checks describe`](/chainguard/checks/chainctl-checks-reference/#chainctl-checks-describe) with `--steps`.
 
 ### Give a check its own cache {#give-a-check-its-own-cache}
 
@@ -625,7 +628,7 @@ Cache pools keep a pull request from changing the build output that other runs u
 - A ring in no pool gets no cache. With separate pools for ring `2` and for a subring, as in the example, pull requests from members read your default branch's cache through the seed but never write to it. Put ring `2` and a subring in the same pool only if you trust every author in that subring with the cache that your default branch's runs use.
 - A pool that lists ring `0` keeps a separate cache for each pull request, and runs after merging don't use it.
 - Only checks that pass, and aren't canceled, add to a pool.
-- A check that uses a workload identity, or whose outputs feed a check that does, never adds to a pool. It reads a pool only if every ring in the pool can get the same identities.
+- A check that uses a workload identity, or whose outputs feed a check that does, never adds to a pool. It reads a pool only if every ring in the pool can get the same identities. If one of those identities waits for an approval, as every GitHub identity does, the check reads only a pool whose `rings` are exactly `[2]`, such as the `trunk` seed in the example.
 - Workspaces sessions never add to a pool.
 
 If you suspect a pool holds bad output, raise its `generation` to start it empty.
