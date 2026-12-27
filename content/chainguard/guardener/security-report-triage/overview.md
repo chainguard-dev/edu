@@ -4,7 +4,7 @@ linktitle: "Overview"
 description: "How Chainguard checks a private security report about your open source project, what each verdict means, what gets posted to GitHub, and how your data is handled."
 type: "article"
 date: 2026-12-26T00:00:00+00:00
-lastmod: 2026-12-26T23:50:50+00:00
+lastmod: 2026-12-27T04:58:05+00:00
 draft: false
 tags: ["GitHub", "Security", "AI", "Overview"]
 images: []
@@ -126,9 +126,9 @@ After an invite, Chainguard also [keeps a record](/chainguard/guardener/security
 
 Backup copies last up to a week longer. Deleting Chainguard's copy changes nothing on GitHub.
 
-### The AI model provider {#ai-model-provider}
+### The AI model providers {#ai-model-provider}
 
-The models run on Google Cloud, which may keep what is sent to them for up to 30 days to check for abuse. Its authorized staff may review it. Deleting a report from Chainguard doesn't remove that copy.
+The providers of the AI models also receive what is sent to the models, and may keep and review it under their own terms. Deleting a report from Chainguard doesn't remove their copies.
 
 ## Limits {#limits}
 

@@ -4,7 +4,7 @@ linktitle: "Invite Chainguard"
 description: "Have one private security report checked by adding Chainguard's GitHub user to its advisory, and get the answer as a separate private report on your repository."
 type: "article"
 date: 2026-12-26T00:00:00+00:00
-lastmod: 2026-12-27T04:20:12+00:00
+lastmod: 2026-12-27T04:58:05+00:00
 draft: false
 tags: ["GitHub", "Security", "AI", "Procedural"]
 images: []
@@ -107,7 +107,7 @@ Chainguard keeps its copy of the report and the answer for up to 90 days from wh
 
 To avoid checking the same advisory twice, Chainguard keeps the advisory's URL, the outcome, and the date after that. This record has none of the report's text. While it exists, [the advisory isn't checked again](/chainguard/guardener/security-report-triage/troubleshooting/#invite-again). If you stop a check before it's answered, the record is deleted too.
 
-For what the AI model provider keeps, refer to [Data and privacy](/chainguard/guardener/security-report-triage/overview/#data-and-privacy).
+For what the AI model providers receive, refer to [Data and privacy](/chainguard/guardener/security-report-triage/overview/#data-and-privacy).
 
 ## If you don't get an answer {#no-answer}
 
