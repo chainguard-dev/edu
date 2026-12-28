@@ -573,9 +573,9 @@ A check has no time limit of its own unless you set one. By default, a whole run
 If your checks need longer than two hours, [contact Chainguard](https://www.chainguard.dev/contact?utm=docs) to ask for a longer limit for your organization, up to eight hours. A longer limit works as follows:
 
 - It covers the whole run, not each check.
-- It applies to runs created after Chainguard raises the limit, not to runs already in progress.
+- It doesn't change runs already in progress, and can take up to an hour to apply to new runs.
 - If maintenance on Chainguard's servers interrupts a run, the run starts again from the beginning, but its time limit doesn't. A long run might not have enough time left to finish. If that happens, use **Re-run** on the summary check.
-- In a step that runs longer than an hour, `GITHUB_TOKEN` expires. Read the current token from `/run/chainguard/github/token`, as described in [Use GitHub](/chainguard/checks/identity-and-trust/#use-github).
+- The `GITHUB_TOKEN` variable can expire during a long step. Read the current token from `/run/chainguard/github/token`, as described in [Use GitHub](/chainguard/checks/identity-and-trust/#use-github).
 - A longer run uses more of your organization's [compute allowance](/chainguard/checks/overview/#availability-and-limits).
 
 ## Resources {#resources}
