@@ -32,7 +32,8 @@ The review has the following limits:
 
 - It never runs on a public repository, because its findings would be public there.
 - It skips a draft pull request until you mark it ready for review. To have a draft reviewed, add the `code-review:draft` label. Create the label first if your repository doesn't have it.
-- It skips a change that only edits documentation or images, unless the change touches a file that the review treats as configuration, such as `AGENTS.md`.
+- It skips a change that only edits documentation or images, unless the change touches a file that the review treats as configuration, such as `AGENTS.md`, or one that your security team's own rules apply to.
+- It doesn't review a very large change, such as one with more than 3,000 files. If your security team requires the review, that change is blocked until someone adds an [override label](#override-a-result).
 - It doesn't build your code or run your tests.
 - It doesn't merge pull requests, and its comments never request changes.
 - It can miss a vulnerability, and it can report a problem that isn't real. A result with no findings doesn't mean that the change is safe, so keep your own code review and scanners.
@@ -84,7 +85,7 @@ When your security team changes the policy, Chainguard checks open pull requests
 
 ### When the review can't run {#when-the-review-cant-run}
 
-The review can't run if your organization reached its limit of security passes for 24 hours, or if the rules that your security team wrote don't load. It tries again every 15 minutes, until the pull request has had no activity for a day. After that, comment on the pull request or push a commit to start it again.
+For example, the review can't run if your organization reached its limit of security passes for 24 hours, or if the rules that your security team wrote don't load. In both cases, it tries again every 15 minutes, until the pull request has had no activity for a day. After that, comment on the pull request or push a commit to start it again.
 
 If Chainguard can't read your organization's policy, the check keeps the result it already had on that commit. If it had none, it doesn't appear until Chainguard can read the policy.
 

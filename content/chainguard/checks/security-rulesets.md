@@ -100,7 +100,7 @@ The review is an AI model that reads these instructions, so it can still report 
 
 ## Try rules in shadow {#try-rules-in-shadow}
 
-In `shadow` mode, a ruleset reviews the same pull requests as the one that comments or blocks, and posts nothing. Add your ruleset to a policy, as the repository, two slashes, and the folder:
+In `shadow` mode, a ruleset reviews pull requests into the default branch, alongside the ruleset that comments or blocks, and posts nothing. Add your ruleset to a policy, as the repository, two slashes, and the folder:
 
 ```yaml {title="company.yaml"}
 name: company
@@ -124,7 +124,7 @@ Then list what only the other ruleset found, which includes anything that your r
 chainctl harness findings list --ruleset chainguard/default --unmatched
 ```
 
-A few differences don't tell you much, so compare the rulesets over many pull requests.
+A few differences don't tell you much, so compare the rulesets over many pull requests. Each command shows the 50 newest findings unless you set `--limit`.
 
 To try a change before you merge it, add `@` and a branch name, such as `acme/security-rules//base@stricter-auth`. A ruleset on a branch works only in shadow.
 

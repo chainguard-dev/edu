@@ -31,7 +31,7 @@ A policy that covers a repository turns on the security review there. The reposi
 
 ## Get access {#get-access}
 
-Owners of your Chainguard organization can manage policies and findings. To let someone else do so, an owner gives them the `harness.security_policy_admin` role. Bind the role at the organization, not at a folder. Replace `[[ORGANIZATION]]` with the name of your Chainguard organization, and `[[IDENTITY_ID]]` with the person's Chainguard identity:
+Owners of your Chainguard organization can manage policies and findings. To let someone else do so, an owner gives them the `harness.security_policy_admin` role. Bind the role at the organization, not at a folder. Replace `[[ORGANIZATION]]` with the name of your Chainguard organization, and `[[IDENTITY_ID]]` with the person's Chainguard identity. If you leave out `--identity`, `chainctl` lets you choose from a list:
 
 ```shell
 chainctl iam role-bindings create --parent=[[ORGANIZATION]] --identity=[[IDENTITY_ID]] --role=harness.security_policy_admin
@@ -84,7 +84,7 @@ The other commands on this page also take `--parent`. If you leave it out, `chai
 
 | Mode | What happens |
 | ---- | ------------ |
-| `shadow` | The review records what it finds and posts nothing. Use it to [try rules](/chainguard/checks/security-rulesets/#try-rules-in-shadow). |
+| `shadow` | The review records what it finds and posts nothing. A repository with only shadow rulesets doesn't get the **Chainguard Security Policy** check. Use it to [try rules](/chainguard/checks/security-rulesets/#try-rules-in-shadow). |
 | `comment` | The review posts its findings, and the check says what would block. The check never fails. |
 | `block` | The review posts its findings. The check fails on a finding at `block_at` or above, or when the review can't finish. |
 
@@ -98,7 +98,7 @@ List what the review found in the last 30 days, or in another period with `--day
 chainctl harness findings list --min-severity high
 ```
 
-To see only the findings that a pull request merged with, add `--merged`. To look at one repository, add `--repo` with its name, such as `acme/web`.
+To see only the findings that a pull request merged with, add `--merged`. To look at one repository, add `--repo` with its name, such as `acme/web`. The command shows the 50 newest findings. To see more, set `--limit`.
 
 To count findings by week, by rule, or by version of the rules, use `stats`:
 
@@ -121,7 +121,7 @@ A false positive needs a reason. You can also record a problem that the review m
 chainctl harness findings label "acme/web#123" missed --path api/refund.go --line 42 --severity high --reason "No permission check"
 ```
 
-The `stats` command counts these labels as `RIGHT`, `WRONG`, and `MISSED`.
+The `stats` command counts these labels as `RIGHT`, `WRONG`, and `MISSED`. `MISSED` is always 0 when you group by rule.
 
 Before you label a finding, [connect your GitHub account](/chainguard/workspaces/github-as-you/) with `chainctl develop github login`. You can't label a review of your own pull request, and an agent can't label findings for you.
 
@@ -186,7 +186,7 @@ There's no undo command. Instead, find the earlier version of the policy in the 
 chainctl harness policies history --output json
 ```
 
-Write that version to a policy file, and apply the file. The JSON spells out modes and severities, such as `SECURITY_POLICY_MODE_BLOCK`. In the file, use the short form, such as `block`.
+Write that version to a policy file, and apply the file. The JSON writes some things differently from the file. For example, `"blockAt": "SECURITY_POLICY_SEVERITY_HIGH"` in the JSON is `block_at: high` in the file, and `SECURITY_POLICY_MODE_BLOCK` is `block`.
 
 ### Delete a policy {#delete-a-policy}
 
