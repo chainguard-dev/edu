@@ -26,7 +26,7 @@ Chainguard Checks runs on a repository when the Chainguard App is installed on t
 | Event | What Chainguard Checks runs |
 | ----- | --------------------------- |
 | A pull request is opened, reopened, or updated | The repository's presubmit checks, which are checks without a `trigger` key or with `trigger: presubmit`. |
-| A new commit arrives on the default branch | The repository's postsubmit checks, which are checks with `trigger: postsubmit`. |
+| A new commit arrives on the default branch | The repository's postsubmit checks, which are checks with `trigger: postsubmit`, on the branch's latest commit. Refer to [Run checks after merging](#run-checks-after-merging). |
 | A pull request enters a merge queue for the default branch | The repository's merge queue checks, which are checks with `trigger: merge_queue`. Refer to [Run checks on a merge queue](#run-checks-on-a-merge-queue). |
 | A time in a check's `schedule` arrives | The repository's scheduled checks that are due, which are checks with `trigger: cron`, on the latest commit on the default branch. Refer to [Run on a schedule](/chainguard/checks/configuration/#run-on-a-schedule). |
 
@@ -66,6 +66,7 @@ The summary check's title says how the run ended:
 | **All N blocking check(s) passed; M advisory check(s) did not** | Every blocking check passed, and at least one [advisory check](/chainguard/checks/configuration/#advisory-checks) didn't. |
 | **N of M blocking check(s) failed** | At least one blocking check failed. N also counts blocking checks that couldn't be executed. If no check is advisory, the title leaves out "blocking". |
 | **N check(s) could not be executed** | No blocking check failed, but at least one couldn't run to the end. |
+| **Waiting for approval of** a commit | At least one check waits for an approval before it gets its [workload identity](/chainguard/checks/identity-and-trust/#when-a-pull-request-doesnt-get-an-identity), and no other blocking check failed. |
 
 The output starts with a **checks dashboard** link to the run page and a **Tested:** line with the commits the run tested. It then says how many checks passed, including how many results came from the cache, and how many checks weren't instantiated, which means their conditions or `foreach` selected nothing for this change. A check that isn't instantiated counts as passing. The output also lists the checks that can run on request, with the label for each, any advisory checks that didn't pass, and any checks that labels requested.
 
@@ -110,7 +111,7 @@ To see which of your checks failed, read their own check runs. A check gets one 
 | ------- | ---------------------- |
 | `PASSED` | `success`, for a check that reported something |
 | `FAILED` | `failure` |
-| `ERRORED` | `failure` |
+| `ERRORED` | `failure`, or `action_required` for a check that's waiting for an approval |
 | `DEPENDENCY_FAILED` | `skipped` |
 | `NOT_INSTANTIATED` | No check run |
 
@@ -349,8 +350,10 @@ Before you turn on the agent, review the terms that Chainguard Checks is offered
 
 ## Run checks after merging {#run-checks-after-merging}
 
-Checks with `trigger: postsubmit` run on each new commit on your default branch. Each new commit in the default branch's first-parent history gets its own run, so a merge commit gets one run, and a rebase merge of five commits gets five. The results appear on the commit as **Chainguard Checks (postsubmit)**, with per-check results named `postsubmit / [[FILE]] / [[CHECK]]`, as described in [How results appear](#how-results-appear).
+Checks with `trigger: postsubmit` run after changes merge into your default branch. Chainguard Checks waits about a minute after a push, and then starts one run on the branch's latest commit. Changes that merge within that minute share the run, so the commits before the latest one don't get runs of their own. The results appear on the commit as **Chainguard Checks (postsubmit)**, with per-check results named `postsubmit / [[FILE]] / [[CHECK]]`, as described in [How results appear](#how-results-appear).
 
-For a run after merging, `when.changed` compares the new commit with its first parent. A merge commit or a squash merge selects checks by the whole pull request's changes, and each commit of a rebase merge selects them by its own changes only. A commit has no labels, so a check with `when: {requested: true}` never runs after merging, and one that also has only `trigger: postsubmit` never runs at all. To run that work on merged code, define a separate postsubmit check without `requested`.
+For a run after merging, `when.changed` sees every change since the commit that the previous run after merging tested, so a run that several changes share selects the checks for all of them. If there's no previous run, or a force push removed the commit it tested, `when.changed` compares the latest commit with its first parent. If more than 50 commits arrive on the default branch between runs, not counting the commits that a merge commit brings in, the summary check fails with **Run creation failed**.
+
+A commit has no labels, so a check with `when: {requested: true}` never runs after merging, and one that also has only `trigger: postsubmit` never runs at all. To run that work on merged code, define a separate postsubmit check without `requested`.
 
 Use postsubmit checks for work that should run on merged code rather than on each pull request, such as a slow integration suite. A pull request can't fail because of a postsubmit check, so if a postsubmit check fails, fix it in a new pull request.
