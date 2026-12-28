@@ -4,7 +4,7 @@ linktitle: "Security review"
 description: "Learn what the Chainguard Checks security review looks for in a GitHub pull request, what its results mean, and how to fix, answer, or override a finding."
 type: "article"
 date: 2026-12-27T00:00:00+00:00
-lastmod: 2026-12-27T00:00:00+00:00
+lastmod: 2026-12-28T00:00:00+00:00
 draft: true
 preview: true
 tags: ["Chainguard Checks", "GitHub", "Security", "AI"]
@@ -16,17 +16,17 @@ toc: true
 weight: 42
 ---
 
-The security review uses AI models to look for vulnerabilities that a GitHub pull request introduces. It comments on the lines it has a concern about and reports its results as GitHub checks. This page is for engineers whose pull requests it reviews. To choose which findings matter in your organization's repositories, refer to [Security policies for pull requests](/chainguard/checks/security-policies/).
+The security review uses AI models to look for vulnerabilities that a GitHub pull request introduces. It comments on the lines it has a concern about and reports its results as GitHub checks. If your organization's security team requires the review, a finding can block your pull request. This page is for engineers whose pull requests it reviews. To choose what the review covers and blocks, refer to [Security policies for pull requests](/chainguard/checks/security-policies/).
 
 {{< alert context="warning" >}}
-**The security review isn't generally available.** Chainguard staff must turn it on for each repository. To ask about access, contact your Chainguard account team.
+**The security review isn't available yet.** What this page describes doesn't work until Chainguard releases it. To ask about access, contact your Chainguard account team.
 {{< /alert >}}
 
 ## What the review does {#what-the-review-does}
 
-The review runs on open pull requests in private and internal repositories, and runs again when you push a new commit. It reads the change, and can read the rest of the repository for context.
+The review runs on open pull requests in the private and internal repositories that your organization's [security policies](/chainguard/checks/security-policies/) cover. It runs again when you push a new commit. It reads the change, and can read the rest of the repository for context.
 
-One pass looks at the whole change for problems such as injection, weakened authentication or authorization, exposed secrets, unsafe handling of untrusted data, and dependency changes that weaken your supply chain. A model can also pick focus areas, such as path traversal or server-side request forgery. Each focus area gets a pass of its own.
+One pass looks at the whole change for problems such as injection, weakened authentication or authorization, exposed secrets, unsafe handling of untrusted data, and dependency changes that weaken your supply chain. A model can also pick focus areas, such as path traversal or server-side request forgery. Each focus area gets a pass of its own. Your security team can also add [rules of its own](/chainguard/checks/security-rulesets/), or replace Chainguard's.
 
 The review has the following limits:
 
@@ -65,26 +65,28 @@ A failed **Security Review** check blocks merging only if your repository requir
 
 ### Chainguard Security Policy {#security-policy-check}
 
-**Chainguard Security Policy** compares the findings with your organization's [security policy](/chainguard/checks/security-policies/). It appears only if a policy covers the repository, and only on pull requests into the default branch that aren't drafts.
-
-Security policies only comment today, so this check never fails and doesn't block merging.
+**Chainguard Security Policy** says whether the pull request meets your organization's [security policy](/chainguard/checks/security-policies/). It appears only on pull requests into the default branch that aren't drafts. If your repository requires this check, you can't merge while it's failed or in progress. A neutral check doesn't stop you.
 
 | Result | Title | What it means |
 | ------ | ----- | ------------- |
-| Successful | A title that starts with **No blocking findings** | The review finished, and no finding is severe enough for the policy to act on. There can still be less severe findings to read. |
+| Successful | A title that starts with **No blocking findings** | The review finished, and no finding is severe enough to block. There can still be less severe findings to read. |
 | Successful | **Nothing to review** | The change has nothing that the review covers. |
 | Successful | **Cleared by a label** | Someone added an [override label](#override-a-result). |
-| Neutral | A title that starts with **Would block** | The change doesn't meet the policy. The rest of the title says why. |
+| Failed | A title that starts with **Blocked** | A finding blocks the pull request, or the review is off or didn't finish. The rest of the title says which. |
+| Failed | A title that starts with **Not reviewed** | The review [couldn't run](#when-the-review-cant-run). The rest of the title says why. |
+| Neutral | A title that starts with **Would block** | The change doesn't meet the policy, but the policy only comments. The rest of the title gives the reason. |
 | Neutral | **Not reviewed: public repository** | The review doesn't run on public repositories. |
 | In progress | **Waiting for the security review** | The review of the latest commit hasn't finished. |
 
-**Would block** doesn't always mean that the review found a problem in your code. For example, the check also shows it in the following cases:
+The check's output also says which rules the review used and which ones your security team left out. If a finding from an earlier commit still counts, the output says where it is.
 
-- An earlier commit has a finding that isn't resolved.
-- The review is off for the repository, or part of the review didn't finish.
-- Your organization reached its limit of security passes for 24 hours. The review tries again every 15 minutes, until the pull request has had no activity for a day. After that, comment on the pull request or push a commit to start it again.
+When your security team changes the policy, Chainguard checks open pull requests again, so this result can change without a new commit.
 
-If Chainguard can't read the policy, the check keeps the result it already had on that commit. If it had none, it doesn't appear until Chainguard can read the policy.
+### When the review can't run {#when-the-review-cant-run}
+
+The review can't run if your organization reached its limit of security passes for 24 hours, or if the rules that your security team wrote don't load. It tries again every 15 minutes, until the pull request has had no activity for a day. After that, comment on the pull request or push a commit to start it again.
+
+If Chainguard can't read your organization's policy, the check keeps the result it already had on that commit. If it had none, it doesn't appear until Chainguard can read the policy.
 
 ## Fix or answer a finding {#fix-or-answer-a-finding}
 
@@ -93,7 +95,7 @@ If Chainguard can't read the policy, the check keeps the result it already had o
 
 Resolving the comment thread doesn't resolve the finding.
 
-If a policy covers the repository, a finding that's severe enough for the policy to act on stays with the pull request after you push. **Chainguard Security Policy** counts it until one of the following happens:
+A finding that's severe enough to block stays with the pull request after you push. **Chainguard Security Policy** counts it until one of the following happens:
 
 - A later review of the whole change decides that the problem is resolved.
 - Someone clears it with a label. If a later review reports the problem again, it counts again.
@@ -108,8 +110,6 @@ Two labels clear the **Chainguard Security Policy** check. They have the same ef
 | `security:dismiss` | The findings are wrong. |
 | `security:force` | The change must merge anyway. |
 
-Because policies only comment today, you don't need a label to merge. Adding one changes the check's result from neutral to successful and records your decision.
-
 Anyone who can label the pull request can use these labels, including its author. On GitHub, that takes the triage role or higher. A label that a GitHub App adds has no effect. Chainguard records each use: which label, who added it, and which findings it cleared.
 
 To clear the check, wait for the review to finish, and reply in the finding's thread with your reason. Then add the label on GitHub, or with the GitHub CLI. Replace `[[NUMBER]]` with the pull request's number and `[[OWNER]]/[[REPO]]` with the repository:
@@ -123,12 +123,14 @@ The check then shows **Cleared by a label**. The Chainguard App creates both lab
 A label works as follows:
 
 - It clears the result that the check shows when you add it, whatever the reason for that result.
-- It doesn't clear a later result. If a review finishes after you add the label, or you push a new commit, and the new result is **Would block**, the check needs the label again.
+- It doesn't clear a later result. If a review finishes after you add the label, or you push a new commit, and the new result doesn't meet the policy, the check needs the label again.
 - To use a label that's already on the pull request, remove it and add it again.
 - If you remove the label, the check goes back to its earlier result.
 - It doesn't change the **Security Review** check or delete any comments.
+- It doesn't tell your security team that a finding was wrong. They [label findings](/chainguard/checks/security-policies/#label-findings) separately.
 
 ## Next steps
 
 - [Security policies for pull requests](/chainguard/checks/security-policies/) explains how your security team chooses repositories and severities.
+- [Write your own security review rules](/chainguard/checks/security-rulesets/) explains how your security team changes what the review looks for.
 - [Use Chainguard Checks on GitHub](/chainguard/checks/github/) describes the other results that Chainguard Checks reports.

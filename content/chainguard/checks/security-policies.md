@@ -1,13 +1,13 @@
 ---
 title: "Security policies for pull requests"
 linktitle: "Security policies"
-description: "Learn how a security policy sets which GitHub repositories and finding severities matter to the Chainguard Checks security review, and how to require its result on GitHub."
+description: "Set which GitHub repositories the Chainguard Checks security review covers, choose which findings block a pull request, and read and label what the review finds."
 type: "article"
 date: 2026-12-27T00:00:00+00:00
-lastmod: 2026-12-27T00:00:00+00:00
+lastmod: 2026-12-28T00:00:00+00:00
 draft: true
 preview: true
-tags: ["Chainguard Checks", "GitHub", "Security", "Configuration"]
+tags: ["Chainguard Checks", "GitHub", "Security", "chainctl"]
 images: []
 menu:
   docs:
@@ -16,116 +16,127 @@ toc: true
 weight: 44
 ---
 
-A security policy tells the Chainguard Checks [security review](/chainguard/checks/security-review/) which of your organization's GitHub repositories it applies to, and how severe a finding must be to matter there. Pull requests in those repositories get a **Chainguard Security Policy** check that says whether they meet the policy. This page is for security teams that plan or manage these policies.
+A security policy says which of your organization's GitHub repositories the Chainguard Checks [security review](/chainguard/checks/security-review/) covers, which rules it uses there, and how severe a finding must be to block a pull request. Each pull request in those repositories gets a **Chainguard Security Policy** check with the answer. This page is for security teams.
 
 {{< alert context="warning" >}}
-**You can't create a security policy yourself yet.** The API for policies isn't released, and neither `chainctl` nor the Chainguard Console can manage them. Policies can only comment on pull requests, so nothing described here blocks a merge today. To ask about access, contact your Chainguard account team.
+**Security policies aren't available yet.** The commands and permissions on this page don't work until Chainguard releases them. To ask about access, contact your Chainguard account team.
 {{< /alert >}}
 
-## What a policy covers {#what-a-policy-covers}
+## Before you start {#before-you-start}
 
-A policy belongs to your whole Chainguard organization, not to a folder, and names GitHub repositories. It covers a repository only if the GitHub account that owns the repository is linked to your organization.
+A policy that covers a repository turns on the security review there. The repository needs no configuration file, but it must meet the following conditions:
 
-A policy doesn't turn on the review. For a covered repository to be reviewed, all of the following must also be true:
+- It belongs to a GitHub account that's linked to your Chainguard organization, with the Chainguard App installed. Refer to [Set up Chainguard Checks and Chainguard Workspaces](/get-started/checks-and-workspaces/set-up/).
+- It's private or internal. The review never runs on a public repository, and the check there is always neutral.
 
-- Chainguard staff turned on the security review for the repository.
-- The repository has at least one `.chainguard/reviewers.yaml` file on its default branch, at the root or in another directory. Without one, its pull requests get no review and no **Chainguard Security Policy** check. Your account team can tell you what the file needs.
-- The repository is private or internal. A covered public repository gets the check, but its result is always neutral.
+## Get access {#get-access}
 
-The check appears on pull requests into the default branch that aren't drafts. For what each result means, refer to [Chainguard Security Policy](/chainguard/checks/security-review/#security-policy-check).
+Owners of your Chainguard organization can manage policies and findings. To let someone else do so, an owner gives them the `harness.security_policy_admin` role. Bind the role at the organization, not at a folder. Replace `[[ORGANIZATION]]` with the name of your Chainguard organization, and `[[IDENTITY_ID]]` with the person's Chainguard identity:
 
-## Policy fields {#policy-fields}
-
-| Field | Required | Description |
-| ----- | -------- | ----------- |
-| `name` | Yes | Identifies the policy in your organization. Up to 63 lowercase letters, digits, and hyphens, starting with a letter. You can't change it later. |
-| `repos` | Yes | The repositories to cover, each as `owner/repo`, or `owner/*` for all of an owner's repositories. Case doesn't matter. |
-| `exclude` | No | Repositories to leave out of `repos`, in the same form. They're left out of this policy only, so another policy can still cover them. |
-| `block_at` | Yes | The lowest severity that the policy acts on: `SECURITY_POLICY_SEVERITY_LOW`, `SECURITY_POLICY_SEVERITY_MEDIUM`, or `SECURITY_POLICY_SEVERITY_HIGH`. |
-| `rulesets` | Yes | The rules to review with, and the mode for each. The only ruleset is `chainguard/default`, which is Chainguard's own, and the only mode is `SECURITY_POLICY_MODE_COMMENT`. |
-| `revision` | To change or delete a policy | The number of the change that last wrote the policy. Chainguard sets it. |
-
-### Comment mode {#comment-mode}
-
-In comment mode, the review posts its findings on the pull request, and the **Chainguard Security Policy** check says what the policy would block. The check is neutral when the pull request doesn't meet the policy, and GitHub treats a neutral check as passing.
-
-### Severity and block_at {#severity-and-block-at}
-
-The review rates each finding high, medium, or low. The policy acts on findings at `block_at` and above, so `SECURITY_POLICY_SEVERITY_MEDIUM` includes medium and high findings. Less severe findings still appear as comments, but they don't affect the check. Neither do problems that the pull request didn't introduce.
-
-## Example: Two policies {#example}
-
-In this example, a security team wants to know about high-severity findings in every repository that the `acme` GitHub organization owns, except a sandbox:
-
-```json
-{
-  "name": "baseline",
-  "repos": ["acme/*"],
-  "exclude": ["acme/sandbox"],
-  "block_at": "SECURITY_POLICY_SEVERITY_HIGH",
-  "rulesets": {
-    "chainguard/default": "SECURITY_POLICY_MODE_COMMENT"
-  }
-}
+```shell
+chainctl iam role-bindings create --parent=[[ORGANIZATION]] --identity=[[IDENTITY_ID]] --role=harness.security_policy_admin
 ```
 
-The team holds its payments repository to a stricter standard, so it adds a second policy:
+Someone with this role can loosen or delete any policy in the organization. They can also read every finding, including findings in repositories that they can't open on GitHub. The `editor` role doesn't include this access, because a policy applies to the people who write the code.
 
-```json
-{
-  "name": "payments",
-  "repos": ["acme/payments"],
-  "block_at": "SECURITY_POLICY_SEVERITY_MEDIUM",
-  "rulesets": {
-    "chainguard/default": "SECURITY_POLICY_MODE_COMMENT"
-  }
-}
+## Create a policy {#create-a-policy}
+
+Start with a policy that only comments, so that you can judge the findings before they block anyone.
+
+1. Write the policy in a YAML file. This one covers every repository that the `acme` GitHub organization owns, except a sandbox:
+
+    ```yaml {title="company.yaml"}
+    name: company
+    repos: [acme/*]
+    exclude: [acme/sandbox]
+    block_at: high
+    rulesets:
+      chainguard/default: comment
+    ```
+
+1. Apply the file. `chainctl` asks you to confirm before it creates the policy:
+
+    ```shell
+    chainctl harness policies apply --parent [[ORGANIZATION]] --file company.yaml
+    ```
+
+1. Check that the policy is there:
+
+    ```shell
+    chainctl harness policies list --parent [[ORGANIZATION]]
+    ```
+
+Chainguard then checks the open pull requests that the policy covers. The **Chainguard Security Policy** check appears on pull requests into the default branch that aren't drafts. For what its results mean, refer to [Chainguard Security Policy](/chainguard/checks/security-review/#security-policy-check).
+
+The other commands on this page also take `--parent`. If you leave it out, `chainctl` uses your default organization or asks you to choose one.
+
+### Policy fields {#policy-fields}
+
+| Field | Description |
+| ----- | ----------- |
+| `name` | Identifies the policy in your organization. Up to 63 lowercase letters, digits, and hyphens, starting with a letter. |
+| `repos` | The repositories to cover, each as `owner/repo`, or `owner/*` for all of an owner's repositories, including ones you add later. |
+| `exclude` | Optional. Repositories to leave out of this policy, in the same form. Another policy can still cover them. |
+| `block_at` | The lowest severity that blocks: `high`, `medium`, or `low`. With `medium`, medium and high findings block. |
+| `rulesets` | The rules to review with, and the mode for each. Use `chainguard/default` for Chainguard's rules, or [write your own](/chainguard/checks/security-rulesets/). |
+
+### Modes {#modes}
+
+| Mode | What happens |
+| ---- | ------------ |
+| `shadow` | The review records what it finds and posts nothing. Use it to [try rules](/chainguard/checks/security-rulesets/#try-rules-in-shadow). |
+| `comment` | The review posts its findings, and the check says what would block. The check never fails. |
+| `block` | The review posts its findings. The check fails on a finding at `block_at` or above, or when the review can't finish. |
+
+In every mode, problems that the pull request didn't introduce don't affect the check.
+
+## Read and label findings {#read-and-label-findings}
+
+List what the review found in the last 30 days, or in another period with `--days`:
+
+```shell
+chainctl harness findings list --min-severity high
 ```
 
-Together, the policies have the following effect:
+To see only the findings that a pull request merged with, add `--merged`. To look at one repository, add `--repo` with its name, such as `acme/web`.
 
-| Repository | Covered by | The check shows **Would block** for |
-| ---------- | ---------- | ----------------------------------- |
-| `acme/web` | `baseline` | High findings |
-| `acme/payments` | `baseline` and `payments` | Medium and high findings |
-| `acme/sandbox` | No policy | Nothing, because the check doesn't appear |
+To count findings by week, by rule, or by version of the rules, use `stats`:
 
-When several policies cover a repository, the lowest `block_at` applies. Adding a policy can therefore make the check stricter for a repository, but never more lenient. To make it more lenient, change or delete the policy with the lower `block_at`, or add the repository to that policy's `exclude` list.
+```shell
+chainctl harness findings stats --by rule
+```
 
-## Permissions {#permissions}
+### Say whether a finding was right {#label-findings}
 
-Policies have two capabilities of their own:
+Label findings to keep track of how often the review is right, and look at the results before you block. Replace `[[FINDING_ID]]` with an ID from `chainctl harness findings list`:
 
-| Capability | What it allows |
-| ---------- | -------------- |
-| `harness.security_policies.list` | Read policies and the history of changes to them. |
-| `harness.security_policies.manage` | Create, change, and delete policies. |
+```shell
+chainctl harness findings label [[FINDING_ID]] true-positive
+chainctl harness findings label [[FINDING_ID]] false-positive --reason "The input is a constant"
+```
 
-The `owner` role includes both. The `editor` role includes neither, because a policy applies to the people who write the code. The [built-in roles reference](/platform/administration/iam-organizations/roles-role-bindings/capabilities-reference/) doesn't list these capabilities yet.
+A false positive needs a reason. You can also record a problem that the review missed. This example uses pull request 123 in `acme/web`:
 
-Give `harness.security_policies.manage` only to people you trust to decide what the review acts on, because it lets them loosen or delete any policy in the organization.
+```shell
+chainctl harness findings label "acme/web#123" missed --path api/refund.go --line 42 --severity high --reason "No permission check"
+```
 
-## Change or undo a policy {#change-or-undo-a-policy}
+The `stats` command counts these labels as `RIGHT`, `WRONG`, and `MISSED`.
 
-You can't make these changes yourself yet. When you plan how your team will manage policies, keep the following in mind:
+Before you label a finding, [connect your GitHub account](/chainguard/workspaces/github-as-you/) with `chainctl develop github login`. You can't label a review of your own pull request, and an agent can't label findings for you.
 
-- Every change creates a revision, numbered from 1 across all of your organization's policies. The history keeps each revision, with the whole policy after the change, who made the change, and when. If an agent made the change for someone, the history names both.
-- To change or delete a policy, you send the revision that you read. If someone else changed the policy since then, the request fails, so that you don't overwrite their work. Read the policy again, and make your change to that version.
-- Changing a list, such as `repos`, replaces the whole list.
-- There's no separate undo. Find the earlier version in the history, and write it back as a new change.
-- Deleting a policy keeps its history, and you can use the name again.
-- A change reaches an open pull request the next time something happens on it, such as a push or a comment. Until then, the check keeps its earlier result.
+These labels are your team's records and don't change anything on GitHub. To clear a blocked pull request, use one of the [two GitHub labels](/chainguard/checks/security-review/#override-a-result) instead.
 
-## Require the check on GitHub {#require-the-check}
+## Block pull requests {#block-pull-requests}
 
-A policy alone doesn't make GitHub wait for the check. For that, a repository administrator requires **Chainguard Security Policy** in a GitHub ruleset. While policies only comment, requiring the check makes a pull request wait until the review finishes. It doesn't stop a merge because of a finding. If the review doesn't finish, an [override label](/chainguard/checks/security-review/#override-a-result) clears the check.
+Blocking takes two steps: the policy makes the check fail, and a GitHub ruleset makes GitHub wait for the check. Try both in a test repository first.
 
-Before you require the check, confirm that it appears on pull requests in every repository that the ruleset covers. GitHub waits indefinitely for a required check that never appears, such as in a repository without a `.chainguard/reviewers.yaml` file, or one that a policy no longer covers.
+### Require the check on GitHub {#require-the-check}
 
-To require the check in a repository, do the following:
+Before you require the check, confirm that it appears on pull requests in the repository. GitHub waits indefinitely for a required check that never appears. A repository administrator then does the following:
 
 1. On GitHub, open the repository's **Settings**, and then select **Rulesets** in the sidebar.
-1. Create a branch ruleset, or open an existing one. Set its enforcement status to **Active**, because GitHub doesn't enforce a disabled ruleset.
+1. Create a branch ruleset, or open an existing one. Set its enforcement status to **Active**.
 1. Under **Target branches**, make the default branch the only entry. The check doesn't appear on pull requests into other branches.
 1. Select **Require status checks to pass**, and add **Chainguard Security Policy**. GitHub lists the check only if it passed in the repository within the past week. A neutral result counts.
 1. Choose the Chainguard GitHub App as the check's source. If you allow any source, another app or a workflow in the repository can report a passing check with the same name.
@@ -136,25 +147,100 @@ Don't require the check on a branch that uses a merge queue. The check doesn't r
 
 For more about these settings, refer to GitHub's [Creating rulesets for a repository](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/creating-rulesets-for-a-repository).
 
+### Change the policy to block {#change-to-block}
+
+1. Save the current policy to a file:
+
+    ```shell
+    chainctl harness policies describe company > company.yaml
+    ```
+
+1. In the file, change the mode from `comment` to `block`.
+1. Apply the file. `chainctl` shows the policy that you're about to replace, and asks you to confirm:
+
+    ```shell
+    chainctl harness policies apply --file company.yaml
+    ```
+
+To stop blocking, change the mode back to `comment` the same way.
+
+## Change, undo, or delete a policy {#change-or-undo-a-policy}
+
+To change a policy, edit its file and apply it again. The file replaces the whole policy. If someone else changes the policy while you're confirming, the command fails, so that you don't overwrite their work.
+
+### When a change takes effect {#when-a-change-takes-effect}
+
+Chainguard checks every open pull request that a change can affect, including ones that already passed and ones with no recent activity. In a large organization, this can take a while. To follow it, list the changes and who made them:
+
+```shell
+chainctl harness policies history
+```
+
+**RECHECKS QUEUED** says `yes` when every affected pull request is waiting to be checked. Until its own check updates, a pull request that passed before the change can still merge.
+
+### Undo a change {#undo-a-change}
+
+There's no undo command. Instead, find the earlier version of the policy in the history. JSON output shows each version in full:
+
+```shell
+chainctl harness policies history --output json
+```
+
+Write that version to a policy file, and apply the file. The JSON spells out modes and severities, such as `SECURITY_POLICY_MODE_BLOCK`. In the file, use the short form, such as `block`.
+
+### Delete a policy {#delete-a-policy}
+
+If a GitHub ruleset requires the **Chainguard Security Policy** check, remove that requirement before you delete the policy or take a repository out of it. Otherwise, GitHub waits for a check that no longer appears. Then delete the policy:
+
+```shell
+chainctl harness policies delete company
+```
+
+The history keeps the deleted policy, and you can use its name again.
+
+## Use more than one policy {#use-more-than-one-policy}
+
+Add a second policy to hold some repositories to a stricter standard. This policy blocks on medium and high findings in one repository:
+
+```yaml {title="payments.yaml"}
+name: payments
+repos: [acme/payments]
+block_at: medium
+rulesets:
+  chainguard/default: block
+```
+
+Together with the `company` policy in [Create a policy](#create-a-policy), it has the following effect:
+
+| Repository | Covered by | Result |
+| ---------- | ---------- | ------ |
+| `acme/web` | `company` | Comments, and says that high findings would block |
+| `acme/payments` | `company` and `payments` | Blocks on medium and high findings |
+| `acme/sandbox` | No policy | No check |
+
+When several policies cover a repository, the strictest mode applies. If more than one policy sets that mode, the lowest `block_at` among them applies.
+
+Only one ruleset can comment or block on a repository. If a policy would give a repository a second one, `chainctl harness policies apply` fails and names both policies. Exclude the repository from one of them, or set one of the rulesets to `shadow`.
+
 ## Turn off the review for a repository {#turn-off-the-review}
 
-To turn off the security review for one repository, add a `.chainguard/security-review.yaml` file to its default branch:
+To stop reviewing a repository, take it out of the policy. In an emergency, someone who can merge to the repository's default branch can also turn off the review there, by adding this file:
 
 ```yaml {title=".chainguard/security-review.yaml"}
 enabled: false
 ```
 
-The review reads this file only from the default branch, so a pull request can't turn off its own review. If a policy covers the repository, its check then shows **Would block**, with the reason that the review is off. To turn the review back on, delete the file. A mistake in the file also turns the review off, and the **Security Review** check then fails with the title **Invalid config**.
+The review reads this file only from the default branch, so a pull request can't turn off its own review. While the review is off, a policy in `block` mode still blocks, and the check says that the review is off. To turn the review back on, delete the file. A mistake in the file also turns the review off, and the **Security Review** check then fails with the title **Invalid config**.
 
-Anyone who can merge to the default branch can add this file. To control who approves changes to it, add it to your `CODEOWNERS` file and require code owner review.
+To control who approves changes to this file, add it to your `CODEOWNERS` file and require code owner review.
 
 ## Limits {#limits}
 
 - An organization can have up to 100 policies.
-- A policy can have up to 200 entries in `repos` and `exclude` together.
-- Each GitHub organization has a limit on how many security passes its repositories can start in 24 hours. One review uses at least one pass, plus one for each focus area. When a review doesn't fit, the check gives the limit, and Chainguard [tries again](/chainguard/checks/security-review/#security-policy-check) later.
+- A policy can have up to 200 entries in `repos` and `exclude` together, and up to 10 rulesets.
+- Each GitHub organization has a limit on how many security passes its repositories can run in 24 hours. One review uses at least one pass. When a review doesn't fit, the check gives the limit, and the review [tries again](/chainguard/checks/security-review/#when-the-review-cant-run) later.
 
 ## Next steps
 
-- [Security review of pull requests](/chainguard/checks/security-review/) explains the results that engineers see, and how they fix, answer, or override a finding.
-- [Require checks before merging](/chainguard/checks/github/#require-checks-before-merging) explains how to require your other checks.
+- [Write your own security review rules](/chainguard/checks/security-rulesets/) to add your organization's rules or leave out some of Chainguard's.
+- [Security review of pull requests](/chainguard/checks/security-review/) explains what engineers see, and how they fix, answer, or override a finding.
