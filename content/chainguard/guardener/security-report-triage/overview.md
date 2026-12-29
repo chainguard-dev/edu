@@ -4,7 +4,7 @@ linktitle: "Overview"
 description: "How Chainguard checks the private security reports sent to your open source project, what each verdict means, what gets posted to GitHub, and how your data is handled."
 type: "article"
 date: 2026-12-26T00:00:00+00:00
-lastmod: 2026-12-29T03:31:10+00:00
+lastmod: 2026-12-29T18:28:12+00:00
 draft: false
 tags: ["GitHub", "Security", "AI", "Overview"]
 images: []
@@ -72,14 +72,28 @@ Each finished check has one of the following verdicts:
 
 | Verdict | What it means | What you get |
 | ------- | ------------- | ------------ |
-| `real` | The reported effect was reproduced, an independent second test confirmed it, and it counts as a vulnerability in your project. | A severity of critical, high, medium, or low, a reply, and a fix if one was written and shown to stop the exploit. If there's no fix, the result says why. |
+| `real` | The reported effect was reproduced, an independent second test confirmed it, and it counts as a vulnerability in your project. | A severity of critical, high, medium, or low, a reply, and a fix if one was written and shown to stop the exploit. If there's no fix, the result says why. Usually, also an [advisory draft](#advisory-draft). |
 | `not_real` | There is evidence that the report is wrong, and the independent second test agreed. Examples are code that doesn't exist, an exploit that can't work, or behavior that your project puts out of scope. | A reply that gives the reason. |
-| `already_fixed` | The problem was real in an earlier version that the report covers, and your default branch no longer has it. | A reply that names the version with the fix. |
+| `already_fixed` | The problem was real in an earlier version that the report covers, and your default branch no longer has it. | A reply that names the version with the fix, and usually an [advisory draft](#advisory-draft). |
 | `duplicate` | The report has the same cause as an earlier private report or draft advisory in the repository, a published advisory, or an open pull request. | A short reply, and a link to the match that only you see. The reply links to the match only if the match is public. The report isn't tested, and no fix is written. |
-| `your_call` | The behavior happens, but your project doesn't say whether it counts as a vulnerability. | A question for you, the best case for each answer, and a recommendation. The reply follows your answer. |
+| `your_call` | The behavior happens, but your project doesn't say whether it counts as a vulnerability. | A question for you, the best case for each answer, and a recommendation. The reply follows your answer. If you answer that it's a vulnerability, you usually also get an [advisory draft](#advisory-draft). |
 | `not_sure` | The check couldn't settle the report. | Usually, a reply that asks the one question that would settle it. |
 
 Failing to reproduce a problem isn't treated as proof that the report is wrong. That ends as `not_sure`, not `not_real`.
+
+## The advisory draft {#advisory-draft}
+
+If a report can end in a published advisory, the check also tries to draft the advisory's public entry for you to copy into GitHub's form. The draft has a title, a description, each affected package with its affected and patched versions, a severity, and a weakness type (CWE). It has no CVSS score, and doesn't request a CVE. None of it is posted for you.
+
+To find the affected versions, an agent looks for the commit that introduced the problem and works out which releases contain it. It lists a range for each affected release line, and might run the exploit on some releases. For each version that it names, the draft says how it knows:
+
+- **Tested:** The exploit was run on that version.
+- **Read in source:** The version's code was read, but not run.
+- **Inferred:** Neither. This also holds for every version that the draft doesn't name.
+
+> **Warning**: An AI model wrote the draft, and these labels are its own account of what it did. Unlike the verdict, the draft isn't checked by a second agent. The ranges are a best effort, and can be too wide or too narrow. If you publish a wrong range, it alerts people who aren't affected, or misses people who are.
+
+You check the draft, and decide what to publish and when. Once a release has the fix, both the patched version and the end of the affected range have to say so. To read and copy the draft, refer to [Copy the advisory draft](/chainguard/guardener/security-report-triage/manage-reports/#copy-the-advisory-draft).
 
 ## What gets posted, and by whom {#what-gets-posted}
 
@@ -93,7 +107,7 @@ Chainguard posts nothing itself. When an administrator approves a result, `chain
 
 The pull request and the reply stay private to the people who have access to the advisory. The fix becomes public when you merge it, and the advisory when you publish it.
 
-Some of the result is never posted, so the reporter doesn't see it: the summary, the evidence, the notes, any related reports, other problems the agents noticed, and the reasons you give for a decision.
+Some of the result is never posted, so the reporter doesn't see it: the summary, the evidence, the notes, the advisory draft, any related reports, other problems the agents noticed, and the reasons you give for a decision.
 
 ## Review before you act {#review-before-you-act}
 

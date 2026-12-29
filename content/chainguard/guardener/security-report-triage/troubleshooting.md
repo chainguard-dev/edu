@@ -4,7 +4,7 @@ linktitle: "Troubleshooting"
 description: "How to fix problems with Security Report Triage: a repository that can't be read, reports that aren't checked, and errors from the chainctl reports commands."
 type: "article"
 date: 2026-12-26T00:00:00+00:00
-lastmod: 2026-12-29T03:31:10+00:00
+lastmod: 2026-12-29T18:28:12+00:00
 draft: false
 tags: ["chainctl", "GitHub", "Security", "Troubleshooting"]
 images: []
@@ -124,6 +124,18 @@ If `chainctl reports patch` says `this report has no fix yet`, the check hasn't 
 A report that isn't a vulnerability gets no fix, and neither does a duplicate. You can still approve the reply. That posts only the reply.
 
 If a note says that the fix may not be complete, the pull request isn't proven to fix everything that the check confirmed.
+
+### There's no advisory draft {#no-advisory-draft}
+
+If a report has an [advisory draft](/chainguard/guardener/security-report-triage/manage-reports/#copy-the-advisory-draft), a note in `chainctl reports show` says so. A report has none in the following cases:
+
+- The verdict is `not_real`, `not_sure`, or `duplicate`.
+- The verdict is `your_call`, and nobody has answered the question yet. The draft appears once an administrator answers that it's a vulnerability.
+- An administrator called the report a bug.
+- The check reached its limits first, or couldn't write a draft that its own evidence supports. The rest of the result isn't affected.
+- The report was checked before Chainguard wrote these drafts.
+
+You can still write the advisory yourself. You can't ask for a draft later.
 
 ### The report is held as a duplicate, but it isn't one {#wrong-duplicate}
 

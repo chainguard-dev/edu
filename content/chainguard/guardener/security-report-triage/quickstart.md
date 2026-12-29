@@ -4,7 +4,7 @@ linktitle: "Quickstart"
 description: "Install the Chainguard App, turn on checks for a public repository, and go from a new private security report to an approved reply and a private fix."
 type: "article"
 date: 2026-12-26T00:00:00+00:00
-lastmod: 2026-12-29T03:31:10+00:00
+lastmod: 2026-12-29T18:28:12+00:00
 draft: false
 tags: ["chainctl", "GitHub", "Security", "Getting Started"]
 images: []
@@ -145,7 +145,7 @@ The reporter can now see your reply and the fix, but neither is public. Finish o
 1. Select **Accept and open as draft**. You can't publish a report that's still in triage.
 1. Review the pull request in the private fork, and make sure that the fork has no other open pull request or commit. GitHub merges all of the fork's open pull requests together.
 1. When you're ready to ship, merge. This makes the change public in your repository.
-1. Fill in the affected and fixed versions, and publish the advisory.
+1. When a release has the fix, fill in the advisory and publish it. The result usually has [a draft that you can copy](/chainguard/guardener/security-report-triage/manage-reports/#copy-the-advisory-draft), with the affected versions. Check it first. Then enter the version that has the fix in two places: as the patched version, and as the end of the affected range.
 
 For more detail, refer to [Finish on GitHub](/chainguard/guardener/security-report-triage/manage-reports/#finish-on-github).
 

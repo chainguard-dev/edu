@@ -4,7 +4,7 @@ linktitle: "Manage reports with chainctl"
 description: "Turn on checks for your GitHub repository's private security reports, read the verdict and evidence, and approve or replace the drafted reply and fix."
 type: "article"
 date: 2026-12-26T00:00:00+00:00
-lastmod: 2026-12-29T03:31:10+00:00
+lastmod: 2026-12-29T18:28:51+00:00
 draft: false
 tags: ["chainctl", "GitHub", "Security", "Procedural"]
 images: []
@@ -110,6 +110,14 @@ Ready for you to approve. Nothing is posted yet.
 === Only you see this ===
   An archive with a symlink entry can write files outside the target folder.
 
+  Notes:
+  - There is a draft of the advisory's public entry, with the affected versions,
+    in case you publish it. To read and copy it: chainctl reports show
+    GHSA-2222-3333-4444 --full
+  - If you want to approve the reply, do that before you copy the draft to
+    GitHub. Copying it changes the report, so an approval of what you read
+    before is refused.
+
   None of your other reports and pull requests has to do with this.
 
 === This would be posted as you, and the reporter will see it ===
@@ -152,12 +160,12 @@ If you call it just a bug instead, run this first:
 
 Read it from top to bottom:
 
-- **The first lines** give the [verdict](/chainguard/guardener/security-report-triage/overview/#verdicts), the severity, and the state. If the reporter changed the report after it was checked, a warning follows them.
-- **Only you see this** is for the repository's administrators, and is never posted. It has the summary, related reports and pull requests, and any other problems the agents noticed. This report isn't about those other problems, and approving does nothing about them. If a vulnerability has no fix, a note says why.
+- **The first lines** give the [verdict](/chainguard/guardener/security-report-triage/overview/#verdicts), the severity, and the state. If the report changed after it was checked, a warning follows them until the reply is posted.
+- **Only you see this** is for the repository's administrators, and is never posted. It has the summary, related reports and pull requests, and any other problems the agents noticed. This report isn't about those other problems, and approving does nothing about them. If a vulnerability has no fix, a note says why. Another note says if there's an [advisory draft](#copy-the-advisory-draft).
 - **This would be posted as you** has the exact text of the reply and the pull request.
 - **Next** has the command to run. Its `--digest` value identifies the exact text that you read.
 
-To see the evidence, the reporter's own text, and a patch of any length, add `--full`:
+To see the evidence, the reporter's own text, the advisory draft, and a patch of any length, add `--full`:
 
 ```shell
 chainctl reports show GHSA-2222-3333-4444 --full
@@ -257,13 +265,78 @@ If posting stops partway, for example because your connection dropped, run the s
 1. Review the pull request in the private fork. Its description ends with the commit that was tested. If the pull request has any other commit, someone else added it, so don't merge it.
 1. Make sure that the fork has no other open pull request. You can't merge them one by one: GitHub merges all of the fork's open pull requests together. It doesn't run status checks on them or enforce your branch protection rules.
 1. When you're ready to ship, select **Merge pull request** on the advisory. This makes the change public in your repository.
-1. Fill in the affected versions, and the version that has the fix. Then publish the advisory.
+1. When a release has the fix, fill in the advisory. You can start from the [advisory draft](#copy-the-advisory-draft). Then publish the advisory.
 
 For the details, refer to GitHub's documentation on [handling private reports](https://docs.github.com/en/code-security/how-tos/report-and-fix-vulnerabilities/fix-reported-vulnerabilities/manage-vulnerability-reports), [private forks](https://docs.github.com/en/code-security/security-advisories/working-with-repository-security-advisories/collaborating-in-a-temporary-private-fork-to-resolve-a-repository-security-vulnerability), and [publishing](https://docs.github.com/en/code-security/how-tos/report-and-fix-vulnerabilities/fix-reported-vulnerabilities/publish-repository-advisory).
 
 If you posted a reply without a fix and left the advisory open, close it or publish it on GitHub when you're done.
 
 When the advisory is closed or published, the report's state becomes `closed`. You can read the report for 30 more days, and then Chainguard deletes it.
+
+## Copy the advisory draft {#copy-the-advisory-draft}
+
+For most reports that are a vulnerability, or were one in an earlier version, the result has a [draft of the advisory's public entry](/chainguard/guardener/security-report-triage/overview/#advisory-draft). To read it, show the report with `--full`:
+
+```shell
+chainctl reports show GHSA-2222-3333-4444 --full
+```
+
+The draft is under `A description for the advisory`. This example is invented:
+
+```
+=== A description for the advisory ===
+  | An AI model wrote this draft, and nothing was posted. Check it before you copy it to GitHub: what you publish is public.
+  |
+  | --- How we know the versions. For you, not to publish.
+  |
+  | github.com/tinyzip/tinyzip
+  |   1.6.1: affected. TESTED, the exploit was run on it. The exploit wrote a file outside the folder.
+  |   1.2.0: affected. READ IN SOURCE, not run. It follows symlink entries with the same code.
+  |   1.1.0: not affected. READ IN SOURCE, not run. It skips symlink entries.
+  |   Range >= 1.2.0: The first release with the commit that added symlink support. No release has a fix.
+  |     Introduced by commit c07d5a1e9b3f4826d0e7a95b1c6f38d24e90ab71
+  |   Last affected version tested: 1.6.1, on 2026-12-20
+  |   Any version that isn't listed is INFERRED.
+  |
+  | --- To publish: the form's fields.
+  |
+  | Title: Path traversal through symlinks in tinyzip extract
+  |
+  | Ecosystem: go
+  | Package name: github.com/tinyzip/tinyzip
+  | Affected versions: >= 1.2.0
+  | Patched versions: (none that we know of)
+  |   Once a release has the fix, change both lines before you publish. FIXED is that release's version:
+  |     Affected versions: >= 1.2.0, < FIXED
+  |     Patched versions: FIXED
+  |
+  | Severity: high
+  | Weakness: CWE-59
+  |
+  | --- To publish: the description. It is all that follows.
+  |
+  | Extracting an archive that has a symlink entry can write files outside the target folder.
+  |
+  | Anyone who can supply an archive to a program that uses `extract` can do this. The default configuration is affected.
+```
+
+Only the two parts that start with `To publish` are for the advisory. The first part tells you how the versions are known, so that you can check the ranges.
+
+1. If you want to approve the reply, do that first. Copying the draft to GitHub changes the report, and an approval of what you read before is then refused. For a report that's `already_fixed`, leave out `--close` if you want to publish.
+1. Read the notes in the output. If one starts with `Look at this before you publish`, fix that text when you copy it. The notes can't catch everything, so also make sure that the draft doesn't explain how to exploit the problem, or mention another problem that isn't public.
+1. Check the ranges, above all the versions marked `INFERRED`. If the first affected version wasn't found, a line under `Affected versions` says so, and the range takes in every earlier version. If a range starts at `0` or has only an end, and doesn't have that line, the agent found the problem in the project's first release.
+1. On GitHub, replace the advisory's title and its whole description with the draft's. The description still has the reporter's own text, which can include a working exploit, and it becomes public when you publish. To copy without the `|` at the start of each line, print only the draft with [`jq`](https://jqlang.org/):
+
+    ```shell
+    chainctl reports show GHSA-2222-3333-4444 -o json | jq -r .advisory_text
+    ```
+
+1. Fill in the other fields. If the draft has more than one block with an ecosystem and a package name, add a separate affected product on GitHub for each. Don't combine their ranges. Leave out the indented lines, and text in parentheses such as `(none that we know of)`: they're instructions for you.
+1. If no release had the fix when the draft was written, wait until one does before you publish. Then change both the affected and the patched versions, as the draft shows, with your release's version in place of `FIXED`. If you change only the patched versions, the fixed release still counts as affected.
+
+As soon as you save the advisory on GitHub, the reporter and everyone else with access to it can read the text. The draft is deleted [with the report](/chainguard/guardener/security-report-triage/overview/#how-long-its-kept).
+
+If a report has no draft, refer to [There's no advisory draft](/chainguard/guardener/security-report-triage/troubleshooting/#no-advisory-draft).
 
 ## If you don't agree {#if-you-dont-agree}
 

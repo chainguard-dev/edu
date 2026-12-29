@@ -4,7 +4,7 @@ linktitle: "chainctl reports reference"
 description: "Reference for the chainctl reports commands that turn on checks of private security reports, show what the checks found, and post the replies and fixes that you approve."
 type: "article"
 date: 2026-12-26T00:00:00+00:00
-lastmod: 2026-12-29T03:31:10+00:00
+lastmod: 2026-12-29T18:28:12+00:00
 draft: false
 tags: ["chainctl", "GitHub", "Security", "Reference"]
 images: []
@@ -107,7 +107,7 @@ Reports with a next step for you come first, then those that need nothing from y
 | `AGE` | How long ago it was reported. |
 | `TITLE` | The reporter's title, cut to 60 characters. |
 
-With `-o json`, the command prints an object with a `reports` list. Each entry is a [report object](#json-output) without `report`, `draft`, and `private.decision`. To get those, use `chainctl reports show`.
+With `-o json`, the command prints an object with a `reports` list. Each entry is a [report object](#json-output) without `report`, `draft`, `advisory_text`, and `private.decision`. To get those, use `chainctl reports show`.
 
 ## chainctl reports show {#chainctl-reports-show}
 
@@ -119,7 +119,7 @@ chainctl reports show [[REPORT]] [--full]
 
 | Flag | Description |
 | ---- | ----------- |
-| `--full` | Also shows the evidence, the reporter's own text, a patch of any length, and the reply for each answer to a question. Without it, a patch longer than 60 lines is left out. |
+| `--full` | Also shows the evidence, the reporter's own text, a patch of any length, the reply for each answer to a question, and the [advisory draft](/chainguard/guardener/security-report-triage/manage-reports/#copy-the-advisory-draft). Without it, a patch longer than 60 lines is left out. |
 
 With `-o json`, the command prints one [report object](#json-output), which always has everything.
 
@@ -242,7 +242,7 @@ Sends a repository's open security advisories to Chainguard to be checked, witho
 chainctl reports submit [[OWNER]]/[[REPO]] [[[REPORT]]...] [--threat-model FILE] [--recheck] [--yes]
 ```
 
-Reports that you submit differ from those that the App reads: only you can see them, you can ask for another check with `--recheck`, and they're deleted 90 days after you first sent them, or sooner. To read what the command sends and what its flags do, run `chainctl reports submit --help`.
+Reports that you submit differ from those that the App reads: only you can see them, you can ask for another check with `--recheck`, they get no advisory draft, and they're deleted 90 days after you first sent them, or sooner. To read what the command sends and what its flags do, run `chainctl reports submit --help`.
 
 ## States {#states}
 
@@ -289,6 +289,7 @@ A report object can have the following fields. Fields without a value are usuall
 | `shared` | `true` if the App read the report, so that all administrators share it. |
 | `private` | What's never posted. Refer to the next table. |
 | `draft` | What you'd post: the `reply`, and a `pr` with a `title`, `body`, `base_commit`, and `patch`. The `pr` is `null` if there's no fix. If the patch isn't UTF-8 text, its exact bytes are in `patch_base64`. |
+| `advisory_text` | A [draft of the advisory's public entry](/chainguard/guardener/security-report-triage/manage-reports/#copy-the-advisory-draft), as text. It also says how the versions are known, which isn't meant to be published. |
 | `digest` | The value to pass to `--digest`. |
 | `approved_by` | The `id` and `login` of who approved it. |
 | `posted` | What was posted: `reply_url`, `pr_url`, and `closed`. |
@@ -300,10 +301,10 @@ The `private` object can have the following fields:
 | ----- | ----------- |
 | `summary` | What the check found, in one or two sentences. |
 | `evidence` | What was tested and what happened. |
-| `notes` | Why there's no fix, why the check hasn't started, and what to look at before you approve. |
+| `notes` | Why there's no fix, why the check hasn't started, whether there's an advisory draft, and what to look at before you approve or publish. |
 | `other_findings` | Other problems that the agents noticed. |
 | `related` | The repository's other advisories and pull requests that have to do with this one. Each has a `kind` of `duplicate` or `related`, a `url`, `title`, and `state`, and sometimes a `fix_url`. It's `null` if there's no answer, and empty if nothing was found. |
-| `report_changed` | `true` if the report's text changed after it was checked. |
+| `report_changed` | `true` if the report's text changed after it was checked. For a report that the App read, it's left out once the reply is posted. |
 | `decision` | The question and the answer. It's left out if the check asked nothing and nobody answered. Refer to the next table. |
 
 The `decision` object can have the following fields. If someone called a `real` report a bug, it has only `answer`.
