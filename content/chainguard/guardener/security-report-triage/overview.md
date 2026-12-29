@@ -4,7 +4,7 @@ linktitle: "Overview"
 description: "How Chainguard checks the private security reports sent to your open source project, what each verdict means, what gets posted to GitHub, and how your data is handled."
 type: "article"
 date: 2026-12-26T00:00:00+00:00
-lastmod: 2026-12-29T20:36:59+00:00
+lastmod: 2026-12-29T20:42:57+00:00
 draft: false
 tags: ["GitHub", "Security", "AI", "Overview"]
 images: []
@@ -158,7 +158,7 @@ Your use of Security Report Triage has to comply with those terms. Deleting a re
 ## Limits {#limits}
 
 - **Repositories:** The repository must be public.
-- **Checks per day:** Up to six checks start each day for a repository. There's also a daily limit over all repositories. The day starts at 00:00 UTC. A report over a limit is kept, and its check starts on a later day. Duplicates count toward the limits.
+- **Checks per day:** Up to 10 checks start each day for a repository. There's also a daily limit over all repositories. The day starts at 00:00 UTC. A report over a limit is kept, and its check starts on a later day. Duplicates count toward the limits.
 - **One check per report:** You can't ask for a second check of the same report. If the reporter adds details later, or you disagree with the result, you can still write your own reply.
 - **Network access:** The VM that builds your project can reach a limited set of hosts for source code and packages. If your build needs another host, such as a private package registry, the check might end as `not_sure`, and the evidence names the host that it couldn't reach.
 
