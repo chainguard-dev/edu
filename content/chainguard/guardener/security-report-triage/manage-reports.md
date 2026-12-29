@@ -4,7 +4,7 @@ linktitle: "Manage reports with chainctl"
 description: "Turn on checks for your GitHub repository's private security reports, read the verdict and evidence, and approve or replace the drafted reply and fix."
 type: "article"
 date: 2026-12-26T00:00:00+00:00
-lastmod: 2026-12-29T18:28:51+00:00
+lastmod: 2026-12-29T22:34:54+00:00
 draft: false
 tags: ["chainctl", "GitHub", "Security", "Procedural"]
 images: []
@@ -332,7 +332,7 @@ Only the two parts that start with `To publish` are for the advisory. The first 
     ```
 
 1. Fill in the other fields. If the draft has more than one block with an ecosystem and a package name, add a separate affected product on GitHub for each. Don't combine their ranges. Leave out the indented lines, and text in parentheses such as `(none that we know of)`: they're instructions for you.
-1. If no release had the fix when the draft was written, wait until one does before you publish. Then change both the affected and the patched versions, as the draft shows, with your release's version in place of `FIXED`. If you change only the patched versions, the fixed release still counts as affected.
+1. If no release had the fix when the draft was written, wait until one does before you publish. Then change both the affected and the patched versions, as the draft shows, with your release's version in place of `FIXED`. If you change only the patched versions, the fixed release still counts as affected. Also update the description if it says that there's no fixed release.
 
 As soon as you save the advisory on GitHub, the reporter and everyone else with access to it can read the text. The draft is deleted [with the report](/chainguard/guardener/security-report-triage/overview/#how-long-its-kept).
 
