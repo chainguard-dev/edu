@@ -4,7 +4,7 @@ linktitle: "Security review"
 description: "Learn what the Chainguard Checks security review looks for in a GitHub pull request, what its results mean, and how to fix, answer, or override a finding."
 type: "article"
 date: 2026-12-27T00:00:00+00:00
-lastmod: 2026-12-28T00:00:00+00:00
+lastmod: 2026-12-29T00:00:00+00:00
 draft: true
 preview: true
 tags: ["Chainguard Checks", "GitHub", "Security", "AI"]
@@ -33,7 +33,6 @@ The review has the following limits:
 - It never runs on a public repository, because its findings would be public there.
 - It skips a draft pull request until you mark it ready for review. To have a draft reviewed, add the `code-review:draft` label. Create the label first if your repository doesn't have it.
 - It skips a change that only edits documentation or images, unless the change touches a file that the review treats as configuration, such as `AGENTS.md`, or one that your security team's own rules apply to.
-- It doesn't review a very large change, such as one with more than 3,000 files. If your security team requires the review, that change is blocked until someone adds an [override label](#override-a-result).
 - It doesn't build your code or run your tests.
 - It doesn't merge pull requests, and its comments never request changes.
 - It can miss a vulnerability, and it can report a problem that isn't real. A result with no findings doesn't mean that the change is safe, so keep your own code review and scanners.
@@ -73,7 +72,7 @@ A failed **Security Review** check blocks merging only if your repository requir
 | Successful | A title that starts with **No blocking findings** | The review finished, and no finding is severe enough to block. There can still be less severe findings to read. |
 | Successful | **Nothing to review** | The change has nothing that the review covers. |
 | Successful | **Cleared by a label** | Someone added an [override label](#override-a-result). |
-| Failed | A title that starts with **Blocked** | A finding blocks the pull request, or the review is off or didn't finish. The rest of the title says which. |
+| Failed | A title that starts with **Blocked** | A finding blocks the pull request, or the review is off or [didn't finish](#when-the-review-cant-run). The rest of the title says which. |
 | Failed | A title that starts with **Not reviewed** | The review [couldn't run](#when-the-review-cant-run). The rest of the title says why. |
 | Neutral | A title that starts with **Would block** | The change doesn't meet the policy, but the policy only comments. The rest of the title gives the reason. |
 | Neutral | **Not reviewed: public repository** | The review doesn't run on public repositories. |
@@ -83,9 +82,15 @@ The check's output also says which rules the review used and which ones your sec
 
 When your security team changes the policy, Chainguard checks open pull requests again, so this result can change without a new commit.
 
-### When the review can't run {#when-the-review-cant-run}
+### When the review can't run or finish {#when-the-review-cant-run}
 
-For example, the review can't run if your organization reached its limit of security passes for 24 hours, or if the rules that your security team wrote don't load. In both cases, it tries again every 15 minutes, until the pull request has had no activity for a day. After that, comment on the pull request or push a commit to start it again.
+- **Your organization reached its limit of security passes for 24 hours, or the rules that your security team wrote don't load.** The review tries again every 15 minutes, until the pull request has had no activity for a day. After that, it tries less often. To start it sooner, comment on the pull request or push a commit.
+- **Part of the review didn't finish.** It runs once more by itself. If it still doesn't finish, push a commit to start a new review.
+- **The change is too large.** The review doesn't cover a very large change, such as one with more than 3,000 files. Split the change into smaller pull requests.
+- **The title says "reviewed without a checkout".** The review counts, but it could only read files one at a time. It couldn't search the repository. This can happen when your branch left the default branch long ago. To get a full review, rebase onto the default branch. Merging the default branch into yours doesn't help.
+- **The check disappeared.** GitHub removes a commit's checks after about a week. To bring the check back, comment on the pull request or push a commit. Otherwise, Chainguard restores it, which can take many hours.
+
+If none of these help and the change must merge, use an [override label](#override-a-result).
 
 If Chainguard can't read your organization's policy, the check keeps the result it already had on that commit. If it had none, it doesn't appear until Chainguard can read the policy.
 

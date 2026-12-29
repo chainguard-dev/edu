@@ -4,7 +4,7 @@ linktitle: "Security policies"
 description: "Set which GitHub repositories the Chainguard Checks security review covers, choose which findings block a pull request, and read and label what the review finds."
 type: "article"
 date: 2026-12-27T00:00:00+00:00
-lastmod: 2026-12-28T00:00:00+00:00
+lastmod: 2026-12-29T00:00:00+00:00
 draft: true
 preview: true
 tags: ["Chainguard Checks", "GitHub", "Security", "chainctl"]
@@ -24,14 +24,14 @@ A security policy says which of your organization's GitHub repositories the Chai
 
 ## Before you start {#before-you-start}
 
-A policy that covers a repository turns on the security review there. The repository needs no configuration file, but it must meet the following conditions:
+A policy that covers a repository turns on the security review there. The repository needs no configuration file, but the following must be true:
 
-- It belongs to a GitHub account that's linked to your Chainguard organization, with the Chainguard App installed. Refer to [Set up Chainguard Checks and Chainguard Workspaces](/get-started/checks-and-workspaces/set-up/).
-- It's private or internal. The review never runs on a public repository, and the check there is always neutral.
+- Chainguard Checks is turned on for your Chainguard organization, and the GitHub account that owns the repository is linked to it, with the Chainguard App installed. Refer to [Set up Chainguard Checks and Chainguard Workspaces](/get-started/checks-and-workspaces/set-up/).
+- The repository is private or internal. The review never runs on a public repository, and the check there is always neutral.
 
 ## Get access {#get-access}
 
-Owners of your Chainguard organization can manage policies and findings. To let someone else do so, an owner gives them the `harness.security_policy_admin` role. Bind the role at the organization, not at a folder. Replace `[[ORGANIZATION]]` with the name of your Chainguard organization, and `[[IDENTITY_ID]]` with the person's Chainguard identity. If you leave out `--identity`, `chainctl` lets you choose from a list:
+People with the `owner` role in your Chainguard organization can manage policies and findings. To let someone else do so, an owner gives them the `harness.security_policy_admin` role. Bind the role at the organization, not at a folder. Replace `[[ORGANIZATION]]` with the name of your Chainguard organization, and `[[IDENTITY_ID]]` with the person's Chainguard identity. If you leave out `--identity`, `chainctl` lets you choose from a list:
 
 ```shell
 chainctl iam role-bindings create --parent=[[ORGANIZATION]] --identity=[[IDENTITY_ID]] --role=harness.security_policy_admin
@@ -66,7 +66,7 @@ Start with a policy that only comments, so that you can judge the findings befor
     chainctl harness policies list --parent [[ORGANIZATION]]
     ```
 
-Chainguard then checks the open pull requests that the policy covers. The **Chainguard Security Policy** check appears on pull requests into the default branch that aren't drafts. For what its results mean, refer to [Chainguard Security Policy](/chainguard/checks/security-review/#security-policy-check).
+Chainguard then reviews every open pull request that the policy covers, except drafts. If there are many, this takes a while and can use up your [limit on security passes](#limits). To spread it out, name a few repositories in `repos` first, and add the rest later. The **Chainguard Security Policy** check appears on pull requests into the default branch that aren't drafts. For what its results mean, refer to [Chainguard Security Policy](/chainguard/checks/security-review/#security-policy-check).
 
 The other commands on this page also take `--parent`. If you leave it out, `chainctl` uses your default organization or asks you to choose one.
 
@@ -115,7 +115,9 @@ chainctl harness findings label [[FINDING_ID]] true-positive
 chainctl harness findings label [[FINDING_ID]] false-positive --reason "The input is a constant"
 ```
 
-A false positive needs a reason. You can also record a problem that the review missed. This example uses pull request 123 in `acme/web`:
+A false positive needs a reason. The output of the **Chainguard Security Policy** check has these commands ready to copy for findings that block or would block.
+
+You can also record a problem that the review missed. This example uses pull request 123 in `acme/web`:
 
 ```shell
 chainctl harness findings label "acme/web#123" missed --path api/refund.go --line 42 --severity high --reason "No permission check"
@@ -133,7 +135,7 @@ Blocking takes two steps: the policy makes the check fail, and a GitHub ruleset 
 
 ### Require the check on GitHub {#require-the-check}
 
-Before you require the check, confirm that it appears on pull requests in the repository. GitHub waits indefinitely for a required check that never appears. A repository administrator then does the following:
+Before you require the check, confirm that a policy covers the repository and that the check appears on its pull requests. GitHub waits indefinitely for a required check that never appears. A repository administrator then does the following:
 
 1. On GitHub, open the repository's **Settings**, and then select **Rulesets** in the sidebar.
 1. Create a branch ruleset, or open an existing one. Set its enforcement status to **Active**.
@@ -170,7 +172,7 @@ To change a policy, edit its file and apply it again. The file replaces the whol
 
 ### When a change takes effect {#when-a-change-takes-effect}
 
-Chainguard checks every open pull request that a change can affect, including ones that already passed and ones with no recent activity. In a large organization, this can take a while. To follow it, list the changes and who made them:
+Chainguard checks every open pull request that a change can affect, except drafts. That includes ones that already passed and ones with no recent activity. In a large organization, this can take a while. To follow it, list the changes and who made them:
 
 ```shell
 chainctl harness policies history

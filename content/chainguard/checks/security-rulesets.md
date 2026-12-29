@@ -4,7 +4,7 @@ linktitle: "Security review rules"
 description: "Add your organization's own rules to the Chainguard Checks security review, leave out some of Chainguard's, and try a change before it comments on pull requests."
 type: "article"
 date: 2026-12-28T00:00:00+00:00
-lastmod: 2026-12-28T00:00:00+00:00
+lastmod: 2026-12-29T00:00:00+00:00
 draft: true
 preview: true
 tags: ["Chainguard Checks", "GitHub", "Security", "Configuration"]
@@ -77,7 +77,15 @@ This ruleset keeps Chainguard's rules, except that it leaves out the Rust skill 
 | `except` | Optional. Files to leave out of `paths`. |
 | `references` | Optional. Other files in your skill's folder that the review must read. |
 
-To find the names of the skills that a review used, open the **Chainguard Security Policy** check on a pull request. Its output names the ruleset that the review applied and the skills that the change loaded.
+You can name these Chainguard skills in `off` and `rules`:
+
+| Skill | What it covers |
+| ----- | -------------- |
+| `chainguard/go-security-review` | Go code |
+| `chainguard/rust-security-review` | Rust code and Cargo files |
+| `chainguard/security-invariants` | Code in several languages, CI workflows, dependencies, container and Kubernetes files, and Terraform |
+
+To see which skills a review used, open the output of the **Chainguard Security Policy** check on a pull request.
 
 If you leave out `extends`, the review looks only for what your rules describe, and skips a change that none of your rules apply to.
 
