@@ -4,7 +4,7 @@ linktitle: "Dockerfile migration skill"
 description: "Install Chainguard's Dockerfile migration skill in your coding agent and use it to move a Dockerfile onto Chainguard container images, with builds and checks that compare the result against your original image."
 type: "article"
 date: 2026-12-29T00:08:21+00:00
-lastmod: 2026-12-29T00:08:21+00:00
+lastmod: 2026-12-29T00:43:04+00:00
 draft: false
 tags: ["Chainguard Containers", "Migration", "Agent Skills"]
 images: []
@@ -96,7 +96,7 @@ A run can take from a few minutes to more than half an hour for one Dockerfile.
 
 1. Answer the agent's questions. It asks them together, in one message:
 
-   - **Organization**: The Chainguard organization to pull images from. If your identity can access one organization, the agent uses it. If your identity can access none, the agent uses the free tier of images at `cgr.dev/chainguard`.
+   - **Organization**: The Chainguard organization to pull images from. If your identity can access one organization, the agent uses it. If it can access more than one, the agent lists them and asks you to choose. If your identity can access none, the agent uses the free tier of images at `cgr.dev/chainguard`.
    - **Registry**: The prefix of a registry you pull Chainguard images through, if you have one.
    - **FIPS**: Whether you need FIPS images.
    - **Probes**: Whether the agent starts the migrated container and sends it an HTTP request.
