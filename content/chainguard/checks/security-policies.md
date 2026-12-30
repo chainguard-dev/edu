@@ -37,7 +37,7 @@ People with the `owner` role in your Chainguard organization can manage policies
 chainctl iam role-bindings create --parent=[[ORGANIZATION]] --identity=[[IDENTITY_ID]] --role=harness.security_policy_admin
 ```
 
-Someone with this role can loosen or delete any policy in the organization. They can also read every finding, including findings in repositories that they can't open on GitHub. The `editor` role doesn't include this access, because a policy applies to the people who write the code.
+Someone with this role can loosen or delete any policy in the organization. They can also read every finding, including findings in repositories that they can't open on GitHub. The `editor` role doesn't include this access, because a policy applies to the people who write the code. The `limited_owner` role doesn't include it either.
 
 ## Create a policy {#create-a-policy}
 
