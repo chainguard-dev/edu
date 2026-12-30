@@ -4,7 +4,7 @@ linktitle: "Quickstart"
 description: "Install the Chainguard App, turn on checks for a public repository, and go from a new private security report to an approved reply and a private fix."
 type: "article"
 date: 2026-12-26T00:00:00+00:00
-lastmod: 2026-12-29T18:28:12+00:00
+lastmod: 2026-12-30T19:09:38+00:00
 draft: false
 tags: ["chainctl", "GitHub", "Security", "Getting Started"]
 images: []
@@ -40,6 +40,8 @@ Installing the App doesn't turn on any checks.
 ## Step 2: Turn on checks {#turn-on-checks}
 
 > **Warning**: Turning on checks shares private text with the providers of the AI models. They receive each new report. To look for duplicates, they also receive the text of the repository's other open private reports, draft and published advisories, and open pull requests, including ones from before you turned on checks. They may keep and review what they receive under their own terms. For details, read [Data and privacy](/chainguard/guardener/security-report-triage/overview/#data-and-privacy) first.
+
+Security Report Triage is subject to the [Guardener terms](https://www.chainguard.dev/legal/guardener-terms) and the [Code Analysis Terms](https://www.chainguard.dev/legal/code-analysis-terms). Read them before you turn on checks. Also [tell the people who report to you](/chainguard/guardener/security-report-triage/overview/#tell-reporters) that Chainguard and the providers receive their reports.
 
 To turn on checks, run the following command:
 

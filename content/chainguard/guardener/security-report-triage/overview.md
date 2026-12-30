@@ -4,7 +4,7 @@ linktitle: "Overview"
 description: "How Chainguard checks the private security reports sent to your open source project, what each verdict means, what gets posted to GitHub, and how your data is handled."
 type: "article"
 date: 2026-12-26T00:00:00+00:00
-lastmod: 2026-12-29T20:42:57+00:00
+lastmod: 2026-12-30T19:09:38+00:00
 draft: false
 tags: ["GitHub", "Security", "AI", "Overview"]
 images: []
@@ -153,7 +153,21 @@ The providers of the AI models receive what is sent to the models, and may keep 
 - The text of the repository's other open private reports, draft and published advisories, and open pull requests, which a model compares with the report. This includes ones from before you turned on checks.
 - The source code and pull request changes that the models read
 
-Your use of Security Report Triage has to comply with those terms. Deleting a report from Chainguard doesn't remove the providers' copies.
+Deleting a report from Chainguard doesn't remove the providers' copies. Your use of Security Report Triage has to comply with the [Code Analysis Terms](https://www.chainguard.dev/legal/code-analysis-terms), including what they say about AI models from other companies.
+
+### Tell the people who report to you {#tell-reporters}
+
+The people who send you reports might not know that Chainguard and the providers of the AI models receive them. Tell them before they write to you, for example in your `SECURITY.md`. You can adapt this text:
+
+```
+We use Chainguard's Security Report Triage to check private reports. Chainguard
+receives your report and your GitHub username, and sends the report's text to
+the providers of the AI models it uses, who may keep and review it. Leave out
+passwords, tokens, and personal data.
+
+How it works:
+https://edu.chainguard.dev/chainguard/guardener/security-report-triage/overview/
+```
 
 ## Limits {#limits}
 
@@ -161,6 +175,12 @@ Your use of Security Report Triage has to comply with those terms. Deleting a re
 - **Checks per day:** Up to 10 checks start each day for a repository. There's also a daily limit over all repositories. The day starts at 00:00 UTC. A report over a limit is kept, and its check starts on a later day. Duplicates count toward the limits.
 - **One check per report:** You can't ask for a second check of the same report. If the reporter adds details later, or you disagree with the result, you can still write your own reply.
 - **Network access:** The VM that builds your project can reach a limited set of hosts for source code and packages. If your build needs another host, such as a private package registry, the check might end as `not_sure`, and the evidence names the host that it couldn't reach.
+
+## Terms and support {#terms-and-support}
+
+Security Report Triage is an Optional Feature of Guardener in Early Access. It's subject to the [Guardener terms](https://www.chainguard.dev/legal/guardener-terms) and the [Code Analysis Terms](https://www.chainguard.dev/legal/code-analysis-terms), under which it's a Technology Preview. For how Chainguard handles your account's personal data, refer to the [Privacy Notice](https://www.chainguard.dev/legal/privacy-notice).
+
+For questions or feedback, email [support@chainguard.dev](mailto:support@chainguard.dev). Don't include the details of a private report.
 
 ## Next steps
 
