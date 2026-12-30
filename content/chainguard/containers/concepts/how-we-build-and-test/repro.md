@@ -4,7 +4,7 @@ linktitle: "Reproducibility"
 description: "What makes a build reproducible, and how to rebuild any Chainguard Container from its signed apko configuration and confirm the result matches bit for bit"
 type: "article"
 date: 2024-05-20T12:21:01+00:00
-lastmod: 2026-11-30T23:07:34+00:00
+lastmod: 2026-12-11T20:30:00+00:00
 draft: false
 tags: ["Chainguard Containers"]
 images: []
@@ -128,7 +128,7 @@ When two digests differ, [diffoci](https://github.com/reproducible-containers/di
 diffoci diff cgr.dev/chainguard/nginx:latest "$IMAGE"
 ```
 
-On macOS, add `--platform=linux/arm64` or `--platform=linux/amd64`, because diffoci otherwise looks for an image built for macOS and stops with an error. When the images match, the command exits without reporting anything. When they differ, it lists the differing files and where they differ. Add `--ignore-timestamps` to set aside timestamp differences, or `--semantic` to ignore everything diffoci treats as non-substantive, including file ordering and redundant file mode bits.
+On macOS, add `--platform=linux/arm64` or `--platform=linux/amd64`, because diffoci otherwise looks for an image built for macOS and stops with an error. A comparison with `--platform` covers only that platform. If you're checking an image built for both `linux/arm64` and `linux/amd64`, run the command once for each before you conclude that the images match. When the images match, the command exits without reporting anything. When they differ, it lists the differing files and where they differ. Add `--ignore-timestamps` to set aside timestamp differences, or `--semantic` to ignore everything diffoci treats as non-substantive, including file ordering and redundant file mode bits.
 
 ## What limits reproducibility
 

@@ -4,7 +4,7 @@ linktitle: "Getting started"
 description: "Install the Chainguard App and link your Chainguard organization to your GitHub organization to start using Guardener."
 type: "article"
 date: 2026-07-08T00:00:00+00:00
-lastmod: 2026-11-24T19:04:05+00:00
+lastmod: 2026-12-29T03:22:53+00:00
 draft: false
 aliases:
 - /chainguard/guardener/getting-started/
@@ -57,8 +57,9 @@ Guardener requests the minimum GitHub permissions needed to operate:
 | Pull requests | Read & write | Receive pull request events, read diffs, and post review comments and pull requests. |
 | Workflows | Read & write | Read and update GitHub Actions workflow files during Actions migration. |
 | Checks | Write | Publish check runs that report Guardener's results. |
+| Repository security advisories | Read-only | Read new private security reports, if you turn on [Security Report Triage](/chainguard/guardener/security-report-triage/). |
 
-Installing the app does **not** change any repository on its own. Each feature stays disabled until you opt in with a configuration file, as described in [Configuration](/chainguard/guardener/github/configuration/).
+Installing the app does **not** change any repository on its own. Each feature stays disabled until you opt in with a configuration file, as described in [Configuration](/chainguard/guardener/github/configuration/). Security Report Triage has no configuration file: an administrator of the repository [turns it on with `chainctl`](/chainguard/guardener/security-report-triage/quickstart/#turn-on-checks).
 
 ## Step 2: Link your Chainguard organization to GitHub
 

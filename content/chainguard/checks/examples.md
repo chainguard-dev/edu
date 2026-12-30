@@ -1,7 +1,7 @@
 ---
 title: "Chainguard Checks examples"
 date: 2026-11-12T14:46:46+00:00
-lastmod: 2026-12-22T22:20:00+00:00
+lastmod: 2026-12-24T02:30:00+00:00
 linktitle: "Examples"
 description: "Complete Chainguard Checks configurations for Java with Maven, Rust, container image builds with Docker, browser tests with Playwright, test report uploads, a monorepo, and checks that use Postgres and Redis."
 type: "article"
@@ -145,7 +145,7 @@ The example works as follows:
 
 ## Upload a test report to your own bucket {#upload-a-test-report-to-your-own-bucket}
 
-This example uploads an HTML test report to a Cloud Storage bucket, whether the tests pass or fail. The files go to a bucket that you own and manage. Chainguard Checks doesn't store them or link to them from the pull request.
+This example uploads an HTML test report to a Cloud Storage bucket, whether the tests pass or fail. The files go to a bucket that you own and manage. Chainguard Checks doesn't store them or link to them from the pull request. If you only need to download a report with `chainctl`, save it as an output instead, which needs no bucket or identity, as described in [Download a check's outputs](/chainguard/checks/variations-services-caches/#download-a-checks-outputs).
 
 The check signs in with a [workload identity](/chainguard/checks/identity-and-trust/), so you don't store a key. Set up access first:
 
