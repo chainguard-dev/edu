@@ -48,6 +48,30 @@ The full end-to-end suite.
 # Blocks that are validated together, in one scratch repository.
 
 [[group]]
+reason = "identities.yaml declares reporting-api, with a token in Google Secret Manager, for the verify check in reports.yaml."
+stubs = ["env-default"]
+blocks = [
+    { page = "chainguard/checks/stored-secrets.md", title = ".chainguard/ci/identities.yaml", contains = "gsm:" },
+    { page = "chainguard/checks/stored-secrets.md", title = ".chainguard/ci/reports.yaml" },
+]
+
+[[group]]
+reason = "identities.yaml declares reporting-api, with a token in AWS Secrets Manager, for the verify check in reports.yaml."
+stubs = ["env-default"]
+blocks = [
+    { page = "chainguard/checks/stored-secrets.md", title = ".chainguard/ci/identities.yaml", contains = "asm:" },
+    { page = "chainguard/checks/stored-secrets.md", title = ".chainguard/ci/reports.yaml" },
+]
+
+[[group]]
+reason = "identities.yaml declares reporting-api, with a token in Azure Key Vault, for the verify check in reports.yaml."
+stubs = ["env-default"]
+blocks = [
+    { page = "chainguard/checks/stored-secrets.md", title = ".chainguard/ci/identities.yaml", contains = "akv:" },
+    { page = "chainguard/checks/stored-secrets.md", title = ".chainguard/ci/reports.yaml" },
+]
+
+[[group]]
 reason = "e2e.yaml is a directory-layout check file, and its `docs` key names e2e-full.md."
 stubs = ["env-default", "e2e-full-docs"]
 blocks = [
@@ -125,6 +149,13 @@ blocks = [
 ]
 
 [[group]]
+reason = "The gallery's report upload: identities.yaml declares report-upload for the test check in the ci.yaml after it."
+blocks = [
+    { page = "chainguard/checks/examples.md", title = ".chainguard/ci/identities.yaml" },
+    { page = "chainguard/checks/examples.md", title = ".chainguard/ci.yaml", contains = "identity: report-upload" },
+]
+
+[[group]]
 reason = "The gallery's integration.yaml uses its redis service and the postgres service from Services."
 blocks = [
     { page = "chainguard/checks/variations-services-caches.md", title = ".chainguard/ci/services/postgres/postgres.yaml" },
@@ -150,9 +181,26 @@ blocks = [
     { page = "chainguard/checks/identity-and-trust.md", title = ".chainguard/ci/azure.yaml" },
 ]
 
+[[group]]
+reason = "identities.yaml declares pr-comment for the comment check in coverage.yaml after it, in the directory layout."
+stubs = ["env-default"]
+blocks = [
+    { page = "chainguard/checks/identity-and-trust.md", title = ".chainguard/ci/identities.yaml", contains = "pr-comment" },
+    { page = "chainguard/checks/identity-and-trust.md", title = ".chainguard/ci/coverage.yaml" },
+]
+
+[[group]]
+reason = "identities.yaml declares fixtures-read for the test check in fixtures.yaml after it, in the directory layout."
+stubs = ["env-default"]
+blocks = [
+    { page = "chainguard/checks/identity-and-trust.md", title = ".chainguard/ci/identities.yaml", contains = "fixtures-read" },
+    { page = "chainguard/checks/identity-and-trust.md", title = ".chainguard/ci/fixtures.yaml" },
+]
+
 [[skip]]
 page = "chainguard/checks/github.md"
 title = ".chainguard/ci.yaml"
+contains = "requested_checks_agent: comment"
 reason = "Excerpt: `checks:` holds only a `# ...` comment."
 
 [[skip]]

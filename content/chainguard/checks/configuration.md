@@ -4,7 +4,7 @@ linktitle: "Configuration reference"
 description: "Reference for the .chainguard/ci.yaml file that defines Chainguard Checks: file layouts, packages, commands, network access, conditions, triggers, resources, and environment variables."
 type: "article"
 date: 2026-10-08T00:00:00+00:00
-lastmod: 2026-12-22T18:12:30+00:00
+lastmod: 2026-12-24T02:30:00+00:00
 draft: false
 tags: ["Chainguard Checks", "Configuration", "Reference"]
 images: []
@@ -132,7 +132,7 @@ The `environment` key sets up the VM each check runs in:
 | `image` | A public container image to start each check's VM from, instead of `packages`. Refer to [Use a container image](#use-a-container-image). |
 | `vars` | A map of environment variables to set for every check. |
 | `services` | Services, such as a database, to start in each check's VM before the check's commands run. Refer to [Services](/chainguard/checks/variations-services-caches/#services). |
-| `caches` | Caches that carry build output and downloaded packages from earlier runs into each check's VM. Refer to [Caches](/chainguard/checks/variations-services-caches/#caches). |
+| `caches` | Caches that carry build output, downloaded packages, and other directories from earlier runs into each check's VM. Refer to [Caches](/chainguard/checks/variations-services-caches/#caches). |
 
 Unless the environment sets `image`, every check's VM starts from a minimal base with BusyBox, GNU tar, and nothing else. Anything a check needs, including `git`, `bash`, `make`, `curl`, or a language toolchain, must be in `packages`. Chainguard Checks installs them from Chainguard's public Wolfi and Extra Packages repositories, and from your organization's Private APK Repository, which adds the packages your organization is entitled to. FIPS packages are only in the Private APK Repository, so a check can list them only if your organization is entitled to them. Refer to [Overview of Chainguard's package repositories](/chainguard/containers/building-and-modifying/packages/package-model/).
 
@@ -180,7 +180,7 @@ Each entry under `checks` defines one check. The key is the check's name. A chec
 | `timeout` | How long the check can run, as a duration such as `10m` or `1h30m`. Refer to [Timeouts](#timeouts). |
 | `needs` | A list of checks in the same file that must pass before this one runs. Refer to [Check policies](#check-policies), [Run on request](#run-on-request), and [Triggers](#triggers) for limits. |
 | `when` | Conditions under which the check runs. Refer to [Conditions](#conditions). |
-| `trigger` | `presubmit`, `postsubmit`, `cron`, or a list of these. Refer to [Triggers](#triggers). Defaults to `presubmit`. |
+| `trigger` | `presubmit`, `postsubmit`, `merge_queue`, `cron`, or a list of these. Refer to [Triggers](#triggers). Defaults to `presubmit`. |
 | `schedule` | When a check with the `cron` trigger runs, as a cron expression in UTC. Refer to [Run on a schedule](#run-on-a-schedule). |
 | `policy` | Whether the check can block merging: `blocking`, `advisory`, or `neutral`. Refer to [Check policies](#check-policies). Defaults to `blocking`. |
 | `advisory` | Deprecated. `advisory: true` still works and means `policy: advisory`. A check can't set both keys. |
@@ -189,7 +189,7 @@ Each entry under `checks` defines one check. The key is the check's name. A chec
 | `vars` | A map of environment variables for this check. |
 | `workdir` | The directory to run in, relative to the repository's root. Defaults to the root, which is `/work` in the VM. |
 | `inputs` | Files to add to the check's VM from another check's output or from another repository. Refer to [Inputs and outputs](/chainguard/checks/variations-services-caches/#inputs-and-outputs). |
-| `outputs` | Directories that the check produces for later checks in the same run. Refer to [Inputs and outputs](/chainguard/checks/variations-services-caches/#inputs-and-outputs). |
+| `outputs` | Directories that the check saves, for later checks in the same run to read and for you to download. Refer to [Inputs and outputs](/chainguard/checks/variations-services-caches/#inputs-and-outputs). |
 | `resources` | The check's resource class. Refer to [Resources](#resources). |
 | `foreach` | A list of variations to run the check once for each, such as one per package directory, or `plans.[[NAME]]` to compute the variations during the run. Refer to [Run a check once per variation](/chainguard/checks/variations-services-caches/#run-a-check-once-per-variation). |
 | `parallelism` | How many `foreach` variations can run at once. Refer to [Run a check once per variation](/chainguard/checks/variations-services-caches/#run-a-check-once-per-variation). |
@@ -265,6 +265,8 @@ The `steps` key runs a list of commands in order, in the same VM, and stops at t
 | `name` | A name that appears in the check's results. |
 | `shell` | The shell for the step's `script`, the same as a check's `shell`. |
 | `id` | An identifier for the step in the check's logs. |
+| `vars` | A map of environment variables for this step only. |
+| `workdir` | The directory to run this step in, relative to the repository's root. Defaults to the check's `workdir`. |
 
 For example:
 
@@ -279,6 +281,33 @@ checks:
       - name: smoke test
         script: ./bin/app --version | grep -q "app"
 ```
+
+A step's `vars` and `workdir` apply to that step only. The next step goes back to the check's own values:
+
+```yaml
+checks:
+  build:
+    vars:
+      MODE: full
+    steps:
+      - name: root
+        script: echo "$MODE in $PWD" # full in /work
+      - name: api
+        script: echo "$MODE in $PWD" # fast in /work/services/api
+        vars:
+          MODE: fast
+        workdir: services/api
+      - name: root again
+        script: echo "$MODE in $PWD" # full in /work
+```
+
+The following rules apply to a step's `vars`:
+
+- They override variables with the same names from the environment, the check, and a `foreach` entry.
+- Each value is literal. To use a [value from the pull request](#environment-variables), set it in the check's `vars`, and read it in the step.
+- They can't include a variable that Chainguard Checks can set itself, such as `GITHUB_TOKEN`, `GOFLAGS`, or `AWS_REGION`, or one that the check's [cache](/chainguard/checks/variations-services-caches/#cache-types) sets, such as `GOCACHE`. Set `GOFLAGS` on the check instead.
+
+A step's `workdir` replaces the check's `workdir`, rather than adding to it, and can't be outside the repository. If the directory doesn't exist, Chainguard Checks creates it, so a mistyped path runs the step in an empty directory instead of failing.
 
 All steps share the check's network access and timeout.
 
@@ -375,7 +404,7 @@ checks:
 
 `chainctl checks validate` refuses a malformed pattern, such as one with an unclosed `[`, but not a pattern that can never match, such as `/docs/**`.
 
-For a pull request, Chainguard Checks compares the pull request's changes against its base branch. For a run after merging, it compares the new commit against its first parent, as described in [Run checks after merging](/chainguard/checks/github/#run-checks-after-merging).
+For a pull request, Chainguard Checks compares the pull request's changes against its base branch. For a run after merging, it compares your default branch's latest commit against the commit that the previous run after merging tested, as described in [Run checks after merging](/chainguard/checks/github/#run-checks-after-merging).
 
 ### Run when an expression is true {#run-when-an-expression-is-true}
 
@@ -383,7 +412,7 @@ To run a check based on the pull request, write a [Common Expression Language (C
 
 | Field | Description |
 | ----- | ----------- |
-| `context.trigger` | The run's trigger. Compare it to the unquoted constants `presubmit`, `postsubmit`, and `cron`, such as `context.trigger == postsubmit`. |
+| `context.trigger` | The run's trigger. Compare it to the unquoted constants `presubmit`, `postsubmit`, `merge_queue`, and `cron`, such as `context.trigger == postsubmit`. |
 | `context.github.pull_request.number` | The pull request's number. |
 | `context.github.pull_request.title` | The pull request's title. |
 | `context.github.pull_request.body` | The pull request's description as it was when the run started, or an empty string if it has none. |
@@ -391,6 +420,7 @@ To run a check based on the pull request, write a [Common Expression Language (C
 | `context.github.pull_request.draft` | Whether the pull request is a draft. |
 | `context.github.pull_request.labels` | The pull request's labels. |
 | `context.github.pull_request.head_ref` | The pull request's branch name. |
+| `context.github.pull_request.base_ref` | The name of the branch the pull request merges into, such as `main`. |
 | `context.github.pull_request.head_repository` | The repository the pull request's branch is in, which differs from yours for a pull request from a fork. |
 | `context.github.pull_request.author.login` | The GitHub login of the pull request's author. |
 | `context.github.pull_request.author.id` | The numeric GitHub account ID of the pull request's author. |
@@ -434,7 +464,7 @@ An expression can be up to 2,048 characters, and Chainguard Checks refuses one w
 
 Chainguard Checks evaluates conditions when it creates a run, against the pull request as it is then. If the run passes while a condition skipped a check, and you then change the pull request, such as its title or labels, the commit runs again. A passed run of a pull request that changes your Chainguard Checks configuration also runs again after such a change, whether or not a condition skipped a check. Refer to [Reruns when a pull request changes](/chainguard/checks/github/#reruns-when-a-pull-request-changes).
 
-A pull request's author sets its `draft`, `title`, `head_ref`, and `body` fields, and anyone who can label it sets its `labels`. If a condition on one of these fields skips a blocking check, those people decide whether the check runs, and the summary check can pass without it. `chainctl checks explain` adds a note to each blocking check whose condition reads one of these fields.
+A pull request's author sets its `draft`, `title`, `head_ref`, `base_ref`, and `body` fields, and anyone who can label it sets its `labels`. If a condition on one of these fields skips a blocking check, those people decide whether the check runs, and the summary check can pass without it. `chainctl checks explain` adds a note to each blocking check whose condition reads one of these fields.
 
 ### Run on request {#run-on-request}
 
@@ -518,7 +548,8 @@ The `trigger` key sets which events run a check:
 | Trigger | When the check runs |
 | ------- | ------------------- |
 | `presubmit` (default) | On each pull request, against the pull request merged into its base branch. |
-| `postsubmit` | On each new commit on your default branch, after a change merges. |
+| `postsubmit` | After changes merge, on the latest commit on your default branch. Refer to [Run checks after merging](/chainguard/checks/github/#run-checks-after-merging). |
+| `merge_queue` | On each entry in a GitHub merge queue for your default branch. Refer to [Run checks on a merge queue](/chainguard/checks/github/#run-checks-on-a-merge-queue). |
 | `cron` | On a schedule, against the latest commit on your default branch. Refer to [Run on a schedule](#run-on-a-schedule). |
 
 To run a check at more than one of these times, list each trigger:
@@ -621,7 +652,7 @@ Your organization's limits apply to your own classes too. If any check in a run 
 
 ## Environment variables {#environment-variables}
 
-Set environment variables with `vars`, either in `environment` for every check or on a single check:
+Set environment variables with `vars`, in `environment` for every check, on a single check, or on [a single step](#the-steps-key). For example, the following sets one for every check and one for a single check:
 
 ```yaml
 environment:
@@ -635,11 +666,11 @@ checks:
       GOFLAGS: -tags=integration
 ```
 
-In a check's `vars` or a `foreach` entry's `vars`, but not in `environment.vars`, a variable's value can also come from the pull request, with a binding such as `"${{ context.github.pull_request.number }}"`. The binding must be the variable's whole value, and it reads the same fields as [`when.expr`](#run-when-an-expression-is-true). Chainguard Checks fills in bindings when it creates the run:
+In a check's `vars` or a `foreach` entry's `vars`, but not in `environment.vars` or a step's `vars`, a variable's value can also come from the pull request, with a binding such as `"${{ context.github.pull_request.number }}"`. The binding must be the variable's whole value, and it reads the same fields as [`when.expr`](#run-when-an-expression-is-true). Chainguard Checks fills in bindings when it creates the run:
 
 - A list, such as `labels`, becomes a JSON array, such as `["bug","docs"]`.
-- `context.trigger` becomes `presubmit` or `postsubmit`.
-- A run after merging has no pull request, so a binding to a `context.github.pull_request` field leaves the variable unset. To tell an unset variable from an empty one in a script, test it with `${VAR+set}`.
+- `context.trigger` becomes the run's trigger, such as `presubmit` or `merge_queue`.
+- A run after merging or on a merge queue has no pull request, so a binding to a `context.github.pull_request` field leaves the variable unset. To tell an unset variable from an empty one in a script, test it with `${VAR+set}`.
 
 A binding to `context.github.pull_request.body` works as follows:
 
@@ -661,19 +692,23 @@ Chainguard Checks sets the following variables for each check's commands:
 | `HOME` | `/root`, or `/home/[[NAME]]` for a check that [runs as another user](/chainguard/checks/variations-services-caches/#run-as-another-user). |
 | `USER` and `LOGNAME` | `root`, or the account's name for a check that runs as another user. |
 | `TERM` | `xterm-256color` |
+| `CI` | `true` |
 | `SSL_CERT_FILE`, `REQUESTS_CA_BUNDLE`, `PIP_CERT`, `CURL_CA_BUNDLE`, `NODE_EXTRA_CA_CERTS`, and `HEX_CACERTS_PATH` | `/etc/ssl/certs/ca-certificates.crt`, the VM's certificate bundle, which trusts the certificate authority described in [Network access](#network-access). |
 | `CHAINGUARD_BASE_REVISION` | The SHA of the run's base commit, if the run has one. |
 | `CG_CPUS`, `CG_MEMORY_MIB`, and `CG_DISK_MIB` | The VM's vCPUs, and its memory and disk in MiB, from the check's [resource class](#resources). |
+| `CG_DEADLINE` | The time when Chainguard Checks stops the step, in UTC, such as `2026-12-23T15:04:05Z`. It's when the check reaches its [timeout](#timeouts) or the run reaches its time limit, whichever comes first. |
 
-For a pull request, the base commit is the base branch commit that the run merges the pull request into. For a run after merging, it's the new commit's first parent. Your repository's history is in the VM, so with `git` in your packages, a check can compare against it, such as with `git diff "$CHAINGUARD_BASE_REVISION"`.
+For a pull request, the base commit is the base branch commit that the run merges the pull request into. For a run after merging, it's the commit that the previous run after merging tested, or the latest commit's first parent if Chainguard Checks can't compare against that commit. Your repository's history is in the VM, so with `git` in your packages, a check can compare against it, such as with `git diff "$CHAINGUARD_BASE_REVISION"`.
 
 In a pull request's check, `HEAD` is the commit that merges the pull request into its base branch. Chainguard Checks creates that commit for the run, and it's never pushed to GitHub, so a command that looks `HEAD` up on GitHub fails, such as a call to GitHub's API or a `git fetch` of the commit. Use `HEAD^2` for the pull request's own head commit, and `CHAINGUARD_BASE_REVISION`, which is `HEAD^1`, for the base commit.
 
 A check that uses a [cache](/chainguard/checks/variations-services-caches/#cache-types) also gets the variables that its type sets, such as `GOCACHE` for `gobuild`. A check that uses a [workload identity](#credentials) also gets the variables that its providers set, such as `GOOGLE_APPLICATION_CREDENTIALS` for Google Cloud, as described in [How workload identities work](/chainguard/checks/identity-and-trust/#how-workload-identities-work).
 
-A variable that you set in `vars` replaces the value in the table, except `CHAINGUARD_BASE_REVISION`, which Chainguard Checks discards if you set it, and `CG_CPUS`, `CG_MEMORY_MIB`, and `CG_DISK_MIB`, which Chainguard Checks always sets. If you set one of the certificate variables, point it at a bundle that includes the certificates in `/etc/ssl/certs/ca-certificates.crt`, or HTTPS connections from the tools that read the variable fail.
+A variable that you set in `vars` replaces the value in the table, except `CHAINGUARD_BASE_REVISION`, which Chainguard Checks discards if you set it, and `CG_CPUS`, `CG_MEMORY_MIB`, `CG_DISK_MIB`, and `CG_DEADLINE`, which Chainguard Checks always sets. If you set one of the certificate variables, point it at a bundle that includes the certificates in `/etc/ssl/certs/ca-certificates.crt`, or HTTPS connections from the tools that read the variable fail.
 
-Chainguard Checks doesn't set `CI`, `TMPDIR`, `LANG`, `TZ`, or any `GITHUB_` variables. Without `TMPDIR`, most tools write temporary files to `/tmp`, which is [held in memory](#resources). To use the VM's disk instead, set `TMPDIR` to `/var/tmp` in `vars`.
+In a Workspaces session, [`run-ci`](/chainguard/checks/run-checks/) doesn't set `CI` or `CG_DEADLINE`.
+
+Chainguard Checks doesn't set `TMPDIR`, `LANG`, `TZ`, or any `GITHUB_` variables. Without `TMPDIR`, most tools write temporary files to `/tmp`, which is [held in memory](#resources). To use the VM's disk instead, set `TMPDIR` to `/var/tmp` in `vars`.
 
 Variables specific to Chainguard Checks start with `CHAINGUARD_` or `CG_`, such as `CHAINGUARD_BASE_REVISION`, `CG_CPUS`, and the `CG_PLAN` variable that a [planner](/chainguard/checks/variations-services-caches/#compute-variations-during-a-run) gets. Don't start the names of your own variables with these prefixes.
 
@@ -735,16 +770,18 @@ A check's `/work` directory is a Git repository that holds the commit under test
 To work around these differences:
 
 - To compare against the base branch, use the commit in `CHAINGUARD_BASE_REVISION`, such as `git diff --name-only "$CHAINGUARD_BASE_REVISION" HEAD`. Refer to [Variables that Chainguard Checks sets](#variables-that-chainguard-checks-sets).
-- To read tags from a public repository, add `github.com` to the check's `network.egress`, and run `git fetch --tags origin` before the command that reads them. During the beta, a check can't fetch tags from a private repository, because it gets no GitHub credential. Refer to [Credentials](#credentials).
+- To read tags from a public repository, add `github.com` to the check's `network.egress`, and run `git fetch --tags origin` before the command that reads them. To fetch tags from a private repository, the check also needs a [GitHub identity](/chainguard/checks/identity-and-trust/#use-github).
 - To create a commit, set a Git identity first, such as with `git config user.name ci` and `git config user.email ci@example.com`.
 
 A check that runs as another user doesn't own the `.git` directory, so it can't fetch tags or create commits. Refer to [Run as another user](/chainguard/checks/variations-services-caches/#run-as-another-user).
 
 ## Credentials {#credentials}
 
-A check runs without credentials by default. Its `/work` directory holds your repository's tracked files and history at the commit it tests, so most checks need none. Submodule directories are empty, and files that Git LFS tracks hold their pointer files instead of their content. During the beta, a check gets no GitHub credential, so it can't fetch from private GitHub repositories, such as private Go modules or submodules, or private Git LFS content. To add files from a public repository, use a [`git` input](/chainguard/checks/variations-services-caches/#check-out-another-repository).
+A check runs without credentials by default. Its `/work` directory holds your repository's tracked files and history at the commit it tests, so most checks need none. Submodule directories are empty, and files that Git LFS tracks hold their pointer files instead of their content. A check gets no GitHub credential by default, so it can't fetch from private GitHub repositories, such as private Go modules or submodules, or private Git LFS content. On a pull request, a [GitHub identity](/chainguard/checks/identity-and-trust/#use-github) lets a check use Git with one private repository, or call the GitHub API. To add files from a public repository, use a [`git` input](/chainguard/checks/variations-services-caches/#check-out-another-repository).
 
-A check that must authenticate to Google Cloud, AWS, Azure, or Chainguard, such as to pull private images from `cgr.dev`, can use a *workload identity*. You declare workload identities in `.chainguard/ci/identities.yaml`, and a check requests one by name with `identity`. Workload identities need setup on the provider's side as well, as described in [Set up the provider](/chainguard/checks/identity-and-trust/#set-up-the-provider).
+A check that must authenticate to Google Cloud, AWS, Azure, Chainguard, or GitHub, such as to pull private images from `cgr.dev`, can use a *workload identity*. You declare workload identities in `.chainguard/ci/identities.yaml`, and a check requests one by name with `identity`. Workload identities need setup on the provider's side as well, as described in [Set up the provider](/chainguard/checks/identity-and-trust/#set-up-the-provider).
+
+A check that needs a long-lived bearer token for another service can use a [stored secret](/chainguard/checks/stored-secrets/), which stays in your own secret store and never enters the check's VM.
 
 Unless `identities.yaml` on your default branch has a `trust` section, any open pull request can get an identity, including one from a fork. Refer to [Workload identities and trust](/chainguard/checks/identity-and-trust/) for the file's format, which pull requests get an identity, and how to limit them.
 

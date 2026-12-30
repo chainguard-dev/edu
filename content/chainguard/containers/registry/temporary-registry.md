@@ -4,7 +4,7 @@ linktitle: "Temporary Registry"
 type: "article"
 description: "Chainguard Temporary Registry is a free, anonymous registry for short-lived container images. Push and pull with no account, no login, and no configuration. Images expire automatically."
 date: 2026-10-21T12:00:00+00:00
-lastmod: 2026-12-07T23:30:00+00:00
+lastmod: 2026-12-11T20:30:00+00:00
 draft: false
 images: []
 tags: ["Registry"]
@@ -110,7 +110,7 @@ The same applies to any cluster that can reach the internet: hand it the image r
 
 ## Ground rules
 
-- **Everything is public and anonymous.** Anyone can pull or overwrite any tag. Nobody can delete a tag or an image, including the person who pushed it; content is removed when it expires. Use a long random repository name (the `uuidgen` trick above) and pull by digest when integrity matters, replacing `[[NAME]]` with your repository's random name and `[[DIGEST]]` with the digest that `docker push` printed:
+- **Everything is public and anonymous.** Anyone can pull or overwrite any tag. Registry users can't delete tags or images, including their own. When a duration tag expires, pulls by that tag stop working. The image may still be pulled by digest until cleanup removes it. Use a long random repository name (the `uuidgen` trick above) and pull by digest when integrity matters, replacing `[[NAME]]` with your repository's random name and `[[DIGEST]]` with the digest that `docker push` printed:
 
   ```sh
   docker pull tmp.cgruser.dev/[[NAME]]/demo@sha256:[[DIGEST]]

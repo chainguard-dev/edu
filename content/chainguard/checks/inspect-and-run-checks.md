@@ -4,7 +4,7 @@ linktitle: "Inspect and run checks"
 description: "Read a pull request's Chainguard Checks results and logs from your terminal, run checks on a pushed commit without a pull request, and find the checks that take the most time or fail most often."
 type: "article"
 date: 2026-10-12T00:00:00+00:00
-lastmod: 2026-12-22T18:03:12+00:00
+lastmod: 2026-12-24T02:30:00+00:00
 draft: false
 tags: ["Chainguard Checks", "chainctl", "Procedural"]
 images: []
@@ -51,6 +51,14 @@ To see the programs that each step of a failed check started, and which one most
 chainctl checks trace "[[OWNER]]/[[REPO]]#[[NUMBER]]" --check test --failed --parent [[ORGANIZATION]]
 ```
 
+To download files that a check saved with `outputs`, such as a test report, pass the output's name to `chainctl checks outputs`:
+
+```shell
+chainctl checks outputs "[[OWNER]]/[[REPO]]#[[NUMBER]]" --check test --download reports --parent [[ORGANIZATION]]
+```
+
+The command writes the files to a new directory named after the output. A check saves its outputs even when its commands fail, as described in [Download a check's outputs](/chainguard/checks/variations-services-caches/#download-a-checks-outputs).
+
 These commands also work in a Workspaces session, where `chainctl` acts as you.
 
 Instead of a pull request, you can pass a directory, such as `.`, or a commit SHA to read the commit's newest run, as described in [Name a run](/chainguard/checks/chainctl-checks-reference/#name-a-run).
@@ -72,10 +80,10 @@ The command prints the run's name, followed by its checks. With `--watch`, it wa
 A run you start this way differs from a pull request run in the following ways:
 
 - It's for your information only. It doesn't appear on GitHub and never counts as a pull request's or commit's result, but it uses your organization's Checks allowance like any other run.
-- It runs only checks that run on pull requests, so it skips checks whose `trigger` is only `postsubmit`.
+- It runs only checks that run on pull requests, so it skips checks whose `trigger` doesn't include `presubmit`.
 - Its `when.changed` conditions compare the commit with where it branched from the remote's default branch, or with its parent if the commit is on that branch. To compare it with another commit, add `--base` with that commit.
 - It has no pull request, trigger, or labels. If a check's `when` expression reads any `context` field, the command names the check and doesn't start a run. To run other checks, select one with `--check`.
-- A check with a workload `identity` fails, because only pull request runs and runs after merging get identities.
+- A check with a workload `identity` fails, because only runs that a pull request, a merge queue, a merge, or a schedule starts get identities.
 
 ### Read a run you started
 

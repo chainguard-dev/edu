@@ -4,7 +4,7 @@ linktitle: "Troubleshooting"
 description: "Fix common problems with Chainguard Checks, including pull requests that get no checks, refused configurations, failed runs, checks that couldn't run, network errors, missing tools, and unused caches."
 type: "article"
 date: 2026-10-08T00:00:00+00:00
-lastmod: 2026-12-22T18:12:30+00:00
+lastmod: 2026-12-27T03:20:00+00:00
 draft: false
 tags: ["Chainguard Checks", "Troubleshooting"]
 images: []
@@ -57,7 +57,8 @@ The following table lists the most common causes, grouped by the key or file the
 | Two checks in the same file have names that differ only in case, such as `Test` and `test`. | Rename one of them. |
 | A check's full name, such as `ci/test`, is longer than 128 characters. | Shorten the check's name, or the file's. |
 | A check's environment names a cache under `caches`, and the check runs as an account other than `root` or `build`. | Run the check as `root`, the default, or set `user: build`, or give the check an environment without the cache. Refer to [Cache types](/chainguard/checks/variations-services-caches/#cache-types). |
-| A check sets a variable that its cache sets, such as `GOCACHE`. | Remove the variable from the check's `vars`. |
+| A `directory` cache's `path` is relative, is longer than 64 bytes, is a system directory such as `/var/lib`, or overlaps `/work` or a directory that another cache uses. | Cache a directory outside your repository with a short path, such as one under `~/.cache`, and configure the tool to use it. Refer to [Cache another directory](/chainguard/checks/variations-services-caches/#cache-another-directory). |
+| A check or one of its steps sets a variable that the check's cache sets, such as `GOCACHE`. | Remove the variable from `vars`. |
 | A check's `docs` names a Markdown file that doesn't exist beside the check's file in `.chainguard/ci/`, or that's larger than 1 MiB. | Add or shorten the file. The single-file layout doesn't support `docs`. Refer to [Describe a check](/chainguard/checks/configuration/#describe-a-check). |
 | `.chainguard/ci/resources.yaml` doesn't define a class named `default`. | Add a `default` class. Refer to [Define your own resource classes](/chainguard/checks/configuration/#define-your-own-resource-classes). |
 | A resource class gives a `memory` or `disk` size in a unit other than `Mi` or `Gi`, such as `16GB`. | Write the size in `Mi` or `Gi`, such as `16Gi`. |
@@ -74,7 +75,6 @@ If **Chainguard Checks (presubmit)** fails with **Run creation failed** or **Run
 | Cause | What to do |
 | ----- | ---------- |
 | The pull request removes a check, changes a check's conditions or trigger so that it no longer runs for this pull request, or leaves no presubmit checks while the base branch's configuration still has one, even one that wouldn't have run for this pull request. The exception is a check limited by `when.changed` to files that no longer exist. | A change can't remove itself from its own checks. Refer to [Change checks in a pull request](/chainguard/checks/github/#change-checks-in-a-pull-request). |
-| The pull request changes 3,000 or more files, and the output says so. | Split the change into smaller pull requests, because **Re-run** fails the same way. A commit on your default branch that changes 3,000 or more files also fails in **Chainguard Checks (postsubmit)**. Refer to [Availability and limits](/chainguard/checks/overview/#availability-and-limits). |
 | A check needs another check, either with `needs` or by taking an input from it with `from`, and the other check doesn't run on every trigger that the first check runs on, such as a presubmit check that needs a check with only `trigger: postsubmit`. The output includes `does not support trigger`. | Add the missing trigger to the other check, such as `trigger: [presubmit, postsubmit]`. The other check can run on more triggers than the first. If the missing trigger is `postsubmit`, the pull request's checks pass, and **Chainguard Checks (postsubmit)** fails after the change merges. To find the problem before you merge, run `chainctl checks validate`. Refer to [Triggers](/chainguard/checks/configuration/#triggers). |
 | A check's `git` input names a private repository, or a `ref` that doesn't exist in the repository. | Chainguard Checks resolves each `git` input to a commit when it creates the run, without credentials, so it can check out only public GitHub repositories. Refer to [Check out another repository](/chainguard/checks/variations-services-caches/#check-out-another-repository). |
 | A check's `user` is the name of an account that the VM already has, such as `daemon`, `mail`, or `nobody`, and the output says that the user collides with an existing account. | `chainctl checks validate` accepts these names, but the run fails. Choose another name, such as `build`, as described in [Run as another user](/chainguard/checks/variations-services-caches/#run-as-another-user). |
@@ -92,7 +92,7 @@ If **Chainguard Checks (presubmit)** says that checks could not be executed, or 
 | ------ | ---------- |
 | `task timed out after`, followed by the check's `timeout` | The check ran longer than its own [timeout](/chainguard/checks/configuration/#timeouts). Raise `timeout`, or split the check into smaller ones. |
 | Includes `workflow run exceeded its execution deadline` | The run reached its time limit before the check finished. Refer to [A check stops after two hours](#a-check-stops-after-two-hours). |
-| Includes `workflow identity rejected` | The check didn't get its workload identity, for example because the pull request doesn't reach the identity's ring. Refer to [When a pull request doesn't get an identity](/chainguard/checks/identity-and-trust/#when-a-pull-request-doesnt-get-an-identity). |
+| Includes `workflow identity rejected` | The check didn't get its workload identity, for example because the check ran on a pull request and the identity's `ring` is `2`. Refer to [When a pull request doesn't get an identity](/chainguard/checks/identity-and-trust/#when-a-pull-request-doesnt-get-an-identity). |
 | `the package set does not resolve`, or `two packages in the set install the same file` | Chainguard Checks couldn't install the check's packages. Fix the names and version constraints in `environment.packages`, or remove one of the two packages that install the same file. |
 | Includes `could not read image` | Chainguard Checks couldn't reach the registry of the image that the check's environment names in `image`, or the registry returned an error. Confirm that the image is on a [supported registry](/chainguard/checks/configuration/#use-a-container-image). If it is, the registry might have been unavailable, so use **Re-run**. |
 | Includes `not found in its registry`, `its registry will not serve it to these credentials`, or `has no linux manifest` | Chainguard Checks can't use the image that the check's environment names in `image`. Confirm that its repository and digest are correct, that the repository is public, and that the image has a Linux build for the check's architecture. Refer to [Use a container image](/chainguard/checks/configuration/#use-a-container-image). |
@@ -129,7 +129,7 @@ If a script file fails with `not found`, its first line, such as `#!/bin/bash`, 
 
 ## A check can't reach a host {#a-check-cant-reach-a-host}
 
-A check has no network access unless it lists hosts under `network.egress`, so downloads and API calls fail, often with errors that a host couldn't be resolved or a connection was refused. Add each host the check needs to its `egress` list, such as `proxy.golang.org` for Go modules or `registry.npmjs.org` for npm packages. List bare hostnames, without a scheme or port. Refer to [Network access](/chainguard/checks/configuration/#network-access).
+A check has no network access unless it lists hosts under `network.egress`, so downloads and API calls fail, often with errors that a host couldn't be resolved or a connection was refused. Add each host the check needs to its `egress` list, such as `proxy.golang.org` for Go modules or `registry.npmjs.org` for npm packages. List hostnames without a scheme, such as `https://`. Refer to [Network access](/chainguard/checks/configuration/#network-access).
 
 Some hosts redirect to others. For example, a package registry might serve files from a separate content delivery host. To see every host a check tried to reach, follow these steps:
 
@@ -159,7 +159,7 @@ For Java 8, replace `-cacerts` with `-keystore` followed by the path to the runt
 
 ## A check can't find submodules, Git LFS files, or private repositories {#a-check-cant-find-submodules-git-lfs-files-or-private-repositories}
 
-A check's `/work` directory holds your repository's tracked files and history, but not submodules or Git LFS content. Submodule directories are empty, and files that Git LFS tracks hold their pointer files. During the beta, a check also has no GitHub credential, so commands that fetch from a private GitHub repository, such as a download of a private Go module, fail to authenticate. Refer to [Credentials](/chainguard/checks/configuration/#credentials).
+A check's `/work` directory holds your repository's tracked files and history, but not submodules or Git LFS content. Submodule directories are empty, and files that Git LFS tracks hold their pointer files. A check also has no GitHub credential by default, so commands that fetch from a private GitHub repository, such as a download of a private Go module, fail to authenticate. To use Git with a private repository on a pull request, give the check a [GitHub identity](/chainguard/checks/identity-and-trust/#use-github).
 
 To add files from another public repository, use a [`git` input](/chainguard/checks/variations-services-caches/#check-out-another-repository).
 
@@ -197,19 +197,19 @@ A check whose environment names a cache under `caches` runs without one, and wit
 
 - Your default branch doesn't define cache pools yet. This includes the pull request that adds them, because Chainguard Checks reads pools only from your default branch. Refer to [Set up cache pools](/chainguard/checks/variations-services-caches/#set-up-cache-pools).
 - No pool lists the run's ring, such as ring `0` for a pull request opened by someone outside your subrings.
-- The cache is `directory`, which stores nothing during the beta.
+- The cache is `directory`, and no run has saved a copy for the current contents of its `key` files, or one of those files doesn't exist in the commit. Refer to [Cache another directory](/chainguard/checks/variations-services-caches/#cache-another-directory).
 - The cache is `docker`, and no run in ring `2` has written it yet, or the check runs on a different CPU architecture than the run that did. Refer to [Cache Docker layers](/chainguard/checks/variations-services-caches/#cache-docker-layers).
 - The run is a rerun from **Re-run** on GitHub or from `chainctl checks rerun`.
-- The check uses a workload identity, and a ring in its pool can't get the same identity.
+- The check uses a workload identity, and a ring in its pool can't get the same identity, or the identity waits for an approval and the pool lists a ring other than `2`. Refer to [Who can read and write a cache](/chainguard/checks/variations-services-caches/#who-can-read-and-write-a-cache).
 - The pool is still filling, as described in [How caches fill](/chainguard/checks/variations-services-caches/#how-caches-fill).
 
-To see what each check gets, run `chainctl checks explain` and read its `cache selection` section. For each check that names a cache, it shows what the check mounts in each pool, or why it mounts nothing. It can't tell which pool a pull request's author reaches, and it lists `directory` caches as `read-write`, though they store nothing during the beta.
+To see what each check gets, run `chainctl checks explain` and read its `cache selection` section. For each check that names a cache, it shows what the check mounts in each pool, or why it mounts nothing. It can't tell which pool a pull request's author reaches, or whether a `directory` cache's `key` files exist. To see why a check ran without a cache, run `chainctl checks attempts` with `-o json`, and read `cacheReason` and the `reason` of each entry in `caches`.
 
 ## A required check never reports {#a-required-check-never-reports}
 
 If GitHub waits indefinitely for a required check, you probably required a per-check result, such as **presubmit / ci / test**, instead of the summary check. A check that passes without reporting anything, that a condition skips, or that runs only on request never reports a result of its own. Require only **Chainguard Checks (presubmit)**, as described in [Require checks before merging](/chainguard/checks/github/#require-checks-before-merging).
 
-A GitHub merge queue that requires **Chainguard Checks (presubmit)** never gets a result either, because Chainguard Checks doesn't run on merge queues during the beta. The queue waits until its timeout expires, then removes the pull request. Don't require the summary check on a branch that uses a merge queue.
+If a merge queue waits for **Chainguard Checks (presubmit)** and no run starts, confirm that the queue is for your default branch and that at least one check has the `merge_queue` trigger. Otherwise, the queue never gets a result, and GitHub removes the pull request when the queue's timeout expires. Refer to [Run checks on a merge queue](/chainguard/checks/github/#run-checks-on-a-merge-queue).
 
 ## GitHub rejects pushes to a branch {#github-rejects-pushes-to-a-branch}
 
@@ -225,7 +225,6 @@ The [requested checks agent](/chainguard/checks/github/#let-an-agent-request-che
 - The pull request is open and isn't a draft. Marking a draft ready for review starts the agent.
 - If the pull request changes files in `.chainguard/`, its configuration is valid. To check, run `chainctl checks validate`.
 - The pull request has a check that the agent could request: a presubmit check with `when: {requested: true}`, or with `when.changed` patterns that the pull request's changes don't match. The agent skips checks whose `when.expr` is false and checks that already run, and when none are left, it doesn't comment.
-- The pull request changes fewer than 3,000 files.
 
 The agent answers once for each pushed commit and base branch. Editing the pull request's title or description doesn't make it choose again, but pushing a commit or changing the base branch does. When it finds no check worth running, it still comments to say so.
 
@@ -244,6 +243,7 @@ If `chainctl checks validate .` reports that validating a directory isn't suppor
 When you pass a commit SHA or a directory to `chainctl checks status`, `chainctl checks logs`, or another command that inspects runs, it looks for the commit's newest run. With no argument, these commands use the current directory, as described in [Name a run](/chainguard/checks/chainctl-checks-reference/#name-a-run). They report no platform verdict when Chainguard Checks has no run for the commit, such as in the following cases:
 
 - The commit was never the head of a pull request, and it isn't in your default branch's first-parent history. For example, a merge commit brings a pull request's earlier commits onto your default branch, but only the merge commit gets a run after merging.
+- Another change merged within about a minute of the commit, so the run after merging tested the newer commit instead. Refer to [Run checks after merging](/chainguard/checks/github/#run-checks-after-merging).
 - The commit is on your default branch, and your configuration has no `trigger: postsubmit` checks, so nothing ran on it after merging. A merge commit, a squashed commit, or a rebased commit isn't the pull request's head, so the pull request's runs don't count for it either.
 - The commit's run is from October 16, 2026, or earlier. Name that run by its pull request, or, for commands that only read runs, by its whole ID.
 

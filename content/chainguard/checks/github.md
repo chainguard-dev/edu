@@ -4,7 +4,7 @@ linktitle: "Checks on GitHub"
 description: "Learn when Chainguard Checks runs on GitHub, how to read its results, and how to require checks before merging, rerun them, and run checks on request."
 type: "article"
 date: 2026-10-08T00:00:00+00:00
-lastmod: 2026-12-22T18:12:30+00:00
+lastmod: 2026-12-23T00:00:00+00:00
 draft: false
 tags: ["Chainguard Checks", "GitHub", "Configuration"]
 images: []
@@ -26,10 +26,11 @@ Chainguard Checks runs on a repository when the Chainguard App is installed on t
 | Event | What Chainguard Checks runs |
 | ----- | --------------------------- |
 | A pull request is opened, reopened, or updated | The repository's presubmit checks, which are checks without a `trigger` key or with `trigger: presubmit`. |
-| A new commit arrives on the default branch | The repository's postsubmit checks, which are checks with `trigger: postsubmit`. |
+| A new commit arrives on the default branch | The repository's postsubmit checks, which are checks with `trigger: postsubmit`, on the branch's latest commit. Refer to [Run checks after merging](#run-checks-after-merging). |
+| A pull request enters a merge queue for the default branch | The repository's merge queue checks, which are checks with `trigger: merge_queue`. Refer to [Run checks on a merge queue](#run-checks-on-a-merge-queue). |
 | A time in a check's `schedule` arrives | The repository's scheduled checks that are due, which are checks with `trigger: cron`, on the latest commit on the default branch. Refer to [Run on a schedule](/chainguard/checks/configuration/#run-on-a-schedule). |
 
-Pushes to other branches, tags, and closed pull requests don't start runs.
+Pushes to other branches, merge queues for other branches, tags, and closed pull requests don't start runs.
 
 For a pull request, Chainguard Checks merges the pull request into the latest commit on its base branch, runs against that merge, and reads the configuration from it. The result reflects the latest base branch as well as the change. If the merge conflicts, the summary check fails with **Merge conflict with the base branch**, sometimes on a pull request that GitHub says it can merge, as described in [The summary check reports a merge conflict](/chainguard/checks/troubleshooting/#the-summary-check-reports-a-merge-conflict).
 
@@ -66,6 +67,7 @@ The summary check's title says how the run ended:
 | **All N blocking check(s) passed; M advisory and K neutral check(s) did not** | Every blocking check passed, and at least one [neutral check](/chainguard/checks/configuration/#check-policies) didn't. |
 | **N of M blocking check(s) failed** | At least one blocking check failed. N also counts blocking checks that couldn't be executed. If every check is blocking, the title leaves out "blocking". |
 | **N check(s) could not be executed** | No blocking check failed, but at least one couldn't run to the end. |
+| **Waiting for approval of** a commit | At least one check waits for an approval before it gets its [workload identity](/chainguard/checks/identity-and-trust/#when-a-pull-request-doesnt-get-an-identity), and no other blocking check failed. |
 
 The output starts with a **checks dashboard** link to the run page and a **Tested:** line with the commits the run tested. It then says how many checks passed, including how many results came from the cache, and how many checks weren't instantiated, which means their conditions or `foreach` selected nothing for this change. A check that isn't instantiated counts as passing. The output also lists the checks that can run on request, with the label for each, any advisory or neutral checks that didn't pass, and any checks that labels requested.
 
@@ -110,7 +112,7 @@ To see which of your checks failed, read their own check runs. A check gets one 
 | ------- | ---------------------- |
 | `PASSED` | `success`, for a check that reported something |
 | `FAILED` | `failure` |
-| `ERRORED` | `failure` |
+| `ERRORED` | `failure`, or `action_required` for a check that's waiting for an approval |
 | `DEPENDENCY_FAILED` | `skipped` |
 | `NOT_INSTANTIATED` | No check run |
 
@@ -132,9 +134,64 @@ To block merging until checks pass, add **Chainguard Checks (presubmit)** as a r
 
 Don't require the per-check results, such as **presubmit / ci / test**, or **Chainguard Checks / develop-environment**. A check that passes without reporting anything, that a condition skips, or that runs only on request never reports a result of its own for that pull request, and the develop-environment check appears only on pull requests that change its files, so GitHub would wait for them indefinitely. The summary check already accounts for every check that should block the pull request.
 
-During the beta, Chainguard Checks doesn't run on GitHub merge queues. If a branch uses a merge queue and requires **Chainguard Checks (presubmit)**, the queue waits for a result that never arrives, and removes the pull request when its timeout expires. Don't require the summary check on a branch that uses a merge queue.
+If your default branch uses a merge queue, add `merge_queue` to your checks before you require **Chainguard Checks (presubmit)**. Refer to [Run checks on a merge queue](#run-checks-on-a-merge-queue).
 
 The summary check doesn't fail because of an [advisory or neutral check](/chainguard/checks/configuration/#check-policies), so you can add a check as advisory first and make it blocking later.
+
+## Run checks on a merge queue {#run-checks-on-a-merge-queue}
+
+Chainguard Checks can run on a GitHub [merge queue](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/configuring-pull-request-merges/managing-a-merge-queue) for your default branch. Queues for other branches aren't supported. GitHub offers merge queues only on repositories that an organization owns, not on repositories that a personal account owns. For which organization plans include them, refer to GitHub's documentation.
+
+To run a check on both pull requests and the queue, set its `trigger` to `[presubmit, merge_queue]`:
+
+```yaml {title=".chainguard/ci.yaml"}
+version: 1
+environment:
+  packages: [go]
+checks:
+  test:
+    cmd: go test ./...
+    trigger: [presubmit, merge_queue]
+    network:
+      egress: [proxy.golang.org, sum.golang.org]
+```
+
+To set up the queue, do the following:
+
+1. Add `merge_queue` to every check that must pass before a change merges. A check without it doesn't run on the queue, so it can't stop a merge there.
+1. Merge that change into your default branch.
+1. Turn on the merge queue for your default branch, and [require **Chainguard Checks (presubmit)**](#require-checks-before-merging). Queue runs report under the same name as pull request runs, so you don't need to require another check. In a ruleset whose only target branch is your default branch, do the following:
+    1. Select **Require merge queue**, and choose the merge method and limits that suit your repository.
+    1. Select **Require status checks to pass**, add **Chainguard Checks (presubmit)**, and choose the Chainguard GitHub App as the check's source, so that no other app or commit status can satisfy it.
+
+    To merge a pull request, select **Merge when ready** on it. GitHub adds it to the queue once its own checks pass.
+
+{{< note >}}If you require **Chainguard Checks (presubmit)** and no check has the `merge_queue` trigger, the queue never gets a result. GitHub removes each pull request from the queue when the queue's timeout expires.{{< /note >}}
+
+### How queue runs work {#how-queue-runs-work}
+
+Each queue entry gets its own run. The run tests the pull request together with your default branch and the pull requests ahead of it, so `when.changed` sees the changes from all of those pull requests. Entries' runs start in parallel. In a check, `context.trigger` is `merge_queue` on a queue run, so a [variable binding](/chainguard/checks/configuration/) or condition can tell queue runs apart from pull request runs.
+
+You can't rerun a queue run. If it fails, GitHub removes the pull request from the queue. To get a new run, add the pull request to the queue again.
+
+A run that has started isn't canceled if the pull request leaves the queue, or if GitHub rebuilds the entry because one ahead of it failed. It finishes and uses your organization's [Checks allowance](/chainguard/checks/overview/#availability-and-limits). A rebuilt entry gets a new run.
+
+To list queue runs, use `chainctl checks list --trigger merge_queue`.
+
+### Conditions on queue runs {#conditions-on-queue-runs}
+
+A queue run has no pull request or labels of its own:
+
+- A check with `when: {requested: true}` doesn't run on the queue.
+- A `when.expr` condition that reads a `context.github.pull_request` field makes the run fail. Test for the pull request first, as in `!has(context.github.pull_request) || !context.github.pull_request.draft`.
+
+### Credentials on queue runs {#credentials-on-queue-runs}
+
+A check on the queue can't get a GitHub token. It can use a [workload identity](/chainguard/checks/identity-and-trust/) for a cloud provider or for Chainguard, if the identity has a `presubmit` rule for your default branch. The following rules apply:
+
+- If the identity needs an approval, every pull request that the entry merges must be approved at its latest commit.
+- If you limit the identity to certain authors, the limit applies to the author of each of those pull requests.
+- The run's token has no `ref` claim, so a cloud policy that requires `ref` to be your default branch refuses it.
 
 ## Change checks in a pull request {#change-checks-in-a-pull-request}
 
@@ -294,8 +351,10 @@ Before you turn on the agent, review the terms that Chainguard Checks is offered
 
 ## Run checks after merging {#run-checks-after-merging}
 
-Checks with `trigger: postsubmit` run on each new commit on your default branch. Each new commit in the default branch's first-parent history gets its own run, so a merge commit gets one run, and a rebase merge of five commits gets five. The results appear on the commit as **Chainguard Checks (postsubmit)**, with per-check results named `postsubmit / [[FILE]] / [[CHECK]]`, as described in [How results appear](#how-results-appear).
+Checks with `trigger: postsubmit` run after changes merge into your default branch. Chainguard Checks waits about a minute after a push, and then starts one run on the branch's latest commit. Changes that merge within that minute share the run, so the commits before the latest one don't get runs of their own. The results appear on the commit as **Chainguard Checks (postsubmit)**, with per-check results named `postsubmit / [[FILE]] / [[CHECK]]`, as described in [How results appear](#how-results-appear).
 
-For a run after merging, `when.changed` compares the new commit with its first parent. A merge commit or a squash merge selects checks by the whole pull request's changes, and each commit of a rebase merge selects them by its own changes only. A commit has no labels, so a check with `when: {requested: true}` never runs after merging, and one that also has only `trigger: postsubmit` never runs at all. To run that work on merged code, define a separate postsubmit check without `requested`.
+For a run after merging, `when.changed` sees every change since the commit that the previous run after merging tested, so a run that several changes share selects the checks for all of them. If there's no previous run, or a force push removed the commit it tested, `when.changed` compares the latest commit with its first parent. If more than 50 commits arrive on the default branch between runs, not counting the commits that a merge commit brings in, the summary check fails with **Run creation failed**.
+
+A commit has no labels, so a check with `when: {requested: true}` never runs after merging, and one that also has only `trigger: postsubmit` never runs at all. To run that work on merged code, define a separate postsubmit check without `requested`.
 
 Use postsubmit checks for work that should run on merged code rather than on each pull request, such as a slow integration suite. A pull request can't fail because of a postsubmit check, so if a postsubmit check fails, fix it in a new pull request.
