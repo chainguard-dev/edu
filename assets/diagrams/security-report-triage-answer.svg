@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 521" width="400" height="521" role="img" aria-labelledby="diagram-title">
+<title id="diagram-title">Who approves the result of a check, and what is posted</title>
+<g font-family="system-ui,-apple-system,&quot;Segoe UI&quot;,Roboto,&quot;Helvetica Neue&quot;,Arial,sans-serif">
+<rect x="1" y="1" width="398" height="519" rx="12" fill="#ffffff" stroke="#c9cdd2" stroke-width="1"/>
+<rect x="10" y="12" width="380" height="63" rx="8" fill="#f1ecfe" stroke="#6226f0" stroke-width="1.5"/>
+<text x="200" y="26.5" fill="#0d161c" font-size="14" font-weight="600" text-anchor="middle" dominant-baseline="central">The result is ready</text>
+<text x="200" y="43.5" fill="#0d161c" font-size="14" text-anchor="middle" dominant-baseline="central">Every administrator can read it. Nothing is</text>
+<text x="200" y="60.5" fill="#0d161c" font-size="14" text-anchor="middle" dominant-baseline="central">posted</text>
+<path d="M200 75 L200 89" stroke="#6226f0" stroke-width="2"/><path d="M195 89 L200 97 L205 89 Z" fill="#6226f0"/>
+<rect x="10" y="97" width="380" height="154" rx="10" fill="#fff7ff" stroke="#b800b6" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="200" y="115" fill="#b800b6" font-size="15" font-weight="600" text-anchor="middle" dominant-baseline="central">An administrator decides</text>
+<rect x="22" y="131" width="356" height="46" rx="8" fill="#fdd5ff" stroke="#b800b6" stroke-width="1.5"/>
+<text x="200" y="145.5" fill="#0d161c" font-size="14" font-weight="600" text-anchor="middle" dominant-baseline="central">If it&#x27;s your call: answer</text>
+<text x="200" y="162.5" fill="#0d161c" font-size="14" text-anchor="middle" dominant-baseline="central">Is it a vulnerability or a bug?</text>
+<path d="M200 177 L200 187" stroke="#6226f0" stroke-width="2"/><path d="M195 187 L200 195 L205 187 Z" fill="#6226f0"/>
+<rect x="22" y="195" width="356" height="46" rx="8" fill="#fdd5ff" stroke="#b800b6" stroke-width="1.5"/>
+<text x="200" y="209.5" fill="#0d161c" font-size="14" font-weight="600" text-anchor="middle" dominant-baseline="central">Approve</text>
+<text x="200" y="226.5" fill="#0d161c" font-size="14" text-anchor="middle" dominant-baseline="central">the exact reply and fix, or your own reply</text>
+<path d="M103.5 251 L103.5 265" stroke="#6226f0" stroke-width="2"/><path d="M98.5 265 L103.5 273 L108.5 265 Z" fill="#6226f0"/>
+<path d="M296.5 251 L296.5 265" stroke="#6226f0" stroke-width="2"/><path d="M291.5 265 L296.5 273 L301.5 265 Z" fill="#6226f0"/>
+<rect x="10" y="273" width="187" height="97" rx="8" fill="#f1ecfe" stroke="#6226f0" stroke-width="1.5"/>
+<text x="103.5" y="287.5" fill="#0d161c" font-size="14" font-weight="600" text-anchor="middle" dominant-baseline="central">Post the fix</text>
+<text x="103.5" y="304.5" fill="#0d161c" font-size="14" text-anchor="middle" dominant-baseline="central">as you, in a pull</text>
+<text x="103.5" y="321.5" fill="#0d161c" font-size="14" text-anchor="middle" dominant-baseline="central">request in the</text>
+<text x="103.5" y="338.5" fill="#0d161c" font-size="14" text-anchor="middle" dominant-baseline="central">advisory&#x27;s private</text>
+<text x="103.5" y="355.5" fill="#0d161c" font-size="14" text-anchor="middle" dominant-baseline="central">fork</text>
+<rect x="203" y="273" width="187" height="97" rx="8" fill="#f1ecfe" stroke="#6226f0" stroke-width="1.5"/>
+<text x="296.5" y="296" fill="#0d161c" font-size="14" font-weight="600" text-anchor="middle" dominant-baseline="central">Post the reply</text>
+<text x="296.5" y="313" fill="#0d161c" font-size="14" text-anchor="middle" dominant-baseline="central">as you, on the</text>
+<text x="296.5" y="330" fill="#0d161c" font-size="14" text-anchor="middle" dominant-baseline="central">advisory, where the</text>
+<text x="296.5" y="347" fill="#0d161c" font-size="14" text-anchor="middle" dominant-baseline="central">reporter sees it</text>
+<path d="M103.5 370 L103.5 384" stroke="#6226f0" stroke-width="2"/><path d="M98.5 384 L103.5 392 L108.5 384 Z" fill="#6226f0"/>
+<path d="M296.5 370 L296.5 384" stroke="#6226f0" stroke-width="2"/><path d="M291.5 384 L296.5 392 L301.5 384 Z" fill="#6226f0"/>
+<rect x="10" y="392" width="380" height="63" rx="8" fill="#fdd5ff" stroke="#b800b6" stroke-width="1.5"/>
+<text x="200" y="406.5" fill="#0d161c" font-size="14" font-weight="600" text-anchor="middle" dominant-baseline="central">You finish on GitHub</text>
+<text x="200" y="423.5" fill="#0d161c" font-size="14" text-anchor="middle" dominant-baseline="central">Merge the fix and publish the advisory, or</text>
+<text x="200" y="440.5" fill="#0d161c" font-size="14" text-anchor="middle" dominant-baseline="central">close it</text>
+<rect x="10" y="471" width="20" height="16" rx="4" fill="#f1ecfe" stroke="#6226f0" stroke-width="1.5"/>
+<text x="38" y="479" fill="#0d161c" font-size="14" text-anchor="start" dominant-baseline="central">A step that runs or posts</text>
+<rect x="10" y="494" width="20" height="16" rx="4" fill="#fdd5ff" stroke="#b800b6" stroke-width="1.5"/>
+<text x="38" y="502" fill="#0d161c" font-size="14" text-anchor="start" dominant-baseline="central">A person decides</text>
+</g>
+</svg>
