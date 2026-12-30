@@ -4,7 +4,7 @@ linktitle: "Inspect and run checks"
 description: "Read a pull request's Chainguard Checks results and logs from your terminal, run checks on a pushed commit without a pull request, and find the checks that take the most time or fail most often."
 type: "article"
 date: 2026-10-12T00:00:00+00:00
-lastmod: 2026-12-23T00:00:00+00:00
+lastmod: 2026-12-24T02:30:00+00:00
 draft: false
 tags: ["Chainguard Checks", "chainctl", "Procedural"]
 images: []
@@ -50,6 +50,14 @@ To see the programs that each step of a failed check started, and which one most
 ```shell
 chainctl checks trace "[[OWNER]]/[[REPO]]#[[NUMBER]]" --check test --failed --parent [[ORGANIZATION]]
 ```
+
+To download files that a check saved with `outputs`, such as a test report, pass the output's name to `chainctl checks outputs`:
+
+```shell
+chainctl checks outputs "[[OWNER]]/[[REPO]]#[[NUMBER]]" --check test --download reports --parent [[ORGANIZATION]]
+```
+
+The command writes the files to a new directory named after the output. A check saves its outputs even when its commands fail, as described in [Download a check's outputs](/chainguard/checks/variations-services-caches/#download-a-checks-outputs).
 
 These commands also work in a Workspaces session, where `chainctl` acts as you.
 
