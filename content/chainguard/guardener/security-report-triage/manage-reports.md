@@ -4,7 +4,7 @@ linktitle: "Manage reports with chainctl"
 description: "Turn on checks for your GitHub repository's private security reports, read the verdict and evidence, and approve or replace the drafted reply and fix."
 type: "article"
 date: 2026-12-26T00:00:00+00:00
-lastmod: 2026-12-29T22:34:54+00:00
+lastmod: 2026-12-30T13:58:55+00:00
 draft: false
 tags: ["chainctl", "GitHub", "Security", "Procedural"]
 images: []
@@ -126,10 +126,10 @@ Reply:
   (When it is posted, a link to the pull request and its commit are added.)
 
 Pull request, in the advisory's private fork:
-  Title: Fix: Symlink entries let an archive write outside the target folder
+  Title: Keep symlink entries inside the target folder
   | Opens each entry inside the target folder, so a symlink can't lead out of it.
   |
-  | **How this was tested**, on fresh copies of a build of `4b1c9e07d2a8`:
+  | **How this was tested**, on Linux only, on fresh copies of a build of `4b1c9e07d2a8`:
   |
   | - The exploit worked before this change and fails after it.
   | - The project's tests pass.
@@ -160,7 +160,7 @@ If you call it just a bug instead, run this first:
 
 Read it from top to bottom:
 
-- **The first lines** give the [verdict](/chainguard/guardener/security-report-triage/overview/#verdicts), the severity, and the state. If the report changed after it was checked, a warning follows them until the reply is posted.
+- **The first lines** give the [verdict](/chainguard/guardener/security-report-triage/overview/#verdicts), the severity, and the state. If the report changed after it was checked, a warning follows them. After you approve, that can be your own change, such as copying the advisory draft to GitHub.
 - **Only you see this** is for the repository's administrators, and is never posted. It has the summary, related reports and pull requests, and any other problems the agents noticed. This report isn't about those other problems, and approving does nothing about them. If a vulnerability has no fix, a note says why. Another note says if there's an [advisory draft](#copy-the-advisory-draft).
 - **This would be posted as you** has the exact text of the reply and the pull request.
 - **Next** has the command to run. Its `--digest` value identifies the exact text that you read.
@@ -281,10 +281,10 @@ For most reports that are a vulnerability, or were one in an earlier version, th
 chainctl reports show GHSA-2222-3333-4444 --full
 ```
 
-The draft is under `A description for the advisory`. This example is invented:
+The draft is under `A draft of the advisory. Some of it is only for you`. This example is invented:
 
 ```
-=== A description for the advisory ===
+=== A draft of the advisory. Some of it is only for you ===
   | An AI model wrote this draft, and nothing was posted. Check it before you copy it to GitHub: what you publish is public.
   |
   | --- How we know the versions. For you, not to publish.
@@ -312,6 +312,8 @@ The draft is under `A description for the advisory`. This example is invented:
   |
   | Severity: high
   | Weakness: CWE-59
+  |
+  | Once a release has the fix, also change the description below if it says that no release has it.
   |
   | --- To publish: the description. It is all that follows.
   |

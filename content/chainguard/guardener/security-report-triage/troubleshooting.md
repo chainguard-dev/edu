@@ -4,7 +4,7 @@ linktitle: "Troubleshooting"
 description: "How to fix problems with Security Report Triage: a repository that can't be read, reports that aren't checked, and errors from the chainctl reports commands."
 type: "article"
 date: 2026-12-26T00:00:00+00:00
-lastmod: 2026-12-29T18:28:12+00:00
+lastmod: 2026-12-30T13:58:55+00:00
 draft: false
 tags: ["chainctl", "GitHub", "Security", "Troubleshooting"]
 images: []
@@ -58,7 +58,7 @@ chainctl auth login --social-login github
 
 ### Your GitHub account isn't registered with Chainguard {#not-registered}
 
-Run `chainctl reports settings` for your repository before the other commands. It registers your account when you sign in. The error suggests `chainctl reports submit` instead, but that command needs an [invitation](#not-invited). If the error gives a URL to sign up, open it, sign up through GitHub, and then run the command again.
+Run `chainctl reports settings` for your repository before the other commands. It registers your account when you sign in. If the error gives a URL to sign up, open it, sign up through GitHub, and then run the command again.
 
 ### Your GitHub token is missing or isn't accepted {#github-token}
 
@@ -91,8 +91,6 @@ If `chainctl reports list` doesn't show a report, or says that there are no repo
 - You administer the repository, and the App still has access to it.
 
 If the report has only just arrived, wait a few minutes and list the reports again.
-
-The command also suggests `chainctl reports submit`. That needs an [invitation](#not-invited).
 
 ### A report stays in checking {#stays-in-checking}
 
@@ -156,8 +154,6 @@ The error starts with `we have no report`. It appears in the following cases:
 - The App was removed from the repository, or lacks permission to read its security advisories.
 - The repository was renamed or moved since the report arrived. You can't read reports from before that, even if the list still has them.
 
-The error suggests `chainctl reports submit`, which needs an [invitation](#not-invited).
-
 ### Your answer wasn't recorded {#answer-refused}
 
 If the error starts with `nothing was recorded`, the rest of it gives the reason:
@@ -168,13 +164,17 @@ If the error starts with `nothing was recorded`, the rest of it gives the reason
 - **The report is closed.** [Reopen it](/chainguard/guardener/security-report-triage/manage-reports/#close-a-report), if its advisory is still open on GitHub.
 - **There's no question to answer.** You can answer a question, or call a `real` report a bug. For any other verdict, approve with `--reply` to post your own reply.
 
-### This report has nothing to approve now {#not-ready}
+### Nothing was approved {#not-ready}
 
-Run `chainctl reports show` to see where the report is. It can be in one of these situations:
+If the error starts with `nothing was approved`, the rest of it gives the reason:
 
-- It's still being checked, or it's waiting for your answer to a question.
-- It's closed, or its advisory is closed or published on GitHub.
-- Another administrator is posting it at this moment. Wait five minutes and run `chainctl reports show` again.
+- **The report is still being checked.** Wait for the check to end.
+- **The report has a question for you.** [Answer it](/chainguard/guardener/security-report-triage/manage-reports/#answer-a-question) first.
+- **The report couldn't be checked.** Refer to [A check left nothing to approve](#nothing-to-approve).
+- **The draft has no reply.** Approve with `--reply` to post your own.
+- **The report is closed.** [Reopen it](/chainguard/guardener/security-report-triage/manage-reports/#close-a-report), if its advisory is still open on GitHub.
+- **The advisory is closed or published on GitHub.** There's nothing left to approve.
+- **Another administrator is posting it now.** Wait for the number of minutes in the error, and then run `chainctl reports show` to see if anything is still missing.
 
 ### The report or the text to post changed since you read it {#changed-since-you-read-it}
 

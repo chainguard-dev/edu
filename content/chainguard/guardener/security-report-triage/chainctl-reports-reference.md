@@ -4,7 +4,7 @@ linktitle: "chainctl reports reference"
 description: "Reference for the chainctl reports commands that turn on checks of private security reports, show what the checks found, and post the replies and fixes that you approve."
 type: "article"
 date: 2026-12-26T00:00:00+00:00
-lastmod: 2026-12-29T18:28:12+00:00
+lastmod: 2026-12-30T13:58:55+00:00
 draft: false
 tags: ["chainctl", "GitHub", "Security", "Reference"]
 images: []
@@ -304,7 +304,7 @@ The `private` object can have the following fields:
 | `notes` | Why there's no fix, why the check hasn't started, whether there's an advisory draft, and what to look at before you approve or publish. |
 | `other_findings` | Other problems that the agents noticed. |
 | `related` | The repository's other advisories and pull requests that have to do with this one. Each has a `kind` of `duplicate` or `related`, a `url`, `title`, and `state`, and sometimes a `fix_url`. It's `null` if there's no answer, and empty if nothing was found. |
-| `report_changed` | `true` if the report's text changed after it was checked. For a report that the App read, it's left out once the reply is posted. |
+| `report_changed` | `true` if the report's text changed after it was checked. It doesn't say who changed it. An administrator who copies the advisory draft to GitHub also changes the report. |
 | `decision` | The question and the answer. It's left out if the check asked nothing and nobody answered. Refer to the next table. |
 
 The `decision` object can have the following fields. If someone called a `real` report a bug, it has only `answer`.
