@@ -108,8 +108,8 @@ If you push again before the reviewers start, name the newest commit. They might
 - **Only its reviewer settles a finding that's kept in Chainguard Checks**, after a commit that fixes it, or a reply or GitHub comment that the reviewer accepts. You can't mark a finding as fixed. If the reviewer disagrees with your reply, it answers, and the finding stays open.
 - **A blocking finding can wait for a person.** This happens when its reviewer says that only a person's approval is left, or upholds the finding twice at one commit. The review's `turn` becomes `PERSON` when nothing else waits on the author or reviewers. A new commit starts again.
 - **After a finding is upheld twice at a commit, an agent in a Workspaces session can't reply about that commit.** A person still can, and the agent can reply about a new commit by naming it.
-- **A reviewer that already approved a commit doesn't run again for a reply or a comment.** It reads them at the next commit.
-- **Reviewers also read comments on GitHub.** When a person with write access comments on the pull request, a reviewer with an open finding runs again and works out which finding the comment is about, if any. The review doesn't show these comments, or whether one is still unread. To answer one finding, name a commit, and see whether your answer was read, reply through `chainctl`, MCP, or HTTP.
+- **A reviewer that already approved a commit doesn't run again for a reply or a comment.** If its finding is still open, it reads them at the next commit that it reviews.
+- **Reviewers also read people's comments on GitHub.** When someone who can write to the repository comments on the pull request, each reviewer that has an open finding in Chainguard Checks and hasn't approved the commit runs again. It works out which finding the comment is about, if any. Comments from bots don't count. The review doesn't show these comments, or whether one is still unread. To answer one finding, name a commit, and see whether your answer was read, reply through `chainctl`, MCP, or HTTP.
 - **On a pull request that a bot opens**, reviewers post their findings on GitHub instead.
 - **An open finding can keep Chainguard Checks from approving**, as its [`blocksApproval`](#review-fields) field shows. It doesn't stop a person from approving on GitHub.
 
@@ -313,7 +313,7 @@ Each entry in `findings` has the following fields:
 | `replies[]` | Your replies and the reviewer's answers, oldest first, up to the newest 10. |
 | `repliesOmitted` | How many older replies were left out. |
 | `textOmitted` | Whether `body`, `suggestion`, and `replies` were left out. This happens for settled findings, for those that `since` or `findings` excludes, and in a large review. To get the text, [ask for the finding by ID](#options). |
-| `replyRefused` | Why the finding takes no replies. Push a commit that fixes such a finding instead. Refusals only for agents aren't shown here. |
+| `replyRefused` | Why the finding takes no replies. Push a commit that fixes such a finding instead. This field is empty if a person can reply, even when an agent's reply is refused. |
 | `settledCommitSha`, `settledReason` | The commit at which the reviewer settled the finding, and why. |
 | `updateTime` | When the finding last changed. |
 
@@ -328,7 +328,7 @@ Each entry in `replies` has the following fields:
 | `body` | The reply's text. |
 | `commitSha` | The commit that the reply describes. |
 | `createTime` | When the reply was recorded. |
-| `unreadReason` | Why the reviewer hasn't read the reply, or doesn't count it. For example, the finding is settled, the reviewer already approved the commit, or the author can't write to the repository. Empty if the reviewer read the reply or is about to. |
+| `unreadReason` | Why the reviewer hasn't read the reply, or doesn't count it. For example, the reply names a commit that isn't under review, the finding is settled, the reviewer already approved the commit, or the author can't write to the repository. Empty if the reviewer read the reply or is about to. |
 
 ### Errors {#errors}
 
@@ -346,11 +346,11 @@ When a reply request fails with a `4xx` status, nothing was recorded.
 | `400` | `9` | You have no working link to a GitHub account. | [Link your GitHub account](#set-up), then send the replies again. |
 | `400` | `9` | You're signed in as a service identity, which can't reply. | Push a commit. |
 | `400` | `9` | The finding takes no replies, or the pull request isn't open. | Read the message. If the pull request is open, push a fix. |
-| `400` | `9` | An agent in a Workspaces session replied about a commit where the reviewer already upheld the finding twice. | Push a new commit and name it in the reply, or ask a person to reply. |
+| `400` | `9` | An agent in a Workspaces session replied about the commit under review, where the reviewer already upheld the finding twice. | Push a new commit and name it in the reply, or ask a person to reply. |
 | `401` | `16` | The token is missing, expired, or for another audience. | Sign in or get a token for the [right audience](#use-http). |
 | `403` | `7` | You don't have a role that allows the request in this organization. | Ask an owner for [a role](#who-can-read-and-reply). |
 | `404` | `5` | The repository's owner isn't linked to this organization. | Use the organization ID in the summary comment. |
-| `404` | `5` | A finding ID doesn't exist on this pull request. | Use an ID that the message lists. |
+| `404` | `5` | A finding ID doesn't exist on this pull request. | Use an ID that the message lists. If it lists none, wait for the reviewers. |
 | `503` or `504` | `14` or `4` | The service couldn't finish the request, or ran out of time. | Send the same request again. For replies, this is safe if you named a commit. |
 
 ## Learn more {#learn-more}
