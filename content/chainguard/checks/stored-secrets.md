@@ -4,7 +4,7 @@ linktitle: "Stored secrets"
 description: "Learn how a Chainguard Checks check can call a service with a bearer token from Google Secret Manager, AWS Secrets Manager, or Azure Key Vault, without the token entering the check's VM."
 type: "article"
 date: 2026-12-22T00:00:00+00:00
-lastmod: 2026-12-22T00:00:00+00:00
+lastmod: 2026-12-31T00:00:00+00:00
 draft: false
 tags: ["Chainguard Checks", "Configuration", "Security"]
 images: []
@@ -15,14 +15,14 @@ toc: true
 weight: 37
 ---
 
-Use a stored secret when a check calls a service that needs a long-lived bearer token, such as an API key. You keep the token in your own Google Secret Manager, AWS Secrets Manager, or Azure Key Vault. Chainguard Checks adds it to the check's HTTPS requests to one host and path that you choose, and never puts it in the check's VM. Only use it with a service that doesn't repeat the token in its responses, because the check can read those.
+Use a stored secret when a check calls a service that needs a long-lived bearer token, such as an API key. You keep the token in your own Google Secret Manager, AWS Secrets Manager, or Azure Key Vault. Chainguard Checks adds it to the check's HTTPS requests to one host, on the path or path prefix that you choose, and never puts it in the check's VM. Only use it with a service that doesn't repeat the token in its responses, because the check can read those.
 
 To call Google Cloud, AWS, Azure, or Chainguard itself, use a [workload identity](/chainguard/checks/identity-and-trust/) instead, so that there's no long-lived token to store.
 
 ## Limit who can use a secret {#limit-who-can-use-a-secret}
 
 {{< alert context="warning" >}}
-**By default, a pull request from a fork can use the secret.** Any open pull request that matches the identity's `allow` rules can use it, even before review. The pull request's code can't read the secret, but it can send any request to that host and path.
+**By default, a pull request from a fork can use the secret.** Any open pull request that matches the identity's `allow` rules can use it, even before review. The pull request's code can't read the secret, but it can send any request that the secret's host and path settings cover.
 {{< /alert >}}
 
 Give the token only the permissions the check needs. Before merging the definition, choose at least one way to limit access.
@@ -192,12 +192,30 @@ Outside the check's VM, Chainguard Checks exchanges the workload identity token 
 
 ### Secret keys {#secret-keys}
 
-Name each secret with 1 to 48 lowercase letters, digits, or hyphens, starting with a letter. Specify one store (`gsm`, `asm`, or `akv`) and both of these fields under `inject.http`.
+Name each secret with 1 to 48 lowercase letters, digits, or hyphens, starting with a letter. Specify one store (`gsm`, `asm`, or `akv`) and the following fields under `inject.http`. Set `host` and exactly one of `path` and `path_prefix`.
 
 - `host` is the lowercase hostname without a scheme or port.
 - `path` matches exactly, including case, and ignores the query string. It accepts letters, digits, `.`, `_`, `~`, `-`, and `/`. Only the root path can end in `/`. For example, `/v1/reports` matches `/v1/reports?limit=10`, but not `/v1/reports/42`.
+- `path_prefix` matches a path and every path under it. Refer to [Use a secret on every path under a prefix](#path-prefixes).
 
-List the secret in the identity's `secrets` and its audience in `audiences`. Each identity needs access to every secret it lists. Within one identity, each secret needs a distinct host and path combination.
+List the secret in the identity's `secrets` and its audience in `audiences`. Each identity needs access to every secret it lists. Within one identity, two secrets can't cover the same path on a host, so a prefix can't include another secret's path or prefix.
+
+### Use a secret on every path under a prefix {#path-prefixes}
+
+If a service puts an ID or a key in the path, set `path_prefix` instead of `path`:
+
+```yaml
+inject:
+  http:
+    host: api.example.com
+    path_prefix: /v1/reports
+```
+
+This prefix matches `/v1/reports` and every path under it, such as `/v1/reports/42`, but not `/v1/reports-archive`. The check can use the token on all of those paths, so choose the narrowest prefix that works.
+
+A prefix accepts the same characters as `path`, but can't be `/` or end in `/`. Matching is case-sensitive and ignores the query string. Chainguard Checks sends a request without the token if its path contains a percent escape such as `%2F`, a `.` or `..` segment, a repeated slash, `;`, or `\`.
+
+To validate a file that uses `path_prefix`, you need `chainctl` 0.2.435 or later.
 
 ## Rotate a secret {#rotate-a-secret}
 
@@ -215,7 +233,7 @@ Remove the identity's cloud access, or remove the secret or identity from the ba
 
 ## Limits {#limits}
 
-Bearer tokens can contain letters, digits, `-`, `.`, `_`, `~`, `+`, and `/`, with optional `=` characters at the end. Each secret works for one exact host and path over HTTPS on port 443. You can't use it as an environment variable, a file, a username and password, or in a different header.
+Bearer tokens can contain letters, digits, `-`, `.`, `_`, `~`, `+`, and `/`, with optional `=` characters at the end. Each secret works for one host, on one path or path prefix, over HTTPS on port 443. You can't use it as an environment variable, a file, a username and password, or in a different header.
 
 The check's `network.egress` must allow port 443 for at least one hostname and can't restrict a hostname to another port. The same rules apply to [Chainguard hosts](/chainguard/checks/identity-and-trust/#chainguard-hosts).
 
@@ -225,7 +243,7 @@ Checks with an identity never write to a [cache](/chainguard/checks/variations-s
 
 | Symptom | What to check |
 | --- | --- |
-| The service responds as if no token was sent (for example, `401`). | Check the host, path, and port. Remove any `Authorization` header your tool sends. |
+| The service responds as if no token was sent (for example, `401`). | Check the host, path, and port. With `path_prefix`, also check the [rules for request paths](#path-prefixes). Remove any `Authorization` header your tool sends. |
 | `503` with `could not resolve a credential for this request` | Check cloud permissions, subject, audience, secret name, version, and token format. |
 | `503` with `too many concurrent secret-authenticated requests` | Limit concurrent requests that use secrets to eight per check. |
 | Connection refused | Add the service's host to `network.egress`. |
