@@ -21,7 +21,7 @@ jobs:
       id-token: write # Federate a token via octo-sts
 
     steps:
-      - uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+      - uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
         with:
           egress-policy: block
           allowed-endpoints: >
@@ -38,7 +38,7 @@ jobs:
 
       # Sign the pull request's commit so it passes the commit-signing check;
       # .chainguard/source.yaml accepts this workflow's identity on main.
-      - uses: chainguard-dev/actions/setup-gitsign@6c11b2df20bd863e112f1e122e2b2e07248e8464 # v1.8.6
+      - uses: chainguard-dev/actions/setup-gitsign@0863f45219c1d06a5b4e5673ac9c479e0c584fa3 # v1.8.8
 
       - uses: octo-sts/action@f603d3be9d8dd9871a265776e625a27b00effe05 # v1.1.1
         id: octo-sts
@@ -64,7 +64,7 @@ jobs:
           pre-commit autoupdate --freeze
 
       - name: Create pull request
-        uses: peter-evans/create-pull-request@197560e40247a4a511e4a792e6dbcfbcabd37b03 # v8.1.4
+        uses: peter-evans/create-pull-request@e5b5aa8e18f676760a46ca8f5678522165749f77 # v8.1.5
         with:
           token: ${{ steps.octo-sts.outputs.token }}
           commit-message: "chore(deps): update pre-commit hook versions"
