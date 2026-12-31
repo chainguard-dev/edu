@@ -5,7 +5,7 @@ lead: ""
 description: "Procedural tutorial on how to set up SCIM provisioning and SSO from Microsoft Entra ID to the Chainguard platform."
 type: "article"
 date: 2026-08-11T00:00:00+00:00
-lastmod: 2026-12-04T00:00:00+00:00
+lastmod: 2026-12-21T00:00:00+00:00
 draft: false
 tags: ["Procedural"]
 images: []
@@ -200,7 +200,7 @@ chainctl iam external-group-role-mappings create \
   --idp $IDP
 ```
 
-You can map only a role you hold yourself. Chainguard accepts a mapping to `owner` or `support`, but it never creates a binding for either role through SCIM.
+You can map only a role you hold yourself. A group mapped to `owner` grants the owner role through SCIM like any other role, but an owner granted this way doesn't count as the directly assigned owner that the [SCIM prerequisites](/platform/administration/custom-idps/scim-provisioning/scim-overview/#prerequisites) require. Chainguard accepts a mapping to `support`, but it never creates a binding for that role through SCIM.
 
 ### Assign and provision the group
 
