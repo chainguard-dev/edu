@@ -4,7 +4,7 @@ linktitle: "Variations, services, and caches"
 description: "Run a Chainguard Checks check once per variation, pass files between checks, check out another repository, start services such as a database or Docker, run checks as another user, and reuse files from earlier runs with caches."
 type: "article"
 date: 2026-10-12T00:00:00+00:00
-lastmod: 2026-12-27T03:20:00+00:00
+lastmod: 2026-12-31T01:40:00+00:00
 draft: false
 tags: ["Chainguard Checks", "Configuration", "Reference"]
 images: []
@@ -518,6 +518,7 @@ checks:
       ndk=~/.cache/android-ndk/android-ndk-$version
       if [ ! -d "$ndk" ]; then
         curl -fsSLo /var/tmp/ndk.zip "https://dl.google.com/android/repository/android-ndk-$version-linux.zip"
+        mkdir -p ~/.cache/android-ndk
         unzip -q /var/tmp/ndk.zip -d ~/.cache/android-ndk
       fi
       cmake -B build -DCMAKE_TOOLCHAIN_FILE="$ndk/build/cmake/android.toolchain.cmake" -DANDROID_ABI=arm64-v8a
@@ -546,7 +547,7 @@ The `key` lists the files that decide what belongs in the directory:
 
 The `directory` cache works as follows:
 
-- The directory exists even when the cache is empty, so a script that tests whether the cache has files must look for something inside it.
+- If a check runs [without a cache](#how-caches-fill), the directory might not exist, so create it with `mkdir -p` before your script writes to it. The directory can also exist but be empty, so to find out whether the cache has files, look for something inside it.
 - A run in a pool that it can write saves the directory when the check passes, whether or not it started from a saved copy. Each save replaces the earlier copy for the same `key` contents, and never merges the two. Chainguard Checks replaces a copy at most once every 15 minutes, so a run that passes sooner than that doesn't save its changes. For the runs that can't write, refer to [Who can read and write a cache](#who-can-read-and-write-a-cache).
 - Each check has its own copy for each `path`, `foreach` variation, and CPU architecture, so renaming a check or changing the `path` starts the cache empty. To share copies between your default branch and pull requests, name an architecture in `resources`, such as `medium-amd64`. Checks with the same name in different files share a copy if they also use the same `path` and `key` contents, so give them different paths.
 - Files keep their contents and modification times, but not their exact permissions: each is readable by everyone and writable by its owner, and executable files stay executable. Empty directories and symbolic links that lead outside the directory aren't saved. If the directory has a file larger than 2 GiB, nothing in it is saved.
@@ -642,4 +643,4 @@ A pool fills and empties as follows:
 - A pool holds up to about 128 GiB. Chainguard Checks drops entries that no run uses for about three weeks.
 - Chainguard Checks deletes the saved copy of a `directory` cache 14 days after a run last saved it.
 - When a pull request closes, Chainguard Checks deletes its cache in a pool that lists ring `0`.
-- **Re-run** on GitHub and `chainctl checks rerun` run every check without a cache.
+- Checks run without caches when you use **Re-run** on GitHub, `chainctl checks rerun`, or `chainctl checks run`.

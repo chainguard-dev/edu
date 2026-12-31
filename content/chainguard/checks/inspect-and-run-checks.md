@@ -4,7 +4,7 @@ linktitle: "Inspect and run checks"
 description: "Read a pull request's Chainguard Checks results and logs from your terminal, run checks on a pushed commit without a pull request, and find the checks that take the most time or fail most often."
 type: "article"
 date: 2026-10-12T00:00:00+00:00
-lastmod: 2026-12-24T02:30:00+00:00
+lastmod: 2026-12-31T01:00:00+00:00
 draft: false
 tags: ["Chainguard Checks", "chainctl", "Procedural"]
 images: []
@@ -80,6 +80,7 @@ The command prints the run's name, followed by its checks. With `--watch`, it wa
 A run you start this way differs from a pull request run in the following ways:
 
 - It's for your information only. It doesn't appear on GitHub and never counts as a pull request's or commit's result, but it uses your organization's Checks allowance like any other run.
+- It doesn't use [caches](/chainguard/checks/variations-services-caches/#caches), so checks can take longer.
 - It runs only checks that run on pull requests, so it skips checks whose `trigger` doesn't include `presubmit`.
 - Its `when.changed` conditions compare the commit with where it branched from the remote's default branch, or with its parent if the commit is on that branch. To compare it with another commit, add `--base` with that commit.
 - It has no pull request, trigger, or labels. If a check's `when` expression reads any `context` field, the command names the check and doesn't start a run. To run other checks, select one with `--check`.
