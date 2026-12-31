@@ -97,6 +97,8 @@ During the beta, Chainguard Checks has the following limits:
 - It runs on a GitHub merge queue only for your default branch. Only checks with the `merge_queue` trigger run on the queue. Refer to [Run checks on a merge queue](/chainguard/checks/github/#run-checks-on-a-merge-queue).
 - A run can take up to two hours from when it starts. Checks still running or waiting to start at that point fail.
 
+If your checks need longer than two hours, [contact Chainguard](https://www.chainguard.dev/contact?utm=docs). Chainguard can raise the limit for your organization to up to eight hours. Refer to [Timeouts](/chainguard/checks/configuration/#timeouts).
+
 `chainctl develop init` turns on the *Starter allowance*: 30,000 vCPU minutes (500 vCPU-hours) of Checks each month, separate from the Workspaces allowance. The allowance resets on the first day of each month (UTC).
 
 On both the Chainguard Starter and Chainguard Team plans, Checks has the following limits. Upgrading to Team doesn't raise them:
