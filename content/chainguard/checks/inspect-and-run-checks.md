@@ -4,7 +4,7 @@ linktitle: "Inspect and run checks"
 description: "Read a pull request's Chainguard Checks results and logs from your terminal, run checks on a pushed commit without a pull request, and find the checks that take the most time or fail most often."
 type: "article"
 date: 2026-10-12T00:00:00+00:00
-lastmod: 2026-12-24T02:30:00+00:00
+lastmod: 2026-12-31T01:00:00+00:00
 draft: false
 tags: ["Chainguard Checks", "chainctl", "Procedural"]
 images: []
@@ -84,6 +84,37 @@ A run you start this way differs from a pull request run in the following ways:
 - Its `when.changed` conditions compare the commit with where it branched from the remote's default branch, or with its parent if the commit is on that branch. To compare it with another commit, add `--base` with that commit.
 - It has no pull request, trigger, or labels. If a check's `when` expression reads any `context` field, the command names the check and doesn't start a run. To run other checks, select one with `--check`.
 - A check with a workload `identity` fails, because only runs that a pull request, a merge queue, a merge, or a schedule starts get identities.
+
+### Pass inputs to a run {#pass-inputs-to-a-run}
+
+To change a value each time you start a run, such as a release channel, declare an input under `params` in the file that holds the check:
+
+```yaml {title=".chainguard/ci.yaml"}
+version: 1
+environment: {}
+params:
+  channel:
+    type: string
+    env: RELEASE_CHANNEL
+    default: nightly
+checks:
+  release-test:
+    script: echo "Testing the $RELEASE_CHANNEL channel"
+```
+
+The `type` is `string`, `boolean`, or `integer`. Every check in the file gets the value in the environment variable that `env` names, so choose a variable that the checks and their environment don't already set.
+
+Push the commit, then set the input with `--input`. To set more than one, repeat the flag. For a boolean, use `true` or `false`:
+
+```shell
+chainctl checks run . --check release-test --input channel=stable --watch --parent [[ORGANIZATION]]
+```
+
+If you leave out an input, the checks use its `default`. Without a default, the variable isn't set. To make `chainctl checks run` refuse to start without an input, set `required: true` instead of a `default`.
+
+Runs that start automatically, such as for a pull request or on a schedule, also use the defaults. They don't enforce `required`, so a check that runs both ways must work when the variable isn't set.
+
+Don't pass secrets as inputs, because Chainguard Checks stores the values with the run. Use a [stored secret](/chainguard/checks/stored-secrets/) instead.
 
 ### Read a run you started
 

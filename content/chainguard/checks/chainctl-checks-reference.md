@@ -4,7 +4,7 @@ linktitle: "chainctl checks reference"
 description: "Reference for the chainctl checks commands that inspect pull request runs, download check outputs, start and rerun checks, summarize check history, and validate your Chainguard Checks configuration."
 type: "article"
 date: 2026-10-12T00:00:00+00:00
-lastmod: 2026-12-27T03:20:00+00:00
+lastmod: 2026-12-31T01:00:00+00:00
 draft: false
 tags: ["Chainguard Checks", "chainctl", "Reference"]
 images: []
@@ -476,7 +476,7 @@ For example, for a repository's last two pull request runs, the command prints t
 Runs a commit's checks in Chainguard Checks without a pull request. The commit must be pushed to GitHub, because Chainguard Checks reads its configuration from there through your organization's link to the repository's GitHub account. To run checks against uncommitted changes, use `chainctl develop check` instead, as described in [Run checks in a session from your laptop](/chainguard/checks/run-checks/#run-checks-in-a-session-from-your-laptop).
 
 ```
-chainctl checks run [[[DIR]]] [--check [[CHECK]] [--workflow [[WORKFLOW]]]] [--request [[CHECK]]]... [--git-remote [[NAME]]] [--base [[REV]]] [--watch]
+chainctl checks run [[[DIR]]] [--check [[CHECK]] [--workflow [[WORKFLOW]]]] [--request [[CHECK]]]... [--input [[NAME]]=[[VALUE]]]... [--git-remote [[NAME]]] [--base [[REV]]] [--watch]
 ```
 
 `[[DIR]]` is a local checkout, the current directory by default. The command runs the commit checked out there, in the github.com repository of its `origin` remote.
@@ -486,6 +486,7 @@ chainctl checks run [[[DIR]]] [--check [[CHECK]] [--workflow [[WORKFLOW]]]] [--r
 | `--check` | Runs only this check and the checks it `needs`, including a check that runs only on request. |
 | `--workflow` | Names the file of the check, when two files have a check with that name. |
 | `--request` | Runs this check if it runs only on request, as a `ci/run:` label does on a pull request. Repeat the flag for more checks. |
+| `--input` | Sets an input that the check's file declares under `params`, as `[[NAME]]=[[VALUE]]`. Repeat the flag for more inputs. Refer to [Pass inputs to a run](/chainguard/checks/inspect-and-run-checks/#pass-inputs-to-a-run). |
 | `--git-remote` | Uses the github.com repository of this remote instead of `origin`, such as `upstream` in a checkout of a fork. |
 | `--base` | The commit that `when.changed` conditions compare against. By default, it's where the commit branched from the remote's default branch, or the commit's parent if the commit is on that branch. |
 | `--watch` | Waits until the run finishes, and prints the checks again each time they change. |
