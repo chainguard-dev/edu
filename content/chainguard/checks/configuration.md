@@ -4,7 +4,7 @@ linktitle: "Configuration reference"
 description: "Reference for the .chainguard/ci.yaml file that defines Chainguard Checks: file layouts, packages, commands, network access, conditions, triggers, resources, and environment variables."
 type: "article"
 date: 2026-10-08T00:00:00+00:00
-lastmod: 2026-12-24T02:30:00+00:00
+lastmod: 2026-12-31T01:00:00+00:00
 draft: false
 tags: ["Chainguard Checks", "Configuration", "Reference"]
 images: []
@@ -118,6 +118,7 @@ A configuration file has the following top-level keys:
 | `resources` | No | The default resource class for the file's checks. Refer to [Resources](#resources). |
 | `checks` | Yes | A map from each check's name to its definition. |
 | `plans` | No | Named commands that compute a check's `foreach` variations during the run. Refer to [Compute variations during a run](/chainguard/checks/variations-services-caches/#compute-variations-during-a-run). |
+| `params` | No | Inputs for the file's checks that you can set when you start a run yourself. Refer to [Pass inputs to a run](/chainguard/checks/inspect-and-run-checks/#pass-inputs-to-a-run). |
 | `requested_checks_agent` | No | `off` (default), `comment`, or `agent`. Turns on an agent that requests checks for each pull request. Set it only in `.chainguard/ci.yaml`, or in `.chainguard/ci/env/default.yaml` in the directory layout. In any other file, it makes the configuration invalid. Refer to [Let an agent request checks](/chainguard/checks/github/#let-an-agent-request-checks). |
 
 Chainguard Checks refuses any other top-level key with an error that names the key. That includes GitHub Actions keys such as `jobs`, `on`, and `name`.
