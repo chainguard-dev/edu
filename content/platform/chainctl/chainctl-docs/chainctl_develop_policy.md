@@ -1,5 +1,5 @@
 ---
-date: 2026-12-17T23:35:15Z
+date: 2026-12-29T20:54:18Z
 title: "chainctl develop policy"
 slug: chainctl_develop_policy
 url: /platform/chainctl/chainctl-docs/chainctl_develop_policy/
@@ -21,6 +21,8 @@ The group's policy applies to every development session in it. org_github is wha
   off: nothing; an ORG source on github is refused.
 
 org_github_push_beyond_session (on by default) is whether, under bound, the App may push to a repository other than the session's own when a binding grants it; off refuses every such push, leaving the session's own repository the only one the App pushes to.
+
+org_github_pull_requests (off by default) is whether a session owned by a service account, with an ORG github source, may open and update pull requests on its own repository as the organization's GitHub App, with no person's GitHub login. Those pull requests, and their comments, review requests and state changes, are authored by the App's bot account; commits keep the session's git author. Until the sessions service serves these calls, turning it on changes nothing a session can do: its pull request calls are refused as they are today.
 
 user_github (allowed by default) is whether sessions may act on GitHub as their owner. While the group allows it and the owner has connected a GitHub account (chainctl develop github login), every git and gh request a session makes is served with the owner's own GitHub account, through the sandbox plane's develop GitHub App (chainctl develop github status names it), not the App that runs CI, whatever its github source and bindings say; this is decided on each request, so it reaches sessions created before the login too. Set it to false to ban this: sessions created acting as their owner have their GitHub requests refused while the ban stands, and every other session uses its github source and bindings from its next request. The policy can only allow or ban; it never makes an owner act on GitHub as themselves. Allowing it again takes effect on every session at its next request.
 

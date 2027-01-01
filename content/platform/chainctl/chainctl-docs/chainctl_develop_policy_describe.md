@@ -1,5 +1,5 @@
 ---
-date: 2026-12-17T23:35:15Z
+date: 2026-12-29T20:54:18Z
 title: "chainctl develop policy describe"
 slug: chainctl_develop_policy_describe
 url: /platform/chainctl/chainctl-docs/chainctl_develop_policy_describe/
@@ -15,7 +15,7 @@ Show the group's policy for development sessions.
 
 ### Synopsis
 
-Show the group's policy for development sessions: org_github, org_github_push_beyond_session, user_github, its revision, and who last changed it. A group no one has written a policy for shows the defaults at revision 0.
+Show the group's policy for development sessions: org_github, org_github_push_beyond_session, org_github_pull_requests, user_github, its revision, and who last changed it. A group no one has written a policy for shows the defaults at revision 0.
 
 ```
 chainctl develop policy describe [--output=json|table]

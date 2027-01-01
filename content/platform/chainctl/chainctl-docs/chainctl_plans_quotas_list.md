@@ -1,5 +1,5 @@
 ---
-date: 2026-12-17T23:35:15Z
+date: 2026-12-29T20:54:18Z
 title: "chainctl plans quotas list"
 slug: chainctl_plans_quotas_list
 url: /platform/chainctl/chainctl-docs/chainctl_plans_quotas_list/
@@ -18,6 +18,10 @@ List quotas and usage for each product.
 List plan limits and current usage. Usage figures include amounts above
 your plan's included allowance. With --near, show only quotas that are near
 or at their limits. Unmeasured usage is shown as a dash.
+For monthly allowances, such as image egress and Checks and Workspaces
+compute (in vCPU-hours), Left is what remains this month, or how far usage
+is over, and Resets is the date the allowance starts again. In JSON, what
+is left is max minus used.
 Exit with status 1 if any requested product's usage is unavailable, including
 when --near produces no rows. JSON uses the API's protobuf schema.
 

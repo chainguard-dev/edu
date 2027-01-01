@@ -1,5 +1,5 @@
 ---
-date: 2026-12-17T23:35:15Z
+date: 2026-12-29T20:54:18Z
 title: "chainctl skills harden"
 slug: chainctl_skills_harden
 url: /platform/chainctl/chainctl-docs/chainctl_skills_harden/
@@ -29,8 +29,9 @@ in the download records the published reference and digest. HARDENING.md
 contains the report and scanner findings; its source digest is the digest of the
 submitted skill, not of the hardened result. If the post-hardening scan rejects
 the rewrite, your submitted skill is published unmodified with that report
-instead: it downloads to ./unhardened/NAME and the command exits nonzero, naming
-the scanner and rule that rejected it. Any other failed job exits nonzero and
+instead: it downloads to ./unhardened/NAME, a diff of the rejected rewrite against
+your skill is saved beside it as ./unhardened/NAME.rejected.diff, and the command
+exits nonzero, naming the scanner and rule that rejected it. Any other failed job exits nonzero and
 names the stage it failed in.
 --timeout bounds the command when waiting. A timeout or interrupt leaves the
 server-side job running.

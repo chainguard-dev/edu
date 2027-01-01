@@ -1,5 +1,5 @@
 ---
-date: 2026-12-17T23:35:15Z
+date: 2026-12-29T20:54:18Z
 title: "chainctl checks attempts"
 slug: chainctl_checks_attempts
 url: /platform/chainctl/chainctl-docs/chainctl_checks_attempts/
@@ -19,7 +19,7 @@ List every time the platform tried to produce a check's result, oldest first: wh
 
 REF is a directory (its HEAD), a pull request URL or owner/repo#N, a full 40-character commit SHA, or a Run or WorkflowRun id; the current directory by default. "checks logs --attempt N" and "checks events --attempt N" read one attempt.
 
-With -o json the attempts are printed as the API returns them.
+With -o json the attempts are printed as the API returns them. Each metered attempt carries vcpuHours: the vCPU-hours its guest used, as Chainguard meters them for billing.
 
 ```
 chainctl checks attempts [REF] --check CHECK [--workflow WORKFLOW] [--sandbox-url URL] [--parent ORGANIZATION_NAME | ORGANIZATION_ID] [--output=json]

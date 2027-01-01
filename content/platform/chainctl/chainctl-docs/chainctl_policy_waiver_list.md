@@ -1,5 +1,5 @@
 ---
-date: 2026-12-17T23:35:15Z
+date: 2026-12-29T20:54:18Z
 title: "chainctl policy waiver list"
 slug: chainctl_policy_waiver_list
 url: /platform/chainctl/chainctl-docs/chainctl_policy_waiver_list/
@@ -42,6 +42,9 @@ chainctl policy waiver list [--status STATUS]... [--mine] [--output=json|table] 
   # List your pending waivers
   chainctl policy waiver list --mine --status=pending
   
+  # List the waivers waiting for an approver's decision
+  chainctl policy waiver list --status=pending
+  
   # Export approved waivers as JSON
   chainctl policy waiver list --status=approved -o json
 ```
@@ -70,5 +73,5 @@ chainctl policy waiver list [--status STATUS]... [--mine] [--output=json|table] 
 
 ### SEE ALSO
 
-* [chainctl policy waiver](/platform/chainctl/chainctl-docs/chainctl_policy_waiver/)	 - Request policy waivers and follow them.
+* [chainctl policy waiver](/platform/chainctl/chainctl-docs/chainctl_policy_waiver/)	 - Request policy waivers, follow them, and decide them.
 

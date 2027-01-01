@@ -1,5 +1,5 @@
 ---
-date: 2026-12-17T23:35:15Z
+date: 2026-12-29T20:54:18Z
 title: "chainctl develop"
 slug: chainctl_develop
 url: /platform/chainctl/chainctl-docs/chainctl_develop/
@@ -84,7 +84,7 @@ chainctl develop [DIR|REPO|SESSION] [flags]
       --git-remote string              Git remote to use for a local directory; '-' uploads without a repository.
       --keep string                    After detach: keep running for a duration (e.g. 8h, max 24h), always (never pause), or park (pause after the idle window, even if busy). always/park imply --new.
   -k, --kmod stringArray               Request NAME[=PARAMS] when creating a session; repeatable. Implies --new.
-      --kmod-loader string             Module loader for a new session (platform). Implies --new.
+      --kmod-loader string             Module loader for a new session (platform, rootfs). Implies --new.
       --name string                    Name for a new session, shown as <repo>/<name>. Implies --new.
       --new[=true|false]               Create a new session instead of resuming one.
       --non-interactive[=true|false]   Disable prompts; fail if a session or group choice is ambiguous.

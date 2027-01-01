@@ -36,6 +36,17 @@
         ],
         "type": "string"
       },
+      "chainguard.platform.skills.v1alpha1.HardenRejectedDiff": {
+        "description": "HardenRejectedDiff is the diff GetHardenRejectedDiff returns.",
+        "properties": {
+          "diff": {
+            "description": "diff is a unified diff of the submitted skill (a/) against the rejected\nrewrite (b/), at most 1 MiB. A file that is not UTF-8 text is listed as\ndiffering without its content.",
+            "format": "byte",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "chainguard.platform.skills.v1alpha1.HardenSkillRequest": {
         "description": "HardenSkillRequest names a skill artifact already uploaded to uploads.cgr.dev\nand the group to harden it into. The caller supplies components, not a ref:\nthe server builds the digest-pinned source ref\nuploads.cgr.dev/\u003cgroup\u003e/\u003cskill_name\u003e@sha256:\u003ccontent_digest\u003e from the fields\nbelow — the host is a server constant, never caller input, so a caller can\nnever point the harden pipeline at an arbitrary registry. On success the\nhardened result is published to a per-user path,\nskills.cgr.dev/\u003cgroup\u003e/users/\u003cactor\u003e/\u003cskill_name\u003e (the user-less\nskills.cgr.dev/\u003cgroup\u003e/\u003cskill_name\u003e path is reserved for promotion).\n\nEvery source normalizes to an uploads.cgr.dev artifact before harden: customer\nuploads (chainctl skills push), public Chainguard skills, and Chainguard's\ninternal skills are all pushed to uploads.cgr.dev by the pipeline's ingest\nphase — the only stage that fetches upstream content. So this endpoint only\never names an uploads artifact by digest; there is no remote/git source on\nthis surface.",
         "properties": {
@@ -1087,6 +1098,59 @@
           }
         },
         "summary": "List Harden Operations",
+        "tags": [
+          "SkillsHarden"
+        ]
+      }
+    },
+    "/skills/v1alpha1/hardenRejectedDiff/{name}": {
+      "get": {
+        "description": "The diff carries the submitter's skill content, so beyond\nCAP_SKILLS_HARDEN_READ it takes the capabilities GetSkillFile takes to\nread a skill's files. A member who can only track harden jobs, such as\nthe skills.hardener role alone, cannot read it.",
+        "operationId": "SkillsHarden_GetHardenRejectedDiff",
+        "parameters": [
+          {
+            "description": "name is the operation name as returned by HardenSkill (harden/{uidp}/{id}).",
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "pattern": "harden/.+",
+              "type": "string"
+            }
+          },
+          {
+            "description": "group is the owning group UIDP; the IAM scope. Must match the UIDP embedded\nin the operation name.",
+            "in": "query",
+            "name": "group",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/chainguard.platform.skills.v1alpha1.HardenRejectedDiff"
+                }
+              }
+            },
+            "description": "A successful response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/google.rpc.Status"
+                }
+              }
+            },
+            "description": "An unexpected error response."
+          }
+        },
+        "summary": "Get Harden Rejected Diff",
         "tags": [
           "SkillsHarden"
         ]

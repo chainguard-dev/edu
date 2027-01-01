@@ -1,5 +1,5 @@
 ---
-date: 2026-12-17T23:35:15Z
+date: 2026-12-29T20:54:18Z
 title: "chainctl policy waiver create"
 slug: chainctl_policy_waiver_create
 url: /platform/chainctl/chainctl-docs/chainctl_policy_waiver_create/
@@ -93,5 +93,5 @@ chainctl policy waiver create --artifact-id ARTIFACT [--policy POLICY]... [--cat
 
 ### SEE ALSO
 
-* [chainctl policy waiver](/platform/chainctl/chainctl-docs/chainctl_policy_waiver/)	 - Request policy waivers and follow them.
+* [chainctl policy waiver](/platform/chainctl/chainctl-docs/chainctl_policy_waiver/)	 - Request policy waivers, follow them, and decide them.
 

@@ -1,5 +1,5 @@
 ---
-date: 2026-12-17T23:35:15Z
+date: 2026-12-29T20:54:18Z
 title: "chainctl libraries verify"
 slug: chainctl_libraries_verify
 url: /platform/chainctl/chainctl-docs/chainctl_libraries_verify/
@@ -20,6 +20,11 @@ verify analyzes various artifacts
 based on SBOM data, signatures, and artifact inspection.
 
 You can specify one or more paths to analyze multiple artifacts in a single command.
+
+A directory with no more specific check below, such as a Maven local repository
+(~/.m2/repository), is searched for artifacts at every depth. Symbolic links to
+directories are not followed. The count covers every artifact found, and
+--detailed lists each one.
 
 For container images, you can use:
   - Registry references (e.g., cgr.dev/chainguard/nginx:latest)
@@ -159,8 +164,10 @@ each verified artifact's repository path in --output-dir, which defaults to
 ./attestations in the current directory. This works for Java, JavaScript,
 Python wheels, and NuGet packages. A NuGet package's files go in
 \<id>/\<version>/, both lowercase: the provenance that verified, and the SPDX
-SBOM when the provenance names its SHA-256. Unsupported inputs produce no
-companion files. An --output-dir inside the current directory may not be a
+SBOM when the provenance names its SHA-256. A Java SLSA attestation is marked
+"(unverified)" when it has no signature bundle of its own or the bundle does
+not verify, and so is an SPDX SBOM that only such an attestation names.
+Unsupported inputs produce no companion files. An --output-dir inside the current directory may not be a
 symlink, or pass through one that leads out of it: name the directory the
 link points to instead. A path outside the current directory is used as
 given.
@@ -177,6 +184,9 @@ chainctl libraries verify [path...] [flags]
 
   # Analyze multiple files
   chainctl libraries verify build/libs/*.jar build/libs/*.war
+
+  # Analyze every artifact in the Maven local repository
+  chainctl libraries verify --detailed ~/.m2/repository
 
   # Analyze a local Python virtual environment
   chainctl libraries verify ./venv/

@@ -1,5 +1,5 @@
 ---
-date: 2026-12-17T23:35:15Z
+date: 2026-12-29T20:54:18Z
 title: "chainctl policy waiver"
 slug: chainctl_policy_waiver
 url: /platform/chainctl/chainctl-docs/chainctl_policy_waiver/
@@ -11,7 +11,7 @@ toc: true
 ---
 ## chainctl policy waiver
 
-Request policy waivers and follow them.
+Request policy waivers, follow them, and decide them.
 
 ### Synopsis
 
@@ -25,7 +25,9 @@ after 7 days.
 Requesting a waiver requires the policies.waiver.create capability, which
 viewers and above hold. It also lets you list, describe and cancel the
 waivers you filed. With policies.waiver.list, which owners hold, you can
-read every waiver in the organization.
+read every waiver in the organization. Approving or denying a waiver
+requires policies.override.create, which owners hold, and nobody can
+decide a waiver they filed.
 
 ### Options inherited from parent commands
 
@@ -45,8 +47,10 @@ read every waiver in the organization.
 ### SEE ALSO
 
 * [chainctl policy](/platform/chainctl/chainctl-docs/chainctl_policy/)	 - Manage policies.
+* [chainctl policy waiver approve](/platform/chainctl/chainctl-docs/chainctl_policy_waiver_approve/)	 - Approve a pending policy waiver.
 * [chainctl policy waiver cancel](/platform/chainctl/chainctl-docs/chainctl_policy_waiver_cancel/)	 - Cancel a pending policy waiver you filed.
 * [chainctl policy waiver create](/platform/chainctl/chainctl-docs/chainctl_policy_waiver_create/)	 - Request a policy waiver.
+* [chainctl policy waiver deny](/platform/chainctl/chainctl-docs/chainctl_policy_waiver_deny/)	 - Deny a pending policy waiver.
 * [chainctl policy waiver describe](/platform/chainctl/chainctl-docs/chainctl_policy_waiver_describe/)	 - Describe a policy waiver.
 * [chainctl policy waiver list](/platform/chainctl/chainctl-docs/chainctl_policy_waiver_list/)	 - List policy waivers.
 

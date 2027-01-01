@@ -1,5 +1,5 @@
 ---
-date: 2026-12-17T23:35:15Z
+date: 2026-12-29T20:54:18Z
 title: "chainctl checks"
 slug: chainctl_checks
 url: /platform/chainctl/chainctl-docs/chainctl_checks/
@@ -42,6 +42,7 @@ Inspect and manage a repository's Checks on the Chainguard sandbox plane.
 * [chainctl checks list](/platform/chainctl/chainctl-docs/chainctl_checks_list/)	 - List Runs.
 * [chainctl checks logs](/platform/chainctl/chainctl-docs/chainctl_checks_logs/)	 - Print a check's log.
 * [chainctl checks mcp](/platform/chainctl/chainctl-docs/chainctl_checks_mcp/)	 - Serve the checks verbs as tools to an MCP client over stdio.
+* [chainctl checks outputs](/platform/chainctl/chainctl-docs/chainctl_checks_outputs/)	 - List or download the directories a check published.
 * [chainctl checks rerun](/platform/chainctl/chainctl-docs/chainctl_checks_rerun/)	 - Rerun a pull request's checks, or a finished postsubmit Run.
 * [chainctl checks reviews](/platform/chainctl/chainctl-docs/chainctl_checks_reviews/)	 - Show what Checks' code reviewers stored about a pull request.
 * [chainctl checks run](/platform/chainctl/chainctl-docs/chainctl_checks_run/)	 - Run a commit's checks on the sandbox plane, advisory.

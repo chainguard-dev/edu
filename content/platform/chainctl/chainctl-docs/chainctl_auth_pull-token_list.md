@@ -1,5 +1,5 @@
 ---
-date: 2026-12-17T23:35:15Z
+date: 2026-12-29T20:54:18Z
 title: "chainctl auth pull-token list"
 slug: chainctl_auth_pull-token_list
 url: /platform/chainctl/chainctl-docs/chainctl_auth_pull-token_list/
@@ -14,7 +14,7 @@ toc: true
 List all pull-tokens
 
 ```
-chainctl auth pull-token list [--parent=PARENT] [--expired=true|false] [--repository={oci|apk|swift_athena|ruby|php_athena|java|java_athena|javascript_athena|go_athena|rust|rust_athena|swift|javascript|dotnet|python|python_athena|dotnet_athena|go|ruby_athena|php}] [flags]
+chainctl auth pull-token list [--parent=PARENT] [--expired=true|false] [--repository={oci|apk|rust|swift_athena|javascript_athena|dotnet_athena|php|swift|java|java_athena|dotnet|go|ruby|ruby_athena|rust_athena|python|php_athena|javascript|python_athena|go_athena}] [flags]
 ```
 
 ### Examples
@@ -41,7 +41,7 @@ chainctl auth pull-token list [--parent=PARENT] [--expired=true|false] [--reposi
 ```
       --expired[=true|false]   If true return only expired pull tokens.
       --parent string          The IAM organization or folder with which the pull-token identity is associated.
-      --repository string      The repository type to list pull tokens for. Must be one of: oci, apk, swift_athena, ruby, php_athena, java, java_athena, javascript_athena, go_athena, rust, rust_athena, swift, javascript, dotnet, python, python_athena, dotnet_athena, go, ruby_athena, php
+      --repository string      The repository type to list pull tokens for. Must be one of: oci, apk, rust, swift_athena, javascript_athena, dotnet_athena, php, swift, java, java_athena, dotnet, go, ruby, ruby_athena, rust_athena, python, php_athena, javascript, python_athena, go_athena
 ```
 
 ### Options inherited from parent commands

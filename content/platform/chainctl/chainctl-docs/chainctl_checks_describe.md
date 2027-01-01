@@ -1,5 +1,5 @@
 ---
-date: 2026-12-17T23:35:15Z
+date: 2026-12-29T20:54:18Z
 title: "chainctl checks describe"
 slug: chainctl_checks_describe
 url: /platform/chainctl/chainctl-docs/chainctl_checks_describe/
@@ -32,7 +32,8 @@ each attempt's timings (queued, waiting for a slot, booting, provisioning,
 running steps), which say where its time went.
 
 With -o json the Run, its WorkflowRuns and, under --events, the event streams
-are printed as the API returns them.
+are printed as the API returns them, each check with vcpuHours: the vCPU-hours
+its guests used, as Chainguard meters them for billing.
 
 ```
 chainctl checks describe RUN [--sandbox-url URL] [--parent ORGANIZATION_NAME | ORGANIZATION_ID] [--steps] [--events] [--output=json|table]
