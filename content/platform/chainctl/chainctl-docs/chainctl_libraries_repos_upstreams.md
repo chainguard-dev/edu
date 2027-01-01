@@ -1,5 +1,5 @@
 ---
-date: 2026-12-17T23:35:15Z
+date: 2026-12-29T20:54:18Z
 title: "chainctl libraries repos upstreams"
 slug: chainctl_libraries_repos_upstreams
 url: /platform/chainctl/chainctl-docs/chainctl_libraries_repos_upstreams/
@@ -50,8 +50,8 @@ create a named repository.
 ### SEE ALSO
 
 * [chainctl libraries repos](/platform/chainctl/chainctl-docs/chainctl_libraries_repos/)	 - Manage Libraries repositories.
-* [chainctl libraries repos upstreams disable](/platform/chainctl/chainctl-docs/chainctl_libraries_repos_upstreams_disable/)	 - Disable an upstream registry of a Libraries repository.
-* [chainctl libraries repos upstreams enable](/platform/chainctl/chainctl-docs/chainctl_libraries_repos_upstreams_enable/)	 - Enable an upstream registry of a Libraries repository.
+* [chainctl libraries repos upstreams disable](/platform/chainctl/chainctl-docs/chainctl_libraries_repos_upstreams_disable/)	 - Disable upstream registries of a Libraries repository.
+* [chainctl libraries repos upstreams enable](/platform/chainctl/chainctl-docs/chainctl_libraries_repos_upstreams_enable/)	 - Enable upstream registries of a Libraries repository.
 * [chainctl libraries repos upstreams list](/platform/chainctl/chainctl-docs/chainctl_libraries_repos_upstreams_list/)	 - List the upstream registries of a Libraries repository.
 * [chainctl libraries repos upstreams reorder](/platform/chainctl/chainctl-docs/chainctl_libraries_repos_upstreams_reorder/)	 - Set the order of the upstream registries of a Libraries repository.
 

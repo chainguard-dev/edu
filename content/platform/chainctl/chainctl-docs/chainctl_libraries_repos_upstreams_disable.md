@@ -1,5 +1,5 @@
 ---
-date: 2026-12-17T23:35:15Z
+date: 2026-12-29T20:54:18Z
 title: "chainctl libraries repos upstreams disable"
 slug: chainctl_libraries_repos_upstreams_disable
 url: /platform/chainctl/chainctl-docs/chainctl_libraries_repos_upstreams_disable/
@@ -11,17 +11,20 @@ toc: true
 ---
 ## chainctl libraries repos upstreams disable
 
-Disable an upstream registry of a Libraries repository.
+Disable upstream registries of a Libraries repository.
 
 ### Synopsis
 
-Disable an upstream registry in a repository's list for an ecosystem, so the
-repository no longer tries it. Disabling the last enabled upstream registry
-turns upstream fallback off for that ecosystem. The change takes effect within
-about a minute.
+Disable one or more upstream registries in a repository's list for an
+ecosystem, so the repository no longer tries them. Disabling the last enabled
+upstream registry turns upstream fallback off for that ecosystem. The change
+takes effect within about a minute.
+
+The upstream registries are disabled one at a time, in the order given. If one
+fails, the command stops, and the ones before it stay disabled.
 
 ```
-chainctl libraries repos upstreams disable NAME --parent ORG/REPO --ecosystem ECOSYSTEM [flags]
+chainctl libraries repos upstreams disable NAME... --parent ORG/REPO --ecosystem ECOSYSTEM [flags]
 ```
 
 ### Examples
@@ -38,6 +41,9 @@ chainctl libraries repos upstreams disable NAME --parent ORG/REPO --ecosystem EC
   
   # Disable pypi for the repository prod in example.com
   chainctl libraries repos upstreams disable pypi --parent=example.com/prod --ecosystem=python
+  
+  # Disable several Java upstream registries for the repository prod in example.com
+  chainctl libraries repos upstreams disable confluent jboss-releases --parent=example.com/prod --ecosystem=java
 ```
 
 ### Options

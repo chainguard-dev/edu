@@ -1,5 +1,5 @@
 ---
-date: 2026-12-17T23:35:15Z
+date: 2026-12-29T20:54:18Z
 title: "chainctl libraries repos upstreams enable"
 slug: chainctl_libraries_repos_upstreams_enable
 url: /platform/chainctl/chainctl-docs/chainctl_libraries_repos_upstreams_enable/
@@ -11,16 +11,19 @@ toc: true
 ---
 ## chainctl libraries repos upstreams enable
 
-Enable an upstream registry of a Libraries repository.
+Enable upstream registries of a Libraries repository.
 
 ### Synopsis
 
-Enable an upstream registry in a repository's list for an ecosystem, so the
-repository tries it in its place in the order. The change takes effect within
-about a minute.
+Enable one or more upstream registries in a repository's list for an
+ecosystem, so the repository tries each in its place in the order. The change
+takes effect within about a minute.
+
+The upstream registries are enabled one at a time, in the order given. If one
+fails, the command stops, and the ones before it stay enabled.
 
 ```
-chainctl libraries repos upstreams enable NAME --parent ORG/REPO --ecosystem ECOSYSTEM [flags]
+chainctl libraries repos upstreams enable NAME... --parent ORG/REPO --ecosystem ECOSYSTEM [flags]
 ```
 
 ### Examples
@@ -37,6 +40,9 @@ chainctl libraries repos upstreams enable NAME --parent ORG/REPO --ecosystem ECO
   
   # Enable pypi for the repository prod in example.com
   chainctl libraries repos upstreams enable pypi --parent=example.com/prod --ecosystem=python
+  
+  # Enable several Java upstream registries for the repository prod in example.com
+  chainctl libraries repos upstreams enable confluent jboss-releases --parent=example.com/prod --ecosystem=java
 ```
 
 ### Options

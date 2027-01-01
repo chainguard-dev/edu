@@ -1,5 +1,5 @@
 ---
-date: 2026-12-17T23:35:15Z
+date: 2026-12-29T20:54:18Z
 title: "chainctl policy waiver describe"
 slug: chainctl_policy_waiver_describe
 url: /platform/chainctl/chainctl-docs/chainctl_policy_waiver_describe/
@@ -52,5 +52,5 @@ chainctl policy waiver describe WAIVER_ID [--output=json|table] [flags]
 
 ### SEE ALSO
 
-* [chainctl policy waiver](/platform/chainctl/chainctl-docs/chainctl_policy_waiver/)	 - Request policy waivers and follow them.
+* [chainctl policy waiver](/platform/chainctl/chainctl-docs/chainctl_policy_waiver/)	 - Request policy waivers, follow them, and decide them.
 

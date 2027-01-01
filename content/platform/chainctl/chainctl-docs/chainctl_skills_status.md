@@ -1,5 +1,5 @@
 ---
-date: 2026-12-17T23:35:15Z
+date: 2026-12-29T20:54:18Z
 title: "chainctl skills status"
 slug: chainctl_skills_status
 url: /platform/chainctl/chainctl-docs/chainctl_skills_status/
@@ -20,8 +20,9 @@ the skill again. Progress names the pipeline stage once the job is running.
 --wait tracks the job to completion and downloads the hardened skill and report
 to ./hardened/NAME, with .hardened-artifact.json recording the published
 reference and digest. A timeout or interrupt leaves the job running. A skill the
-post-hardening scan rejected downloads unmodified to ./unhardened/NAME and exits
-nonzero, naming the scanner and rule that rejected it. Other failures exit
+post-hardening scan rejected downloads unmodified to ./unhardened/NAME, with a
+diff of the rejected rewrite saved beside it as ./unhardened/NAME.rejected.diff,
+and exits nonzero, naming the scanner and rule that rejected it. Other failures exit
 nonzero and name the stage the job failed in.
 
 ```

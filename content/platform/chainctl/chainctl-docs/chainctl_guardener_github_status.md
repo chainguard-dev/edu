@@ -1,5 +1,5 @@
 ---
-date: 2026-12-17T23:35:15Z
+date: 2026-12-29T20:54:18Z
 title: "chainctl guardener github status"
 slug: chainctl_guardener_github_status
 url: /platform/chainctl/chainctl-docs/chainctl_guardener_github_status/
@@ -18,8 +18,10 @@ List the GitHub organizations linked to your Chainguard groups.
 List the GitHub organizations linked to your Chainguard groups.
 
 Only the --parent group is checked, falling back to the default.group config
-value. With neither set, every group you can see is checked and each group with
-a linked GitHub organization is listed.
+value. With neither set, every organization you can see is checked and each one
+with a linked GitHub organization is listed. Folders beneath an organization are
+not swept, since the API lists one group per call and a caller can see far more
+folders than they hold the capability on — pass --parent to check one.
 
 Which repositories guardener acts on is controlled by the guardener GitHub App's
 repository selection on GitHub — follow the SETTINGS link in the output to review
@@ -36,7 +38,7 @@ chainctl guardener github status [flags]
 ### Options
 
 ```
-      --parent string   Name or UIDP of the Chainguard group to list. Defaults to the default.group config value (env: CHAINGUARD_DEFAULT_GROUP). Lists every group with a linked organization if neither is set.
+      --parent string   Name or UIDP of the Chainguard group to list. Defaults to the default.group config value (env: CHAINGUARD_DEFAULT_GROUP). Checks every organization you can see if neither is set.
 ```
 
 ### Options inherited from parent commands

@@ -1,5 +1,5 @@
 ---
-date: 2026-12-17T23:35:15Z
+date: 2026-12-29T20:54:18Z
 title: "chainctl libraries packages blocked"
 slug: chainctl_libraries_packages_blocked
 url: /platform/chainctl/chainctl-docs/chainctl_libraries_packages_blocked/
@@ -19,7 +19,14 @@ List packages that were withheld by an active Libraries policy, and the reposito
 
 COUNT is every time the version was withheld. REQUESTED is how many of those were a client asking for the version by name and being refused; the rest were versions left out of a listing. Rows recorded before the serve layer began stamping the request site show 0.
 
-UNBLOCKS is when the block lifts: the date a cooldown ends; "never (flagged)" for a version on the malware block list; "only if cleared" for a malware block the block list does not name; "only if the scan completes clean" for a version withheld only because its malware scan has not reached a verdict; and "never (policy)" for a policy block.
+UNBLOCKS says what is known about when the block lifts. For a cooldown it is the date the cooldown ends. It is "never (flagged)" for a version on the malware block list, and "never (policy)" for a policy block.
+
+For other malware blocks, this command cannot tell whether the hold still stands. Their labels say only what is known:
+  "was awaiting a scan": the version was withheld because its malware scan had no verdict yet.
+  "not on block list now": the malware block list does not name the version now. The version may still be held.
+  "unknown": the block list was not checked, because it does not cover the ecosystem or the check failed.
+
+Each row describes a past block. The version may be available now.
 
 ```
 chainctl libraries packages blocked [--parent ORGANIZATION_NAME | ORGANIZATION_ID | FOLDER_NAME | FOLDER_ID] [--ecosystem ECOSYSTEM] [--package NAME] [--mode ENFORCE|PREVIEW] [--requested-only] [--limit N] [--output=json|table] [flags]

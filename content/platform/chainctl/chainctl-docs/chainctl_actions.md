@@ -1,5 +1,5 @@
 ---
-date: 2026-12-17T23:35:15Z
+date: 2026-12-29T20:54:18Z
 title: "chainctl actions"
 slug: chainctl_actions
 url: /platform/chainctl/chainctl-docs/chainctl_actions/

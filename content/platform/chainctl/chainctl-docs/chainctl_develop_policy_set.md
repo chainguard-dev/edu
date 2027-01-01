@@ -1,5 +1,5 @@
 ---
-date: 2026-12-17T23:35:15Z
+date: 2026-12-29T20:54:18Z
 title: "chainctl develop policy set"
 slug: chainctl_develop_policy_set
 url: /platform/chainctl/chainctl-docs/chainctl_develop_policy_set/
@@ -15,16 +15,17 @@ Change the group's policy for development sessions.
 
 ### Synopsis
 
-Set org_github, org_github_push_beyond_session, user_github, or any of them together on the group's policy for development sessions; only what is given changes. Requires the permission to list every owner's sessions in the group. The change is logged with you as its actor, and every session in the group sees it at its next request.
+Set org_github, org_github_push_beyond_session, org_github_pull_requests, user_github, or any of them together on the group's policy for development sessions; only what is given changes. Requires the permission to list every owner's sessions in the group. The change is logged with you as its actor, and every session in the group sees it at its next request.
 
 ```
-chainctl develop policy set [--org-github session|bound|off] [--org-github-push-beyond-session=true|false] [--user-github=true|false] [--output=json|table]
+chainctl develop policy set [--org-github session|bound|off] [--org-github-push-beyond-session=true|false] [--org-github-pull-requests=true|false] [--user-github=true|false] [--output=json|table]
 ```
 
 ### Options
 
 ```
       --org-github string                             what the organization's GitHub App may serve: bound, session, or off
+      --org-github-pull-requests[=true|false]         whether a service-account session with an ORG github source may open and update pull requests on its own repository as the organization's GitHub App, authored by the App's bot account, with no person's GitHub login; off by default. Until the sessions service serves these calls, turning it on changes nothing
       --org-github-push-beyond-session[=true|false]   under bound, whether the organization's GitHub App may push to a repository other than the session's own that a binding grants (default true)
       --user-github[=true|false]                      whether sessions may act on GitHub as their owner, through the develop GitHub App, for owners who connected a GitHub account (chainctl develop github login); false bans it, true restores the default (default true)
 ```

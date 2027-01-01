@@ -2586,6 +2586,22 @@
           "companyName": {
             "type": "string"
           },
+          "gclid": {
+            "description": "Google Ads click ID (gclid) captured at signup.",
+            "type": "string"
+          },
+          "hsaAd": {
+            "description": "Google Ads ad ID (hsa_ad) captured at signup.",
+            "type": "string"
+          },
+          "hsaGrp": {
+            "description": "Google Ads ad-group ID (hsa_grp) captured at signup.",
+            "type": "string"
+          },
+          "hsaTgt": {
+            "description": "Google Ads targeting criterion ID (hsa_tgt) captured at signup.",
+            "type": "string"
+          },
           "hubspotUtk": {
             "type": "string"
           },
@@ -2599,6 +2615,14 @@
           "latestInternalReferringUrl": {
             "type": "string"
           },
+          "liFatId": {
+            "description": "LinkedIn Ads click ID (li_fat_id) captured at signup.",
+            "type": "string"
+          },
+          "msclkid": {
+            "description": "Microsoft Ads click ID (msclkid) captured at signup.",
+            "type": "string"
+          },
           "product": {
             "type": "string"
           },
@@ -2608,9 +2632,21 @@
             },
             "type": "array"
           },
+          "rdtCid": {
+            "description": "Reddit Ads click ID (rdt_cid) captured at signup.",
+            "type": "string"
+          },
           "selfServe": {
             "description": "Product fields.",
             "type": "boolean"
+          },
+          "twclid": {
+            "description": "X (Twitter) Ads click ID (twclid) captured at signup.",
+            "type": "string"
+          },
+          "utmAd": {
+            "description": "Ad identifier (utm_ad) captured at signup.",
+            "type": "string"
           },
           "utmCampaign": {
             "title": "UTM fields\nSee https://en.wikipedia.org/wiki/UTM_parameters",
@@ -4912,7 +4948,7 @@
             "type": "string"
           },
           "firstRequestedAt": {
-            "description": "Both set when request_count \u003e 0. first_requested_at never moves once\nset; last_requested_at advances with each request-site block.",
+            "description": "Both set when request_count \u003e 0. They bound recorded request-site event\ntimes, including observations delivered out of order.",
             "format": "date-time",
             "type": "string"
           },
@@ -5050,9 +5086,58 @@
         ],
         "type": "string"
       },
+      "chainguard.platform.libraries.MalwareAdvisoryTiming": {
+        "description": "MalwareAdvisoryTiming compares a matching Chainguard source row's creation\ntime with the applicable OSV advisory. This is not a first-ever\ndiscovery claim.",
+        "properties": {
+          "advisorySource": {
+            "type": "string"
+          },
+          "blockCreatedAt": {
+            "description": "Recorded creation of the matching coordinate/scope/registry block row.\nLegacy rows without created_at remain unknown; blocked_at is not\na fallback.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "blockMalid": {
+            "type": "string"
+          },
+          "blockSource": {
+            "type": "string"
+          },
+          "headStart": {
+            "description": "Present only for a strictly positive published-minus-created difference.",
+            "type": "string"
+          },
+          "malid": {
+            "type": "string"
+          },
+          "osvModifiedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "osvPublishedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "osvWithdrawnAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "sourceOrder": {
+            "$ref": "#/components/schemas/chainguard.platform.libraries.MalwareSourceOrder"
+          }
+        },
+        "type": "object"
+      },
       "chainguard.platform.libraries.MalwareBlockListEntry": {
         "description": "MalwareBlockListEntry is a single known-malicious entry. It unifies the\nversion-scoped and package-scoped block lists; the scope field disambiguates.",
         "properties": {
+          "advisoryTiming": {
+            "items": {
+              "$ref": "#/components/schemas/chainguard.platform.libraries.MalwareAdvisoryTiming"
+            },
+            "title": "Per-advisory timing survives deduplication without mixing IDs and dates.\nMissing evidence and withdrawn advisories never produce a duration.\nprotolint:disable:next REPEATED_FIELD_NAMES_PLURALIZED",
+            "type": "array"
+          },
           "blockedAt": {
             "description": "blocked_at is when the entry was added to the block list.",
             "format": "date-time",
@@ -5372,6 +5457,17 @@
           "MALWARE_SCOPE_UNKNOWN",
           "MALWARE_SCOPE_VERSION",
           "MALWARE_SCOPE_PACKAGE"
+        ],
+        "type": "string"
+      },
+      "chainguard.platform.libraries.MalwareSourceOrder": {
+        "default": "MALWARE_SOURCE_ORDER_UNKNOWN",
+        "description": "MalwareSourceOrder compares a recorded Chainguard block-row creation\ntimestamp with an applicable OSV advisory publication timestamp.\n\n - MALWARE_SOURCE_ORDER_UNKNOWN: Missing/legacy dates, missing Chainguard provenance, withdrawal or\nunavailable metadata prevents a trustworthy comparison.\nprotolint:disable:next ENUM_FIELD_NAMES_ZERO_VALUE_END_WITH\n - MALWARE_SOURCE_ORDER_CHAINGUARD_FIRST: The matching block row was created before OSV publication.\n - MALWARE_SOURCE_ORDER_PUBLIC_ADVISORY_FIRST: OSV publication predates the matching block row.\n - MALWARE_SOURCE_ORDER_TIE: Both timestamps exist and are equal; there is no positive duration.",
+        "enum": [
+          "MALWARE_SOURCE_ORDER_UNKNOWN",
+          "MALWARE_SOURCE_ORDER_CHAINGUARD_FIRST",
+          "MALWARE_SOURCE_ORDER_PUBLIC_ADVISORY_FIRST",
+          "MALWARE_SOURCE_ORDER_TIE"
         ],
         "type": "string"
       },
@@ -6250,20 +6346,24 @@
       "chainguard.platform.matcher.MatchImageRequest": {
         "properties": {
           "arch": {
-            "title": "arch is the architecture (\"x86_64\")",
+            "description": "arch is the architecture (\"x86_64\" or \"aarch64\"; \"amd64\" and \"arm64\" are\naccepted as aliases). Required.",
             "type": "string"
           },
           "count": {
             "format": "int32",
-            "title": "count is the maximum number of recommendations to return (default: 10)",
+            "title": "count is the maximum number of recommendations to return (default: 10,\nalso used when count is 0 or negative)",
             "type": "integer"
           },
           "distName": {
-            "title": "dist_name is the distribution name (\"debian\", \"ubuntu\", \"alpine\", \"redhat\", \"suse\", \"amazon-linux\")",
+            "description": "dist_name is the distribution name (\"debian\", \"ubuntu\", \"alpine\",\n\"redhat\", \"suse\", \"amazon-linux\"). Required.",
             "type": "string"
           },
           "distVersion": {
-            "title": "dist_version is the distribution version (e.g., \"13\", \"24.04\", \"3.22\", \"10\", \"16.0\", \"2023\")",
+            "description": "dist_version is the distribution version (e.g., \"13\", \"24.04\", \"3.22\",\n\"10\", \"16.0\", \"2023\"). When empty, the newest known version applies. When\nunknown, the closest known version applies. Versions are compared as\nnumbers, so a codename such as \"bookworm\" resolves to the oldest known\nversion.",
+            "type": "string"
+          },
+          "entrypoint": {
+            "description": "entrypoint is the purl of the package that the source image runs, such as\n\"pkg:generic/python@3.13.5\" or \"pkg:deb/debian/nginx\". Optional. When it\nmaps to the main package of Chainguard images, those images rank higher.\nA system package that is not in the SBOM, or a purl that maps to no image\nmain package, is ignored. A value that is not a purl returns\nINVALID_ARGUMENT.",
             "type": "string"
           },
           "parentId": {
@@ -6280,7 +6380,7 @@
           },
           "threshold": {
             "format": "double",
-            "title": "threshold is the minimum probability score (0-100) to report images (default: 50.0)",
+            "title": "threshold is the minimum probability score (0-100) to report images\n(default: 50.0, also used when threshold is 0 or negative)",
             "type": "number"
           }
         },
@@ -6339,10 +6439,10 @@
       "chainguard.platform.matcher.SBOM": {
         "properties": {
           "sbomComponents": {
+            "description": "sbom_components are the SBOM components. At least one is required.",
             "items": {
               "$ref": "#/components/schemas/chainguard.platform.matcher.SBOMComponent"
             },
-            "title": "individaul sbom components",
             "type": "array"
           }
         },
@@ -6360,6 +6460,7 @@
             "type": "string"
           },
           "purl": {
+            "description": "purl is the package URL of the component. Required.",
             "type": "string"
           },
           "type": {
@@ -7293,8 +7394,16 @@
             "description": "The id of the waiver, a UIDP under the organization it is filed in.",
             "type": "string"
           },
+          "platformImageDigests": {
+            "description": "When artifact_id is an index's digest, the digests of the platform\nimages the index lists. A Policy Override on an index also covers those\nplatform images, so an approval lets them through too. Empty for a\nplatform image or a library, and in ListWaivers responses.",
+            "items": {
+              "type": "string"
+            },
+            "readOnly": true,
+            "type": "array"
+          },
           "policies": {
-            "description": "The policies the artifact should be let through, and the decision on\neach. Create reads only each policy_id. A library waiver must name its\npolicies. An image waiver may leave them out, and the server fills in\nthe policies that recently denied the image in ENFORCED mode. Each policy\nmust apply to the organization for the artifact's resource type. The\nsystem malware policy can't be on a waiver.",
+            "description": "The policies the artifact should be let through, and the decision on\neach. Create reads only each policy_id. A library waiver must name its\npolicies. An image waiver may leave them out, and the server fills in\nthe policies that recently denied the image in ENFORCED mode in its\nrepository. Each policy must apply to the organization for the\nartifact's resource type. The system malware policy can't be on a waiver.",
             "items": {
               "$ref": "#/components/schemas/chainguard.platform.policies.v1.WaiverPolicy"
             },
@@ -7311,6 +7420,10 @@
               }
             ],
             "description": "Why the requester wants the waiver. Required."
+          },
+          "repositoryId": {
+            "description": "The repository the image was denied in. Required for an image waiver,\nand refused for a library waiver. It must be under the organization the\nwaiver is filed in, and the image's digest must be in it. An approval\nstill writes its Policy Overrides under the organization, so they let\nthe image through in every repository of the organization.",
+            "type": "string"
           },
           "resourceType": {
             "description": "The versioned resource type of the artifact, which every policy on the\nwaiver supports (e.g. \"registry.chainguard.dev/Repo@v1\").",
@@ -7473,13 +7586,14 @@
       },
       "chainguard.platform.policies.v1.WaiverSource": {
         "default": "WAIVER_SOURCE_UNSPECIFIED",
-        "description": "Where a waiver was started.\n\n - WAIVER_SOURCE_BLOCK_MESSAGE: The command in a registry's block message.\n - WAIVER_SOURCE_DECISION_LIST: A denied row of a decision list.\n - WAIVER_SOURCE_CONSOLE: The Chainguard Console.",
+        "description": "Where a waiver was started.\n\n - WAIVER_SOURCE_BLOCK_MESSAGE: The command in a registry's block message.\n - WAIVER_SOURCE_DECISION_LIST: A denied row of a decision list.\n - WAIVER_SOURCE_CONSOLE: The Chainguard Console.\n - WAIVER_SOURCE_CHAINCTL: chainctl, run without a command copied from a block message.",
         "enum": [
           "WAIVER_SOURCE_UNSPECIFIED",
           "WAIVER_SOURCE_BLOCK_MESSAGE",
           "WAIVER_SOURCE_DECISION_LIST",
           "WAIVER_SOURCE_CONSOLE",
-          "WAIVER_SOURCE_OTHER"
+          "WAIVER_SOURCE_OTHER",
+          "WAIVER_SOURCE_CHAINCTL"
         ],
         "type": "string"
       },
@@ -7553,7 +7667,7 @@
             "type": "string"
           },
           "name": {
-            "description": "Path of the repo relative to the destination organization. The chart\nitself lives under the catalog folder (e.g. \"charts/argo-cd\"); image\ndependencies are created at the org root, so their path is the bare repo\nname (e.g. \"nginx\").",
+            "description": "Path relative to parent_id. The chart lives under the catalog folder\n(for example, \"charts/argo-cd\"). Images are direct children of parent_id\n(for example, \"nginx\").",
             "type": "string"
           },
           "requirement": {
@@ -16752,7 +16866,7 @@
     },
     "/image-recommendation/v1/match": {
       "post": {
-        "description": "MatchImage takes a list of SBOM components and returns a list of Chainguard\nimages ranked by similarity to original SBOM components",
+        "description": "Components of the distribution's package type (deb for \"debian\" and\n\"ubuntu\", rpm for \"redhat\", \"suse\" and \"amazon-linux\", apk for \"alpine\")\nmap to their Chainguard equivalents. A component whose CPE or purl matches\na known equivalence rule maps to the Chainguard package of that rule. A\nlanguage or generic component, such as pkg:npm, pkg:pypi or pkg:generic,\nmaps by name when a Chainguard image has a main package with that name. A\npkg:golang component does not map by name.\n\nIt returns INVALID_ARGUMENT when a required field is missing, the\nentrypoint is not a purl, the distribution or architecture is unknown, or\nno component has the distribution's package type or matches an equivalence\nrule. It returns NOT_FOUND when no component, and no entrypoint, maps to a\nChainguard package, and DEADLINE_EXCEEDED when the recommendation times\nout.",
         "operationId": "ImageMatcher_MatchImage",
         "requestBody": {
           "content": {
@@ -21323,7 +21437,7 @@
     },
     "/policies/v1/waivers/{id}": {
       "get": {
-        "description": "GetWaiver returns one waiver. Reading takes policies.waiver.create: with\nit, the requester can read their own waivers, and a caller who also holds\npolicies.waiver.list in the organization can read any. A waiver the\ncaller can't read returns NOT_FOUND.",
+        "description": "GetWaiver returns one waiver. Reading takes policies.waiver.create: with\nit, the requester can read their own waivers, and a caller who also holds\npolicies.waiver.list in the organization can read any. A waiver the\ncaller can't read returns NOT_FOUND. Only GetWaiver sets\nplatform_image_digests.",
         "operationId": "Waivers_GetWaiver",
         "parameters": [
           {
@@ -21364,7 +21478,7 @@
         ]
       },
       "post": {
-        "description": "Errors:\n  - INVALID_ARGUMENT for a parent_id that isn't an organization, or for a\n    field the Waiver message refuses.\n  - ALREADY_EXISTS when the organization already has an open waiver for\n    the artifact, whoever filed it. A google.rpc.ResourceInfo detail's\n    resource_name is that waiver's id, which the caller may not be able\n    to read.\n  - RESOURCE_EXHAUSTED when the caller already has 20 Pending waivers in\n    the organization.\n  - FAILED_PRECONDITION when waivers, or library waivers, aren't on for\n    the organization, when its plan doesn't include policy exceptions, or\n    when an image waiver names no policies and none denied the image in\n    the last 7 days.",
+        "description": "Errors:\n  - INVALID_ARGUMENT for a parent_id that isn't an organization, or for a\n    field the Waiver message refuses, including an image waiver whose\n    repository_id isn't under the organization or doesn't hold the\n    image's digest.\n  - ALREADY_EXISTS when the organization already has an open waiver for\n    the artifact, whoever filed it. A google.rpc.ResourceInfo detail's\n    resource_name is that waiver's id, which the caller may not be able\n    to read.\n  - RESOURCE_EXHAUSTED when the caller already has 20 Pending waivers in\n    the organization.\n  - FAILED_PRECONDITION when waivers, or library waivers, aren't on for\n    the organization, when its plan doesn't include policy exceptions, or\n    when an image waiver names no policies and none denied the image in\n    its repository in the last 7 days.",
         "operationId": "Waivers_CreateWaiver",
         "parameters": [
           {
@@ -22967,11 +23081,11 @@
     },
     "/registry/v1/repos/{parentId}:addChart": {
       "post": {
-        "description": "AddChart adds a Helm chart and its image dependencies as synced repos in\nthe destination organization.",
+        "description": "AddChart adds a Helm chart and its image dependencies as synced repos in\nthe destination organization or folder.",
         "operationId": "Charts_AddChart",
         "parameters": [
           {
-            "description": "The UIDP of the destination organization.",
+            "description": "The UIDP of the destination organization or folder. Image slots belong\nto the organization, even when the destination is a folder.",
             "in": "path",
             "name": "parentId",
             "required": true,
