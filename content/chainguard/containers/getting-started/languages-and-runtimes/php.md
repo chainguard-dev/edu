@@ -9,7 +9,7 @@ aliases:
 - /chainguard/containers/getting-started/php/
 description: "Learn how to use Chainguard's PHP container images for secure web applications, featuring FPM and CLI variants with minimal vulnerabilities and reduced attack surface"
 date: 2023-01-09T11:07:52+02:00
-lastmod: 2026-09-28T14:00:04+00:00
+lastmod: 2026-12-22T00:00:00+00:00
 tags: ["Chainguard Containers"]
 draft: false
 images: []
@@ -20,11 +20,17 @@ weight: 50
 toc: true
 ---
 
-Chainguard's PHP container images provide secure foundations for PHP applications with minimal vulnerabilities compared to traditional PHP images. These images come in multiple variants: the `latest-fpm` variant for serving web applications via FastCGI, the `latest` variant for CLI applications, and development variants that include additional tools for building and debugging PHP workloads.
+Chainguard's PHP container images provide secure foundations for PHP applications with minimal vulnerabilities compared to traditional PHP images. These images come in multiple variants: the `latest-fpm` variant for serving web applications through FastCGI, the `latest` variant for CLI applications, and development variants that include additional tools for building and debugging PHP workloads.
 
-In this guide, we'll set up a demo and demonstrate how you can use Chainguard Containers to develop, build, and run PHP applications.
+In this guide, you'll set up a demo application and use Chainguard Containers to develop, build, and run PHP applications.
 
-This tutorial requires Docker to be installed on your local machine. If you don't have Docker installed, you can download and install it from the [official Docker website](https://docs.docker.com/get-docker/).
+## Prerequisites
+
+To follow this guide, you need the following on your local machine:
+
+- [Docker](https://docs.docker.com/get-docker/), including Docker Compose for the PHP-FPM example.
+- [Git](https://git-scm.com/downloads), to clone the demos repository.
+- `curl`, to send requests to the PHP-FPM example.
 
 {{< details "What is distroless?" >}}
 {{< blurb/distroless >}}
@@ -42,23 +48,23 @@ This tutorial requires Docker to be installed on your local machine. If you don'
 {{< blurb/images >}}
 {{< /details >}}
 
-## 1. Setting up a (CLI) demo application
+## 1. Set up a CLI demo application
 
-We'll start by getting the demo application ready. This CLI app generates random names based on a list of nouns and adjectives. To exemplify usage with Composer, the app has a single dependency on [minicli](https://github.com/minicli/minicli), a minimalist CLI framework for PHP.
+Start by getting the demo application ready. This CLI app generates random names from lists of animals and adjectives. The app has one dependency, [minicli](https://github.com/minicli/minicli), a minimalist CLI framework for PHP, which you'll install with Composer.
 
-Start by cloning the demos repository to your local machine:
+Clone the demos repository to your local machine:
 
 ```shell
-git clone git@github.com:chainguard-dev/edu-images-demos.git
+git clone https://github.com/chainguard-dev/edu-images-demos.git
 ```
 
-Locate the `namegen` demo and cd into its directory:
+Locate the `namegen` demo and navigate into its directory:
 
 ```shell
 cd edu-images-demos/php/namegen
 ```
 
-You can use the `php:latest-dev` image variant with a volume in order to install application dependencies with Composer. We'll use the `root` user to be able to write to the volume mounted in the container:
+You can use the `php:latest-dev` image variant with a volume to install application dependencies with Composer. The command runs as the `root` user so it can write to the volume mounted in the container:
 
 ```shell
 docker run --rm -v ${PWD}:/app --entrypoint composer --user root \
@@ -66,9 +72,9 @@ docker run --rm -v ${PWD}:/app --entrypoint composer --user root \
     install --no-progress --no-dev --prefer-dist
 ```
 
-You'll get output like this, indicating that the package `minicli/minicli` was installed:
+You'll get output like this, showing that Composer installed the `minicli/minicli` package:
 
-```shell
+```output
 Installing dependencies from lock file
 Verifying lock file contents can be installed on current platform.
 Package operations: 1 install, 0 updates, 0 removals
@@ -79,21 +85,21 @@ Generating autoload files
 Use the `composer fund` command to find out more!
 ```
 
-Next, make sure permissions are set correctly on the generated files.
+Composer ran as `root`, so it created the new files as `root`. Next, make your user the owner of the files.
 
-On Linux systems run the following:
+On Linux, run the following:
 
 ```shell
 sudo chown -R ${USER}:${USER} .
 ```
 
-On macOS systems, run this:
+On macOS, run the following:
 
 ```shell
 sudo chown -R ${USER} .
 ```
 
-The application should now be ready to be executed. For transparency, here is the code that will be executed, which you'll find in the `namegen` script:
+The application is ready to run. The `namegen` script contains the following code:
 
 ```php
 #!/usr/bin/php
@@ -110,14 +116,14 @@ $app->registerCommand('get', function () use ($app) {
     $animals = [ 'turtle', 'seagull', 'octopus', 'shark', 'whale', 'dolphin', 'walrus', 'penguin', 'seahorse'];
     $adjectives = [ 'ludicrous', 'mischievous', 'graceful', 'fortuitous', 'charming', 'ravishing', 'gregarious'];
 
-    $app->getPrinter()->info($adjectives[array_rand($adjectives)] . '-' . $animals[array_rand($animals)]);
+    $app->info($adjectives[array_rand($adjectives)] . '-' . $animals[array_rand($animals)]);
 });
 
 $app->runCommand($argv);
 
 ```
 
-You can now execute the app to test it out. Run the following command:
+Run the app to test it:
 
 ```shell
 docker run --rm -v ${PWD}:/work \
@@ -125,19 +131,22 @@ docker run --rm -v ${PWD}:/work \
     /work/namegen get
 ```
 
-The command should output a random name combination:
+The command outputs a random name combination:
 
-```shell
+```output
 ludicrous-walrus
 ```
 
 In the next step, you'll build the application in a multi-stage Dockerfile.
 
-## 2. Building a distroless container for the application
+## 2. Build a distroless container for the application
 
-We'll now build a distroless container for the application. To be able to install dependencies with Composer, our build will consist of **two** stages. First, we'll build the application using the development variant, a Wolfi-based image that includes Composer and other useful tools for development. Then, we'll create a separate stage for the final container. The resulting container will be based on the distroless PHP Wolfi image, which means it doesn't come with Composer or even a shell.
+Next, build a distroless container for the application. To install dependencies with Composer, the build has **two** stages:
 
-For reference, here is the content of the included `Dockerfile`:
+1. The first stage builds the application with the development variant, a Wolfi-based image that includes Composer and other useful tools for development.
+2. The second stage creates the final container. That container is based on the distroless PHP Wolfi image, which means it doesn't come with Composer or even a shell.
+
+The demo includes the following `Dockerfile`:
 
 ```Dockerfile
 FROM cgr.dev/chainguard/php:latest-dev AS builder
@@ -154,91 +163,57 @@ COPY --from=builder /app /app
 ENTRYPOINT [ "php", "/app/namegen" ]
 ```
 
-This Dockerfile will:
+This Dockerfile does the following:
 
-1. Start a new build stage based on the `php:latest-dev` container image and call it `builder`;
-2. Copy files from the current directory to the `/app` location in the container;
-3. Enter the `/app` directory and run `composer install` to install any dependencies;
-4. Start a new build stage based on the `php:latest` image;
-5. Copy the application from the `builder` stage;
-6. Set up the application as entry point for this container.
+1. Start a new build stage based on the `php:latest-dev` container image and name it `builder`.
+2. Copy files from the current directory to the `/app` location in the container.
+3. Enter the `/app` directory and run `composer install` to install any dependencies.
+4. Start a new build stage based on the `php:latest` image.
+5. Copy the application from the `builder` stage.
+6. Set the application as the entry point for this container.
 
-You can now build the container with:
+Build the image:
 
 ```shell
 docker build . --pull -t php-namegen
 ```
 
-You'll get output similar to this:
-
-```shell
-[+] Building 0.1s (12/12) FINISHED                                                                        docker:default
- => [internal] load build definition from Dockerfile                                                                0.0s
- => => transferring dockerfile: 322B                                                                                0.0s
- => [internal] load metadata for cgr.dev/chainguard/php:latest-dev                                                  0.0s
- => [internal] load metadata for cgr.dev/chainguard/php:latest                                                      0.0s
- => [internal] load .dockerignore                                                                                   0.0s
- => => transferring context: 2B                                                                                     0.0s
- => [internal] load build context                                                                                   0.0s
- => => transferring context: 4.86kB                                                                                 0.0s
- => [builder 1/4] FROM cgr.dev/chainguard/php:latest-dev                                                            0.0s
- => [stage-1 1/2] FROM cgr.dev/chainguard/php:latest                                                                0.0s
- => CACHED [builder 2/4] COPY . /app                                                                                0.0s
- => CACHED [builder 3/4] RUN chown -R php /app                                                                      0.0s
- => CACHED [builder 4/4] RUN cd /app &&     composer install --no-progress --no-dev --prefer-dist                   0.0s
- => CACHED [stage-1 2/2] COPY --from=builder /app /app                                                              0.0s
- => exporting to image                                                                                              0.0s
- => => exporting layers                                                                                             0.0s
- => => writing image sha256:e617d7afd472d4a78d82060eaacd3a1c33310d6a267f6aaf9aa34b44e3ef8e5c                        0.0s
- => => naming to docker.io/library/php-namegen                                                                      0.0s
-```
-
-Once the build is finished, run the container with:
+When the build finishes, run the container:
 
 ```shell
 docker run --rm php-namegen get
 ```
 
-And you should get output similar to what you got before, with a random name combination.
+The output is a random name combination, as before:
 
-```
+```output
 fortuitous-octopus
 ```
 
-If you inspect the container image with a `docker image inspect php-namegen`, you'll notice that it has only **two** layers, thanks to the use of a multi-staging Docker build.
+To check what the multi-stage build added, compare the number of layers in the `php:latest` image and in your image:
 
 ```shell
-docker image inspect php-namegen
+docker image inspect --format '{{len .RootFS.Layers}}' cgr.dev/chainguard/php:latest php-namegen
 ```
 
-```shell
-...
-        "RootFS": {
-            "Type": "layers",
-            "Layers": [
-                "sha256:52cf795862535c5f22dac055428527508088becebbe00293457693a5f8fa1df2",
-                "sha256:95a8dc6d81c92158ac032e5167768a04e45f25b3bf4009c5698673c19d36d5c2"
-            ]
-        },
-        "Metadata": {
-            "LastTagTime": "2024-11-15T12:52:18.412117879+01:00"
-        }
-    }
-]
+The output lists the `php:latest` image's layer count first:
 
+```output
+11
+12
 ```
 
-In such cases, the last `FROM` section from the Dockerfile is the one that composes the final image. That's why in our case it only adds one layer on top of the base `php:latest` image, containing the `COPY` command we use to copy the application from the build stage to the final container.
+Your image has one more layer than `php:latest`. Only the last `FROM` stage of a Dockerfile makes up the final image, so the build adds a single layer on top of `php:latest`: the one from the `COPY` instruction that copies the application from the build stage.
 
-It's worth highlighting that nothing is carried from one stage to the other unless you copy it. That facilitates creating a slim final image with only what's necessary to execute the application.
+A stage carries over nothing from an earlier stage unless you copy it, so the final image holds only what the application needs to run.
 
-## 3. Working with the PHP-FPM image variant
+## 3. Run the PHP-FPM image variant
 
-The `latest-fpm` image variant is suitable for running PHP applications over FastCGI, to be served by a web server such as Nginx. In this section, we'll run a Docker Compose setup using the `latest-fpm` image variant and the Chainguard Nginx image.
+The `latest-fpm` image variant runs PHP applications over FastCGI, behind a web server such as Nginx. In this section, you'll run a Docker Compose setup using the `latest-fpm` image variant and Chainguard's `nginx` container image.
 
 The `namegen-api` demo is a variation of the previous demo, but it serves the random name generation over HTTP. The application responds with a JSON payload containing the animal and adjective combination, and accepts an optional `animal` parameter to specify the animal for the final suggested name.
 
-Start by accessing the `namegen-api` demo folder. This should be at the same level as the previous `namegen` demo in the `edu-images-demos` repository. If your terminal is still open on the previous demo, you can navigate to the `namegen-api` folder with:
+The `namegen-api` folder sits next to the `namegen` folder in the `edu-images-demos` repository. If your terminal is still in the `namegen` folder, move to `namegen-api`:
 
 ```shell
 cd ../namegen-api
@@ -258,7 +233,7 @@ $chosenAnimal = $_GET['animal'] ?? $animals[array_rand($animals)];
 echo json_encode(['animal' => $chosenAnimal, 'adjective' => $chosenAdjective]);
 ```
 
-To serve this application over HTTP, we'll use the `latest-fpm` image variant in a Docker Compose setup. The following `docker-compose.yml` is included within the `namegen-api` folder:
+To serve this application over HTTP, the demo uses the `latest-fpm` image variant in a Docker Compose setup. The `namegen-api` folder includes the following `docker-compose.yaml` file:
 
 ```yaml
 services:
@@ -279,9 +254,14 @@ services:
       - ./nginx.conf:/etc/nginx/nginx.conf
 ```
 
-This Docker Compose setup defines two services: `app` and `nginx`. The `app` service uses the `latest-fpm` image variant and mounts the current directory to the `/app` directory in the container. The `nginx` service uses the Chainguard Nginx container image and also mounts the current directory to the `/app` directory in the container, setting it as the document root with a custom configuration. A second volume replaces the default Nginx configuration with our custom one, included as `nginx.conf` in the same directory:
+This Docker Compose setup defines two services: `app` and `nginx`. The `app` service uses the `latest-fpm` image variant and mounts the current directory to the `/app` directory in the container. The `nginx` service uses Chainguard's `nginx` container image and also mounts the current directory to the `/app` directory in the container, setting it as the document root with a custom configuration. A second volume replaces the default Nginx configuration with a custom one, included as `nginx.conf` in the same directory:
 
-```
+```nginx
+worker_processes  auto;
+
+error_log  /var/log/nginx/error.log notice;
+pid        /var/run/nginx.pid;
+
 events {
   worker_connections  1024;
 }
@@ -290,7 +270,7 @@ http {
     server {
         listen 80;
         index index.php index.html;
-        root /app/public;
+        root /app;
         location ~ \.php$ {
             try_files $uri =404;
             fastcgi_split_path_info ^(.+\.php)(/.+)$;
@@ -308,35 +288,39 @@ http {
 }
 ```
 
-To run this setup, execute:
+To run this setup in the background, run the following:
 
 ```shell
-docker-compose up
+docker compose up -d
 ```
 
-This command will start the services defined in the `docker-compose.yml` file. You can access the application at `http://localhost:8000` in your browser, or you can make a curl request to it:
+This command starts the services defined in the `docker-compose.yaml` file. You can access the application at `http://localhost:8000` in your browser, or you can make a curl request to it:
 
 ```shell
 curl http://localhost:8000
 ```
 
-You should get a JSON response with a random name combination:
+The response is JSON with a random name combination:
 
-```
+```output
 {"animal":"octopus","adjective":"ludicrous"}
 ```
 
-You can also try passing an `animal` parameter to the URL:
+To choose the animal, pass an `animal` parameter in the URL:
 
 ```shell
 curl 'http://localhost:8000?animal=cat'
 ```
 
-```
+```output
 {"animal":"cat","adjective":"mischievous"}
 ```
 
-To stop the services, you can press `Ctrl+C` in the terminal where you ran `docker-compose up`.
+To stop and remove the services, run:
+
+```shell
+docker compose down
+```
 
 ## Advanced usage
 
