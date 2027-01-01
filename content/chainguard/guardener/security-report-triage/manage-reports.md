@@ -4,7 +4,7 @@ linktitle: "Manage reports with chainctl"
 description: "Turn on checks for your GitHub repository's private security reports, read the verdict and evidence, and approve or replace the drafted reply and fix."
 type: "article"
 date: 2026-12-26T00:00:00+00:00
-lastmod: 2026-12-30T13:58:55+00:00
+lastmod: 2026-12-30T19:09:38+00:00
 draft: false
 tags: ["chainctl", "GitHub", "Security", "Procedural"]
 images: []
@@ -26,7 +26,7 @@ Before you begin, make sure you have the following:
 
 - **The admin role on a public GitHub repository.** All of the repository's administrators can use these commands, and they share the same reports and results.
 - **The Chainguard App, installed on the repository,** with permission to read its contents and security advisories. Refer to [Install the Chainguard App](/chainguard/guardener/security-report-triage/quickstart/#install-the-app).
-- **`chainctl` 0.2.435 or later.** Follow the [chainctl installation guide](/platform/chainctl-usage/how-to-install-chainctl/), or [update chainctl](/platform/chainctl-usage/chainctl-version-update/) if you already have it. You sign in to Chainguard through GitHub. You don't need a Chainguard organization.
+- **`chainctl` 0.2.435 or later.** Follow the [chainctl installation guide](/platform/chainctl-usage/how-to-install-chainctl/), or [update chainctl](/platform/chainctl-usage/chainctl-version-update/) if you already have it. You sign in to Chainguard through GitHub. You don't need a Chainguard organization. The output and error messages of your version can differ slightly from the ones on these pages.
 
 To post what you approve, you also need the following:
 
