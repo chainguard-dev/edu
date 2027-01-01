@@ -13,7 +13,7 @@ aliases:
 type: "article"
 description: "How to get SBOM for container images: Chainguard provides Software Bill of Materials for every image - retrieve with Cosign for complete supply chain transparency"
 date: 2023-11-17T11:07:52+02:00
-lastmod: 2026-12-15T00:00:00+00:00
+lastmod: 2026-12-18T00:00:00+00:00
 draft: false
 tags: ["Chainguard Containers", "SBOM"]
 images: []
@@ -91,6 +91,7 @@ Chainguard publishes several different types of attestations. Not every image wi
 - **CycloneDX**: `https://cyclonedx.org/bom` (`cyclonedx`)
     - Contains the image SBOM in CycloneDX format.
     - Only available to customers, on new builds or rebuilds after January 29, 2026.
+    - For container images that include OpenSSL, also contains a Cryptography Bill of Materials (CBOM). Refer to [Cryptography Bills of Materials (CBOMs) for Chainguard Containers](/chainguard/containers/security-and-compliance/cboms/).
 - **Chainguard Helm values**: `https://chainguard.dev/helm-values/v1`
     - Contains Helm values for images with vetted upstream Helm charts.
     - Only images that are tested with Helm and have a corresponding upstream Helm chart have this attestation.

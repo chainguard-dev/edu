@@ -4,7 +4,7 @@ linktitle: "Post-quantum cryptography"
 type: "article"
 description: "Learn how Chainguard Containers use post-quantum key exchange by default, how to check that your connections use it, and what you still need to plan for."
 date: 2026-12-03T00:00:00+00:00
-lastmod: 2026-12-16T19:32:42+00:00
+lastmod: 2026-12-18T00:00:00+00:00
 draft: false
 tags: ["Chainguard Containers", "Security"]
 images: []
@@ -116,5 +116,6 @@ If your systems must meet the CNSA 2.0 suite, use `MLKEM1024` for key exchange, 
 ## Learn more
 
 * [OpenSSL 4.0 configuration](/chainguard/chainguard-os/openssl-4.0/) lists every key exchange group, cipher suite, and signature scheme, and which ones are on by default.
+* [Cryptography Bills of Materials (CBOMs) for Chainguard Containers](/chainguard/containers/security-and-compliance/cboms/) explains how to list the post-quantum algorithms and default TLS groups in a container image.
 * [Verify that Chainguard FIPS containers are configured to use FIPS modules](/platform/fips/verify-fips/) covers post-quantum cryptography in FIPS container images.
 * [NIST's post-quantum cryptography project](https://csrc.nist.gov/projects/post-quantum-cryptography) explains the standards and NIST's migration guidance.
